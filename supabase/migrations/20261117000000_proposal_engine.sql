@@ -56,10 +56,26 @@ CREATE TABLE IF NOT EXISTS public.proposal_versions (
 );
 CREATE INDEX IF NOT EXISTS proposal_versions_org_created_idx ON public.proposal_versions (organization_id, created_at);
 
+-- =====================================================
+-- proposal_ai_usage: one row per model call, including failed and refused calls
+-- =====================================================
+CREATE TABLE IF NOT EXISTS public.proposal_ai_usage (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  proposal_id uuid REFERENCES public.proposals(id) ON DELETE SET NULL,
+  model text NOT NULL,
+  input_tokens integer NOT NULL CHECK (input_tokens >= 0),
+  output_tokens integer NOT NULL CHECK (output_tokens >= 0),
+  cost_usd numeric(10, 5) NOT NULL CHECK (cost_usd >= 0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS proposal_ai_usage_org_created_idx ON public.proposal_ai_usage (organization_id, created_at);
+
+-- Spend comes from every call, not only saved versions, so failures count against the budget.
 CREATE OR REPLACE VIEW public.proposal_ai_spend_monthly
 WITH (security_invoker = true) AS
 SELECT organization_id, date_trunc('month', created_at) AS month, sum(cost_usd) AS cost_usd
-FROM public.proposal_versions
+FROM public.proposal_ai_usage
 GROUP BY organization_id, date_trunc('month', created_at);
 
 -- =====================================================
@@ -68,6 +84,13 @@ GROUP BY organization_id, date_trunc('month', created_at);
 ALTER TABLE public.proposal_kits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.proposal_kit_samples ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.proposal_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.proposal_ai_usage ENABLE ROW LEVEL SECURITY;
+
+-- Read-only for members; the proposal-engine function (service role) is the only writer.
+DROP POLICY IF EXISTS "Members can view proposal AI usage" ON public.proposal_ai_usage;
+CREATE POLICY "Members can view proposal AI usage"
+  ON public.proposal_ai_usage FOR SELECT TO authenticated
+  USING (public.is_active_member((SELECT auth.uid()), organization_id));
 
 DROP POLICY IF EXISTS "Members can view proposal kits" ON public.proposal_kits;
 CREATE POLICY "Members can view proposal kits"
@@ -96,11 +119,8 @@ CREATE POLICY "Members can view proposal versions"
   ON public.proposal_versions FOR SELECT TO authenticated
   USING (public.is_active_member((SELECT auth.uid()), organization_id));
 
--- Versions are append-only: members create them, nobody edits them.
-DROP POLICY IF EXISTS "Members can create proposal versions" ON public.proposal_versions;
-CREATE POLICY "Members can create proposal versions"
-  ON public.proposal_versions FOR INSERT TO authenticated
-  WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
+-- No INSERT or UPDATE policy: only the proposal-engine function (service role) writes versions, after
+-- validating them. A member-writable row could carry unvalidated HTML to every viewer in the org.
 
 DROP POLICY IF EXISTS "Admin can delete proposal versions" ON public.proposal_versions;
 CREATE POLICY "Admin can delete proposal versions"

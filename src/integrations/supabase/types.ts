@@ -2552,6 +2552,61 @@ export type Database = {
           },
         ]
       }
+      proposal_ai_usage: {
+        Row: {
+          cost_usd: number
+          created_at: string
+          id: string
+          input_tokens: number
+          model: string
+          organization_id: string
+          output_tokens: number
+          proposal_id: string | null
+        }
+        Insert: {
+          cost_usd: number
+          created_at?: string
+          id?: string
+          input_tokens: number
+          model: string
+          organization_id: string
+          output_tokens: number
+          proposal_id?: string | null
+        }
+        Update: {
+          cost_usd?: number
+          created_at?: string
+          id?: string
+          input_tokens?: number
+          model?: string
+          organization_id?: string
+          output_tokens?: number
+          proposal_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_ai_usage_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_ai_usage_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_ai_usage_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposal_approval_requests: {
         Row: {
           created_at: string | null
@@ -5337,7 +5392,7 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "proposal_versions_organization_id_fkey"
+            foreignKeyName: "proposal_ai_usage_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"

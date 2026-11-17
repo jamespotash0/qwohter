@@ -112,14 +112,19 @@ proposal_versions        (append-only; not proposal_documents, which holds attac
 ├── version (unique per proposal; a racing second insert fails and the caller retries)
 ├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with)
 ├── source ('draft' | 'patch' | 'refill'), instruction
-├── model, input_tokens, output_tokens, cost_usd
+├── model, input_tokens, output_tokens, cost_usd (of the call that produced this version)
 └── created_by, created_at
 
-proposal_ai_spend_monthly (view, security_invoker) → organization_id, month, cost_usd
+proposal_ai_usage        (one row per model call, including failed and refused ones)
+├── organization_id, proposal_id
+└── model, input_tokens, output_tokens, cost_usd (all >= 0), created_at
+
+proposal_ai_spend_monthly (view over proposal_ai_usage, security_invoker) → organization_id, month, cost_usd
 ```
 
-RLS: members read all three and insert versions. Owner/Admin manage kits and samples and delete versions.
-Nobody updates a version.
+RLS: members read all four. Owner/Admin manage kits and samples and delete versions. Nobody but the
+`proposal-engine` function (service role) inserts versions or usage: a member-written version could carry
+unvalidated HTML, and a member-written usage row could hide spend.
 
 ### Signing & Activity
 

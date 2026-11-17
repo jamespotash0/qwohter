@@ -6,12 +6,16 @@ interface Block { id: string; start: number; end: number }
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const TAG = /<(\/?)([a-zA-Z][\w-]*)\b([^>]*?)(\/?)>/g;
 
-/** Top-level elements that carry data-block. A depth counter is enough: templates are validated, script-free HTML. */
+/** CSS can contain "<" or ">"; blank it out (same length, so indexes still match) before scanning tags. */
+export const blankStyleContents = (template: string): string =>
+  template.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_, open: string, css: string, close: string) => open + ' '.repeat(css.length) + close);
+
+/** Top-level elements that carry data-block. validate() rejects any data-block this scanner can't reach. */
 function blocks(template: string): Block[] {
   const out: Block[] = [];
   let depth = 0;
   let open: { id: string; start: number } | null = null;
-  for (const m of template.matchAll(TAG)) {
+  for (const m of blankStyleContents(template).matchAll(TAG)) {
     const [whole, closing, name, attrs, selfClose] = m;
     const at = m.index ?? 0;
     if (closing) {

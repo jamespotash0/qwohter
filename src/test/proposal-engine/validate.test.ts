@@ -66,6 +66,46 @@ describe('validate', () => {
     expectError(good.replace('data-block="item-p_9"', 'data-block="second"'), /block "item-p_9" is missing/);
   });
 
+  it('rejects script vectors the old pattern missed', () => {
+    for (const bad of [
+      '<img src=x/onerror=alert(1)>',
+      '<p><a href="javascript&colon;alert(1)">x</a></p>',
+      '<object data="//evil"></object>',
+      '<embed src="//evil">',
+      '<form action="//evil"></form>',
+      '<base href="//evil">',
+      '<link rel="stylesheet" href="//evil">',
+      '<meta http-equiv="refresh" content="0;url=//evil">',
+    ]) expectError(good + bad, /not allowed/);
+  });
+
+  it('rejects CSS that loads external resources', () => {
+    expectError(good.replace('td { padding: 4px }', '@import "//evil.css";'), /CSS/);
+    expectError(good.replace('<header data-block="intro">', '<header data-block="intro" style="background:url(//evil/x.png)">'), /CSS/);
+  });
+
+  it('requires quoted attribute values so a slot cannot break out', () => {
+    expectError(good.replace('<p>We offer', '<p class={{items.p_7.name}}>We offer'), /quoted/);
+  });
+
+  it('rejects comments and ">" inside attribute values', () => {
+    expectError(good + '<!-- <div> -->', /comment/i);
+    expectError(good.replace('<header data-block="intro">', '<header class="x>y" data-block="intro">'), /attribute/);
+  });
+
+  it('rejects structure the section scanner cannot read', () => {
+    expectError(good.replace('<p>{{items.p_9.name}} {{items.p_9.price}}</p>', '<p>{{items.p_9.name}} {{items.p_9.price}}'), /top level|close every element/);
+    expectError(good.replace('<section data-block="item-p_9">', '<section data-block="wrap"><div data-block="item-p_9">').replace('{{items.p_9.price}}</p></section>', '{{items.p_9.price}}</p></div></section>'), /top level/);
+  });
+
+  it('allows CSS child selectors inside <style>', () => {
+    expect(errorsFor(good.replace('td { padding: 4px }', 'td > p { margin: 0 }'))).toEqual([]);
+  });
+
+  it('does not count HTML entities as typed numbers', () => {
+    expect(errorsFor(good.replace('Operable Walls.', 'Operable Walls &#8212; the client&#39;s choice.'))).toEqual([]);
+  });
+
   it('requires at least one block', () => {
     expectError(good.replace(/ data-block="[^"]+"/g, ''), /no data-block/);
   });

@@ -30,7 +30,10 @@ const SAMPLES_BUCKET = 'proposal-kit-samples';
 // deno-lint-ignore no-explicit-any
 type Client = any;
 
-function makeDeps(supabase: Client, anthropic: Anthropic, preloaded: { row: ProposalRow; orgId: string; org: OrgRow }): EngineDeps {
+// `supabase` acts as the caller (RLS applies) for every read; `admin` (service role) only writes versions and
+// usage, after the caller's access was established with their own client. Members cannot insert these rows.
+function makeDeps(supabase: Client, admin: Client, userId: string, anthropic: Anthropic,
+  preloaded: { row: ProposalRow; orgId: string; org: OrgRow }): EngineDeps {
   return {
     loadProposal: async () => preloaded,
 
@@ -76,22 +79,30 @@ function makeDeps(supabase: Client, anthropic: Anthropic, preloaded: { row: Prop
         messages: call.messages,
         output_config: { effort: 'medium', ...(call.jsonSchema ? { format: { type: 'json_schema', schema: call.jsonSchema } } : {}) },
       });
-      if (msg.stop_reason === 'refusal') throw new Error('The model declined to write this proposal.');
-      if (msg.stop_reason === 'max_tokens') throw new Error('The proposal was too long and was cut off.');
       // deno-lint-ignore no-explicit-any
       const text = msg.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
-      return { text, usage: msg.usage };
+      return { text, usage: msg.usage, stopReason: msg.stop_reason };
     },
 
     async saveVersion(v) {
-      const { error } = await supabase.from('proposal_versions').insert({
+      const { error } = await admin.from('proposal_versions').insert({
         organization_id: v.orgId, proposal_id: v.proposalId, version: v.version,
         template_html: v.template, view_snapshot: v.view, source: v.source, instruction: v.instruction ?? null,
         model: v.model ?? null, input_tokens: v.inputTokens, output_tokens: v.outputTokens, cost_usd: v.costUsd,
+        created_by: userId,
       });
       if (error?.code === '23505') return 'conflict';
       if (error) throw new Error(`Could not save the version: ${error.message}`);
       return 'ok';
+    },
+
+    async recordUsage(u) {
+      const { error } = await admin.from('proposal_ai_usage').insert({
+        organization_id: u.orgId, proposal_id: u.proposalId, model: u.model,
+        input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
+      });
+      // Losing a usage row under-counts the budget but must not lose the user's proposal.
+      if (error) console.error('[proposal-engine] usage not recorded', error.message);
     },
   };
 }
@@ -125,7 +136,9 @@ serve(async (req: Request) => {
 
     //@ts-ignore
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
-    const deps = makeDeps(supabase, anthropic, {
+    //@ts-ignore
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const deps = makeDeps(supabase, admin, user.id, anthropic, {
       row: { proposal_number: proposal.proposal_number ?? '', form_data: proposal.form_data ?? {} },
       orgId: proposal.organization_id,
       org,

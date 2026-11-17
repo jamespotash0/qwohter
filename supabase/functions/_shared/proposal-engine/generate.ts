@@ -68,11 +68,13 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     return { status: 200, version, html: render(template, view, kit.locked), source, model, costUsd: cost };
   };
 
+  // The kit may have changed since the last version (e.g. a new locked block), so re-check the old template.
+  const staleErrors = prev ? validate(prev.template, view, kit.locked) : [];
   // Nothing changed: hand back the current version rather than stacking identical ones.
-  if (prev && !req.instruction && canonical(prev.view) === canonical(view)) {
+  if (prev && !req.instruction && !staleErrors.length && canonical(prev.view) === canonical(view)) {
     return { status: 200, version: prev.version, html: render(prev.template, view, kit.locked), source: 'refill', costUsd: 0 };
   }
-  if (prev && !req.instruction && !needsModel(prev.view, view) && !validate(prev.template, view, kit.locked).length) {
+  if (prev && !req.instruction && !staleErrors.length && !needsModel(prev.view, view)) {
     return save(prev.template, 'refill', undefined, { input_tokens: 0, output_tokens: 0 }, 0);
   }
 
@@ -81,7 +83,9 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   let call: ModelCall;
   let toTemplate: (text: string) => { template: string } | { error: string };
   if (prev) {
-    const prompt = buildPatchMessages({ ...base, template: prev.template, changes: describeChanges(prev.view, view), selectionBlockId: req.selectionBlockId });
+    const changes = describeChanges(prev.view, view);
+    if (staleErrors.length) changes.push(`The current template no longer passes the checks, so fix this too: ${staleErrors.join(' ')}`);
+    const prompt = buildPatchMessages({ ...base, template: prev.template, changes, selectionBlockId: req.selectionBlockId });
     call = { model: PATCH_MODEL, ...prompt, jsonSchema: PATCH_SCHEMA };
     toTemplate = (text) => { const p = parsePatch(text); return 'error' in p ? p : applyPatch(prev.template, p); };
   } else {
@@ -96,10 +100,18 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   let errors: string[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await deps.callModel(call);
+    const callCost = costUsd(call.model, reply.usage);
     total.input_tokens += reply.usage.input_tokens;
     total.output_tokens += reply.usage.output_tokens;
-    cost += costUsd(call.model, reply.usage);
-    const out = toTemplate(reply.text);
+    cost += callCost;
+    await deps.recordUsage({
+      orgId: loaded.orgId, proposalId: req.proposalId, model: call.model,
+      inputTokens: reply.usage.input_tokens, outputTokens: reply.usage.output_tokens, costUsd: callCost,
+    });
+    if (reply.stopReason === 'refusal') return { status: 422, error: 'The model declined to write this proposal.' };
+    const out = reply.stopReason === 'max_tokens'
+      ? { error: 'The reply was cut off before it finished; write it more compactly.' }
+      : toTemplate(reply.text);
     errors = 'error' in out ? [out.error] : validate(out.template, view, kit.locked);
     if (!errors.length && 'template' in out) return save(out.template, prev ? 'patch' : 'draft', call.model, total, cost);
     // A fresh user turn rather than replaying the assistant turn, so no thinking blocks need to be carried.

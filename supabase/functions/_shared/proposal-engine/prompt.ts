@@ -16,6 +16,7 @@ Output contract (code checks every point; a violation sends your reply back to y
 - Place each locked block exactly once as {{block:<name>}}. Never write or paraphrase its content.
 - Every top-level element carries a unique data-block="<id>" (letters, digits, "_" and "-"). Each item gets its own top-level section with data-block="item-<id>", and every item in itemOrder must appear.
 - No scripts, iframes, event handlers or external resources. The logo is <img src="{{company.logo}}">. Styles go in one <style> element at the start, which also carries a data-block.
+- Allowed tags: style, div, section, header, footer, main, article, p, span, b, strong, i, em, u, br, hr, h1–h6, ul, ol, li, table, thead, tbody, tfoot, tr, td, th, colgroup, col, img, small, sup, sub, blockquote, figure, figcaption. Allowed attributes: class, style, data-block, colspan, rowspan, align, valign, width, height, and src/alt on img. Quote every attribute value, close every element you open, write no HTML comments, and use no url() or @import in CSS.
 
 Write like the sample proposals: reuse their wording and structure and change only what the data requires. Follow the company rules below.`;
 

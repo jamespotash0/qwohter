@@ -1,6 +1,38 @@
 // The contract every model-written template must meet. Errors are phrased for the model's retry.
+import { blockIds as topLevelBlockIds, blankStyleContents } from './patch.ts';
 import { BLOCK_REF, SLOT, lookup } from './slots.ts';
 import type { Locked } from './types.ts';
+
+// Allowlist, not denylist: model output is steered by user-controlled data, so anything unlisted is refused.
+const TAGS = new Set(['style', 'div', 'section', 'header', 'footer', 'main', 'article', 'p', 'span', 'b', 'strong', 'i', 'em', 'u',
+  'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
+  'colgroup', 'col', 'img', 'small', 'sup', 'sub', 'blockquote', 'figure', 'figcaption']);
+const ATTRS = new Set(['class', 'style', 'data-block', 'colspan', 'rowspan', 'align', 'valign', 'width', 'height']);
+const IMG_ATTRS = new Set(['src', 'alt']);
+const UNSAFE_CSS = /@import|url\s*\(|expression\s*\(|javascript|behavior\s*:|-moz-binding/i;
+
+function markupErrors(template: string): string[] {
+  const errors: string[] = [];
+  if (template.includes('<!--')) errors.push('HTML comments are not allowed.');
+  for (const m of template.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    if (UNSAFE_CSS.test(m[1])) errors.push('CSS may not load anything external: no @import, url() or expressions.');
+  }
+  for (const [, , name, attrs] of blankStyleContents(template).matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+    const tag = name.toLowerCase();
+    if (!TAGS.has(tag)) { errors.push(`The <${tag}> tag is not allowed.`); continue; }
+    if ((attrs.match(/"/g) ?? []).length % 2 || (attrs.match(/'/g) ?? []).length % 2 || attrs.includes('<')) {
+      errors.push(`An attribute in <${tag}> contains "<", ">" or an unbalanced quote; that is not allowed.`);
+      continue;
+    }
+    for (const [, attr, , value] of attrs.matchAll(/([^\s=/]+)(\s*=\s*("[^"]*"|'[^']*'|[^\s"']+))?/g)) {
+      const a = attr.toLowerCase();
+      if (!ATTRS.has(a) && !(tag === 'img' && IMG_ATTRS.has(a))) errors.push(`The ${a} attribute is not allowed on <${tag}>.`);
+      else if (value !== undefined && !/^["']/.test(value)) errors.push(`Unquoted attribute values are not allowed; quote ${a} on <${tag}>.`);
+      else if (a === 'style' && UNSAFE_CSS.test(value ?? '')) errors.push('CSS may not load anything external: no @import, url() or expressions.');
+    }
+  }
+  return errors;
+}
 
 interface ValidatableView {
   itemOrder: string[];
@@ -15,6 +47,7 @@ export function validate(template: string, view: ValidatableView, locked: Locked
   if (/<script|<iframe|\son\w+\s*=|javascript:/i.test(template)) {
     errors.push('Scripts, iframes and event handlers are not allowed.');
   }
+  errors.push(...markupErrors(template));
 
   const blockRefs = [...template.matchAll(BLOCK_REF)].map((m) => m[1]);
   for (const name of new Set(blockRefs)) {
@@ -41,6 +74,13 @@ export function validate(template: string, view: ValidatableView, locked: Locked
     seen.add(id);
   }
 
+  // Patches find blocks with the scanner, so a block it can't see could never be edited again.
+  const reachable = new Set(topLevelBlockIds(template));
+  const hidden = [...seen].filter((id) => !reachable.has(id));
+  if (hidden.length) {
+    errors.push(`Blocks ${hidden.map((id) => `"${id}"`).join(', ')} are not at the top level. Put every data-block element at the top level and close every element you open.`);
+  }
+
   for (const id of view.itemOrder) {
     const label = view.items[id]?.name || id;
     if (!template.includes(`items.${id}.`)) errors.push(`${label} (items.${id}) is missing from the document.`);
@@ -51,6 +91,7 @@ export function validate(template: string, view: ValidatableView, locked: Locked
   const visible = template
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<[^>]*>/g, ' ')
+    .replace(/&#?\w+;/g, ' ')
     .replace(BLOCK_REF, '')
     .replace(SLOT, '');
   for (const m of visible.matchAll(/\d/g)) {

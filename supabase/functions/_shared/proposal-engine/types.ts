@@ -39,7 +39,10 @@ export interface ModelCall {
   messages: Array<{ role: 'user' | 'assistant'; content: string | Array<Record<string, unknown>> }>;
   jsonSchema?: Record<string, unknown>;
 }
-export interface ModelReply { text: string; usage: ModelUsage }
+export interface ModelReply { text: string; usage: ModelUsage; stopReason?: string }
+
+/** One model call's spend. Written for every call, failed or not, so the budget sees real spend. */
+export interface UsageRow { orgId: string; proposalId: string; model: string; inputTokens: number; outputTokens: number; costUsd: number }
 
 export type DocSource = 'draft' | 'patch' | 'refill';
 
@@ -56,6 +59,7 @@ export interface EngineDeps {
   monthSpend(orgId: string): Promise<{ usd: number; seats: number }>;
   callModel(call: ModelCall): Promise<ModelReply>;
   saveVersion(v: SavedVersion): Promise<'ok' | 'conflict'>;
+  recordUsage(u: UsageRow): Promise<void>;
 }
 
 export type EngineResult =

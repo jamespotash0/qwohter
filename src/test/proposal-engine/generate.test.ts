@@ -15,19 +15,26 @@ const templateFor = (v: ProposalView) =>
 type Row = ReturnType<typeof proposalRow>;
 
 function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: { version: number; template: string; view: ProposalView } | null;
-  kit?: typeof kit | null; spend?: { usd: number; seats: number }; save?: 'ok' | 'conflict' } = {}) {
+  kit?: { rulesMd: string; locked: Record<string, string>; samples: { title: string; text: string }[] } | null;
+  spend?: { usd: number; seats: number }; save?: 'ok' | 'conflict'; stopReason?: string; stopReasons?: string[] } = {}) {
   const calls: ModelCall[] = [];
   const saved: Parameters<EngineDeps['saveVersion']>[0][] = [];
+  const usageRows: Parameters<EngineDeps['recordUsage']>[0][] = [];
   const replies = [...(opts.replies ?? [])];
+  const stops = [...(opts.stopReasons ?? [])];
   const deps: EngineDeps = {
     loadProposal: async () => ({ row: opts.row ?? proposalRow(), orgId: 'org-1', org: orgRow() }),
     loadKit: async () => (opts.kit === undefined ? kit : opts.kit),
     latestVersion: async () => opts.prev ?? null,
     monthSpend: async () => opts.spend ?? { usd: 0, seats: 3 },
-    callModel: async (call: ModelCall): Promise<ModelReply> => { calls.push(call); return { text: replies.shift() ?? '', usage }; },
+    callModel: async (call: ModelCall): Promise<ModelReply> => {
+      calls.push(call);
+      return { text: replies.shift() ?? '', usage, stopReason: stops.shift() ?? opts.stopReason ?? 'end_turn' };
+    },
     saveVersion: async (v) => { saved.push(v); return opts.save ?? 'ok'; },
+    recordUsage: async (u) => { usageRows.push(u); },
   };
-  return { deps, calls, saved };
+  return { deps, calls, saved, usage: usageRows };
 }
 
 const view = buildView(proposalRow(), orgRow());
@@ -110,6 +117,37 @@ describe('generate', () => {
     expect(res).toMatchObject({ status: 200, version: 5, source: 'refill', costUsd: 0 });
     expect(saved).toHaveLength(0);
     expect(calls).toHaveLength(0);
+  });
+
+  it('patches instead of reusing the current version when the kit gained a locked block', async () => {
+    const newKit = { ...kit, locked: { ...locked, warranty: '<p>Warranty</p>' } };
+    const patch = { replace: [{ id: 'end', html: '<footer data-block="end">{{pricing.total}}{{block:terms}}{{block:warranty}}</footer>' }], insert: [], remove: [] };
+    const { deps, calls, saved } = fakeDeps({ kit: newKit, prev: { version: 2, template: templateFor(view), view }, replies: [JSON.stringify(patch)] });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, version: 3, source: 'patch' });
+    expect(JSON.stringify(calls[0].messages)).toContain('warranty');
+    expect(saved).toHaveLength(1);
+  });
+
+  it('records the cost of every model call, including failed ones', async () => {
+    const { deps, usage: used } = fakeDeps({ replies: ['<p>1</p>', '<p>2</p>'] });
+    expect(await generate(req, deps)).toMatchObject({ status: 422 });
+    expect(used).toHaveLength(2);
+    expect(used[0]).toMatchObject({ orgId: 'org-1', proposalId: 'prop-1', model: 'claude-sonnet-5-5', inputTokens: 1000, outputTokens: 2000 });
+    expect(used[0].costUsd).toBeCloseTo(costUsd('claude-sonnet-5-5', usage), 6);
+  });
+
+  it('returns 422 and records the cost when the model declines', async () => {
+    const { deps, usage: used, saved } = fakeDeps({ replies: [templateFor(view)], stopReason: 'refusal' });
+    expect(await generate(req, deps)).toEqual({ status: 422, error: 'The model declined to write this proposal.' });
+    expect(used).toHaveLength(1);
+    expect(saved).toHaveLength(0);
+  });
+
+  it('retries when a reply is cut off', async () => {
+    const { deps, calls } = fakeDeps({ replies: ['<p>half', templateFor(view)], stopReasons: ['max_tokens', 'end_turn'] });
+    expect(await generate(req, deps)).toMatchObject({ status: 200 });
+    expect(JSON.stringify(calls[1].messages)).toMatch(/cut off/);
   });
 
   it('redrafts from scratch as the next version number', async () => {
