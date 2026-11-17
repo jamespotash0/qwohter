@@ -90,6 +90,37 @@ project_tasks
 └── created_at, updated_at
 ```
 
+### Proposal Engine
+
+AI-written proposal documents ([PROPOSAL_ENGINE_PLAN.md](../plans/PROPOSAL_ENGINE_PLAN.md)). Gated by
+`organizations.proposal_engine_enabled` (boolean, default false).
+
+```
+proposal_kits            (one per org)
+├── organization_id (FK, unique)
+├── rules_md (text - house rules the engine follows)
+├── locked_blocks (JSONB - {name: html}; legal text placed as {{block:name}}, never written by the model)
+└── updated_by, updated_at
+
+proposal_kit_samples     (past proposals the engine imitates)
+├── organization_id (FK)
+├── storage_path ("{org_id}/{filename}" in the private proposal-kit-samples bucket)
+└── filename, mime, created_at
+
+proposal_versions        (append-only; not proposal_documents, which holds attachments)
+├── organization_id, proposal_id (FK)
+├── version (unique per proposal; a racing second insert fails and the caller retries)
+├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with)
+├── source ('draft' | 'patch' | 'refill'), instruction
+├── model, input_tokens, output_tokens, cost_usd
+└── created_by, created_at
+
+proposal_ai_spend_monthly (view, security_invoker) → organization_id, month, cost_usd
+```
+
+RLS: members read all three and insert versions. Owner/Admin manage kits and samples and delete versions.
+Nobody updates a version.
+
 ### Signing & Activity
 
 ```

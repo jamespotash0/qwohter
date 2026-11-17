@@ -1915,6 +1915,7 @@ export type Database = {
           payment_settings: Json | null
           phone_number: string | null
           primary_storage_provider: string | null
+          proposal_engine_enabled: boolean
           quote_start_number: string | null
           require_proposal_approval: boolean | null
           signing_reminder_defaults: Json | null
@@ -1937,6 +1938,7 @@ export type Database = {
           payment_settings?: Json | null
           phone_number?: string | null
           primary_storage_provider?: string | null
+          proposal_engine_enabled?: boolean
           quote_start_number?: string | null
           require_proposal_approval?: boolean | null
           signing_reminder_defaults?: Json | null
@@ -1959,6 +1961,7 @@ export type Database = {
           payment_settings?: Json | null
           phone_number?: string | null
           primary_storage_provider?: string | null
+          proposal_engine_enabled?: boolean
           quote_start_number?: string | null
           require_proposal_approval?: boolean | null
           signing_reminder_defaults?: Json | null
@@ -2725,6 +2728,76 @@ export type Database = {
           },
         ]
       }
+      proposal_kit_samples: {
+        Row: {
+          created_at: string
+          filename: string
+          id: string
+          mime: string
+          organization_id: string
+          storage_path: string
+        }
+        Insert: {
+          created_at?: string
+          filename: string
+          id?: string
+          mime: string
+          organization_id: string
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          filename?: string
+          id?: string
+          mime?: string
+          organization_id?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_kit_samples_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_kits: {
+        Row: {
+          id: string
+          locked_blocks: Json
+          organization_id: string
+          rules_md: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: string
+          locked_blocks?: Json
+          organization_id: string
+          rules_md?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: string
+          locked_blocks?: Json
+          organization_id?: string
+          rules_md?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_kits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposal_signatures: {
         Row: {
           created_at: string | null
@@ -3019,6 +3092,79 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_versions: {
+        Row: {
+          cost_usd: number
+          created_at: string
+          created_by: string | null
+          id: string
+          input_tokens: number
+          instruction: string | null
+          model: string | null
+          organization_id: string
+          output_tokens: number
+          proposal_id: string
+          source: string
+          template_html: string
+          version: number
+          view_snapshot: Json
+        }
+        Insert: {
+          cost_usd?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number
+          instruction?: string | null
+          model?: string | null
+          organization_id: string
+          output_tokens?: number
+          proposal_id: string
+          source: string
+          template_html: string
+          version: number
+          view_snapshot: Json
+        }
+        Update: {
+          cost_usd?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number
+          instruction?: string | null
+          model?: string | null
+          organization_id?: string
+          output_tokens?: number
+          proposal_id?: string
+          source?: string
+          template_html?: string
+          version?: number
+          view_snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_versions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_versions_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_versions_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id"]
           },
         ]
@@ -5183,6 +5329,22 @@ export type Database = {
           },
         ]
       }
+      proposal_ai_spend_monthly: {
+        Row: {
+          cost_usd: number | null
+          month: string | null
+          organization_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_versions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposals_needing_ai_attention: {
         Row: {
           ai_last_analyzed_at: string | null
@@ -5780,6 +5942,10 @@ export type Database = {
           p_user_id?: string
         }
         Returns: string
+      }
+      mark_manual_delivery: {
+        Args: { p_delivered_at?: string; p_shipment_id: string }
+        Returns: Json
       }
       mark_scheduled_notifications_sent: {
         Args: { notification_ids: string[] }

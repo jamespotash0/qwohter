@@ -113,10 +113,10 @@ Onboarding target: upload a past proposal and get a usable first draft of your o
 ```
 proposal_kits            org_id (unique), rules_md, locked_blocks jsonb, updated_by, updated_at
 proposal_kit_samples     org_id, storage_path, filename, mime, created_at
-proposal_documents       proposal_id, version, template_html, data_snapshot jsonb,
+proposal_versions       proposal_id, version, template_html, data_snapshot jsonb,
                          source ('draft' | 'patch' | 'refill' | 'chat'), instruction text,
                          model, input_tokens, output_tokens, cost_usd, created_by, created_at
-ai_usage                 org_id, month, cost_usd  (or a view over proposal_documents)
+ai_usage                 org_id, month, cost_usd  (or a view over proposal_versions)
 ```
 
 RLS: every table scoped with `is_active_member(auth.uid(), organization_id)`. Kit writes need
@@ -166,7 +166,7 @@ Guardrails:
 
 ## Export: PDF, DOCX, e-signature
 
-Both exports come from the same rendered HTML of a `proposal_documents` version, in one Vercel function
+Both exports come from the same rendered HTML of a `proposal_versions` version, in one Vercel function
 (Supabase edge functions can't run Chrome):
 
 - **PDF:** headless Chrome via `@sparticuz/chromium`, using print CSS: letter size, repeating table

@@ -281,16 +281,16 @@ Contents:
 - `alter table organizations add column proposal_engine_enabled boolean not null default false;`
 - `proposal_kits (id uuid pk, organization_id uuid unique not null references organizations on delete cascade, rules_md text not null default '', locked_blocks jsonb not null default '{}', updated_by uuid, updated_at timestamptz default now())`
 - `proposal_kit_samples (id uuid pk, organization_id uuid not null references organizations on delete cascade, storage_path text not null, filename text not null, mime text not null, created_at timestamptz default now())`
-- `proposal_documents (id uuid pk, organization_id uuid not null, proposal_id uuid not null references proposals on delete cascade, version int not null, template_html text not null, view_snapshot jsonb not null, source text not null check (source in ('draft','patch','refill')), instruction text, model text, input_tokens int not null default 0, output_tokens int not null default 0, cost_usd numeric(10,5) not null default 0, created_by uuid, created_at timestamptz default now(), unique (proposal_id, version))`, plus an index on `(organization_id, created_at)`.
+- `proposal_versions (id uuid pk, organization_id uuid not null, proposal_id uuid not null references proposals on delete cascade, version int not null, template_html text not null, view_snapshot jsonb not null, source text not null check (source in ('draft','patch','refill')), instruction text, model text, input_tokens int not null default 0, output_tokens int not null default 0, cost_usd numeric(10,5) not null default 0, created_by uuid, created_at timestamptz default now(), unique (proposal_id, version))`, plus an index on `(organization_id, created_at)`.
 - View `proposal_ai_spend_monthly (organization_id, month, cost_usd)` with `security_invoker = true`.
 - Private storage bucket `proposal-kit-samples`. Object path `<organization_id>/<filename>`. Policies on `storage.objects`: read for `is_active_member`, write and delete for `has_org_role(... ARRAY['Owner','Admin'])`, keyed on `(storage.foldername(name))[1]::uuid`.
 - RLS on all three tables, following `20260819100000_dealer_back_office.sql:122-145`:
   - select: members
   - `proposal_kits` and `proposal_kit_samples` insert/update/delete: Owner/Admin
-  - `proposal_documents` insert: members. No update. Delete: Owner/Admin.
+  - `proposal_versions` insert: members. No update. Delete: Owner/Admin.
 
 - [ ] **Step 1:** Start Docker, then `supabase start && supabase db reset`. Expected: completes with no SQL errors.
-- [ ] **Step 2:** In `supabase db reset` output and via `psql "$(supabase status -o env | grep DB_URL | cut -d= -f2-)" -c "\d proposal_documents"`: the unique constraint and RLS are present.
+- [ ] **Step 2:** In `supabase db reset` output and via `psql "$(supabase status -o env | grep DB_URL | cut -d= -f2-)" -c "\d proposal_versions"`: the unique constraint and RLS are present.
 - [ ] **Step 3:** Regenerate types: `supabase gen types typescript --local > src/integrations/supabase/types.ts`. The diff adds only the new tables, view and column.
 - [ ] **Step 4: Commit.** `git commit -m "Add proposal engine tables"`
 
