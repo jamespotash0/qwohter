@@ -1,0 +1,109 @@
+// Prompts for drafts and patches, and parsing of what comes back.
+// Order matters for caching: system rules → company rules → samples are stable per org; everything after varies.
+import type { Patch, ProposalView } from './types.ts';
+
+export interface SampleBlock { title: string; pdfBase64?: string; text?: string }
+export interface SystemBlock { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }
+export interface MessageParam { role: 'user' | 'assistant'; content: string | Array<Record<string, unknown>> }
+export interface Prompt { system: SystemBlock[]; messages: MessageParam[] }
+
+export const SYSTEM_RULES = `You write commercial proposal documents for an operable wall dealer, as an HTML template for a renderer.
+
+Output contract (code checks every point; a violation sends your reply back to you):
+- Never type a number. Every price, dimension, count, date, percentage, phone number, address or other value is a slot: {{path}}, using a path from the slot values JSON, e.g. {{items.<id>.price}}, {{pricing.total}}, {{itemCount.words}}. Any digit you type into visible text is rejected.
+- Filters: write {{path|a}} wherever a value follows "a"/"an"; code writes the correct article, so don't type one. Write {{path|count:day}} for a count followed by a unit word; code writes "1 day" or "3-4 days".
+- Never compute anything. Totals come from {{pricing.*}} slots.
+- Place each locked block exactly once as {{block:<name>}}. Never write or paraphrase its content.
+- Every top-level element carries a unique data-block="<id>" (letters, digits, "_" and "-"). Each item gets its own top-level section with data-block="item-<id>", and every item in itemOrder must appear.
+- No scripts, iframes, event handlers or external resources. The logo is <img src="{{company.logo}}">. Styles go in one <style> element at the start, which also carries a data-block.
+
+Write like the sample proposals: reuse their wording and structure and change only what the data requires. Follow the company rules below.`;
+
+const PATCH_INSTRUCTIONS = `Return only the blocks that must change, as JSON:
+- "replace": blocks whose content changes, each the complete new element with the same data-block id;
+- "insert": new blocks, each placed after an existing block id ("after": null puts it first);
+- "remove": ids of blocks to delete.
+Leave every other block alone; it is kept byte for byte.`;
+
+const ephemeral = { type: 'ephemeral' } as const;
+
+function systemBlocks(rulesMd: string): SystemBlock[] {
+  return [{ type: 'text', text: SYSTEM_RULES }, { type: 'text', text: rulesMd, cache_control: ephemeral }];
+}
+
+function sampleContent(samples: SampleBlock[]): Array<Record<string, unknown>> {
+  return samples.map((s, i) => ({
+    type: 'document',
+    title: s.title,
+    source: s.pdfBase64
+      ? { type: 'base64', media_type: 'application/pdf', data: s.pdfBase64 }
+      : { type: 'text', media_type: 'text/plain', data: s.text ?? '' },
+    ...(i === samples.length - 1 ? { cache_control: ephemeral } : {}),
+  }));
+}
+
+function dataText(view: ProposalView, locked: string[]): string {
+  return `## Slot values (reference by path; never copy a value into the template)
+\`\`\`json
+${JSON.stringify(view, null, 2)}
+\`\`\`
+
+## Locked blocks
+${locked.map((n) => `{{block:${n}}}`).join(', ')}`;
+}
+
+const requestText = (instruction?: string, selectionBlockId?: string) => instruction
+  ? `\n\n## Edit request from the user\n${instruction}${selectionBlockId ? `\nIt applies to block ${selectionBlockId}.` : ''}`
+  : '';
+
+interface Base { view: ProposalView; locked: string[]; rulesMd: string; samples: SampleBlock[]; instruction?: string }
+
+export function buildDraftMessages(input: Base): Prompt {
+  const text = `${dataText(input.view, input.locked)}${requestText(input.instruction)}
+
+Write the first version of this proposal. Return only the HTML template: no markdown fences, no commentary.`;
+  return {
+    system: systemBlocks(input.rulesMd),
+    messages: [{ role: 'user', content: [...sampleContent(input.samples), { type: 'text', text }] }],
+  };
+}
+
+export function buildPatchMessages(input: Base & { template: string; changes: string[]; selectionBlockId?: string }): Prompt {
+  const changes = input.changes.length ? `\n\n## Data changed since this template\n${input.changes.map((c) => `- ${c}`).join('\n')}` : '';
+  const text = `${dataText(input.view, input.locked)}
+
+## Current template
+\`\`\`html
+${input.template}
+\`\`\`${changes}${requestText(input.instruction, input.selectionBlockId)}
+
+${PATCH_INSTRUCTIONS}`;
+  return {
+    system: systemBlocks(input.rulesMd),
+    messages: [{ role: 'user', content: [...sampleContent(input.samples), { type: 'text', text }] }],
+  };
+}
+
+const blockSchema = (extra: Record<string, unknown>, required: string[]) => ({
+  type: 'object', additionalProperties: false, required, properties: extra,
+});
+
+export const PATCH_SCHEMA = blockSchema({
+  replace: { type: 'array', items: blockSchema({ id: { type: 'string' }, html: { type: 'string' } }, ['id', 'html']) },
+  insert: { type: 'array', items: blockSchema({ after: { anyOf: [{ type: 'string' }, { type: 'null' }] }, html: { type: 'string' } }, ['after', 'html']) },
+  remove: { type: 'array', items: { type: 'string' } },
+}, ['replace', 'insert', 'remove']);
+
+export const parseDraft = (text: string): string =>
+  text.trim().replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/, '').trim();
+
+export function parsePatch(text: string): Patch | { error: string } {
+  let raw: unknown;
+  try { raw = JSON.parse(parseDraft(text)); } catch { return { error: 'The patch was not valid JSON.' }; }
+  const p = raw as Partial<Patch>;
+  const ok = p && Array.isArray(p.replace) && Array.isArray(p.insert) && Array.isArray(p.remove)
+    && p.replace.every((r) => typeof r?.id === 'string' && typeof r?.html === 'string')
+    && p.insert.every((r) => (r?.after === null || typeof r?.after === 'string') && typeof r?.html === 'string')
+    && p.remove.every((r) => typeof r === 'string');
+  return ok ? (p as Patch) : { error: 'The patch must have "replace", "insert" and "remove" arrays in the documented shape.' };
+}
