@@ -102,7 +102,9 @@ npm run docs:preview           # Preview built docs
 | [PERMISSIONS_BITMASK_PLAN.md](docs/plans/PERMISSIONS_BITMASK_PLAN.md) | JWT + bitmask permissions (replace per-request DB role checks) |
 | [COORDINATOR_AGENT_PLAN.md](docs/plans/COORDINATOR_AGENT_PLAN.md) | Email-based coordinator agent: inbox, thread→job resolution, connector, tiered writes |
 | [PORTAL_CONNECTOR_PLAN.md](docs/plans/PORTAL_CONNECTOR_PLAN.md) | Read portal quotes, orders and acks into proposals and jobs via existing AI extraction; no field maps |
-| [AI_TEMPLATE_AUTHORING_PLAN.md](docs/plans/AI_TEMPLATE_AUTHORING_PLAN.md) | Doc variables after the catalog: table/rollup tiers, AI-authored templates |
+| [WALL_CONFIGURATOR_PLAN.md](docs/plans/WALL_CONFIGURATOR_PLAN.md) | Operable wall catalog + rules drafted by AI from manufacturer docs (cited, approved); wizard shows valid options; rule checker |
+| [PROPOSAL_ENGINE_PLAN.md](docs/plans/PROPOSAL_ENGINE_PLAN.md) | AI-written HTML proposals from uploaded samples + rules, code-owned numbers, chat editing; replaces Google Docs |
+| [AI_TEMPLATE_AUTHORING_PLAN.md](docs/plans/AI_TEMPLATE_AUTHORING_PLAN.md) | Superseded by the proposal engine plan. Doc variables after the catalog |
 
 ---
 

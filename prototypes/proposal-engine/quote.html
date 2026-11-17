@@ -1,0 +1,487 @@
+<!doctype html>
+<!-- Prototype: CWS quote generator. Wizard + JSON on the left, live quote on the right. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CWS Quote Prototype</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #e9eaee; color: #222; }
+  .app { display: grid; grid-template-columns: 440px 1fr; height: 100vh; }
+  .wizard { overflow-y: auto; background: #fff; border-right: 1px solid #ccd; padding: 12px 16px 40px; }
+  .viewer { overflow: auto; padding: 24px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .status { font-size: 13px; background: #f3f4f8; padding: 6px 8px; border-radius: 4px; margin-bottom: 10px; }
+  .tabs button { border: 0; background: none; padding: 6px 10px; border-bottom: 2px solid transparent; cursor: pointer; font: inherit; }
+  .tabs button.on { border-color: #2457d6; font-weight: 600; }
+  button.btn { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid #bbc; background: #f7f7fa; border-radius: 4px; cursor: pointer; }
+  button.btn:disabled { opacity: .4; cursor: default; }
+  fieldset { border: 1px solid #dde; border-radius: 6px; margin: 0 0 12px; padding: 8px 10px; }
+  legend { font-weight: 600; font-size: 13px; }
+  label { display: grid; grid-template-columns: 130px 1fr; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; color: #444; }
+  input, textarea { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid #ccd; border-radius: 3px; width: 100%; }
+  textarea { resize: vertical; }
+  details.wall { border: 1px solid #dde; border-radius: 6px; margin-bottom: 8px; }
+  details.wall > summary { padding: 8px 10px; cursor: pointer; font-weight: 600; font-size: 13px; background: #f7f7fa; }
+  details.wall > div { padding: 6px 10px 10px; }
+  .alt { display: grid; grid-template-columns: 1fr 100px auto; gap: 4px; margin: 4px 0; }
+  #json { width: 100%; height: calc(100vh - 150px); font: 12px/1.4 ui-monospace, monospace; }
+  .err { color: #b00020; font-size: 12px; min-height: 16px; }
+
+  /* The quote page */
+  .page { width: 8.5in; min-height: 11in; margin: 0 auto; background: #fff; padding: .6in .75in; box-shadow: 0 2px 10px rgba(0,0,0,.15);
+          font: 15px/1.45 "Times New Roman", Times, serif; color: #000; }
+  .hl .f { font-weight: 700; }
+  .head { display: flex; justify-content: space-between; gap: 24px; }
+  .logo { width: 3.6in; height: 1.1in; border: 2px dashed #9aa; display: grid; place-items: center; color: #778; font: 600 16px system-ui, sans-serif; }
+  .co p, .meta p { margin: 0; }
+  .twocol { display: flex; justify-content: space-between; gap: 24px; margin: 22px 0 18px; }
+  .billed { width: 3in; }
+  .billed div { border-bottom: 1px solid #000; padding: 4px 6px; white-space: pre-line; }
+  .meta { display: grid; grid-template-columns: auto 2.3in; gap: 6px 12px; align-self: start; }
+  .meta b { text-align: right; }
+  .meta span.v { border-bottom: 1px solid #000; padding-bottom: 4px; white-space: pre-line; }
+  table.spec { width: 100%; border-collapse: collapse; margin: 4px 0 18px; }
+  table.spec td { padding: 4px 8px; border-bottom: 1px solid #000; }
+  table.spec td + td { border-left: 1px solid #000; }
+  h4 { margin: 14px 0 2px; font-size: 15px; }
+  h3.wallhead { margin: 22px 0 0; font-size: 16px; border-bottom: 1px solid #000; }
+  p { margin: 0 0 6px; }
+  .addalt { background: #ff0; font-weight: 700; display: inline-block; margin: 4px 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  table.price { width: 90%; border-collapse: collapse; margin: 22px 0; }
+  table.price td { border: 1px solid #000; padding: 14px 8px; font-weight: 700; }
+  table.price td.amt { width: 1.7in; font-weight: 400; }
+  ol { margin: 4px 0; padding-left: 52px; }
+  .pay { list-style: none; padding-left: 60px; margin: 2px 0; }
+  .sign { display: grid; grid-template-columns: auto 1fr auto 1.6in; gap: 10px; align-items: end; margin: 24px 0 18px; font-weight: 700; }
+  .sign .line { border-bottom: 1px solid #000; height: 22px; }
+  .accept { font-size: 11px; font-style: italic; }
+  p, table, .sign, .addalt { break-inside: avoid; }
+  h3, h4 { break-after: avoid; }
+
+  .aibar { display: flex; gap: 8px; align-items: center; max-width: 8.5in; margin: 0 auto 12px; font-size: 13px; }
+  .aibar input { flex: 1; }
+  #aiStatus { color: #555; font-size: 12px; max-width: 8.5in; margin: -6px auto 10px; }
+  #aiStatus.bad { color: #b00020; }
+  #askBox { position: fixed; z-index: 10; display: flex; gap: 6px; width: 340px; padding: 6px; background: #fff; border: 1px solid #ccd; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  #askBox[hidden] { display: none; }
+  #askBox input { flex: 1; }
+  #aiFrame { display: block; width: 8.5in; min-height: 11in; margin: 0 auto; border: 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; height: auto; } .page { transform-origin: top left; } }
+  @media print {
+    @page { size: letter; margin: .5in; }
+    body { background: #fff; }
+    .app { display: block; height: auto; }
+    .wizard { display: none; }
+    .viewer { padding: 0; overflow: visible; }
+    .page { box-shadow: none; padding: 0; width: auto; min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="wizard">
+    <div class="bar">
+      <label style="display:flex;gap:6px;margin:0"><input type="checkbox" id="hl" checked style="width:auto"> Bold data fields</label>
+      <select id="mode" class="btn"><option value="code">Code renderer</option><option value="ai">AI engine</option></select>
+      <button class="btn" id="print">Print</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="tabs bar"><button data-tab="form" class="on">Wizard</button><button data-tab="json">JSON</button></div>
+    <div id="formTab"></div>
+    <div id="jsonTab" hidden><div class="err" id="jsonErr"></div><textarea id="json" spellcheck="false"></textarea></div>
+  </aside>
+  <main class="viewer">
+    <div id="aiPanel" hidden>
+      <div class="aibar">
+        <input id="instr" placeholder="Edit the whole quote, or select text in it to edit just that part">
+        <button class="btn" id="apply">Apply edit</button>
+        <button class="btn" id="regen" title="Discard the current version and write it fresh from the samples">Start over</button>
+      </div>
+      <div id="aiStatus"></div>
+      <div id="askBox" hidden><input placeholder="What should change here?"><button class="btn">Edit</button></div>
+      <iframe id="aiFrame" sandbox="allow-same-origin allow-modals" title="AI-generated quote"></iframe>
+    </div>
+    <div class="page hl" id="quote"></div>
+  </main>
+</div>
+
+<script>
+const START = {
+  contact: 'Ed Michinski',
+  billedTo: { name: 'Colleen Babb', company: 'Turner Construction', address: '66 Hudson Boulevard E\nNew York, NY 10001' },
+  date: '2025-06-25',
+  proposalNumber: '15565 LS',
+  jobLocation: '1411 Broadway,\nNew York, NY, 10028',
+  freight: 6100,
+  leadTimes: { trackWeeks: '1-2', panelWeeks: '3-4', trackInstallDays: '3-4', panelInstallDays: '1' },
+  terms: { laborType: 'Non-Union', wageRates: 'Standard Wage Rates', dropOff: 'Roof', paymentShopDrawings: 33, paymentTrackInstall: 33, firmDays: 60 },
+  walls: [
+    { label: 'Wall A', width: `48'-2"`, height: `10'-0"`, panelCount: 12, panelType: 'Continuously Hinged Panels', quantity: 1,
+      series: '3000 Series', model: 'Model 3030GL', configuration: 'Hinged Paired Panels', trackLayout: 'Hinged-Pair (Straight-Line) Track Layout',
+      insulation: 'GL insulated', finish: 'Unfinished Rift Cut White Oak Veneer', thickness: '4"', face: 'Steel Faced', gypsum: '1/2"',
+      trim: 'Trimless Design', trackFinish: 'Anodized Aluminum', verticalSeals: 'Tongue-and-Groove',
+      bottomSeals: 'Retractable Seals used with limited pressure mechanism', jamb: 'Fixed Wall Jamb', finalSeal: 'Bulb',
+      trackSystem: 'Aluminum Track System', stacking: 'Bi-Fold', pocketDoors: 'Bi-Fold', header: 'Pre-Drilled Steel Beam',
+      stc: '56 (Highest Available)', price: 55524,
+      alternates: [{ description: 'Unfinished Rift Cut white Oak Veneer (finished by others)', amount: 26446 }] },
+    // Invented sample walls (B and C) — not from the PDF.
+    { label: 'Wall B', width: `32'-0"`, height: `9'-0"`, panelCount: 8, panelType: 'Individual Panels', quantity: 1,
+      series: '3000 Series', model: 'Model 3020', configuration: 'Individual Panels', trackLayout: 'Multi-Directional Track Layout',
+      insulation: 'GL insulated', finish: 'Vinyl Fabric', thickness: '4"', face: 'Steel Faced', gypsum: '1/2"',
+      trim: 'Trimless Design', trackFinish: 'Anodized Aluminum', verticalSeals: 'Tongue-and-Groove',
+      bottomSeals: 'Retractable Seals used with limited pressure mechanism', jamb: 'Expandable Wall Jamb', finalSeal: 'Bulb',
+      trackSystem: 'Aluminum Track System', stacking: 'Remote Stacking', pocketDoors: 'None', header: 'Unistrut Support Structure',
+      stc: '52', price: 38750,
+      alternates: [{ description: 'Fabric-Wrapped Tackable Finish', amount: 4200 }] },
+    { label: 'Wall C', width: `24'-6"`, height: `10'-0"`, panelCount: 6, panelType: 'Continuously Hinged Panels', quantity: 1,
+      series: '3000 Series', model: 'Model 3030GL', configuration: 'Hinged Paired Panels', trackLayout: 'Hinged-Pair (Straight-Line) Track Layout',
+      insulation: 'GL insulated', finish: 'Painted Steel', thickness: '4"', face: 'Steel Faced', gypsum: '1/2"',
+      trim: 'Trimless Design', trackFinish: 'Anodized Aluminum', verticalSeals: 'Tongue-and-Groove',
+      bottomSeals: 'Retractable Seals used with limited pressure mechanism', jamb: 'Fixed Wall Jamb', finalSeal: 'Bulb',
+      trackSystem: 'Aluminum Track System', stacking: 'Bi-Fold', pocketDoors: 'Bi-Fold', header: 'Pre-Drilled Steel Beam',
+      stc: '56 (Highest Available)', price: 29880, alternates: [] },
+  ],
+};
+
+const QUOTE_FIELDS = [
+  ['Quote', [['contact', 'Contact'], ['date', 'Date', 'date'], ['proposalNumber', 'Proposal #'], ['jobLocation', 'Job location', 'area'], ['freight', 'Freight', 'number']]],
+  ['Billed to', [['billedTo.name', 'Name'], ['billedTo.company', 'Company'], ['billedTo.address', 'Address', 'area']]],
+  ['Lead times', [['leadTimes.trackWeeks', 'Track (weeks)'], ['leadTimes.panelWeeks', 'Panels (weeks)'], ['leadTimes.trackInstallDays', 'Track install (days)'], ['leadTimes.panelInstallDays', 'Panel install (days)']]],
+  ['Terms', [['terms.laborType', 'Labor type'], ['terms.wageRates', 'Wage rates'], ['terms.dropOff', 'Drop-off'], ['terms.paymentShopDrawings', '% at shop drawings', 'number'], ['terms.paymentTrackInstall', '% at track install', 'number'], ['terms.firmDays', 'Pricing firm (days)', 'number']]],
+];
+const WALL_FIELDS = [['label', 'Label'], ['width', 'Width'], ['height', 'Height'], ['panelCount', 'Panel count', 'number'], ['panelType', 'Panel type'],
+  ['quantity', 'Quantity', 'number'], ['series', 'Series'], ['model', 'Model'], ['configuration', 'Panel configuration'], ['trackLayout', 'Track layout'],
+  ['insulation', 'Insulation'], ['finish', 'Finish'], ['thickness', 'Thickness'], ['face', 'Face'], ['gypsum', 'Gypsum'], ['trim', 'Trim'],
+  ['trackFinish', 'Track finish'], ['verticalSeals', 'Vertical seals'], ['bottomSeals', 'Bottom seals'], ['jamb', 'Jamb'], ['finalSeal', 'Final seal'],
+  ['trackSystem', 'Track system'], ['stacking', 'Stacking'], ['pocketDoors', 'Pocket doors'], ['header', 'Header'], ['stc', 'STC'], ['price', 'Price (line total)', 'number']];
+
+const clone = o => JSON.parse(JSON.stringify(o));
+let data = clone(START);
+const openWalls = new WeakSet();
+
+// ---------- helpers ----------
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const F = v => `<span class="f">${esc(v).replace(/\n/g, '<br>')}</span>`;
+const money = n => (Number(n) || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+// ponytail: vowel-letter check; misses "a Unistrut"/"an hour" style exceptions, add a word list if one bites.
+const article = v => /^[aeiou]/i.test(String(v ?? '').trim()) ? 'an' : 'a';
+const ONES = 'ZERO ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE THIRTEEN FOURTEEN FIFTEEN SIXTEEN SEVENTEEN EIGHTEEN NINETEEN'.split(' ');
+const TENS = ' _ TWENTY THIRTY FORTY FIFTY SIXTY SEVENTY EIGHTY NINETY'.split(' ');
+const words = n => n < 20 ? ONES[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : '') : String(n);
+const counted = n => { n = Math.max(0, Math.floor(Number(n) || 0)); return `${words(n)} (${n})`; };
+const fmtDate = d => { const t = new Date(d + 'T00:00:00Z'); return isNaN(t) ? (d || '') : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+const plural = (v, word) => `${word}${String(v).trim() === '1' ? '' : 's'}`;
+const getPath = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => a[k] ??= {}, o)[last] = v; }
+const walls = () => Array.isArray(data.walls) ? data.walls : [];
+const wallTotal = () => walls().reduce((s, w) => s + (Number(w.price) || 0), 0);
+const size = w => `${w.width ?? ''} W x ${w.height ?? ''} H`;
+
+// ---------- quote ----------
+function wallSection(w) {
+  const a = (v) => `${article(v)} ${F(v)}`;
+  const alts = (w.alternates || []).map(x => `<div class="addalt">**${esc(w.label)}: ${F(x.description)} ADD ${F(money(x.amount))}**</div>`).join('<br>');
+  return `<section class="wallsec">
+  <h3 class="wallhead">${F(w.label)} — ${F(w.width)} W x ${F(w.height)} H</h3>
+  <h4>PANELS:</h4>
+  <p>This wall system utilizes the Kwik-Wall <b>${F(w.series)} ${F(w.model)}</b> configured with <b>${F(w.configuration)}</b> designed for use with
+  ${a(w.trackLayout)}, and includes <b>${F(w.insulation)}</b> for enhanced acoustic performance. The wall consists of Multiple <b>${F(w.configuration)}</b>,
+  finished in ${a(w.finish)} finish (as selected from the manufacturer’s standard offerings). The wall stands ${F(w.height)} in height,
+  with panel widths varying as needed.<br>
+  <b>Each panel is</b> Nominally <b>${F(w.thickness)} Thick</b>, Constructed with ${a(w.face)} ${F(w.gypsum)} gypsum board laminated to an acoustic material,
+  Features ${a(w.trim)}, Suspended from ${a(w.trackFinish)} overhead track system, allowing for smooth and efficient movement.<br>
+  <i>Acoustic performance is enhanced through:</i> ${F(w.verticalSeals)} vertical seals that create a continuous interlock. ${F(w.bottomSeals)} operable bottom
+  seals, set at the time of panel’s placement and retract into the panels when in use for virtually effortless movement. End panels will
+  incorporate ${a(w.jamb)}, ${F(w.finalSeal)} as a final seal.</p>
+  <h4>TRACK:</h4>
+  <p>We will be using ${article(w.trackSystem)} <b><i>${F(w.trackSystem)}</i></b> to suspend the doors from above. This track allows for ${F(w.stacking)} of the panels when not in use.</p>
+  <h4>POCKET DOORS: <span style="font-weight:400">${F(w.pocketDoors)}</span></h4>
+  <h4>SUPPORT STRUCTURE (HEADER):</h4>
+  <p>Doors will be hung from ${a(w.header)} above, to manufacturer’s specs, as supplied by others. Soffits, if required, as supplied by others.</p>
+  ${alts}
+</section>`;
+}
+
+function stcSentence() {
+  const ws = walls();
+  const same = ws.every(w => String(w.stc) === String(ws[0]?.stc));
+  if (same) return `Each door will carry a <u>minimum <i>STC</i></u> <i>of</i> <b>${F(ws[0]?.stc)}</b>.`;
+  return `Each door will carry a <u>minimum <i>STC</i></u> as follows: ${ws.map(w => `${esc(w.label)} – <b>${F(w.stc)}</b>`).join('; ')}.`;
+}
+
+function renderQuote() {
+  const d = data, lt = d.leadTimes || {}, t = d.terms || {}, ws = walls(), n = ws.length;
+  document.getElementById('quote').innerHTML = `
+<div class="head">
+  <div class="logo">COMPANY LOGO</div>
+  <div class="co">
+    <p><b>Contact:</b> ${F(d.contact)}</p>
+    <p><b>Address:</b> 567 Commerce St,<br>Franklin Lakes, NJ, 07417</p>
+    <p><b>Phone:</b> (973) 884-0474</p><p><b>Fax:</b> (973) 884-1606</p>
+    <p><b>Website:</b> <a href="https://contemporarywalls.com">contemporarywalls.com</a></p>
+  </div>
+</div>
+<div class="twocol">
+  <div class="billed"><b>BILLED TO:</b>
+    <div>${F(d.billedTo?.name)}</div><div>${F(d.billedTo?.company)}</div><div>${F(d.billedTo?.address)}</div>
+  </div>
+  <div class="meta">
+    <b>Date:</b><span class="v">${F(fmtDate(d.date))}</span>
+    <b>Proposal #:</b><span class="v">${F(d.proposalNumber)}</span>
+    <b>Job Location:</b><span class="v">${F(d.jobLocation)}</span>
+  </div>
+</div>
+<p>Thank you for considering Contemporary Wall Systems for this project. As discussed, we are offering a proposal to furnish, deliver, and install,
+as noted, <b>${F(counted(n))} Operable Wall${n === 1 ? '' : 's'}</b> as specified below, at the above named project.</p>
+<h4>Specifications as follows:</h4>
+<table class="spec">${ws.map(w => `<tr><td>${F(w.label)}</td><td>${F(w.width)} W x ${F(w.height)} H</td><td>${F(counted(w.panelCount))}</td><td>${F(w.panelType)}</td><td>${F(w.quantity)} each</td></tr>`).join('')}</table>
+${ws.map(wallSection).join('')}
+<h4>GENERAL:</h4>
+<p>${stcSentence()} Estimated delivery would be ${F(lt.trackWeeks)} weeks after approval of shop drawings for tracks, &amp; ${F(lt.panelWeeks)} weeks
+for panels. Installation of tracks would take approximately ${F(lt.trackInstallDays)} working ${plural(lt.trackInstallDays, 'day')}, panels installation would take
+${F(lt.panelInstallDays)} additional ${plural(lt.panelInstallDays, 'day')}.</p>
+<table class="price">
+  ${ws.map(w => `<tr><td>${F(w.label)} — As described, furnished and installed</td><td class="amt">${F(money(w.price))}</td></tr>`).join('')}
+  <tr><td>Estimated Inbound Freight + Local Delivery</td><td class="amt">${F(money(d.freight))}</td></tr>
+  <tr><td>Total</td><td class="amt">${F(money(wallTotal() + (Number(d.freight) || 0)))}</td></tr>
+</table>
+<p><b>Above Proposal is a Good Faith Estimate, Based on the Information Provided &amp; Subject to Revision Upon Site Visit &amp; Inspection.
+Pricing is Firm for ${F(t.firmDays)} Days From Date Above</b></p>
+<h4>General Notes and Terms:</h4>
+<ol>
+  <li>All materials are <b>FOB factory</b>, prepaid, and added to the final invoice.</li>
+  <li><b>Electrical, HVAC, and sprinkler system modifications</b>, if required, are the responsibility of others.</li>
+  <li>All labor is <b>${F(t.laborType)}</b>, performed at <b>${F(t.wageRates)}</b> during regular hours (Monday–Friday, 7:00 AM–3:30 PM).</li>
+  <li><b>Delivery includes drop-off to the ${F(t.dropOff)}</b> of the site, if applicable.</li>
+  <li>Pricing is <b>exclusive of any applicable taxes</b>, which will be added as required.</li>
+  <li>The <b>customer is responsible for obtaining any necessary permits or associated fees</b>.</li>
+  <li>Final pricing is <b>subject to site inspection and verification</b> of all dimensions and conditions by our installation team.</li>
+  <li>Any additional requirements or unforeseen conditions may be subject to <b>revised pricing or additional charges</b>.</li>
+  <li>Panel colors and finishes are available <b>as per the manufacturer’s current standard offerings</b>.</li>
+  <li>A <b>10-year factory warranty</b> is provided on all operable wall systems.</li>
+  <li><b>Payment Terms</b>:
+    <ul class="pay"><li>- <b>${F(t.paymentShopDrawings + '%')}</b> due upon approval of shop drawings</li>
+    <li>- <b>${F(t.paymentTrackInstall + '%')}</b> due upon track installation</li>
+    <li>- Remaining balance due upon final completion</li></ul></li>
+</ol>
+<div class="sign"><span>Signed By:</span><span class="line"></span><span>Date:</span><span class="line" style="font-weight:400">${F(fmtDate(d.date))}</span></div>
+<div class="accept"><b style="font-style:normal">ACCEPTANCE OF PROPOSAL:</b><br>
+The above prices, specifications, and conditions are satisfactory and are hereby accepted. Any alteration or deviation from above specifications will be
+executed upon written approval and may/will be subject to additional costs over and above the estimate. All removal of packing material is the customer's
+responsibility. Electrical and H.V.A.C. installation(s) are not included. Visa, Mastercard and American Express (AMEX) are accepted. Payments by credit card
+will be charged a processing fee. Pricing subject to applicable sales tax unless otherwise noted. Late payments will be subject to a 1.5% finance charge per
+month. Cancellations will be subject to a restocking fee.</div>`;
+}
+
+function renderStatus() {
+  const n = walls().length, f = Number(data.freight) || 0;
+  document.getElementById('status').textContent =
+    `${n} wall${n === 1 ? '' : 's'} · Walls ${money(wallTotal())} · Freight ${money(f)} · Total ${money(wallTotal() + f)}`;
+}
+
+// ---------- wizard ----------
+function input(path, label, type = 'text') {
+  const v = getPath(data, path) ?? '';
+  const ctl = type === 'area' ? `<textarea rows="2" data-path="${path}">${esc(v)}</textarea>`
+    : `<input type="${type}" data-path="${path}" data-type="${type}" value="${esc(v)}">`;
+  return `<label>${label}${ctl}</label>`;
+}
+const summary = w => `${esc(w.label)} · ${esc(size(w))} · ${money(w.price)}`;
+
+function renderForm() {
+  const ws = walls();
+  document.getElementById('formTab').innerHTML =
+    QUOTE_FIELDS.map(([title, fs]) => `<fieldset><legend>${title}</legend>${fs.map(f => input(...f)).join('')}</fieldset>`).join('') +
+    `<fieldset><legend>Walls</legend>${ws.map((w, i) => `
+      <details class="wall" data-i="${i}" ${openWalls.has(w) ? 'open' : ''}>
+        <summary id="sum${i}">${summary(w)}</summary>
+        <div>${WALL_FIELDS.map(([k, l, t]) => input(`walls.${i}.${k}`, l, t)).join('')}
+          <b style="font-size:12px">Add alternates</b>
+          ${(w.alternates || []).map((x, j) => `<div class="alt">
+            <input data-path="walls.${i}.alternates.${j}.description" value="${esc(x.description)}" placeholder="Description">
+            <input type="number" data-type="number" data-path="walls.${i}.alternates.${j}.amount" value="${esc(x.amount)}">
+            <button class="btn" data-act="rm-alt" data-i="${i}" data-j="${j}">×</button></div>`).join('')}
+          <div class="bar" style="margin-top:6px"><button class="btn" data-act="add-alt" data-i="${i}">+ Add alternate</button>
+            <button class="btn" data-act="rm-wall" data-i="${i}" ${ws.length < 2 ? 'disabled' : ''}>Remove wall</button></div>
+        </div>
+      </details>`).join('')}
+      <button class="btn" data-act="add-wall">+ Add wall</button></fieldset>`;
+}
+
+function nextLabel() {
+  const codes = walls().map(w => /^Wall ([A-Z])$/.exec(w.label)?.[1].charCodeAt(0)).filter(Boolean);
+  const next = codes.length ? Math.max(...codes) + 1 : 65 + walls().length;
+  return next <= 90 ? `Wall ${String.fromCharCode(next)}` : `Wall ${walls().length + 1}`;
+}
+
+function refresh({ form = false, json = true } = {}) {
+  if (form) renderForm();
+  renderQuote(); renderStatus();
+  if (json) document.getElementById('json').value = JSON.stringify(data, null, 2);
+  if (mode() === 'ai') { clearTimeout(ai.timer); ai.timer = setTimeout(() => runAI(), 1500); }
+}
+
+// ---------- AI engine (needs server.mjs) ----------
+const ai = { template: null, data: null, html: null, busy: false, again: false, timer: 0 };
+const mode = () => document.getElementById('mode').value;
+const frame = document.getElementById('aiFrame');
+const hlOn = () => document.getElementById('hl').checked;
+function aiStatus(text, bad = false) { const s = document.getElementById('aiStatus'); s.textContent = text; s.classList.toggle('bad', bad); }
+
+function showAI(html) {
+  frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body { margin: 0; padding: .6in .75in; background: #fff; } @media print { body { padding: 0; } }
+    .hl .f { font-weight: 700; }</style></head>
+    <body class="${hlOn() ? 'hl' : ''}">${html}</body></html>`;
+}
+const fit = () => { frame.style.height = frame.contentDocument.documentElement.scrollHeight + 'px'; };
+frame.addEventListener('load', () => {
+  fit();
+  frame.contentDocument.addEventListener('mouseup', onSelect);
+  frame.contentDocument.addEventListener('keydown', e => e.key === 'Escape' && hideAsk());
+});
+
+// While Claude writes, swap the body in place (a srcdoc reload would flash) and follow the writing point.
+function livePreview(html) {
+  const body = frame.contentDocument?.body;
+  if (!body) return;
+  body.innerHTML = html + '<span style="display:inline-block;width:2px;height:1em;background:#2563eb;vertical-align:text-bottom"></span>';
+  fit();
+  const v = document.querySelector('.viewer');
+  v.scrollTop = Math.max(0, frame.offsetTop + frame.offsetHeight - v.clientHeight + 80);
+}
+
+async function runAI(instruction = '', selection = '') {
+  if (ai.busy) { ai.again = true; return; }
+  ai.busy = true;
+  hideAsk();
+  aiStatus(instruction ? `Applying "${instruction}"…` : ai.template ? 'Updating…' : 'Writing the first version from the samples…');
+  if (!ai.template) showAI('<p style="color:#888;font:14px system-ui">Writing the first version from the samples…</p>');
+  const sent = clone(data);
+  try {
+    const res = await fetch('/generate', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data: sent, previousTemplate: ai.template, previousData: ai.data, instruction, selection }) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    // NDJSON: {preview} lines while Claude writes, then one final result line.
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '', r = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const line of lines.filter(Boolean)) { const o = JSON.parse(line); if ('preview' in o) livePreview(o.preview); else r = o; }
+    }
+    if (!r) throw new Error('stream ended early');
+    const kept = ai.template ? 'Kept the previous version. ' : '';
+    if (r.error || r.errors) {
+      if (ai.html) showAI(ai.html); // the preview was unchecked: put the last good version back
+      aiStatus(r.error ? `${kept}Engine error: ${r.error}` : `${kept}Claude's template failed the checks twice: ${r.errors.join(' ')}`, true);
+    } else {
+      const unchanged = instruction && r.template === ai.template;
+      ai.template = r.template; ai.data = sent; ai.html = r.html; showAI(r.html);
+      aiStatus(unchanged ? `Claude made no changes for "${instruction}". Try wording it differently.` : r.source === 'refill' ? 'Values refilled, no AI call needed.' : `Written by ${r.model} (${r.usage?.output_tokens ?? '?'} output tokens, ≈ $${(r.usage?.cost ?? 0).toFixed(3)}). Passed all checks.`);
+    }
+  } catch (e) {
+    if (ai.html) showAI(ai.html);
+    aiStatus(`Engine not reachable (${e instanceof Error ? e.message : e}). Run: node prototypes/proposal-engine/server.mjs and open http://localhost:5199`, true);
+  }
+  ai.busy = false;
+  if (ai.again) { ai.again = false; runAI(); }
+}
+
+// Floating edit box: select text in the quote, type what to change, Enter.
+const askBox = document.getElementById('askBox'), askInput = askBox.querySelector('input');
+let askSel = '';
+function hideAsk() { askBox.hidden = true; }
+function onSelect() {
+  const sel = frame.contentWindow.getSelection(), text = sel?.toString().trim();
+  if (!text || ai.busy) return hideAsk();
+  const r = sel.getRangeAt(0).getBoundingClientRect(), f = frame.getBoundingClientRect();
+  askSel = text;
+  askBox.style.left = Math.min(f.left + r.left, window.innerWidth - 350) + 'px';
+  askBox.style.top = f.top + r.bottom + 8 + 'px';
+  askBox.hidden = false;
+  askInput.value = '';
+  askInput.focus();
+}
+function submitAsk() { const v = askInput.value.trim(); if (v) runAI(v, askSel); }
+askInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitAsk(); if (e.key === 'Escape') hideAsk(); });
+askBox.querySelector('button').addEventListener('click', submitAsk);
+document.querySelector('.viewer').addEventListener('scroll', () => { if (!ai.busy) hideAsk(); });
+
+document.getElementById('mode').addEventListener('change', () => {
+  const on = mode() === 'ai';
+  document.getElementById('aiPanel').hidden = !on;
+  document.getElementById('quote').hidden = on;
+  if (on) runAI();
+});
+document.getElementById('apply').addEventListener('click', () => {
+  const instr = document.getElementById('instr');
+  if (!instr.value.trim()) return;
+  runAI(instr.value.trim());
+  instr.value = '';
+});
+document.getElementById('instr').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('apply').click(); });
+document.getElementById('regen').addEventListener('click', () => { ai.template = null; ai.data = null; runAI(); });
+
+const formTab = document.getElementById('formTab');
+formTab.addEventListener('input', e => {
+  const el = e.target, path = el.dataset.path;
+  if (!path) return;
+  setPath(data, path, el.dataset.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value);
+  const m = /^walls\.(\d+)\./.exec(path);
+  if (m) document.getElementById('sum' + m[1]).innerHTML = summary(walls()[m[1]]);
+  refresh();
+});
+formTab.addEventListener('toggle', e => {
+  const w = walls()[e.target.dataset.i];
+  if (w) e.target.open ? openWalls.add(w) : openWalls.delete(w);
+}, true);
+formTab.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  e.preventDefault();
+  const ws = walls(), i = Number(b.dataset.i);
+  if (b.dataset.act === 'add-wall') {
+    const w = { ...clone(ws[ws.length - 1]), label: nextLabel(), alternates: [] };
+    ws.push(w); openWalls.add(w);
+  }
+  if (b.dataset.act === 'rm-wall' && ws.length > 1) ws.splice(i, 1);
+  if (b.dataset.act === 'add-alt') (ws[i].alternates ??= []).push({ description: '', amount: 0 });
+  if (b.dataset.act === 'rm-alt') ws[i].alternates.splice(Number(b.dataset.j), 1);
+  refresh({ form: true });
+});
+
+document.getElementById('json').addEventListener('input', e => {
+  const err = document.getElementById('jsonErr');
+  try {
+    const next = JSON.parse(e.target.value);
+    if (!Array.isArray(next.walls) || !next.walls.length) throw new Error('"walls" must be a non-empty array');
+    data = next; err.textContent = '';
+    refresh({ form: true, json: false });
+  } catch (x) { err.textContent = x.message; }
+});
+
+document.querySelector('.tabs').addEventListener('click', e => {
+  const tab = e.target.dataset.tab;
+  if (!tab) return;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.getElementById('formTab').hidden = tab !== 'form';
+  document.getElementById('jsonTab').hidden = tab !== 'json';
+});
+document.getElementById('hl').addEventListener('change', e => {
+  document.getElementById('quote').classList.toggle('hl', e.target.checked);
+  frame.contentDocument?.body?.classList.toggle('hl', e.target.checked);
+});
+document.getElementById('print').addEventListener('click', () => mode() === 'ai' ? frame.contentWindow.print() : window.print());
+document.getElementById('reset').addEventListener('click', () => { data = clone(START); document.getElementById('jsonErr').textContent = ''; refresh({ form: true }); });
+
+refresh({ form: true });
+</script>
+</body>
+</html>

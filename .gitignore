@@ -79,3 +79,6 @@ supabase/.env
 
 # Playwright saved auth state (contains live session tokens)
 playwright/.auth/
+
+# Customer proposal used as a prototype sample; contains real client names
+prototypes/proposal-engine/samples/*.pdf

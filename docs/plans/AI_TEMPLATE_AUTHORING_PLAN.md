@@ -1,6 +1,7 @@
 # AI Template Authoring Plan
 
-> **Status:** Not implemented. Design notes for future work.
+> **Status:** Superseded by [PROPOSAL_ENGINE_PLAN.md](PROPOSAL_ENGINE_PLAN.md). Kept for the
+> spec-line vocabulary and key-safety notes, which the engine's view builder still needs.
 
 ## The problem
 
