@@ -27,6 +27,13 @@ export interface ItemView {
   panelCount: string; price: string;
 }
 
+/** A model's edit to a template. Each html is one complete top-level element carrying data-block. */
+export interface Patch {
+  replace: { id: string; html: string }[];
+  insert: { after: string | null; html: string }[];
+  remove: string[];
+}
+
 /** Everything a template may show, already formatted. The model references it only by path. */
 export interface ProposalView {
   company: { name: string; logo: string; address: string; phone: string; fax: string; website: string };
