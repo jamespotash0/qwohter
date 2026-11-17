@@ -40,7 +40,12 @@ export function describeChanges(prev: ProposalView, next: ProposalView): string[
   return out;
 }
 
-const retryText = (reply: string, errors: string[]) =>
+/** Key-order-independent JSON, because Postgres JSONB returns stored snapshots with keys reordered. */
+const canonical = (v: unknown): string => Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
+  : v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(',')}}`
+  : JSON.stringify(v);
+
+const retryText =(reply: string, errors: string[]) =>
   `Your previous reply was rejected by the renderer:\n${errors.map((e) => `- ${e}`).join('\n')}\n\nYour previous reply was:\n${reply}\n\nFix these and reply again in the same format.`;
 
 export async function generate(req: EngineRequest, deps: EngineDeps): Promise<EngineResult> {
@@ -63,6 +68,10 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     return { status: 200, version, html: render(template, view, kit.locked), source, model, costUsd: cost };
   };
 
+  // Nothing changed: hand back the current version rather than stacking identical ones.
+  if (prev && !req.instruction && canonical(prev.view) === canonical(view)) {
+    return { status: 200, version: prev.version, html: render(prev.template, view, kit.locked), source: 'refill', costUsd: 0 };
+  }
   if (prev && !req.instruction && !needsModel(prev.view, view) && !validate(prev.template, view, kit.locked).length) {
     return save(prev.template, 'refill', undefined, { input_tokens: 0, output_tokens: 0 }, 0);
   }

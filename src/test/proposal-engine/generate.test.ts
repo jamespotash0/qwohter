@@ -100,6 +100,18 @@ describe('generate', () => {
     expect(await generate(req, deps)).toEqual({ status: 409, error: 'A newer version was just created. Try again.' });
   });
 
+  it('returns the current version without saving when nothing changed, whatever the key order', async () => {
+    // Postgres JSONB returns object keys in its own order.
+    const reverseKeys = (v: unknown): unknown => Array.isArray(v) ? v.map(reverseKeys)
+      : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reverseKeys(x)])) : v;
+    const shuffled = reverseKeys(view) as ProposalView;
+    const { deps, calls, saved } = fakeDeps({ prev: { version: 5, template: templateFor(view), view: shuffled } });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, version: 5, source: 'refill', costUsd: 0 });
+    expect(saved).toHaveLength(0);
+    expect(calls).toHaveLength(0);
+  });
+
   it('redrafts from scratch as the next version number', async () => {
     const { deps, calls } = fakeDeps({ prev: { version: 3, template: templateFor(view), view }, replies: [templateFor(view)] });
     const res = await generate({ ...req, redraft: true }, deps);

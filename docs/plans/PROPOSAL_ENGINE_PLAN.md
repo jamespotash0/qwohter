@@ -1,7 +1,8 @@
 # Proposal Engine Plan
 
-> **Status:** Not implemented. A working prototype is in `prototypes/proposal-engine/` on
-> `feature/proposal-engine`. Supersedes [AI_TEMPLATE_AUTHORING_PLAN.md](AI_TEMPLATE_AUTHORING_PLAN.md).
+> **Status:** Phase 1 implemented on `feature/proposal-engine` (the `proposal-engine` edge function,
+> tables, and `supabase/functions/_shared/proposal-engine/`). Phases 2–6 not started. The original prototype
+> is in `prototypes/proposal-engine/`. Supersedes [AI_TEMPLATE_AUTHORING_PLAN.md](AI_TEMPLATE_AUTHORING_PLAN.md).
 
 ## The change
 
@@ -79,8 +80,19 @@ New in the real build: **grammar slots.** `{{walls.0.header|a}}` → "a Pre-Dril
 The prototype regenerates the whole template on every AI update, which is ~5k output tokens. In the real
 engine, each block carries an id (`<section data-block="wall-2">`) and the model returns only the blocks it
 changes, plus inserts and deletes; code splices them into the current template. This keeps untouched text
-identical, which also protects earlier edits, and should cut update cost several times. That's an
-estimate, to be measured in phase 1.
+identical, which also protects earlier edits.
+
+Measured in phase 1 on 10 local proposals with 1–6 walls (all on the CWS rules and sample):
+
+| Call | Model | Mean cost | Mean time |
+|---|---|---|---|
+| First draft | Sonnet 5.5 | $0.071 (range $0.040–0.110, rises with wall count) | 34s |
+| Patch: wall added | Haiku 5.5 | $0.0025 | 12s |
+| Patch: chat request | Haiku 5.5 | $0.0013 | 3.5s |
+| Refill: value change | none | $0 | under 0.3s |
+
+Calls run non-streaming with `max_tokens: 20000`: the SDK's stream helper hit the edge runtime's CPU
+limit on large drafts.
 
 When the engine calls the model:
 
@@ -113,11 +125,14 @@ Onboarding target: upload a past proposal and get a usable first draft of your o
 ```
 proposal_kits            org_id (unique), rules_md, locked_blocks jsonb, updated_by, updated_at
 proposal_kit_samples     org_id, storage_path, filename, mime, created_at
-proposal_versions       proposal_id, version, template_html, data_snapshot jsonb,
-                         source ('draft' | 'patch' | 'refill' | 'chat'), instruction text,
+proposal_versions        org_id, proposal_id, version (unique per proposal), template_html, view_snapshot jsonb,
+                         source ('draft' | 'patch' | 'refill'), instruction text,
                          model, input_tokens, output_tokens, cost_usd, created_by, created_at
-ai_usage                 org_id, month, cost_usd  (or a view over proposal_versions)
+proposal_ai_spend_monthly  view: org_id, month, cost_usd
+organizations.proposal_engine_enabled  boolean, default false
 ```
+
+(`proposal_documents` already exists and holds proposal attachments, so versions use `proposal_versions`.)
 
 RLS: every table scoped with `is_active_member(auth.uid(), organization_id)`. Kit writes need
 `has_org_role(..., ARRAY['Admin','Owner'])`. Samples bucket is per-org, private.
@@ -135,10 +150,11 @@ Assume 30 proposals per seat per month, each with 1 draft and 6 AI edits:
 | Setup | Per proposal | Per seat-month | % of $20 |
 |---|---|---|---|
 | Sonnet, full rewrites (the prototype as it is) | ~$0.35 | ~$10.50 | 52%. Not viable |
-| Sonnet draft + Sonnet patches (est. ~$0.01) | ~$0.11 | ~$3.30 | 16% |
-| **Sonnet draft + Haiku patches with grammar slots** | **~$0.06** | **~$1.70** | **~8%** |
+| **Sonnet draft + Haiku patches (measured, phase 1)** | **~$0.08** | **~$2.50** | **~12%** |
 
-Patch costs are estimates until phase 1 measures them.
+Measured with 3 structural patches and 3 chat requests per proposal. The draft is 85% of the cost, so
+the remaining lever is the draft: Haiku drafts for orgs over budget (already built), or for every org if
+Haiku's drafts hold up with grammar slots. That needs a side-by-side check before it becomes the default.
 
 Guardrails:
 

@@ -260,3 +260,5 @@ max_rows = 1000
 [storage]
 # Enable file type validation
 enabled = true
+[functions.proposal-engine]
+verify_jwt = false

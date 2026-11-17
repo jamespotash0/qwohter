@@ -12,10 +12,9 @@ Supabase Edge Functions run on Deno at the edge. Used for:
 
 ```
 supabase/functions/
-├── _shared/                    # Shared utilities
-│   ├── cors.ts                 # CORS headers
-│   ├── supabase.ts             # Client helpers
-│   └── validation.ts           # Input validation
+├── _shared/                    # Code shared between functions (relative .ts imports only)
+│   ├── proposal-engine/        # Pure engine logic; Vitest tests in src/test/proposal-engine/
+│   └── tracking/               # Carrier tracking providers
 ├── stripe-webhook/
 │   └── index.ts
 ├── send-notification-email/
@@ -61,6 +60,9 @@ supabase/functions/
 | `send-for-signature` | Create signing token, scan PDF for signature markers, compute hash, send email | JWT required |
 | `submit-signature` | Verify PDF hash, embed signature at detected position, process signing | Token verification |
 | `signature-reminders` | Send reminder emails for pending signatures (cron-triggered hourly via pg_cron) | Service role (cron) |
+| `proposal-engine` | Write or update a proposal's document with Claude: refill (value changes, no AI), patch (Haiku), draft (Sonnet). Saves each version to `proposal_versions`. Needs `organizations.proposal_engine_enabled` and a `proposal_kits` row | JWT required (`getUser`); reads under the caller's RLS |
+
+`proposal-engine` keeps its logic in `_shared/proposal-engine/`, which uses relative `.ts` imports and no Deno or npm APIs, so Vitest can test it. Keep new logic there and the function itself to IO.
 
 ### Carrier tracking
 
@@ -306,7 +308,7 @@ return new Response(
 
 ## CORS Headers
 
-**Location:** `supabase/functions/_shared/cors.ts`
+Each function defines these locally; there is no shared `cors.ts`.
 
 ```typescript
 export const corsHeaders = {

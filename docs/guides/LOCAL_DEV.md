@@ -146,6 +146,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `ip-tracking` | Rate limiting IP detection | _(none)_ |
 | `dev-impersonate` | Dev-only user impersonation | _(none)_ |
 | `export-proposal-pdf` | PDF generation | _(none)_ |
+| `proposal-engine` | AI-written proposal documents (draft, patch, refill) | `ANTHROPIC_API_KEY` |
 | `generate-google-doc` | Google Docs integration | Google OAuth secrets |
 | `google-oauth-callback` | Google OAuth flow | Google OAuth secrets |
 | `get-mapbox-token` | Mapbox proxy | `MAPBOX_PUBLIC_TOKEN` |
