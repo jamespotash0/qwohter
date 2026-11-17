@@ -1,0 +1,101 @@
+// Orchestrates one generation: refill when values changed, patch when structure changed, draft otherwise.
+import { applyPatch, needsModel } from './patch.ts';
+import { PATCH_SCHEMA, buildDraftMessages, buildPatchMessages, parseDraft, parsePatch } from './prompt.ts';
+import { render } from './slots.ts';
+import type { EngineDeps, EngineRequest, EngineResult, ModelCall, ModelUsage, ProposalView } from './types.ts';
+import { validate } from './validate.ts';
+import { buildView } from './view.ts';
+
+export const DRAFT_MODEL = 'claude-sonnet-5-5';
+export const PATCH_MODEL = 'claude-haiku-5-5';
+/** AI spend allowed per active seat per month before drafts drop to Haiku. Never blocks. */
+export const BUDGET_PER_SEAT_USD = 2;
+
+// $ per 1M tokens: input, output, cache read, cache write.
+const PRICES: Record<string, [number, number, number, number]> = {
+  'claude-haiku-5-5': [0.10, 0.50, 0.01, 0.125],
+  'claude-sonnet-5-5': [2, 10, 0.10, 2.5],
+};
+
+export function costUsd(model: string, u: ModelUsage): number {
+  const [i, o, cr, cw] = PRICES[model] ?? [0, 0, 0, 0];
+  return (u.input_tokens * i + u.output_tokens * o + (u.cache_read_input_tokens ?? 0) * cr + (u.cache_creation_input_tokens ?? 0) * cw) / 1e6;
+}
+
+/** Plain-English list of structural changes, for the patch prompt. */
+export function describeChanges(prev: ProposalView, next: ProposalView): string[] {
+  const out: string[] = [];
+  const label = (v: ProposalView, id: string) => `${id} (${v.items[id]?.name || 'unnamed'})`;
+  for (const id of next.itemOrder) if (!prev.itemOrder.includes(id)) out.push(`Added item ${label(next, id)}: needs its own item-${id} block.`);
+  for (const id of prev.itemOrder) if (!next.itemOrder.includes(id)) out.push(`Removed item ${label(prev, id)}: remove block item-${id} and every reference to it.`);
+  const stcs = (v: ProposalView) => new Set(v.itemOrder.map((id) => v.items[id]?.stc)).size;
+  if ((stcs(prev) > 1) !== (stcs(next) > 1)) out.push(next.itemOrder.length && stcs(next) > 1 ? 'Items now have different STC ratings: list STC per item.' : 'All items now share one STC rating: state it once.');
+  const diff = (a: string[], b: string[], what: string) => {
+    for (const k of b) if (!a.includes(k)) out.push(`Added ${what} ${k}.`);
+    for (const k of a) if (!b.includes(k)) out.push(`Removed ${what} ${k}.`);
+  };
+  diff(prev.leadTimeOrder, next.leadTimeOrder, 'lead time');
+  diff(Object.keys(prev.misc), Object.keys(next.misc), 'note');
+  diff(prev.pricing.sectionOrder, next.pricing.sectionOrder, 'pricing section');
+  return out;
+}
+
+const retryText = (reply: string, errors: string[]) =>
+  `Your previous reply was rejected by the renderer:\n${errors.map((e) => `- ${e}`).join('\n')}\n\nYour previous reply was:\n${reply}\n\nFix these and reply again in the same format.`;
+
+export async function generate(req: EngineRequest, deps: EngineDeps): Promise<EngineResult> {
+  const loaded = await deps.loadProposal(req.proposalId);
+  if (!loaded) return { status: 404, error: 'Proposal not found.' };
+  const kit = await deps.loadKit(loaded.orgId);
+  if (!kit) return { status: 409, error: 'Set up your proposal kit first.' };
+
+  const view = buildView(loaded.row, loaded.org);
+  const latest = await deps.latestVersion(req.proposalId);
+  // A redraft ignores the current template but still takes the next version number.
+  const prev = req.redraft ? null : latest;
+  const version = latest ? latest.version + 1 : 1;
+  const save = async (template: string, source: 'draft' | 'patch' | 'refill', model: string | undefined, usage: ModelUsage, cost: number): Promise<EngineResult> => {
+    const result = await deps.saveVersion({
+      proposalId: req.proposalId, orgId: loaded.orgId, version, template, view, source, instruction: req.instruction,
+      model, inputTokens: usage.input_tokens, outputTokens: usage.output_tokens, costUsd: cost,
+    });
+    if (result === 'conflict') return { status: 409, error: 'A newer version was just created. Try again.' };
+    return { status: 200, version, html: render(template, view, kit.locked), source, model, costUsd: cost };
+  };
+
+  if (prev && !req.instruction && !needsModel(prev.view, view) && !validate(prev.template, view, kit.locked).length) {
+    return save(prev.template, 'refill', undefined, { input_tokens: 0, output_tokens: 0 }, 0);
+  }
+
+  const lockedNames = Object.keys(kit.locked);
+  const base = { view, locked: lockedNames, rulesMd: kit.rulesMd, samples: kit.samples, instruction: req.instruction };
+  let call: ModelCall;
+  let toTemplate: (text: string) => { template: string } | { error: string };
+  if (prev) {
+    const prompt = buildPatchMessages({ ...base, template: prev.template, changes: describeChanges(prev.view, view), selectionBlockId: req.selectionBlockId });
+    call = { model: PATCH_MODEL, ...prompt, jsonSchema: PATCH_SCHEMA };
+    toTemplate = (text) => { const p = parsePatch(text); return 'error' in p ? p : applyPatch(prev.template, p); };
+  } else {
+    const spend = await deps.monthSpend(loaded.orgId);
+    const over = spend.usd >= BUDGET_PER_SEAT_USD * Math.max(1, spend.seats);
+    call = { model: over ? PATCH_MODEL : DRAFT_MODEL, ...buildDraftMessages(base) };
+    toTemplate = (text) => ({ template: parseDraft(text) });
+  }
+
+  const total: ModelUsage = { input_tokens: 0, output_tokens: 0 };
+  let cost = 0;
+  let errors: string[] = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const reply = await deps.callModel(call);
+    total.input_tokens += reply.usage.input_tokens;
+    total.output_tokens += reply.usage.output_tokens;
+    cost += costUsd(call.model, reply.usage);
+    const out = toTemplate(reply.text);
+    errors = 'error' in out ? [out.error] : validate(out.template, view, kit.locked);
+    if (!errors.length && 'template' in out) return save(out.template, prev ? 'patch' : 'draft', call.model, total, cost);
+    // A fresh user turn rather than replaying the assistant turn, so no thinking blocks need to be carried.
+    const first = call.messages[0].content as Array<Record<string, unknown>>;
+    call = { ...call, messages: [{ role: 'user', content: [...first, { type: 'text', text: retryText(reply.text, errors) }] }] };
+  }
+  return { status: 422, error: 'The generated proposal failed its checks twice. The previous version is unchanged.', details: errors };
+}

@@ -27,6 +27,41 @@ export interface ItemView {
   panelCount: string; price: string;
 }
 
+export interface EngineRequest { proposalId: string; instruction?: string; selectionBlockId?: string; redraft?: boolean }
+
+export interface ModelUsage {
+  input_tokens: number; output_tokens: number;
+  cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null;
+}
+export interface ModelCall {
+  model: string;
+  system: Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }>;
+  messages: Array<{ role: 'user' | 'assistant'; content: string | Array<Record<string, unknown>> }>;
+  jsonSchema?: Record<string, unknown>;
+}
+export interface ModelReply { text: string; usage: ModelUsage }
+
+export type DocSource = 'draft' | 'patch' | 'refill';
+
+export interface SavedVersion {
+  proposalId: string; orgId: string; version: number; template: string; view: ProposalView; source: DocSource;
+  instruction?: string; model?: string; inputTokens: number; outputTokens: number; costUsd: number;
+}
+
+/** Everything generate() needs from the outside world, so the edge function stays thin and this stays testable. */
+export interface EngineDeps {
+  loadProposal(id: string): Promise<{ row: ProposalRow; orgId: string; org: OrgRow } | null>;
+  loadKit(orgId: string): Promise<{ rulesMd: string; locked: Locked; samples: Array<{ title: string; pdfBase64?: string; text?: string }> } | null>;
+  latestVersion(proposalId: string): Promise<{ version: number; template: string; view: ProposalView } | null>;
+  monthSpend(orgId: string): Promise<{ usd: number; seats: number }>;
+  callModel(call: ModelCall): Promise<ModelReply>;
+  saveVersion(v: SavedVersion): Promise<'ok' | 'conflict'>;
+}
+
+export type EngineResult =
+  | { status: 200; version: number; html: string; source: DocSource; model?: string; costUsd: number }
+  | { status: 404 | 409 | 422; error: string; details?: string[] };
+
 /** A model's edit to a template. Each html is one complete top-level element carrying data-block. */
 export interface Patch {
   replace: { id: string; html: string }[];

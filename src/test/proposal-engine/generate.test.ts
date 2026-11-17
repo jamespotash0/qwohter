@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import { costUsd, generate } from '../../../supabase/functions/_shared/proposal-engine/generate.ts';
+import type { EngineDeps, ModelCall, ModelReply, ProposalView } from '../../../supabase/functions/_shared/proposal-engine/types.ts';
+import { buildView } from '../../../supabase/functions/_shared/proposal-engine/view.ts';
+import { orgRow, proposalRow } from './fixtures/proposal';
+
+const locked = { terms: '<p>Terms</p>' };
+const kit = { rulesMd: '# Rules', locked, samples: [{ title: 's.txt', text: 'sample' }] };
+const usage = { input_tokens: 1000, output_tokens: 2000 };
+
+const itemBlock = (id: string) => `<section data-block="item-${id}"><p>{{items.${id}.name}} {{items.${id}.price}}</p></section>`;
+const templateFor = (v: ProposalView) =>
+  `<header data-block="intro"><p>{{itemCount.words}} walls</p></header>\n${v.itemOrder.map(itemBlock).join('\n')}\n<footer data-block="end">{{pricing.total}}{{block:terms}}</footer>`;
+
+type Row = ReturnType<typeof proposalRow>;
+
+function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: { version: number; template: string; view: ProposalView } | null;
+  kit?: typeof kit | null; spend?: { usd: number; seats: number }; save?: 'ok' | 'conflict' } = {}) {
+  const calls: ModelCall[] = [];
+  const saved: Parameters<EngineDeps['saveVersion']>[0][] = [];
+  const replies = [...(opts.replies ?? [])];
+  const deps: EngineDeps = {
+    loadProposal: async () => ({ row: opts.row ?? proposalRow(), orgId: 'org-1', org: orgRow() }),
+    loadKit: async () => (opts.kit === undefined ? kit : opts.kit),
+    latestVersion: async () => opts.prev ?? null,
+    monthSpend: async () => opts.spend ?? { usd: 0, seats: 3 },
+    callModel: async (call: ModelCall): Promise<ModelReply> => { calls.push(call); return { text: replies.shift() ?? '', usage }; },
+    saveVersion: async (v) => { saved.push(v); return opts.save ?? 'ok'; },
+  };
+  return { deps, calls, saved };
+}
+
+const view = buildView(proposalRow(), orgRow());
+const req = { proposalId: 'prop-1' };
+
+describe('generate', () => {
+  it('drafts version 1 on Sonnet when there is no previous version', async () => {
+    const { deps, calls, saved } = fakeDeps({ replies: [templateFor(view)] });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, version: 1, source: 'draft', model: 'claude-sonnet-5-5' });
+    expect(calls[0].model).toBe('claude-sonnet-5-5');
+    expect(calls[0].jsonSchema).toBeUndefined();
+    expect(saved[0]).toMatchObject({ version: 1, source: 'draft', orgId: 'org-1' });
+    expect('html' in res && res.html).toContain('<span class="f">$55,524.00</span>');
+  });
+
+  it('refills without calling the model when only a price changed', async () => {
+    const row = proposalRow();
+    row.form_data.pricing.sections[0].lineItems[0].sellPrice = 50000;
+    const { deps, calls, saved } = fakeDeps({ row, prev: { version: 3, template: templateFor(view), view } });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, version: 4, source: 'refill', costUsd: 0 });
+    expect(calls).toHaveLength(0);
+    expect(saved[0].source).toBe('refill');
+    expect('html' in res && res.html).toContain('$65,524.00');
+  });
+
+  it('patches on Haiku with the patch schema when an item is added', async () => {
+    const row = proposalRow();
+    row.form_data.products.items.push({ ...row.form_data.products.items[0], id: 'prod-d4', name: 'Wall D' });
+    const patch = { replace: [], insert: [{ after: 'item-prod-c3', html: itemBlock('prod-d4') }], remove: [] };
+    const { deps, calls } = fakeDeps({ row, prev: { version: 1, template: templateFor(view), view }, replies: [JSON.stringify(patch)] });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, version: 2, source: 'patch', model: 'claude-haiku-5-5' });
+    expect(calls[0].jsonSchema).toBeDefined();
+    expect(JSON.stringify(calls[0].messages)).toContain('Wall D');
+  });
+
+  it('drafts on Haiku when the org is over its monthly budget', async () => {
+    const { deps, calls } = fakeDeps({ replies: [templateFor(view)], spend: { usd: 6, seats: 3 } });
+    await generate(req, deps);
+    expect(calls[0].model).toBe('claude-haiku-5-5');
+  });
+
+  it('retries once with the errors and sums the cost of both calls', async () => {
+    const { deps, calls } = fakeDeps({ replies: ['<p>Total $5</p>', templateFor(view)] });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, source: 'draft' });
+    expect(calls).toHaveLength(2);
+    expect(JSON.stringify(calls[1].messages)).toMatch(/Typed number/);
+    expect('costUsd' in res && res.costUsd).toBeCloseTo(2 * costUsd('claude-sonnet-5-5', usage), 6);
+  });
+
+  it('returns 422 with details and saves nothing after two invalid replies', async () => {
+    const { deps, saved } = fakeDeps({ replies: ['<p>1</p>', '<p>2</p>'] });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 422 });
+    expect('details' in res && res.details?.length).toBeGreaterThan(0);
+    expect(saved).toHaveLength(0);
+  });
+
+  it('returns 409 without calling the model when the org has no kit', async () => {
+    const { deps, calls } = fakeDeps({ kit: null });
+    expect(await generate(req, deps)).toEqual({ status: 409, error: 'Set up your proposal kit first.' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('returns 409 when another version was saved first', async () => {
+    const { deps } = fakeDeps({ replies: [templateFor(view)], save: 'conflict' });
+    expect(await generate(req, deps)).toEqual({ status: 409, error: 'A newer version was just created. Try again.' });
+  });
+
+  it('redrafts from scratch as the next version number', async () => {
+    const { deps, calls } = fakeDeps({ prev: { version: 3, template: templateFor(view), view }, replies: [templateFor(view)] });
+    const res = await generate({ ...req, redraft: true }, deps);
+    expect(res).toMatchObject({ status: 200, version: 4, source: 'draft' });
+    expect(calls[0].jsonSchema).toBeUndefined();
+  });
+
+  it('returns 404 for a missing proposal', async () => {
+    const { deps } = fakeDeps();
+    deps.loadProposal = async () => null;
+    expect(await generate(req, deps)).toMatchObject({ status: 404 });
+  });
+
+  it('prices tokens per model', () => {
+    expect(costUsd('claude-haiku-5-5', { input_tokens: 1e6, output_tokens: 1e6 })).toBeCloseTo(0.6, 6);
+    expect(costUsd('claude-sonnet-5-5', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 1e6 })).toBeCloseTo(0.1, 6);
+  });
+});
