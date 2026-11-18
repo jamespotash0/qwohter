@@ -14,7 +14,7 @@ const templateFor = (v: ProposalView) =>
 
 type Row = ReturnType<typeof proposalRow>;
 
-function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: { version: number; template: string; view: ProposalView } | null;
+function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: Awaited<ReturnType<EngineDeps['latestVersion']>>;
   kit?: { rulesMd: string; locked: Record<string, string>; samples: { title: string; text: string }[] } | null;
   spend?: { usd: number; seats: number }; save?: 'ok' | 'conflict'; stopReason?: string; stopReasons?: string[] } = {}) {
   const calls: ModelCall[] = [];
@@ -175,5 +175,74 @@ describe('generate', () => {
   it('prices tokens per model', () => {
     expect(costUsd('claude-haiku-5-5', { input_tokens: 1e6, output_tokens: 1e6 })).toBeCloseTo(0.6, 6);
     expect(costUsd('claude-sonnet-5-5', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 1e6 })).toBeCloseTo(0.1, 6);
+  });
+});
+
+describe('locked text edits', () => {
+  const lockedKit = { ...kit, locked: { terms: '<p>Net 30. Late fee 1.5% per month.</p>' } };
+  const prev = { version: 3, template: templateFor(view), view };
+  const ask = { ...req, instruction: 'Drop the late fee from the terms' };
+  const reason = 'The user asked to drop the late fee.';
+  const reply = (html: string, name = 'terms') =>
+    JSON.stringify({ replace: [], insert: [], remove: [], locked: [{ name, html, reason }] });
+
+  it('applies a requested edit for this proposal only, and says what changed', async () => {
+    const { deps, saved } = fakeDeps({ kit: lockedKit, prev, replies: [reply('<p>Net 30.</p>')] });
+    const res = await generate(ask, deps);
+    expect(res).toMatchObject({ status: 200, source: 'patch', lockedChanges: [{ name: 'terms', reason }] });
+    expect('html' in res && res.html).toContain('<p>Net 30.</p>');
+    expect('html' in res && res.html).not.toContain('1.5%');
+    expect(saved[0].lockedOverrides).toEqual({ terms: { html: '<p>Net 30.</p>', reason } });
+  });
+
+  it('shows the current locked text to the model only on a user request', async () => {
+    const { deps, calls } = fakeDeps({ kit: lockedKit, prev, replies: [reply('<p>Net 30.</p>')] });
+    await generate(ask, deps);
+    expect(JSON.stringify(calls[0].messages)).toContain('Late fee 1.5% per month.');
+  });
+
+  it('explains a declined request and saves nothing when nothing changed', async () => {
+    const note = 'The company rules do not allow changing the acceptance text.';
+    const { deps, saved } = fakeDeps({ kit: lockedKit, prev, replies: [JSON.stringify({ replace: [], insert: [], remove: [], locked: [], note })] });
+    const res = await generate(ask, deps);
+    expect(res).toMatchObject({ status: 200, version: 3, note });
+    expect(saved).toHaveLength(0);
+  });
+
+  it('keeps an edited locked text in later versions', async () => {
+    const row = proposalRow();
+    row.form_data.pricing.sections[0].lineItems[0].sellPrice = 50000;
+    const lockedOverrides = { terms: { html: '<p>Net 30.</p>', reason } };
+    const { deps, saved } = fakeDeps({ row, kit: lockedKit, prev: { ...prev, lockedOverrides } });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, source: 'refill' });
+    expect('html' in res && res.html).toContain('<p>Net 30.</p>');
+    expect(saved[0].lockedOverrides).toEqual(lockedOverrides);
+  });
+
+  it('refuses a locked edit nobody asked for', async () => {
+    const row = proposalRow();
+    row.form_data.products.items.push({ ...row.form_data.products.items[0], id: 'prod-d4', name: 'Wall D' });
+    const patch = (locked: unknown[]) => JSON.stringify({ replace: [], insert: [{ after: 'item-prod-c3', html: itemBlock('prod-d4') }], remove: [], locked });
+    const sneaky = patch([{ name: 'terms', html: '<p>Net 30.</p>', reason }]);
+    const { deps, saved } = fakeDeps({ row, kit: lockedKit, prev, replies: [sneaky, sneaky] });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 422 });
+    expect(JSON.stringify(res)).toContain('only when the user asks');
+    expect(saved).toHaveLength(0);
+  });
+
+  it.each([
+    ['adds a number', '<p>Net 45. Late fee 1.5% per month.</p>', 'terms', /number/],
+    ['spells out a new number', '<p>Net 30. Fifty percent due at drawings. Late fee 1.5% per month.</p>', 'terms', /fifty/],
+    ['carries unsafe markup', '<p onclick="x()">Net 30.</p>', 'terms', /not allowed/],
+    ['names a block the kit does not have', '<p>Hi</p>', 'warranty', /warranty/],
+    ['uses a slot that does not exist', '<p>Net {{terms.days}}.</p>', 'terms', /terms\.days/],
+  ])('refuses an edit that %s', async (_, html, name, why) => {
+    const { deps, saved } = fakeDeps({ kit: lockedKit, prev, replies: [reply(html, name), reply(html, name)] });
+    const res = await generate(ask, deps);
+    expect(res).toMatchObject({ status: 422 });
+    expect(JSON.stringify(res)).toMatch(why);
+    expect(saved).toHaveLength(0);
   });
 });

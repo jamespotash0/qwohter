@@ -3159,6 +3159,7 @@ export type Database = {
           id: string
           input_tokens: number
           instruction: string | null
+          locked_overrides: Json
           model: string | null
           organization_id: string
           output_tokens: number
@@ -3175,6 +3176,7 @@ export type Database = {
           id?: string
           input_tokens?: number
           instruction?: string | null
+          locked_overrides?: Json
           model?: string | null
           organization_id: string
           output_tokens?: number
@@ -3191,6 +3193,7 @@ export type Database = {
           id?: string
           input_tokens?: number
           instruction?: string | null
+          locked_overrides?: Json
           model?: string | null
           organization_id?: string
           output_tokens?: number

@@ -68,7 +68,7 @@ Carried over from `prototypes/proposal-engine/engine.mjs`:
    Totals, number words ("THREE (3)") and currency all come from code.
 2. **Every slot resolves.** An unknown slot is rejected.
 3. **Every line item, room or wall appears.**
-4. **Locked blocks** (terms, acceptance, signature line) appear exactly once and are never written by the model.
+4. **Locked blocks** (terms, acceptance, signature line) appear exactly once and are never written into the template. A user's chat request may change one for that proposal only, if the kit rules allow it: the model returns the full new text with a reason the user sees, code checks the markup and slots and refuses any added or changed number, and the kit's master text stays untouched. Data changes alone never touch locked text. Numbers written as words count as numbers. When the model declines part of a request (e.g. the rules forbid it) it returns a `note` the user sees, and nothing new is saved if nothing changed.
 5. **No scripts, iframes or event handlers.** Previews render in a sandboxed iframe as well.
 6. **A rejected result never replaces the current version.**
 

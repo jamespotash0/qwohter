@@ -2,8 +2,8 @@
 import { applyPatch, needsModel } from './patch.ts';
 import { PATCH_SCHEMA, buildDraftMessages, buildPatchMessages, parseDraft, parsePatch } from './prompt.ts';
 import { SLOT, lookup, render } from './slots.ts';
-import type { EngineDeps, EngineRequest, EngineResult, ModelCall, ModelUsage, ProposalView } from './types.ts';
-import { validate } from './validate.ts';
+import type { EngineDeps, EngineRequest, EngineResult, Locked, LockedEdit, LockedOverrides, ModelCall, ModelUsage, ProposalView } from './types.ts';
+import { lockedEditErrors, validate } from './validate.ts';
 import { buildView } from './view.ts';
 
 export const DRAFT_MODEL = 'claude-sonnet-5-5';
@@ -55,32 +55,38 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   if (!kit) return { status: 409, error: 'Set up your proposal kit first.' };
 
   const view = buildView(loaded.row, loaded.org);
+  const latest = await deps.latestVersion(req.proposalId);
+  // This proposal's locked edits survive refills, patches and redrafts; a block dropped from the kit drops its edit.
+  const overrides: LockedOverrides = Object.fromEntries(Object.entries(latest?.lockedOverrides ?? {}).filter(([n]) => n in kit.locked));
+  const lockedFor = (o: LockedOverrides): Locked => ({ ...kit.locked, ...Object.fromEntries(Object.entries(o).map(([n, v]) => [n, v.html])) });
+  const locked = lockedFor(overrides);
   // A bad path in locked text would render blank in a contract, and no model retry can fix the kit.
-  for (const [name, html] of Object.entries(kit.locked)) {
+  for (const [name, html] of Object.entries(locked)) {
     for (const [, path] of html.matchAll(SLOT)) {
       if (typeof lookup(view, path) !== 'string') {
         return { status: 409, error: `Fix your locked text: {{block:${name}}} uses {{${path}}}, which does not exist.` };
       }
     }
   }
-  const latest = await deps.latestVersion(req.proposalId);
   // A redraft ignores the current template but still takes the next version number.
   const prev = req.redraft ? null : latest;
   const version = latest ? latest.version + 1 : 1;
-  const save = async (template: string, source: 'draft' | 'patch' | 'refill', model: string | undefined, usage: ModelUsage, cost: number): Promise<EngineResult> => {
+  const save = async (template: string, source: 'draft' | 'patch' | 'refill', model: string | undefined, usage: ModelUsage, cost: number,
+    next: LockedOverrides = overrides, edits: LockedEdit[] = []): Promise<EngineResult> => {
     const result = await deps.saveVersion({
       proposalId: req.proposalId, orgId: loaded.orgId, version, template, view, source, instruction: req.instruction,
-      model, inputTokens: usage.input_tokens, outputTokens: usage.output_tokens, costUsd: cost,
+      model, inputTokens: usage.input_tokens, outputTokens: usage.output_tokens, costUsd: cost, lockedOverrides: next,
     });
     if (result === 'conflict') return { status: 409, error: 'A newer version was just created. Try again.' };
-    return { status: 200, version, html: render(template, view, kit.locked), source, model, costUsd: cost };
+    const lockedChanges = edits.map(({ name, reason }) => ({ name, reason }));
+    return { status: 200, version, html: render(template, view, lockedFor(next)), source, model, costUsd: cost, ...(edits.length ? { lockedChanges } : {}) };
   };
 
   // The kit may have changed since the last version (e.g. a new locked block), so re-check the old template.
-  const staleErrors = prev ? validate(prev.template, view, kit.locked) : [];
+  const staleErrors = prev ? validate(prev.template, view, locked) : [];
   // Nothing changed: hand back the current version rather than stacking identical ones.
   if (prev && !req.instruction && !staleErrors.length && canonical(prev.view) === canonical(view)) {
-    return { status: 200, version: prev.version, html: render(prev.template, view, kit.locked), source: 'refill', costUsd: 0 };
+    return { status: 200, version: prev.version, html: render(prev.template, view, locked), source: 'refill', costUsd: 0 };
   }
   if (prev && !req.instruction && !staleErrors.length && !needsModel(prev.view, view)) {
     return save(prev.template, 'refill', undefined, { input_tokens: 0, output_tokens: 0 }, 0);
@@ -89,13 +95,25 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   const lockedNames = Object.keys(kit.locked);
   const base = { view, locked: lockedNames, rulesMd: kit.rulesMd, samples: kit.samples, instruction: req.instruction };
   let call: ModelCall;
-  let toTemplate: (text: string) => { template: string } | { error: string };
+  let toTemplate: (text: string) => { template: string; edits?: LockedEdit[]; note?: string } | { error: string };
   if (prev) {
     const changes = describeChanges(prev.view, view);
     if (staleErrors.length) changes.push(`The current template no longer passes the checks, so fix this too: ${staleErrors.join(' ')}`);
-    const prompt = buildPatchMessages({ ...base, template: prev.template, changes, selectionBlockId: req.selectionBlockId });
+    const prompt = buildPatchMessages({
+      ...base, template: prev.template, changes, selectionBlockId: req.selectionBlockId, lockedText: req.instruction ? locked : undefined,
+    });
     call = { model: PATCH_MODEL, ...prompt, jsonSchema: PATCH_SCHEMA };
-    toTemplate = (text) => { const p = parsePatch(text); return 'error' in p ? p : applyPatch(prev.template, p); };
+    toTemplate = (text) => {
+      const p = parsePatch(text);
+      if ('error' in p) return p;
+      const edits = p.locked ?? [];
+      // Data changes never touch legal text; only a user's own request can, and the kit rules say whether it may.
+      if (edits.length && !req.instruction) return { error: 'Locked text changes only when the user asks for it; return "locked": [].' };
+      const lockedErrors = lockedEditErrors(edits, kit.locked, view);
+      if (lockedErrors.length) return { error: lockedErrors.join(' ') };
+      const out = applyPatch(prev.template, p);
+      return 'error' in out ? out : { ...out, edits, note: p.note?.trim() || undefined };
+    };
   } else {
     const spend = await deps.monthSpend(loaded.orgId);
     const over = spend.usd >= BUDGET_PER_SEAT_USD * Math.max(1, spend.seats);
@@ -120,8 +138,18 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     const out = reply.stopReason === 'max_tokens'
       ? { error: 'The reply was cut off before it finished; write it more compactly.' }
       : toTemplate(reply.text);
-    errors = 'error' in out ? [out.error] : validate(out.template, view, kit.locked);
-    if (!errors.length && 'template' in out) return save(out.template, prev ? 'patch' : 'draft', call.model, total, cost);
+    const edits = 'edits' in out ? out.edits ?? [] : [];
+    const next = { ...overrides, ...Object.fromEntries(edits.map((e) => [e.name, { html: e.html, reason: e.reason }])) };
+    errors = 'error' in out ? [out.error] : validate(out.template, view, lockedFor(next));
+    if (!errors.length && 'template' in out) {
+      const note = out.note ? { note: out.note } : {};
+      // A declined or empty request: explain it rather than stack an identical version.
+      if (prev && out.template === prev.template && !edits.length) {
+        return { status: 200, version: prev.version, html: render(prev.template, view, locked), source: 'patch', model: call.model, costUsd: cost, ...note };
+      }
+      const res = await save(out.template, prev ? 'patch' : 'draft', call.model, total, cost, next, edits);
+      return res.status === 200 ? { ...res, ...note } : res;
+    }
     // A fresh user turn rather than replaying the assistant turn, so no thinking blocks need to be carried.
     const first = call.messages[0].content as Array<Record<string, unknown>>;
     call = { ...call, messages: [{ role: 'user', content: [...first, { type: 'text', text: retryText(reply.text, errors) }] }] };

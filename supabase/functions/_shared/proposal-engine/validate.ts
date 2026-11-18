@@ -1,7 +1,7 @@
 // The contract every model-written template must meet. Errors are phrased for the model's retry.
 import { blockIds as topLevelBlockIds, blankStyleContents } from './patch.ts';
 import { BLOCK_REF, SLOT, lookup } from './slots.ts';
-import type { Locked } from './types.ts';
+import type { Locked, LockedEdit } from './types.ts';
 
 // Allowlist, not denylist: model output is steered by user-controlled data, so anything unlisted is refused.
 const TAGS = new Set(['style', 'div', 'section', 'header', 'footer', 'main', 'article', 'p', 'span', 'b', 'strong', 'i', 'em', 'u',
@@ -34,6 +34,34 @@ function markupErrors(template: string): string[] {
   return errors;
 }
 
+function unsafeErrors(html: string): string[] {
+  const errors = /<script|<iframe|\son\w+\s*=|javascript:/i.test(html) ? ['Scripts, iframes and event handlers are not allowed.'] : [];
+  return [...errors, ...markupErrors(html)];
+}
+
+// Words too: a model blocked from typing "50%" will happily write "fifty percent".
+const NUMBER_WORDS = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|quarter|twice|double|triple)\b/gi;
+const numbers = (html: string): string[] => {
+  const text = html.replace(SLOT, '');
+  return [...(text.match(/\d+(?:[.,:]\d+)*/g) ?? []), ...(text.match(NUMBER_WORDS) ?? []).map((w) => w.toLowerCase())];
+};
+
+/** A requested change to a proposal's locked text: safe markup, real slots, and the kit's numbers left exactly as written. */
+export function lockedEditErrors(edits: LockedEdit[], master: Locked, view: object): string[] {
+  const errors: string[] = [];
+  for (const e of edits) {
+    if (!(e.name in master)) { errors.push(`There is no locked block "${e.name}" to change.`); continue; }
+    if (!e.reason.trim()) errors.push(`Say why locked block "${e.name}" changed in its "reason".`);
+    errors.push(...unsafeErrors(e.html).map((m) => `Locked block "${e.name}": ${m}`));
+    for (const [, path] of e.html.matchAll(SLOT)) {
+      if (typeof lookup(view, path) !== 'string') errors.push(`Locked block "${e.name}" uses {{${path}}}, which does not exist.`);
+    }
+    const added = numbers(e.html).filter((n) => !numbers(master[e.name]).includes(n));
+    if (added.length) errors.push(`Locked block "${e.name}" adds or changes the number(s) ${added.join(', ')}; numbers in locked text must stay as written.`);
+  }
+  return errors;
+}
+
 interface ValidatableView {
   itemOrder: string[];
   items: Record<string, { name?: string }>;
@@ -42,12 +70,7 @@ interface ValidatableView {
 const FILTER = /^(a|count:[a-z]+)$/;
 
 export function validate(template: string, view: ValidatableView, locked: Locked): string[] {
-  const errors: string[] = [];
-
-  if (/<script|<iframe|\son\w+\s*=|javascript:/i.test(template)) {
-    errors.push('Scripts, iframes and event handlers are not allowed.');
-  }
-  errors.push(...markupErrors(template));
+  const errors = unsafeErrors(template);
 
   const blockRefs = [...template.matchAll(BLOCK_REF)].map((m) => m[1]);
   for (const name of new Set(blockRefs)) {

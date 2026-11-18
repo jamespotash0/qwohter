@@ -2,6 +2,9 @@
 
 /** Locked blocks by name: legal text the model places but never writes. */
 export type Locked = Record<string, string>;
+/** This proposal's own copy of locked blocks, changed on a user's request; the kit's text is untouched. */
+export type LockedOverrides = Record<string, { html: string; reason: string }>;
+export interface LockedEdit { name: string; html: string; reason: string }
 
 export interface ProposalRow {
   proposal_number: string;
@@ -49,13 +52,14 @@ export type DocSource = 'draft' | 'patch' | 'refill';
 export interface SavedVersion {
   proposalId: string; orgId: string; version: number; template: string; view: ProposalView; source: DocSource;
   instruction?: string; model?: string; inputTokens: number; outputTokens: number; costUsd: number;
+  lockedOverrides: LockedOverrides;
 }
 
 /** Everything generate() needs from the outside world, so the edge function stays thin and this stays testable. */
 export interface EngineDeps {
   loadProposal(id: string): Promise<{ row: ProposalRow; orgId: string; org: OrgRow } | null>;
   loadKit(orgId: string): Promise<{ rulesMd: string; locked: Locked; samples: Array<{ title: string; pdfBase64?: string; text?: string }> } | null>;
-  latestVersion(proposalId: string): Promise<{ version: number; template: string; view: ProposalView } | null>;
+  latestVersion(proposalId: string): Promise<{ version: number; template: string; view: ProposalView; lockedOverrides?: LockedOverrides } | null>;
   monthSpend(orgId: string): Promise<{ usd: number; seats: number }>;
   callModel(call: ModelCall): Promise<ModelReply>;
   saveVersion(v: SavedVersion): Promise<'ok' | 'conflict'>;
@@ -63,7 +67,7 @@ export interface EngineDeps {
 }
 
 export type EngineResult =
-  | { status: 200; version: number; html: string; source: DocSource; model?: string; costUsd: number }
+  | { status: 200; version: number; html: string; source: DocSource; model?: string; costUsd: number; lockedChanges?: { name: string; reason: string }[]; note?: string }
   | { status: 404 | 409 | 422; error: string; details?: string[] };
 
 /** A model's edit to a template. Each html is one complete top-level element carrying data-block. */
@@ -71,6 +75,10 @@ export interface Patch {
   replace: { id: string; html: string }[];
   insert: { after: string | null; html: string }[];
   remove: string[];
+  /** Requested changes to this proposal's locked text. */
+  locked?: LockedEdit[];
+  /** Told to the user when the model did not do all of the request. */
+  note?: string;
 }
 
 /** Everything a template may show, already formatted. The model references it only by path. */

@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS public.proposal_versions (
   view_snapshot jsonb NOT NULL,
   source text NOT NULL CHECK (source IN ('draft', 'patch', 'refill')),
   instruction text,
+  -- This proposal's own edits to locked blocks: {name: {html, reason}}. The kit's text is untouched.
+  locked_overrides jsonb NOT NULL DEFAULT '{}'::jsonb,
   model text,
   input_tokens integer NOT NULL DEFAULT 0,
   output_tokens integer NOT NULL DEFAULT 0,

@@ -111,6 +111,7 @@ proposal_versions        (append-only; not proposal_documents, which holds attac
 ├── organization_id, proposal_id (FK)
 ├── version (unique per proposal; a racing second insert fails and the caller retries)
 ├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with)
+├── locked_overrides (JSONB {name: {html, reason}} - this proposal's own edits to locked blocks)
 ├── source ('draft' | 'patch' | 'refill'), instruction
 ├── model, input_tokens, output_tokens, cost_usd (of the call that produced this version)
 └── created_by, created_at
