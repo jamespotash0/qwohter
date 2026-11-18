@@ -102,6 +102,15 @@ describe('generate', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('returns 409 without calling the model when locked text uses a slot that does not exist', async () => {
+    const bad = { ...kit, locked: { terms: '<p>Labor is {{terms.laborType}}, {{info.isUnion}}.</p>' } };
+    const { deps, calls } = fakeDeps({ kit: bad });
+    expect(await generate(req, deps)).toEqual({
+      status: 409, error: 'Fix your locked text: {{block:terms}} uses {{terms.laborType}}, which does not exist.',
+    });
+    expect(calls).toHaveLength(0);
+  });
+
   it('returns 409 when another version was saved first', async () => {
     const { deps } = fakeDeps({ replies: [templateFor(view)], save: 'conflict' });
     expect(await generate(req, deps)).toEqual({ status: 409, error: 'A newer version was just created. Try again.' });

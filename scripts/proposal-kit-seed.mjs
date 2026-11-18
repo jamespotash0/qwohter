@@ -79,7 +79,10 @@ const proposal = must(await admin.from('proposals').insert({
 }).select('id, proposal_number').single(), 'create proposal');
 
 const lockedSrc = readFileSync(new URL('locked.html', proto), 'utf8');
-const locked = Object.fromEntries([...lockedSrc.matchAll(/<template id="(\w+)">([\s\S]*?)<\/template>/g)].map((m) => [m[1], m[2].trim()]));
+// The prototype kept these in its own `terms` data; the engine's view has no `terms`, so map or fix them here.
+const TERMS = { laborType: '{{info.isUnion}}', wageRates: '{{info.isPrevailingWage}}', dropOff: 'Roof', paymentShopDrawings: '33%', paymentTrackInstall: '33%' };
+const locked = Object.fromEntries([...lockedSrc.matchAll(/<template id="(\w+)">([\s\S]*?)<\/template>/g)]
+  .map((m) => [m[1], m[2].trim().replace(/\{\{terms\.(\w+)\}\}/g, (all, k) => TERMS[k] ?? all)]));
 must(await admin.from('proposal_kits').upsert({
   organization_id: org.id, rules_md: readFileSync(new URL('RULES.md', proto), 'utf8'), locked_blocks: locked,
 }, { onConflict: 'organization_id' }), 'kit');

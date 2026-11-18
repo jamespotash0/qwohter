@@ -1,7 +1,7 @@
 // Orchestrates one generation: refill when values changed, patch when structure changed, draft otherwise.
 import { applyPatch, needsModel } from './patch.ts';
 import { PATCH_SCHEMA, buildDraftMessages, buildPatchMessages, parseDraft, parsePatch } from './prompt.ts';
-import { render } from './slots.ts';
+import { SLOT, lookup, render } from './slots.ts';
 import type { EngineDeps, EngineRequest, EngineResult, ModelCall, ModelUsage, ProposalView } from './types.ts';
 import { validate } from './validate.ts';
 import { buildView } from './view.ts';
@@ -55,6 +55,14 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   if (!kit) return { status: 409, error: 'Set up your proposal kit first.' };
 
   const view = buildView(loaded.row, loaded.org);
+  // A bad path in locked text would render blank in a contract, and no model retry can fix the kit.
+  for (const [name, html] of Object.entries(kit.locked)) {
+    for (const [, path] of html.matchAll(SLOT)) {
+      if (typeof lookup(view, path) !== 'string') {
+        return { status: 409, error: `Fix your locked text: {{block:${name}}} uses {{${path}}}, which does not exist.` };
+      }
+    }
+  }
   const latest = await deps.latestVersion(req.proposalId);
   // A redraft ignores the current template but still takes the next version number.
   const prev = req.redraft ? null : latest;
