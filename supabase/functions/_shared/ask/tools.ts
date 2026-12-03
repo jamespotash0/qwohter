@@ -1,0 +1,29 @@
+// Tool definitions for the dashboard assistant. Read tools run server-side; action tools only propose.
+export interface ToolDef { name: string; description: string; input_schema: { type: 'object'; properties: Record<string, unknown>; required: string[] } }
+
+const str = (description: string) => ({ type: 'string', description });
+const bool = (description: string) => ({ type: 'boolean', description });
+const tool = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ToolDef =>
+  ({ name, description, input_schema: { type: 'object', properties, required } });
+const action = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ToolDef =>
+  tool(name, description, { ...properties, summary: str('One line the dealer reads on the confirm card') }, [...required, 'summary']);
+
+export const READ_TOOLS: ToolDef[] = [
+  tool('search_records', 'Search bids, proposals, projects, contacts and companies by text.', { query: str('Search text') }, ['query']),
+  tool('list_bids', 'List bids, optionally by status or due date.', { status: str('Bid status'), due_before: str('ISO date') }),
+  tool('get_bid', 'One bid with variations, lines and current version totals.', { id: str('Bid id') }, ['id']),
+  tool('list_jobs', 'List jobs in flight.', { late: bool('Only late jobs') }),
+  tool('list_orders', 'List orders.', { late: bool('Only late orders'), unacknowledged: bool('Only orders without an acknowledgement') }),
+  tool('get_schedule', 'Scheduled work between two dates.', { from: str('ISO date'), to: str('ISO date') }, ['from', 'to']),
+];
+
+export const ACTION_TOOLS: ToolDef[] = [
+  action('create_bid', 'Propose creating a new bid.', { name: str('Bid name') }, ['name']),
+  action('create_task', 'Propose creating a task.', { title: str('Task title'), due: str('ISO date'), project_id: str('Project id') }, ['title']),
+  action('set_bid_status', 'Propose marking a bid won or lost.', { bid_id: str('Bid id'), status: { type: 'string', enum: ['won', 'lost'] } }, ['bid_id', 'status']),
+  action('draft_email', 'Propose an email draft. It is never sent.', { to: str('Recipient'), subject: str('Subject'), body: str('Body') }, ['to', 'subject', 'body']),
+  action('open_bid_chat', 'Propose opening a bid workspace with an instruction in its chat. Use this for any price change.', { bid_id: str('Bid id'), instruction: str('What to tell the bid chat') }, ['bid_id', 'instruction']),
+];
+
+const ACTION_NAMES = new Set(ACTION_TOOLS.map((t) => t.name));
+export const isActionTool = (name: string): boolean => ACTION_NAMES.has(name);
