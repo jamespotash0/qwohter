@@ -166,6 +166,8 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 
 // Proposals pages (NEW - form-builder system)
 const Proposals = lazy(() => import("@/pages/Proposals"));
+const Bids = lazy(() => import("@/pages/Bids"));
+const BidWorkspace = lazy(() => import("@/pages/BidWorkspace"));
 
 // Form Builder pages
 const Forms = lazy(() => import("@/pages/Forms"));
@@ -357,6 +359,8 @@ export const AppRouter = () => (
 
                 {/* Proposals - NEW form-builder based system */}
                 <Route path="/proposals" element={<Proposals />} />
+                <Route path="/bids" element={<Bids />} />
+                <Route path="/bids/:bidId" element={<BidWorkspace />} />
 
                 <Route path="/forms" element={<Forms />} />
                 <Route path="/forms/library" element={<Forms />} />

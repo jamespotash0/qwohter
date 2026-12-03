@@ -1,0 +1,209 @@
+/** Bids: quote files in, lines out. Money is integer cents; sells come from the pricing module, not here. */
+
+import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
+import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
+
+type Tables = Database['public']['Tables'];
+export type Bid = Tables['bids']['Row'];
+export type BidVariation = Tables['bid_variations']['Row'];
+export type BidDocument = Tables['bid_documents']['Row'];
+export type BidLine = Tables['bid_lines']['Row'];
+export type BidVersion = Tables['bid_versions']['Row'];
+export type BidMessage = Tables['bid_messages']['Row'];
+export type BidLinePatch = Tables['bid_lines']['Update'];
+
+export interface BidListRow extends Bid {
+  variationCount: number;
+  minSellCents: number | null;
+  maxSellCents: number | null;
+  flagCount: number;
+}
+
+export interface BidDetail {
+  bid: Bid;
+  variations: BidVariation[];
+  documents: BidDocument[];
+  lines: BidLine[];
+  versions: BidVersion[];
+  messages: BidMessage[];
+}
+
+export interface UploadResult {
+  name: string;
+  ok: boolean;
+  error?: string;
+  /** Files inside a zip that were already on the bid. */
+  duplicates?: string[];
+}
+
+const fail = (what: string, error: { message: string }): never => {
+  console.error(`[bidsService] ${what} failed:`, error);
+  throw new Error(`${what} failed: ${error.message}`);
+};
+
+/** Sell totals per variation from a version's totals JSON. */
+function sellsOf(totals: unknown): number[] {
+  const t = (totals ?? {}) as {
+    sellCents?: number;
+    byVariation?: Record<string, { sellCents?: number }>;
+  };
+  const per = Object.values(t.byVariation ?? {})
+    .map(v => v.sellCents)
+    .filter((n): n is number => typeof n === 'number');
+  if (per.length) return per;
+  return typeof t.sellCents === 'number' ? [t.sellCents] : [];
+}
+
+export async function listBids(orgId: string): Promise<BidListRow[]> {
+  const { data: bids, error } = await supabase
+    .from('bids')
+    .select('*')
+    .eq('organization_id', orgId)
+    .order('created_at', { ascending: false });
+  if (error) return fail('Loading bids', error);
+  if (!bids?.length) return [];
+
+  const ids = bids.map(b => b.id);
+  const versionIds = bids.map(b => b.current_version_id).filter((v): v is string => !!v);
+
+  const [vars, versions, flagged] = await Promise.all([
+    supabase.from('bid_variations').select('bid_id').in('bid_id', ids).neq('status', 'archived'),
+    versionIds.length
+      ? supabase.from('bid_versions').select('id, totals').in('id', versionIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase
+      .from('bid_lines')
+      .select('bid_id')
+      .in('bid_id', ids)
+      .is('removed_at', null)
+      .neq('status', 'ok'),
+  ]);
+  for (const r of [vars, versions, flagged]) if (r.error) return fail('Loading bids', r.error);
+
+  const count = (rows: { bid_id: string }[] | null) => {
+    const m = new Map<string, number>();
+    for (const r of rows ?? []) m.set(r.bid_id, (m.get(r.bid_id) ?? 0) + 1);
+    return m;
+  };
+  const varCount = count(vars.data);
+  const flagCount = count(flagged.data);
+  const totalsById = new Map((versions.data ?? []).map(v => [v.id, v.totals]));
+
+  return bids.map(b => {
+    const sells = sellsOf(b.current_version_id ? totalsById.get(b.current_version_id) : null);
+    return {
+      ...b,
+      variationCount: varCount.get(b.id) ?? 0,
+      minSellCents: sells.length ? Math.min(...sells) : null,
+      maxSellCents: sells.length ? Math.max(...sells) : null,
+      flagCount: flagCount.get(b.id) ?? 0,
+    };
+  });
+}
+
+export async function getBid(bidId: string): Promise<BidDetail> {
+  const [bid, variations, documents, lines, versions, messages] = await Promise.all([
+    supabase.from('bids').select('*').eq('id', bidId).single(),
+    supabase.from('bid_variations').select('*').eq('bid_id', bidId).order('sort'),
+    supabase.from('bid_documents').select('*').eq('bid_id', bidId).order('created_at'),
+    supabase.from('bid_lines').select('*').eq('bid_id', bidId).is('removed_at', null).order('created_at'),
+    supabase.from('bid_versions').select('*').eq('bid_id', bidId).order('number', { ascending: false }),
+    supabase.from('bid_messages').select('*').eq('bid_id', bidId).order('created_at'),
+  ]);
+  for (const r of [bid, variations, documents, lines, versions, messages]) {
+    if (r.error) return fail('Loading the bid', r.error);
+  }
+  return {
+    bid: bid.data!,
+    variations: variations.data ?? [],
+    documents: documents.data ?? [],
+    lines: lines.data ?? [],
+    versions: versions.data ?? [],
+    messages: messages.data ?? [],
+  };
+}
+
+export async function createBid(orgId: string, name: string): Promise<Bid> {
+  const { data: n, error: numErr } = await supabase.rpc('allocate_document_number', {
+    p_organization_id: orgId,
+    p_document_type: 'bid',
+  });
+  if (numErr) return fail('Numbering the bid', numErr);
+
+  const { data, error } = await supabase
+    .from('bids')
+    .insert({ organization_id: orgId, bid_number: `B-${n}`, name })
+    .select()
+    .single();
+  if (error) return fail('Creating the bid', error);
+  return data;
+}
+
+/** The function's own message (e.g. the 409 duplicate) lives in the response body. */
+async function ingestError(error: { message: string; context?: unknown }): Promise<string> {
+  const res = error.context;
+  if (res instanceof Response) {
+    try {
+      const body = await res.json();
+      if (typeof body?.error === 'string') return body.error;
+    } catch {
+      /* fall through to the generic message */
+    }
+  }
+  return error.message;
+}
+
+export async function uploadBidFiles(
+  bid: Pick<Bid, 'id' | 'organization_id'>,
+  files: File[],
+  variationId?: string
+): Promise<UploadResult[]> {
+  const results: UploadResult[] = [];
+  // One at a time: each ingest can call the model, and parallel calls would hit rate limits.
+  for (const file of files) {
+    try {
+      const attachment = await uploadAttachment({
+        organizationId: bid.organization_id,
+        entityType: 'bid',
+        entityId: bid.id,
+        file,
+      });
+      const { data, error } = await supabase.functions.invoke('bid-ingest', {
+        body: { bidId: bid.id, attachmentId: attachment.id, variationId },
+      });
+      if (error) {
+        const message = await ingestError(error);
+        // A duplicate's document already exists on the first attachment; drop this extra copy.
+        if (message.includes('already uploaded')) await deleteAttachment(attachment.id).catch(() => {});
+        results.push({ name: file.name, ok: false, error: message });
+      } else {
+        results.push({ name: file.name, ok: true, duplicates: data?.duplicates });
+      }
+    } catch (e) {
+      results.push({ name: file.name, ok: false, error: e instanceof Error ? e.message : 'Upload failed' });
+    }
+  }
+  return results;
+}
+
+export async function updateLine(id: string, patch: BidLinePatch): Promise<void> {
+  const { error } = await supabase.from('bid_lines').update(patch).eq('id', id);
+  if (error) fail('Saving the line', error);
+}
+
+export const confirmLine = (id: string) => updateLine(id, { status: 'ok' });
+
+// Members can't UPDATE bid_documents directly; these RPCs are the only write path.
+export async function acceptDifference(documentId: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('accept_bid_document_difference', {
+    p_document_id: documentId,
+    p_reason: reason,
+  });
+  if (error) fail('Accepting the difference', error);
+}
+
+export async function setDocumentKind(id: string, kind: BidDocument['kind']): Promise<void> {
+  const { error } = await supabase.rpc('set_bid_document_kind', { p_document_id: id, p_kind: kind });
+  if (error) fail('Changing the file type', error);
+}
