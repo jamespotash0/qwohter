@@ -22,6 +22,7 @@ import { unzipSync } from 'npm:fflate@0.8.2';
 import { Buffer } from 'node:buffer';
 import { ingestFile } from '../_shared/bid/ingest.ts';
 import type { IngestDeps, IngestResult } from '../_shared/bid/ingest.ts';
+import { LOCKED, bidLocked } from '../_shared/bid/lock.ts';
 import { toLineRows } from '../_shared/bid/rows.ts';
 import type { ModelCall } from '../_shared/proposal-engine/types.ts';
 
@@ -34,7 +35,6 @@ const json = (body: unknown, status = 200) =>
 
 const BUCKET = 'projects-attachments';
 const DUPLICATE = 'This file is already uploaded to this bid.';
-const LOCKED = 'This proposal is locked (won/rejected).';
 
 // deno-lint-ignore no-explicit-any
 type Client = any;
@@ -116,6 +116,24 @@ async function profileId(admin: Client, orgId: string, name: string | null | und
   return data.id;
 }
 
+// The new upload is saved, so a cleanup failure only leaves the old failed row behind; log it, don't fail.
+async function dropFailed(admin: Client, stale: { id: string; attachment_id: string | null }, newAttachmentId: string) {
+  // Lines first: source_document_id is SET NULL, not cascade.
+  const { error: lineErr } = await admin.from('bid_lines').delete().eq('source_document_id', stale.id);
+  const { error: docErr } = lineErr ? { error: lineErr } : await admin.from('bid_documents').delete().eq('id', stale.id);
+  if (docErr) return console.error('[bid-ingest] failed upload not replaced', docErr.message);
+  if (!stale.attachment_id || stale.attachment_id === newAttachmentId) return;
+  // A zip's attachment backs its other entries' documents too.
+  const { count } = await admin.from('bid_documents').select('id', { count: 'exact', head: true }).eq('attachment_id', stale.attachment_id);
+  if (count) return;
+  const { data: oldAtt } = await admin.from('attachments').select('file_path').eq('id', stale.attachment_id).maybeSingle();
+  if (!oldAtt) return;
+  const { error: fileErr } = await admin.storage.from(BUCKET).remove([oldAtt.file_path]);
+  if (fileErr) return console.error('[bid-ingest] old file not removed', fileErr.message);
+  const { error: attErr } = await admin.from('attachments').delete().eq('id', stale.attachment_id);
+  if (attErr) console.error('[bid-ingest] old attachment not removed', attErr.message);
+}
+
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
@@ -136,12 +154,13 @@ serve(async (req: Request) => {
     // The user's own client: RLS decides whether they can see the bid and file at all.
     const { data: att } = await supabase.from('attachments').select('id, organization_id, entity_type, entity_id, file_name, file_path')
       .eq('id', body.attachmentId).maybeSingle();
-    const { data: bid } = await supabase.from('bids').select('id, organization_id').eq('id', body.bidId).maybeSingle();
+    const { data: bid } = await supabase.from('bids').select('id, organization_id, status').eq('id', body.bidId).maybeSingle();
     if (!att || !bid || att.entity_type !== 'bid' || att.entity_id !== bid.id || att.organization_id !== bid.organization_id) return json({ error: 'Attachment not found.' }, 404);
 
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const orgId: string = bid.organization_id;
+    if (await bidLocked(admin, bid)) return json({ error: LOCKED }, 409);
 
     // Checked before the paid extraction. The DB doesn't stop a same-org variation from another bid.
     if (body.variationId) {
@@ -156,11 +175,12 @@ serve(async (req: Request) => {
     const isZip = att.file_name.toLowerCase().endsWith('.zip');
 
     // A failed read isn't a duplicate: re-uploading the file replaces it.
-    const { data: existing } = await supabase.from('bid_documents').select('id, sha256, status').eq('bid_id', bid.id);
-    const failed = new Map<string, string>();
+    type Existing = { id: string; sha256: string; status: string; attachment_id: string | null };
+    const { data: existing } = await supabase.from('bid_documents').select('id, sha256, status, attachment_id').eq('bid_id', bid.id);
+    const failed = new Map<string, Existing>();
     const seen = new Set<string>();
-    for (const d of (existing ?? []) as { id: string; sha256: string; status: string }[]) {
-      if (d.status === 'failed') failed.set(d.sha256, d.id); else seen.add(d.sha256);
+    for (const d of (existing ?? []) as Existing[]) {
+      if (d.status === 'failed') failed.set(d.sha256, d); else seen.add(d.sha256);
     }
     if (!isZip && seen.has(fileSha)) return json({ error: DUPLICATE }, 409);
 
@@ -211,6 +231,7 @@ serve(async (req: Request) => {
     const written: string[] = [];
     let createdVariation: string | null = null;
     const documents = [];
+    const replaced: Existing[] = [];
     try {
       const v = await resolveVariation(supabase, admin, bid, body.variationId, fresh.map(f => f.r), att.file_name);
       const variationId = v.id;
@@ -220,14 +241,6 @@ serve(async (req: Request) => {
         const ex = r.extraction;
         const status = r.error ? 'failed' : r.check && !r.check.ok ? 'needs_review' : 'parsed';
         const manufacturerProfileId = await profileId(admin, orgId, ex?.manufacturer, known);
-        const stale = failed.get(sha);
-        if (stale) {
-          // Lines first: source_document_id is SET NULL, not cascade.
-          const { error: lineErr } = await admin.from('bid_lines').delete().eq('source_document_id', stale);
-          const { error: docErr } = lineErr ? { error: lineErr } : await admin.from('bid_documents').delete().eq('id', stale);
-          if (docErr) throw new Error(`Could not replace the failed upload of ${r.name}: ${docErr.message}`);
-          failed.delete(sha);
-        }
         const { data: doc, error } = await admin.from('bid_documents').insert({
           organization_id: orgId, bid_id: bid.id, attachment_id: att.id, variation_id: variationId, sha256: sha,
           kind: r.kind, parser: r.parser, status, error: r.error, manufacturer_profile_id: manufacturerProfileId,
@@ -243,6 +256,8 @@ serve(async (req: Request) => {
           if (lineError) throw new Error(`Could not save lines for ${r.name}: ${lineError.message}`);
         }
         documents.push({ id: doc.id, name: r.name, kind: r.kind, status, flags: r.check?.flags ?? [] });
+        const stale = failed.get(sha);
+        if (stale) { failed.delete(sha); replaced.push(stale); }
       }
     } catch (e) {
       // A saved document with no lines would block the retry (same sha256), so undo this request's writes.
@@ -254,6 +269,8 @@ serve(async (req: Request) => {
       if (createdVariation) await admin.from('bid_variations').delete().eq('id', createdVariation);
       throw e;
     }
+    // Only once everything saved: a rollback above must leave the old failed rows in place.
+    for (const stale of replaced) await dropFailed(admin, stale, att.id);
     return json({ documents, duplicates });
   } catch (error) {
     console.error('[bid-ingest]', error);

@@ -11,6 +11,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runChatTurn } from '../_shared/bid/chat.ts';
+import { LOCKED, bidLocked } from '../_shared/bid/lock.ts';
 import { diffVersions } from '../_shared/bid/math.ts';
 import { validateOps } from '../_shared/bid/ops.ts';
 import { price, samePriced } from '../_shared/bid/pricing.ts';
@@ -27,13 +28,12 @@ const json = (body: unknown, status = 200) =>
 
 const DONE = 'This change was already applied or rejected.';
 const STALE = 'Things changed since this suggestion — ask again.';
-const LOCKED = 'This proposal is locked (won/rejected).';
 const HISTORY = 20;
 const MAX_TEXT = 4000;
 
 // deno-lint-ignore no-explicit-any
 type Client = any;
-type Bid = { id: string; organization_id: string; current_version_id: string | null };
+type Bid = { id: string; organization_id: string; status: string; current_version_id: string | null };
 type VersionRow = { id: string; number: number; snapshot: Snapshot; ops: PricingOp[]; totals: Priced };
 
 // Lines and the current version, read under the caller's RLS.
@@ -156,11 +156,15 @@ async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, 
       organization_id: bid.organization_id, bid_id: bid.id, parent_id: current?.id ?? null,
       snapshot, ops, totals: priced, message_id: msg.id, diff, created_by: userId,
     }, bid.id);
-    const { error: bidError } = await admin.from('bids').update({ current_version_id: version.id }).eq('id', bid.id);
-    if (bidError) {
+    // Conditional on the version we priced against, so a concurrent Apply can't be overwritten.
+    const base = admin.from('bids').update({ current_version_id: version.id }).eq('id', bid.id);
+    const { data: moved, error: bidError } = await (bid.current_version_id ? base.eq('current_version_id', bid.current_version_id) : base.is('current_version_id', null)).select('id');
+    if (bidError || !moved?.length) {
       // Unreferenced, so the next Apply would number past it.
       await admin.from('bid_versions').delete().eq('id', version.id);
-      throw new Error(`Could not save the version: ${bidError.message}`);
+      if (bidError) throw new Error(`Could not save the version: ${bidError.message}`);
+      await admin.from('bid_messages').update({ state: 'proposed' }).eq('id', msg.id);
+      return json({ error: STALE }, 409);
     }
     // The version is live now; a missing link on the message only loses its "Applied as vN" label.
     const { error: linkError } = await admin.from('bid_messages').update({ version_id: version.id }).eq('id', msg.id);
@@ -196,10 +200,11 @@ serve(async (req: Request) => {
     if (!body?.bidId) return json({ error: 'bidId is required' }, 400);
 
     // RLS decides whether the caller can see the bid at all; writes then use the service role.
-    const { data: bid } = await supabase.from('bids').select('id, organization_id, current_version_id').eq('id', body.bidId).maybeSingle();
+    const { data: bid } = await supabase.from('bids').select('id, organization_id, status, current_version_id').eq('id', body.bidId).maybeSingle();
     if (!bid) return json({ error: 'Bid not found.' }, 404);
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    if (await bidLocked(admin, bid)) return json({ error: LOCKED }, 409);
 
     switch (body.action) {
       case 'message': {
