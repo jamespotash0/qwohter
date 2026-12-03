@@ -107,11 +107,11 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
   // Loading, or waiting on a freshly created org's trial subscription
   if (isLoading || isProvisioning) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#FFFEFA] via-[#FFF9F7] to-[#FFE8E3]">
-        <Loader2 className="w-10 h-10 animate-spin text-[#ee6c4d]" />
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-gradient-to-br from-[#FFFEFA] via-[#FFF9F7] to-[#FFE8E3]">
+        <Loader2 className="w-16 h-16 animate-spin text-[#ee6c4d]" />
         {isProvisioning && (
           <p
-            className="text-sm text-[#171717]/60"
+            className="text-2xl font-medium text-[#171717]/70"
             style={{ fontFamily: 'Urbanist, sans-serif' }}
           >
             Setting up your account...
