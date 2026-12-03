@@ -62,10 +62,11 @@ export function rowsToDrafts(rows: string[][], mapping: ColumnMapping, sourceKey
   return drafts;
 }
 
-export function sheetToDrafts(rows: string[][], saved?: ColumnMapping): { drafts: LineDraft[]; mapping: ColumnMapping; missing: MappableField[] } {
+export function sheetToDrafts(rows: string[][], saved?: ColumnMapping): { drafts: LineDraft[]; mapping: ColumnMapping; missing: MappableField[]; hasHeader: boolean } {
   const hasHeader = rows.length > 0 && looksLikeHeader(rows[0]);
+  // No positional guessing: wrong columns would show dealers wrong numbers.
   const mapping = saved ?? (hasHeader ? guessMapping(rows[0]) : {});
-  return { drafts: rowsToDrafts(hasHeader ? rows.slice(1) : rows, mapping), mapping, missing: missingRequired(mapping) };
+  return { drafts: rowsToDrafts(hasHeader ? rows.slice(1) : rows, mapping), mapping, missing: missingRequired(mapping), hasHeader };
 }
 
 export function sifToDrafts(text: string): LineDraft[] {

@@ -20,4 +20,9 @@ describe('sheetToDrafts', () => {
   it('skips blank rows', () => {
     expect(sheetToDrafts([['Qty', 'Description', 'Unit Cost'], ['2', 'Track', '5'], ['', '', '']]).drafts).toHaveLength(1);
   });
+  it('reports a headerless sheet with no saved mapping instead of guessing', () => {
+    expect(sheetToDrafts([['2', 'Track', '5']])).toEqual({
+      drafts: [], mapping: {}, hasHeader: false, missing: ['manufacturer_name', 'description'],
+    });
+  });
 });
