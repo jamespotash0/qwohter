@@ -79,7 +79,7 @@ export const ContactsTable = ({
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedContacts(new Set(contacts.map(c => c.id)));
+      setSelectedContacts(new Set(pageContacts.map(c => c.id)));
     } else {
       setSelectedContacts(new Set());
     }
@@ -99,9 +99,9 @@ export const ContactsTable = ({
     setSelectedContacts(new Set());
   };
 
-  const isAllSelected = contacts.length > 0 && selectedContacts.size === contacts.length;
 
   const handleSort = (field: keyof Contact) => {
+    setPage(0);
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
@@ -218,6 +218,18 @@ export const ContactsTable = ({
   const pages = Math.max(1, Math.ceil(sortedContacts.length / pageSize));
   const safePage = Math.min(page, pages - 1);
   const pageContacts = sortedContacts.slice(safePage * pageSize, (safePage + 1) * pageSize);
+  const isAllSelected = pageContacts.length > 0 && pageContacts.every(c => selectedContacts.has(c.id));
+  // Search/filter changes hide rows, so drop the selection rather than let hidden ids be deleted.
+  const changeSearch = (q: string) => {
+    onSearchChange(q);
+    clearSelection();
+    setPage(0);
+  };
+  const changeFilter = (t: string) => {
+    onFilterChange(t);
+    clearSelection();
+    setPage(0);
+  };
   const dirFor = (field: keyof Contact) => (sortField === field ? sortDirection : null);
 
   const newContactButton = onAddContact && (
@@ -230,7 +242,7 @@ export const ContactsTable = ({
   return (
     <div style={tableCardStyle} className={tableCardClass}>
       <TableToolbar>
-        <SearchBox value={searchQuery} onChange={onSearchChange} placeholder="Search by name, email, or company..." />
+        <SearchBox value={searchQuery} onChange={changeSearch} placeholder="Search by name, email, or company..." />
 
         {selectedContacts.size > 0 ? (
           <>
@@ -253,7 +265,7 @@ export const ContactsTable = ({
           </>
         ) : (
           <>
-            <Select value={filterType} onValueChange={onFilterChange}>
+            <Select value={filterType} onValueChange={changeFilter}>
               <SelectTrigger className="w-[150px] h-9 text-[13.5px]">
                 <Filter className="w-4 h-4 mr-2 text-gray-400" />
                 <SelectValue placeholder="Filter by type" />
@@ -296,8 +308,8 @@ export const ContactsTable = ({
               size="sm"
               className="h-9"
               onClick={() => {
-                onSearchChange('');
-                onFilterChange('all');
+                changeSearch('');
+                changeFilter('all');
               }}
             >
               <X className="w-4 h-4 mr-2" />

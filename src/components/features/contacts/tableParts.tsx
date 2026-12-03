@@ -54,7 +54,7 @@ interface HeadCellProps {
 export function HeadCell({ children, width, sortDir, onSort }: HeadCellProps) {
   const sortable = sortDir !== undefined;
   return (
-    <th className="px-3 py-1 h-10 text-left text-[12.5px] font-semibold text-[var(--content-muted-text)] whitespace-nowrap group" style={{ width }}>
+    <th className="px-3 py-1 h-10 text-left text-sm font-semibold text-[var(--content-muted-text)] whitespace-nowrap group" style={{ width }}>
       <div
         className={`flex items-center gap-1 ${sortable ? 'cursor-pointer select-none hover:text-[var(--content-header-text)]' : ''}`}
         onClick={sortable ? onSort : undefined}
@@ -111,11 +111,11 @@ export function TableFooter({ total, page, pageSize, onPage, onPageSize }: Foote
             {[10, 20, 30, 50, 100].map(s => <SelectItem key={s} value={String(s)}>{s}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(0)} disabled={page === 0}>«</Button>
-        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(page - 1)} disabled={page === 0}>‹</Button>
+        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(0)} disabled={page === 0} aria-label="First page">«</Button>
+        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(page - 1)} disabled={page === 0} aria-label="Previous page">‹</Button>
         <span className="text-[13.5px] text-gray-600 dark:text-gray-400 min-w-[80px] text-center">Page {page + 1} of {pages}</span>
-        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(page + 1)} disabled={page >= pages - 1}>›</Button>
-        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(pages - 1)} disabled={page >= pages - 1}>»</Button>
+        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(page + 1)} disabled={page >= pages - 1} aria-label="Next page">›</Button>
+        <Button variant="outline" size="sm" className={btn} onClick={() => onPage(pages - 1)} disabled={page >= pages - 1} aria-label="Last page">»</Button>
       </div>
     </div>
   );

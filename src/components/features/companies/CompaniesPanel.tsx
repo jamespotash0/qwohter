@@ -60,7 +60,7 @@ export function CompaniesPanel({ organizationId }: { organizationId?: string }) 
     <>
       <div style={tableCardStyle} className={tableCardClass}>
         <TableToolbar>
-          <SearchBox value={search} onChange={setSearch} placeholder="Search by name or city..." />
+          <SearchBox value={search} onChange={v => { setSearch(v); setPage(0); }} placeholder="Search by name or city..." />
           <Button
             variant="outline"
             size="sm"
