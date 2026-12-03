@@ -114,7 +114,6 @@
     "docxtemplater": "^3.65.3",
     "dompurify": "^3.2.6",
     "embla-carousel-react": "^8.3.0",
-    "fflate": "^0.8.3",
     "framer-motion": "^12.23.24",
     "fuse.js": "^7.1.0",
     "gsap": "^3.13.0",
@@ -156,7 +155,6 @@
     "tailwindcss-animate": "^1.0.7",
     "tippy.js": "^6.3.7",
     "vaul": "^0.9.3",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.23.8",
     "zustand": "^5.0.8"
   },
@@ -185,6 +183,7 @@
     "eslint": "^9.9.0",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",
+    "fflate": "^0.8.3",
     "globals": "^15.9.0",
     "jsdom": "^26.1.0",
     "playwright": "^1.54.2",
@@ -197,6 +196,7 @@
     "vite-plugin-remove-console": "^2.2.0",
     "vitepress": "^1.6.4",
     "vitest": "^3.2.4",
-    "wait-on": "^9.0.3"
+    "wait-on": "^9.0.3",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

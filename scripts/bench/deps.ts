@@ -20,7 +20,11 @@ export function nodeDeps(anthropic: Anthropic): IngestDeps {
     },
     readSheet(bytes) {
       const wb = XLSX.read(bytes, { type: 'array' });
-      return XLSX.utils.sheet_to_json<string[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false });
+      for (const n of wb.SheetNames) {
+        const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[n], { header: 1, raw: false });
+        if (rows.length) return rows;
+      }
+      return [];
     },
     docxText: async (bytes) => (await mammoth.extractRawText({ buffer: Buffer.from(bytes) })).value,
     unzip: (bytes) => Object.entries(unzipSync(bytes)).map(([name, b]) => ({ name, bytes: b })),

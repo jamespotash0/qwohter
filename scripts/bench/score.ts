@@ -30,5 +30,8 @@ export function scoreCase(results: IngestResult[], expected: Expected | null): {
       worsen('flagged');
     }
   }
+  for (const name of Object.keys(expected.files)) {
+    if (!results.some((r) => r.name === name)) { notes.push(`${name}: expected but not read`); worsen('silent_mismatch'); }
+  }
   return { verdict, notes };
 }

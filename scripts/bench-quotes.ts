@@ -12,7 +12,9 @@ const root = 'fixtures/quotes';
 const only = process.argv[2];
 // The client builds without a key; only a model call needs one, so SIF-only runs work keyless.
 const deps = nodeDeps(new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY ?? 'unset' }));
+if (!existsSync(root)) { console.error(`${root} not found`); process.exit(1); }
 const cases = readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory() && (!only || d === only));
+if (!cases.length) { console.error(`no case matches${only ? ` "${only}"` : ''}`); process.exit(1); }
 const sum = (r: IngestResult) => r.extraction!.lines.reduce((s, l) => s + l.netExtCents, 0);
 
 const rows: string[][] = [['case', 'file', 'kind', 'lines', 'sum', 'stated subtotal', 'verdict', 'cost', 'secs']];
