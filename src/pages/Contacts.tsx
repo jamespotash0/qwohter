@@ -1,10 +1,7 @@
-/**
- * Contacts Page
- *
- * Standalone CRM page for managing customer/prospect contacts
- */
+// Contacts: people and companies (billing accounts) in one place, CRM-style.
 
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +15,8 @@ import {
 import { PageContent } from '@/components/common/layout';
 import { ContactsTable } from '@/components/features/contacts/ContactsTable';
 import { ContactDialog } from '@/components/features/contacts/ContactDialog';
+import { CompaniesPanel } from '@/components/features/companies/CompaniesPanel';
+import { cn } from '@/lib/utils';
 import { useContacts, useDeleteContact, useBulkDeleteContacts } from '@/hooks/useContacts';
 import { useCurrentOrganization } from '@/hooks/queries';
 import { useUser } from '@/auth';
@@ -29,6 +28,12 @@ export default function ContactsPage() {
   const { data: contacts = [], isLoading } = useContacts(organization?.id);
   const deleteContact = useDeleteContact(organization?.id || '');
   const bulkDeleteContacts = useBulkDeleteContacts(organization?.id || '');
+
+  // ?type=company opens the Companies tab (old /companies links land here).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const kind = searchParams.get('type') === 'company' ? 'company' : 'person';
+  const setKind = (next: 'person' | 'company') =>
+    setSearchParams(next === 'company' ? { type: 'company' } : {}, { replace: true });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
@@ -97,10 +102,29 @@ export default function ContactsPage() {
   return (
     <PageContent
       title="Contacts"
-      subtitle="Manage your customer and prospect contacts"
       showPageHeader={true}
+      headerActions={
+        <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
+          {(['person', 'company'] as const).map(value => (
+            <button
+              key={value}
+              onClick={() => setKind(value)}
+              className={cn(
+                'px-3 py-1.5 text-sm font-medium rounded-md transition-all',
+                kind === value
+                  ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+              )}
+            >
+              {value === 'person' ? 'People' : 'Companies'}
+            </button>
+          ))}
+        </div>
+      }
     >
-      {/* Contacts Table with integrated search/toolbar */}
+      {kind === 'company' ? (
+        <CompaniesPanel organizationId={organization.id} />
+      ) : (
       <ContactsTable
         contacts={filteredContacts}
         onEdit={handleEditContact}
@@ -114,6 +138,7 @@ export default function ContactsPage() {
         isLoading={isLoading}
         isDeletingBulk={bulkDeleteContacts.isPending}
       />
+      )}
 
       {/* Contact Dialog */}
       <ContactDialog

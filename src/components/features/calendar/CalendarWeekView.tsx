@@ -182,7 +182,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                 className={cn(
                   'flex-1 py-2.5 px-2 text-center cursor-pointer transition-colors',
                   i < 6 && 'border-r border-gray-200 dark:border-gray-700',
-                  selected && 'bg-blue-50/60 dark:bg-blue-950/20',
+                  selected && 'bg-primary/10 dark:bg-primary/15',
                   !selected && 'hover:bg-gray-100/50 dark:hover:bg-gray-800/30',
                 )}
               >
@@ -193,7 +193,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                   className={cn(
                     'text-sm font-semibold mt-0.5 inline-flex items-center justify-center w-7 h-7 rounded-full',
                     today
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-primary text-primary-foreground'
                       : 'text-gray-900 dark:text-white',
                   )}
                 >
@@ -287,7 +287,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                       defaultHour={hour}
                     >
                       <div
-                        className="absolute w-full border-b border-gray-100 dark:border-gray-800 cursor-pointer hover:bg-blue-50/20 dark:hover:bg-blue-900/10 transition-colors"
+                        className="absolute w-full border-b border-gray-100 dark:border-gray-800 cursor-pointer hover:bg-primary/5 transition-colors"
                         style={{ top: (hour - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
                         onClick={() => setQuickAddKey(`${dayIdx}-${hour}`)}
                       />

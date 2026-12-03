@@ -1108,7 +1108,7 @@ Two behavior changes came with the consolidation:
 | Observed discount rates | `src/lib/pricing/observed.ts` |
 | Pricing types | `src/lib/types/pricing.ts` |
 | Companies | `src/services/companiesService.ts`, `src/hooks/queries/useCompanies.ts` |
-| Companies UI | `src/pages/Companies.tsx`, `src/components/features/companies/CompanyDialog.tsx` |
+| Companies UI | Contacts › Companies tab (`/contacts?type=company`; `/companies` redirects): `src/components/features/companies/CompaniesPanel.tsx`, `src/components/features/companies/CompanyDialog.tsx` |
 | Acknowledgment ingestion | `src/lib/ack/` (`match.ts`, `parse.ts`, `ingest.ts`) |
 | Attachments | `src/services/attachmentsService.ts`, `src/hooks/queries/useAttachments.ts` |
 | Project files UI | `src/components/features/board/ProjectAttachments.tsx` (now reads `attachments`) |

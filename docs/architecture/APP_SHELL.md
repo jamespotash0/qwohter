@@ -83,7 +83,7 @@ role, and a group whose items are all filtered away is not rendered at all.
 | *(none)* | Today, Dashboard | Where you start |
 | Pipeline | Proposals, Jobs | The money moving through |
 | Work | Tasks, Calendar | Time and people |
-| Reference | Contacts, Companies, Forms, Analytics | What you look things up in |
+| Reference | Contacts (People / Companies tabs), Analytics | What you look things up in |
 
 Jobs is `/project-board`; Tasks is `/task-board`. Both are top-level entries
 rather than sub-items of a "Board" parent.

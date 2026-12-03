@@ -964,7 +964,12 @@ export default function TaskBoard() {
                 {!isCollapsed && (
                   <div className="flex-1 overflow-y-auto p-2 flex flex-col min-h-[120px]">
                     {/* Task Cards */}
-                    <div className="space-y-2 flex-1">
+                    <div className={`space-y-2 flex-1 ${columnTasks.length === 0 ? 'flex flex-col justify-center' : ''}`}>
+                    {columnTasks.length === 0 && !draggedTask && addingToColumn !== column.slug && (
+                      <p className="mx-auto max-w-[12rem] py-4 text-center text-xs leading-4 text-gray-400 text-balance">
+                        {`No tasks ${column.name.toLowerCase()} yet`}
+                      </p>
+                    )}
                     {columnTasks.map((task: ProjectTask) => {
                       const projectName = getProjectName(task);
 

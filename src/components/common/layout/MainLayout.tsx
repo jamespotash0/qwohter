@@ -305,9 +305,9 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
           {/* Main Content - whichever panel comes first owns the rounded
               corner, so the pair reads as one surface */}
           <main className={`flex-1 min-w-0 overflow-hidden bg-[var(--content-bg)] ${hasSecondarySidebar ? '' : 'rounded-tl-lg'}`}>
-            {/* Standard layout with padding and max-width */}
-            <div className="h-full pt-4 pb-8 space-y-4 overflow-auto px-6 lg:px-10">
-              <div className="max-w-[1350px] mx-auto w-full">
+            {/* Full width (boards and tables need it); gutters step 16/24/32px by breakpoint */}
+            <div className="h-full pt-4 pb-8 space-y-4 overflow-auto px-4 md:px-6 lg:px-8">
+              <div className="w-full">
                 <Suspense fallback={getPageSkeleton(location.pathname)}>
                   {content}
                 </Suspense>

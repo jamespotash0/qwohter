@@ -7,6 +7,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { ListEmptyState } from '@/components/common/ListEmptyState';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -190,12 +191,12 @@ export const ContactsTable = ({
     const additionalCount = values.length - 1;
 
     if (additionalCount === 0) {
-      return <span className="text-[13px]">{primaryValue}</span>;
+      return <span className="text-sm">{primaryValue}</span>;
     }
 
     return (
       <div className="flex items-center gap-1">
-        <span className="text-[13px]">{primaryValue}</span>
+        <span className="text-sm">{primaryValue}</span>
         <HoverCard openDelay={200}>
           <HoverCardTrigger asChild>
             <Button
@@ -209,7 +210,7 @@ export const ContactsTable = ({
           <HoverCardContent className="w-auto p-3" side="top">
             <div className="space-y-1">
               {values.slice(1).map((value, idx) => (
-                <div key={idx} className="text-[13px]">
+                <div key={idx} className="text-sm">
                   {value}
                 </div>
               ))}
@@ -221,6 +222,8 @@ export const ContactsTable = ({
   };
 
   const hasActiveFilters = searchQuery !== '' || filterType !== 'all';
+  // With nothing to manage, Add Contact lives in the empty state, not the toolbar.
+  const noContacts = !isLoading && contacts.length === 0 && !hasActiveFilters;
 
   return (
     <div className="border border-gray-200 bg-white dark:bg-[var(--content-card-bg)] dark:border-[var(--content-card-border)] shadow-sm rounded-lg overflow-hidden">
@@ -234,7 +237,7 @@ export const ContactsTable = ({
             placeholder="Search by name, email, or company..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-10 pr-10 py-2 text-sm border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] dark:focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
+            className="w-full h-9 pl-10 pr-10 text-sm border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] dark:focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
           />
           {searchQuery && (
             <Button
@@ -321,7 +324,7 @@ export const ContactsTable = ({
             </Button>
 
             {/* Add Contact */}
-            {onAddContact && (
+            {onAddContact && !noContacts && (
               <Button
                 onClick={onAddContact}
                 size="sm"
@@ -341,48 +344,43 @@ export const ContactsTable = ({
           <p className="text-muted-foreground">Loading contacts...</p>
         </div>
       ) : contacts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          {hasActiveFilters ? (
-            <>
-              <Search className="w-12 h-12 text-gray-300 dark:text-gray-600 mb-4" />
-              <p className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
-                No results found
-              </p>
-              <p className="text-sm text-gray-500 mb-5">
-                No contacts match your search. Try a different term or filter.
-              </p>
+        hasActiveFilters ? (
+          <ListEmptyState
+            icon={Search}
+            title="No results found"
+            description="No contacts match your search. Try a different term or filter."
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9"
+              onClick={() => {
+                onSearchChange('');
+                onFilterChange('all');
+              }}
+            >
+              <X className="w-4 h-4 mr-2" />
+              Clear Filters
+            </Button>
+          </ListEmptyState>
+        ) : (
+          <ListEmptyState
+            icon={Users}
+            title="No contacts yet"
+            description="Add your first contact to get started."
+          >
+            {onAddContact && (
               <Button
-                variant="outline"
-                onClick={() => {
-                  onSearchChange('');
-                  onFilterChange('all');
-                }}
+                onClick={onAddContact}
+                size="sm"
+                className="h-9 bg-coral hover:bg-coral-dark text-white"
               >
-                <X className="w-4 h-4 mr-2" />
-                Clear Filters
+                <UserPlus className="w-4 h-4 mr-2" />
+                Add Contact
               </Button>
-            </>
-          ) : (
-            <>
-              <Users className="w-12 h-12 text-gray-300 dark:text-gray-600 mb-4" />
-              <p className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
-                No contacts yet
-              </p>
-              <p className="text-sm text-gray-500 mb-5">
-                Add your first contact to get started.
-              </p>
-              {onAddContact && (
-                <Button
-                  onClick={onAddContact}
-                  className="bg-[#EE6C4D] hover:bg-[#d85d3f] text-white"
-                >
-                  <UserPlus className="w-4 h-4 mr-2" />
-                  Add Contact
-                </Button>
-              )}
-            </>
-          )}
-        </div>
+            )}
+          </ListEmptyState>
+        )
       ) : (
         <div className="relative">
           <div className="overflow-x-auto overflow-y-auto max-h-[600px] scroll-smooth">
@@ -454,7 +452,7 @@ export const ContactsTable = ({
 
                     {/* Name */}
                     <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="flex items-center gap-1.5 text-[13px] text-gray-900 dark:text-gray-100">
+                      <div className="flex items-center gap-1.5 text-sm text-gray-900 dark:text-gray-100">
                         {contact.full_name}
                         {contact.is_in_organization && (
                           <UserCheck className="w-3 h-3 text-muted-foreground" />
@@ -464,14 +462,14 @@ export const ContactsTable = ({
 
                     {/* Email */}
                     <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="text-[13px] text-gray-900 dark:text-gray-100">
+                      <div className="text-sm text-gray-900 dark:text-gray-100">
                         {displayArrayField(contact.emails)}
                       </div>
                     </td>
 
                     {/* Phone */}
                     <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="text-[13px] text-gray-900 dark:text-gray-100">
+                      <div className="text-sm text-gray-900 dark:text-gray-100">
                         {contact.phones && contact.phones.length > 0
                           ? displayArrayField(contact.phones.map(p => formatPhoneNumber(p)))
                           : <span className="text-muted-foreground">-</span>
@@ -481,7 +479,7 @@ export const ContactsTable = ({
 
                     {/* Company */}
                     <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="text-[13px] text-gray-900 dark:text-gray-100">
+                      <div className="text-sm text-gray-900 dark:text-gray-100">
                         {contact.company_name || (
                           <span className="text-muted-foreground">-</span>
                         )}

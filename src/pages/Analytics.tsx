@@ -35,7 +35,6 @@ const Analytics = () => {
   return (
     <PageContent
       title="Analytics"
-      subtitle="Comprehensive performance tracking and business insights"
       showPageHeader={true}
     >
       {proposalsLoading ? (

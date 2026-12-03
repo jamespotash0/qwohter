@@ -235,7 +235,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
                 defaultHour={hour}
               >
                 <div
-                  className="flex-1 border-l border-gray-100 dark:border-gray-800 cursor-pointer hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-colors"
+                  className="flex-1 border-l border-gray-100 dark:border-gray-800 cursor-pointer hover:bg-primary/5 transition-colors"
                   onClick={() => handleHourClick(hour)}
                 />
               </QuickAddPopover>

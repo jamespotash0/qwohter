@@ -178,7 +178,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               variant="outline"
               size="sm"
               onClick={onToggleArchive}
-              className={`w-10 h-10 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)] ${
+              className={`w-9 h-9 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)] ${
                 showArchived ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : ''
               }`}
               title={showArchived ? 'Show Active Proposals' : `View Archives (${archivedCount})`}
@@ -193,7 +193,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                className="w-10 h-10 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]"
+                className="w-9 h-9 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]"
                 title={`Table Density: ${dataDensity.charAt(0).toUpperCase() + dataDensity.slice(1)}`}
               >
                 <SlidersHorizontal className="w-4 h-4" />
@@ -236,7 +236,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                className="w-10 h-10 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]"
+                className="w-9 h-9 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]"
                 title="Show/Hide Columns"
               >
                 <Eye className="w-4 h-4" />
@@ -268,7 +268,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                className="w-10 h-10 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]"
+                className="w-9 h-9 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]"
                 title="Export Data"
               >
                 <Download className="w-4 h-4" />
@@ -291,13 +291,12 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="outline"
                   size="sm"
-                  className="h-10 px-3 bg-[var(--sidebar-icon-active)] hover:bg-[var(--sidebar-icon-hover)] text-white hover:text-white border-[var(--sidebar-icon-active)] hover:border-[var(--sidebar-icon-hover)] dark:bg-[var(--sidebar-icon-active)] dark:hover:bg-[var(--brand-orange-700)]"
-                  title="Add Proposal"
+                  className="h-9 px-4 gap-2 bg-coral hover:bg-coral-dark text-white text-[14px] border-0 shadow-none"
                 >
-                  <Plus className="w-5 h-5 text-white" />
-                  <ChevronDown className="w-4 h-4 ml-1 text-white" />
+                  <Plus className="w-4 h-4" />
+                  New Proposal
+                  <ChevronDown className="w-4 h-4 -ml-0.5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">

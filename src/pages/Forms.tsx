@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/components/ui/sonner';
 import { CreateFormDialog } from '@/components/features/forms/CreateFormDialog';
+import { ListEmptyState } from '@/components/common/ListEmptyState';
 
 export default function Forms() {
   const navigate = useNavigate();
@@ -236,35 +237,36 @@ export default function Forms() {
     handleCopyTemplate(template, template.name);
   };
 
+  // With nothing to manage, the actions live in the empty state, not the header.
+  const noForms = !isLoading && forms.length === 0;
+  const formActions = (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => navigate('/forms/library')}
+        className="flex items-center gap-1.5 h-9 text-sm"
+      >
+        <Stack className="w-4 h-4" />
+        Library
+      </Button>
+      <Button
+        onClick={() => setShowCreateDialog(true)}
+        className="flex items-center gap-1.5 h-9 text-sm bg-coral hover:bg-coral-dark text-white shadow-sm"
+      >
+        <Plus className="w-4 h-4" weight="bold" />
+        New Form
+      </Button>
+    </>
+  );
+
   return (
     <PageContent
       title={!isLibraryView ? "Forms" : "Form Library"}
-      subtitle={
-        !isLibraryView
-          ? "Create and manage custom forms for your proposals. Build reusable form templates or browse the library for pre-built options."
-          : "Browse Qwohter's prefabbed form templates. Copy and customize professional forms for your proposals."
-      }
       showPageHeader={true}
       headerActions={
         <div className="flex items-center gap-3">
           {!isLibraryView ? (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => navigate('/forms/library')}
-                className="flex items-center gap-1.5 h-9 text-sm"
-              >
-                <Stack className="w-4 h-4" />
-                Library
-              </Button>
-              <Button
-                onClick={() => setShowCreateDialog(true)}
-                className="flex items-center gap-1.5 h-9 text-sm bg-[var(--sidebar-icon-active)] hover:bg-[var(--brand-orange-700)] text-white shadow-sm"
-              >
-                <Plus className="w-4 h-4" weight="bold" />
-                New Form
-              </Button>
-            </>
+            !noForms && formActions
           ) : (
             <Button
               variant="outline"
@@ -324,52 +326,25 @@ export default function Forms() {
               <div className="text-gray-500">Loading forms...</div>
             </div>
           ) : filteredForms.length === 0 ? (
-            <div className="text-center py-12">
-              {showArchived ? (
-                <>
-                  <Archive className="w-16 h-16 text-gray-300 mx-auto mb-4" weight="regular" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {searchQuery ? 'No archived forms match your search' : 'No archived forms'}
-                  </h3>
-                  <p className="text-gray-600 mb-6">
-                    {searchQuery
-                      ? `No archived forms found matching "${searchQuery}"`
-                      : 'Archived forms will appear here'}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" weight="regular" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {searchQuery ? 'No forms match your search' : 'No forms yet'}
-                  </h3>
-                  <p className="text-gray-600 mb-6">
-                    {searchQuery
-                      ? `No forms found matching "${searchQuery}"`
-                      : 'Get started by creating a custom form or browse the library for pre-built templates'}
-                  </p>
-                  {!searchQuery && (
-                    <div className="flex items-center gap-3 justify-center">
-                      <Button
-                        onClick={() => setShowCreateDialog(true)}
-                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white"
-                      >
-                        <Plus className="w-4 h-4" weight="bold" />
-                        Create New Form
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate('/forms/library')}
-                        className="flex items-center gap-2"
-                      >
-                        <Stack className="w-4 h-4" />
-                        Browse Library
-                      </Button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+            showArchived ? (
+              <ListEmptyState
+                icon={Archive}
+                title={searchQuery ? 'No results found' : 'No archived forms'}
+                description={searchQuery ? `No archived forms match "${searchQuery}".` : 'Archived forms will appear here.'}
+              />
+            ) : (
+              <ListEmptyState
+                icon={searchQuery ? MagnifyingGlass : FileText}
+                title={searchQuery ? 'No results found' : 'No forms yet'}
+                description={
+                  searchQuery
+                    ? `No forms match "${searchQuery}".`
+                    : 'Create a form or start from one in the library.'
+                }
+              >
+                {noForms && formActions}
+              </ListEmptyState>
+            )
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredForms.map(form => (

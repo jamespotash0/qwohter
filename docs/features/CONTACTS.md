@@ -2,6 +2,10 @@
 
 > **Location:** `src/services/contactsService.ts`, `src/components/features/contacts/`
 
+`/contacts` has two tabs: **People** (`contacts`) and **Companies** (`companies`, the billing
+accounts; `?type=company`). They stay separate tables because orders and bids reference
+`companies`; `/companies` redirects to the Companies tab.
+
 ## Data Model
 
 ```typescript

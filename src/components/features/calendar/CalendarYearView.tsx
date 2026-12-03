@@ -92,7 +92,7 @@ const MiniMonth: React.FC<MiniMonthProps> = ({ month, itemsByDate, onDayClick, o
       {/* Month title */}
       <button
         onClick={onMonthClick}
-        className="text-xs font-semibold text-gray-900 dark:text-white mb-1.5 hover:text-blue-600 dark:hover:text-blue-400 transition-colors block"
+        className="text-xs font-semibold text-gray-900 dark:text-white mb-1.5 hover:text-primary transition-colors block"
       >
         {format(month, 'MMMM')}
       </button>
@@ -130,7 +130,7 @@ const MiniMonth: React.FC<MiniMonthProps> = ({ month, itemsByDate, onDayClick, o
               >
                 {day.getDate()}
                 {hasEvents && inMonth && !today && (
-                  <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-blue-500" />
+                  <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
                 )}
               </button>
             );

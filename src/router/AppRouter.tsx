@@ -183,8 +183,6 @@ const TaskBoard = lazy(() => import("@/pages/TaskBoard"));
 
 // Contacts page
 const Contacts = lazy(() => import("@/pages/Contacts"));
-// Customers only. Manufacturers are text on the lines that name them.
-const Companies = lazy(() => import("@/pages/Companies"));
 
 // Back office: purchase order acknowledgment variance
 // Everything across every job that needs a person. Absorbs what the standalone
@@ -210,6 +208,7 @@ const AdminInvitePage = lazy(() => import("@/features/admin/pages/AdminInvitePag
 
 // Dev preview pages (only in development)
 const ErrorBoundaryPreview = lazy(() => import("@/pages/dev/ErrorBoundaryPreview"));
+const UiPreview = lazy(() => import("@/pages/dev/UiPreview"));
 
 // Loading component
 const PageLoader = () => (
@@ -268,6 +267,7 @@ export const AppRouter = () => (
           {import.meta.env.DEV && (
             <Route path="/dev/error-test" element={<ErrorBoundaryPreview />} />
           )}
+          {import.meta.env.DEV && <Route path="/dev/ui" element={<UiPreview />} />}
 
           {/* 404 page - outside MainLayout for full screen */}
           <Route path="/404" element={<NotFound />} />
@@ -322,7 +322,7 @@ export const AppRouter = () => (
 
           {/* Contacts CRM */}
           <Route path="/contacts" element={<Contacts />} />
-          <Route path="/companies" element={<Companies />} />
+          <Route path="/companies" element={<Navigate to="/contacts?type=company" replace />} />
 
           {/* Back office: acknowledgment variance queue */}
           <Route path="/today" element={<Today />} />

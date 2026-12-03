@@ -614,7 +614,6 @@ export default function Board() {
   return (
     <PageContent
       title="Project Board"
-      subtitle="Visualize and manage your project workflow stages"
       showPageHeader={true}
     >
       {workflowColumns.length === 0 ? (
@@ -625,8 +624,10 @@ export default function Board() {
         <div className="flex gap-4 overflow-x-auto pb-4 pt-2 pl-2 flex-1 min-h-0">
           {workflowColumns
             .sort((a, b) => a.column_order - b.column_order)
-            .map(column => {
+            .map((column, columnIndex, sortedColumns) => {
               const columnProjects = getProjectsByStatus(column.name);
+              // Columns carry no "done" flag; the last stage is where finished jobs land.
+              const isLastColumn = columnIndex === sortedColumns.length - 1;
               const isEditing = editingColumn === column.id;
               const isCollapsed = collapsedColumns.has(column.id);
 
@@ -817,7 +818,7 @@ export default function Board() {
                   {/* Column Cards */}
                   {!isCollapsed && (
                     <div
-                      className="space-y-1.5 px-2 pb-2 flex-1 overflow-y-auto min-h-[120px]"
+                      className={`space-y-1.5 px-2 pb-2 flex-1 overflow-y-auto min-h-[120px] ${columnProjects.length === 0 ? 'flex flex-col justify-center' : ''}`}
                       onDragOver={(e) => {
                         // Only handle at container level if empty, otherwise cards handle it
                         if (columnProjects.length === 0) {
@@ -1044,9 +1045,9 @@ export default function Board() {
 
                       {/* Empty state message - only show when not dragging */}
                       {columnProjects.length === 0 && !draggedProject && (
-                        <div className="text-center py-8 text-gray-400 text-sm">
-                          Drop cards here
-                        </div>
+                        <p className="mx-auto max-w-[12rem] py-4 text-center text-xs leading-4 text-gray-400 text-balance">
+                          {isLastColumn ? 'No bids completed yet' : 'No bids active yet'}
+                        </p>
                       )}
                     </div>
                   )}

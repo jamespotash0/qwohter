@@ -132,7 +132,7 @@ export const CalendarMonthView: React.FC<CalendarMonthViewProps> = ({
                       inMonth
                         ? 'bg-white dark:bg-gray-900'
                         : 'bg-gray-50/50 dark:bg-gray-800/20',
-                      selected && 'bg-blue-50/60 dark:bg-blue-950/20',
+                      selected && 'bg-primary/10 dark:bg-primary/15',
                       !selected && inMonth && 'hover:bg-gray-50/80 dark:hover:bg-gray-800/30',
                     )}
                   >
@@ -142,7 +142,7 @@ export const CalendarMonthView: React.FC<CalendarMonthViewProps> = ({
                         className={cn(
                           'inline-flex items-center justify-center text-xs leading-none',
                           today
-                            ? 'bg-blue-600 text-white w-6 h-6 rounded-full font-semibold'
+                            ? 'bg-primary text-primary-foreground w-6 h-6 rounded-full font-semibold'
                             : inMonth
                               ? 'text-gray-900 dark:text-gray-100 font-medium h-6 w-6'
                               : 'text-gray-400 dark:text-gray-600 h-6 w-6',
@@ -210,7 +210,7 @@ export const CalendarMonthView: React.FC<CalendarMonthViewProps> = ({
                         </button>
                       ))}
                       {moreCount > 0 && (
-                        <span className="block text-[10px] text-blue-600 dark:text-blue-400 px-1 font-medium cursor-pointer hover:underline">
+                        <span className="block text-xs text-primary px-1 font-medium cursor-pointer hover:underline">
                           +{moreCount} more
                         </span>
                       )}
