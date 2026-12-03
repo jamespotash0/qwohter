@@ -13,6 +13,7 @@ Supabase Edge Functions run on Deno at the edge. Used for:
 ```
 supabase/functions/
 ├── _shared/                    # Code shared between functions (relative .ts imports only)
+│   ├── bid/                    # Bid ingest logic; Vitest tests in src/test/bid/
 │   ├── proposal-engine/        # Pure engine logic; Vitest tests in src/test/proposal-engine/
 │   └── tracking/               # Carrier tracking providers
 ├── stripe-webhook/
@@ -61,6 +62,7 @@ supabase/functions/
 | `submit-signature` | Verify PDF hash, embed signature at detected position, process signing | Token verification |
 | `signature-reminders` | Send reminder emails for pending signatures (cron-triggered hourly via pg_cron) | Service role (cron) |
 | `proposal-engine` | Write or update a proposal's document with Claude: refill (value changes, no AI), patch (Haiku), draft (Sonnet). Saves each version to `proposal_versions`. Needs `organizations.proposal_engine_enabled` and a `proposal_kits` row | JWT required (`getUser`); reads under the caller's RLS |
+| `bid-ingest` | Read an uploaded bid attachment (sif, csv, xlsx, pdf, docx, image, zip): classify, extract lines with a parser or Claude, check totals, write `bid_documents`, `bid_lines`, `manufacturer_profiles` and `proposal_ai_usage` with the service role. Zip entries get one document each; files already on the bid (same sha256) are skipped and returned in `duplicates` (409 for a single duplicate file) | JWT required (`getUser`); bid and attachment read under the caller's RLS |
 
 `proposal-engine` keeps its logic in `_shared/proposal-engine/`, which uses relative `.ts` imports and no Deno or npm APIs, so Vitest can test it. Keep new logic there and the function itself to IO.
 

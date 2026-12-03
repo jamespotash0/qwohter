@@ -262,3 +262,6 @@ max_rows = 1000
 enabled = true
 [functions.proposal-engine]
 verify_jwt = false
+
+[functions.bid-ingest]
+verify_jwt = false
