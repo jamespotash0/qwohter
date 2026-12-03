@@ -265,3 +265,6 @@ verify_jwt = false
 
 [functions.bid-ingest]
 verify_jwt = false
+
+[functions.bid-chat]
+verify_jwt = false

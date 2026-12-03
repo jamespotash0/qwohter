@@ -72,19 +72,23 @@ export function chatCall(input: ChatInput): ModelCall {
     system: [{ type: 'text', text: CHAT_SYSTEM, cache_control: { type: 'ephemeral' } }],
     messages: [
       ...input.history,
-      { role: 'user', content: `<bid>\n${JSON.stringify(summary(input))}\n</bid>\n\n${input.message}` },
+      // Escaped so a line description can't close the tag; JSON.parse reads \u003c back as <.
+      { role: 'user', content: `<bid>\n${JSON.stringify(summary(input)).replace(/</g, '\\u003c')}\n</bid>\n\n${input.message}` },
     ],
     jsonSchema: CHAT_SCHEMA,
   };
 }
+
+const EMPTY = 'message must be a non-empty string.';
+const NOT_CAUGHT = "Sorry, I didn't catch that. What would you like to change?";
 
 type Parsed = { kind: 'ask' | 'answer'; message: string } | { kind: 'propose'; message: string; ops: PricingOp[] } | { errors: string[] };
 
 function parse(text: string, snap: Snapshot): Parsed {
   let r: { kind?: unknown; message?: unknown; ops?: unknown };
   try { r = JSON.parse(text); } catch { return { errors: ['The reply was not valid JSON.'] }; }
-  const message = typeof r?.message === 'string' ? r.message : '';
-  if (r?.kind === 'ask' || r?.kind === 'answer') return { kind: r.kind, message };
+  const message = typeof r?.message === 'string' ? r.message.trim() : '';
+  if (r?.kind === 'ask' || r?.kind === 'answer') return message ? { kind: r.kind, message } : { errors: [EMPTY] };
   if (r?.kind !== 'propose') return { errors: ['kind must be propose, ask or answer.'] };
   if (!Array.isArray(r.ops)) return { errors: ['A proposal needs ops.'] };
   const res = toOps(r.ops);
@@ -107,7 +111,7 @@ export async function runChatTurn(input: ChatInput, deps: { callModel(call: Mode
       { role: 'user', content: `Your reply was rejected:\n- ${parsed.errors.join('\n- ')}\n\nFix this and reply again in the same format.` }] };
   }
   // Still invalid: show the dealer what's missing rather than failing the turn.
-  if ('errors' in parsed) return { kind: 'ask', message: parsed.errors.join(' '), usage };
+  if ('errors' in parsed) return { kind: 'ask', message: parsed.errors[0] === EMPTY ? NOT_CAUGHT : parsed.errors.join(' '), usage };
   if (parsed.kind !== 'propose') return { ...parsed, usage };
   const priced = price(input.snapshot, parsed.ops);
   const prev = input.version != null ? { priced: input.priced, number: input.version } : null;

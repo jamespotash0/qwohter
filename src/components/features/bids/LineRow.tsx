@@ -1,4 +1,4 @@
-/** One bid line: read view with source hover, inline edit of qty / unit cost / description. */
+/** One bid line: read view with source hover and sell, inline edit of qty / unit cost / description. */
 
 import { useState } from 'react';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -14,7 +14,7 @@ import type { SourceRef } from '@shared/bid/types.ts';
 
 const cents = (c: number | null) => (c === null ? '—' : fmtCents(c));
 
-export function LineRow({ line, bidId }: { line: BidLine; bidId: string }) {
+export function LineRow({ line, bidId, sell }: { line: BidLine; bidId: string; sell?: number }) {
   const update = useUpdateLine(bidId);
   const confirm = useConfirmLine(bidId);
   const [editing, setEditing] = useState(false);
@@ -59,6 +59,7 @@ export function LineRow({ line, bidId }: { line: BidLine; bidId: string }) {
           <TableCell><Input className="w-20" value={qty} onChange={e => setQty(e.target.value)} aria-label="Quantity" /></TableCell>
           <TableCell><Input className="w-28" value={unit} onChange={e => setUnit(e.target.value)} aria-label="Unit cost" /></TableCell>
           <TableCell className="text-right">{preview}</TableCell>
+          <TableCell />
           <TableCell className="space-x-1 whitespace-nowrap">
             <Button size="sm" onClick={save} disabled={update.isPending}>Save</Button>
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
@@ -73,6 +74,7 @@ export function LineRow({ line, bidId }: { line: BidLine; bidId: string }) {
           <TableCell className="cursor-pointer" onClick={() => setEditing(true)}>{line.quantity}{line.unit ? ` ${line.unit}` : ''}</TableCell>
           <TableCell className="cursor-pointer" onClick={() => setEditing(true)}>{cents(line.net_unit_cents)}</TableCell>
           <TableCell className="text-right">{cents(line.net_ext_cents)}</TableCell>
+          <TableCell className="text-right">{cents(sell ?? null)}</TableCell>
           <TableCell>
             {reprice && <Badge variant="destructive">Needs new price</Badge>}
             {review && (
@@ -99,7 +101,7 @@ export function LineRow({ line, bidId }: { line: BidLine; bidId: string }) {
         row
       )}
       {error && (
-        <TableRow><TableCell colSpan={5} className="text-sm text-red-600">{error}</TableCell></TableRow>
+        <TableRow><TableCell colSpan={6} className="text-sm text-red-600">{error}</TableCell></TableRow>
       )}
     </>
   );

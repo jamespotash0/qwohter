@@ -2,7 +2,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
-import type { CheckResult } from '@shared/bid/types.ts';
+import type { CheckResult, Priced } from '@shared/bid/types.ts';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
 
 type Tables = Database['public']['Tables'];
@@ -45,17 +45,11 @@ const fail = (what: string, error: { message: string }): never => {
   throw new Error(`${what} failed: ${error.message}`);
 };
 
-/** Sell totals per variation from a version's totals JSON. */
+/** Sell totals per variation from a version's totals (the stored `Priced`). */
 function sellsOf(totals: unknown): number[] {
-  const t = (totals ?? {}) as {
-    sellCents?: number;
-    byVariation?: Record<string, { sellCents?: number }>;
-  };
-  const per = Object.values(t.byVariation ?? {})
+  return ((totals as Partial<Priced> | null)?.variations ?? [])
     .map(v => v.sellCents)
     .filter((n): n is number => typeof n === 'number');
-  if (per.length) return per;
-  return typeof t.sellCents === 'number' ? [t.sellCents] : [];
 }
 
 export async function listBids(orgId: string): Promise<BidListRow[]> {
@@ -150,7 +144,7 @@ export async function createBid(orgId: string, name: string): Promise<Bid> {
 }
 
 /** The function's own message (e.g. the 409 duplicate) lives in the response body. */
-async function ingestError(error: { message: string; context?: unknown }): Promise<string> {
+async function functionError(error: { message: string; context?: unknown }): Promise<string> {
   const res = error.context;
   if (res instanceof Response) {
     try {
@@ -195,7 +189,7 @@ export async function uploadBidFiles(
         body: { bidId: bid.id, attachmentId: attachment.id, variationId },
       });
       if (error) {
-        const message = await ingestError(error);
+        const message = await functionError(error);
         // A retry uploads a fresh copy, so a failed ingest must not leave this one behind.
         await dropIfUnreferenced(attachment.id);
         results.push({ name: file.name, ok: false, error: message });
@@ -211,6 +205,21 @@ export async function uploadBidFiles(
   }
   return results;
 }
+
+async function chat<T>(body: Record<string, string>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('bid-chat', { body });
+  if (error) throw new Error(await functionError(error));
+  return data as T;
+}
+
+export const sendChat = (bidId: string, text: string) =>
+  chat<{ message: BidMessage }>({ bidId, action: 'message', text }).then(r => r.message);
+
+export const applyProposal = (bidId: string, messageId: string) =>
+  chat<{ version: BidVersion }>({ bidId, action: 'apply', messageId }).then(r => r.version);
+
+export const rejectProposal = (bidId: string, messageId: string) =>
+  chat<{ ok: true }>({ bidId, action: 'reject', messageId }).then(() => undefined);
 
 export async function updateLine(id: string, patch: BidLinePatch): Promise<void> {
   const { error } = await supabase.from('bid_lines').update(patch).eq('id', id);

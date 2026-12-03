@@ -8,6 +8,9 @@ import {
   confirmLine,
   acceptDifference,
   setDocumentKind,
+  sendChat,
+  applyProposal,
+  rejectProposal,
   type BidDetail,
   type BidLinePatch,
   type BidDocument,
@@ -40,7 +43,7 @@ export function useBid(bidId?: string) {
   });
 }
 
-function useBidMutation<V>(bidId: string, fn: (v: V) => Promise<void>) {
+function useBidMutation<V, R = void>(bidId: string, fn: (v: V) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
@@ -60,3 +63,9 @@ export const useAcceptDifference = (bidId: string) =>
 
 export const useSetDocumentKind = (bidId: string) =>
   useBidMutation(bidId, ({ id, kind }: { id: string; kind: BidDocument['kind'] }) => setDocumentKind(id, kind));
+
+export const useSendChat = (bidId: string) => useBidMutation(bidId, (text: string) => sendChat(bidId, text));
+
+export const useApplyProposal = (bidId: string) => useBidMutation(bidId, (messageId: string) => applyProposal(bidId, messageId));
+
+export const useRejectProposal = (bidId: string) => useBidMutation(bidId, (messageId: string) => rejectProposal(bidId, messageId));
