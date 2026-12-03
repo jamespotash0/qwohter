@@ -29,6 +29,8 @@ describe('chatCall', () => {
     const sys = c.system[0]?.text;
     expect(sys).toContain('30% markup = $13,000 (23.1% margin); 30% margin = $14,286 (42.9% markup)');
     expect(sys).toContain('`ops` is the complete list after this change, in dollars');
+    expect(sys).toContain('Reply with the JSON only');
+    expect(c.jsonSchema).toBeUndefined();
     const last = String(c.messages.at(-1)!.content);
     expect(last).toContain('"description":"p1"');
     expect(last).toContain(input.message);
@@ -83,5 +85,12 @@ describe('runChatTurn', () => {
   it('accepts an answer on the retry after a non-string message', async () => {
     const t = await runChatTurn(input, { callModel: fake(reply({ kind: 'answer', message: 5, ops: null }), reply({ kind: 'answer', message: 'Two variations.', ops: null })) });
     expect(t).toMatchObject({ kind: 'answer', message: 'Two variations.' });
+  });
+
+  it('parses a reply wrapped in a json fence', async () => {
+    const fenced = { text: '```json\n' + JSON.stringify({ kind: 'ask', message: 'How many days?', ops: null }) + '\n```', usage: { input_tokens: 1, output_tokens: 1 } };
+    const callModel = fake(fenced);
+    expect(await runChatTurn(input, { callModel })).toMatchObject({ kind: 'ask', message: 'How many days?' });
+    expect(callModel).toHaveBeenCalledTimes(1);
   });
 });

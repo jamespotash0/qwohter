@@ -66,6 +66,13 @@ export const useSetDocumentKind = (bidId: string) =>
 
 export const useSendChat = (bidId: string) => useBidMutation(bidId, (text: string) => sendChat(bidId, text));
 
-export const useApplyProposal = (bidId: string) => useBidMutation(bidId, (messageId: string) => applyProposal(bidId, messageId));
+// Apply changes the list's price range too, so refresh every bids query.
+export function useApplyProposal(bidId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (messageId: string) => applyProposal(bidId, messageId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: bidKeys.all }),
+  });
+}
 
 export const useRejectProposal = (bidId: string) => useBidMutation(bidId, (messageId: string) => rejectProposal(bidId, messageId));

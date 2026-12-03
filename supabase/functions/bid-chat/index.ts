@@ -141,11 +141,15 @@ async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, 
       organization_id: bid.organization_id, bid_id: bid.id, parent_id: current?.id ?? null,
       snapshot, ops, totals: priced, message_id: msg.id, diff, created_by: userId,
     }, bid.id);
-    const [b, m] = await Promise.all([
-      admin.from('bids').update({ current_version_id: version.id }).eq('id', bid.id),
-      admin.from('bid_messages').update({ version_id: version.id }).eq('id', msg.id),
-    ]);
-    if (b.error || m.error) throw new Error(`Could not save the version: ${(b.error ?? m.error).message}`);
+    const { error: bidError } = await admin.from('bids').update({ current_version_id: version.id }).eq('id', bid.id);
+    if (bidError) {
+      // Unreferenced, so the next Apply would number past it.
+      await admin.from('bid_versions').delete().eq('id', version.id);
+      throw new Error(`Could not save the version: ${bidError.message}`);
+    }
+    // The version is live now; a missing link on the message only loses its "Applied as vN" label.
+    const { error: linkError } = await admin.from('bid_messages').update({ version_id: version.id }).eq('id', msg.id);
+    if (linkError) console.error('[bid-chat] message not linked to version', linkError.message);
     return json({ version });
   } catch (e) {
     await admin.from('bid_messages').update({ state: 'proposed' }).eq('id', msg.id);

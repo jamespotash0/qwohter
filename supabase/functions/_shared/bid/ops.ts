@@ -1,30 +1,9 @@
-// Pricing ops from the model: flat schema, conversion to typed ops, validation and labels.
+// Pricing ops from the model: flat dollar ops to typed cents ops, validation and labels.
 import type { Category, PricingOp, Scope, Snapshot } from './types.ts';
 import { fmtCents, toCents } from './money.ts';
 import { inScope } from './pricing.ts';
 
 const CATEGORIES: Category[] = ['product', 'freight', 'labor', 'fee', 'tax', 'other'];
-const TYPES: PricingOp['type'][] = ['markup_pct', 'target_margin_pct', 'labor', 'fixed_line', 'per_unit_charge',
-  'discount', 'freight', 'round', 'target_total', 'override_line', 'tax'];
-const SCOPE_KINDS: Scope['kind'][] = ['all_product', 'manufacturer', 'category', 'product_type', 'spec_section', 'lines'];
-
-const str = { type: 'string' };
-const num = { type: 'number' };
-const nullable = (t: Record<string, unknown>) => ({ anyOf: [t, { type: 'null' }] });
-const obj = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
-const SCOPE_SCHEMA = obj({
-  kind: { type: 'string', enum: SCOPE_KINDS }, name: nullable(str), category: nullable({ type: 'string', enum: CATEGORIES }),
-  productType: nullable(str), section: nullable(str), lineIds: nullable({ type: 'array', items: str }),
-});
-
-// Flat, not a union: structured output fills a flat object more reliably. Money is in dollars.
-export const OP_SCHEMA = obj({
-  type: { type: 'string', enum: TYPES }, variationId: nullable(str), scope: nullable(SCOPE_SCHEMA),
-  pct: nullable(num), crew: nullable(num), ratePerDay: nullable(num), days: nullable(num), markupPct: nullable(num),
-  label: nullable(str), cost: nullable(num), sell: nullable(num), amountPerUnit: nullable(num), costPerUnit: nullable(num),
-  amount: nullable(num), remove: nullable({ type: 'boolean' }), roundTo: nullable(num), total: nullable(num),
-  adjust: nullable(SCOPE_SCHEMA), lineId: nullable(str),
-});
 
 type Raw = Record<string, unknown>;
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
