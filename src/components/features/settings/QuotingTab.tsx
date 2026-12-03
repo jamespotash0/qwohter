@@ -62,7 +62,8 @@ export function QuotingTab({ organizationId, canEdit }: { organizationId: string
     setTurns(t => [...t, { id, role: 'user', content: message }]);
     setThinking(true);
     try {
-      const turn = await askSetup(history, message, sampleIds);
+      if (!organizationId) throw new Error('Your organization is still loading. Try again in a moment.');
+      const turn = await askSetup(organizationId, history, message, sampleIds);
       setTurns(t => [...t, { id: nextId.current++, role: 'assistant', content: turn.reply || 'Here is what I have.', actions: turn.actions ?? [] }]);
     } catch (e) {
       const err = e instanceof Error ? e.message : "I couldn't answer that just now.";
@@ -82,9 +83,11 @@ export function QuotingTab({ organizationId, canEdit }: { organizationId: string
     setUploading(true);
     setUploadError(null);
     try {
-      const added = await uploadSamples(organizationId, files, samples.length);
+      const { added, errors } = await uploadSamples(organizationId, files, samples.length);
+      // Some files may have landed even when another failed.
       qc.invalidateQueries({ queryKey: ['proposal-kit', organizationId] });
-      await send(`I added ${added.map(s => s.filename).join(', ')}.`, added.map(s => s.id));
+      if (errors.length) setUploadError(errors.join(' '));
+      if (added.length) await send(`I added ${added.map(s => s.filename).join(', ')}.`, added.map(s => s.id));
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : 'Those files did not upload.');
     } finally {

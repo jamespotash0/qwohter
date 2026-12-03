@@ -4,12 +4,30 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileX, Handshake, ListChecks, Notebook, type Icon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ActionFrame } from '@/components/features/assistant/ActionFrame';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
 import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
 import { runSetupAction, type KitSample, type ProposedAction } from '@/services/proposalSetupService';
 import { LockedPreview, TermsList } from './KitView';
+
+const TERM_FIELDS = [
+  { key: 'depositPct', label: 'Deposit %', number: true },
+  { key: 'validityDays', label: 'Valid for (days)', number: true },
+  { key: 'paymentTerms', label: 'Payment terms', number: false },
+] as const;
+type TermKey = (typeof TERM_FIELDS)[number]['key'];
+
+// Blank fields are left out, so the save keeps what is already set for them.
+function termsParams(draft: Record<TermKey, string>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const f of TERM_FIELDS) {
+    const v = draft[f.key].trim();
+    if (v) out[f.key] = f.number ? Number(v) : v;
+  }
+  return out;
+}
 
 const ICONS: Record<string, Icon> = { save_rules: Notebook, save_locked_block: Handshake, set_terms: ListChecks, remove_sample: FileX };
 
@@ -21,7 +39,11 @@ export function SetupActionCard({ action, orgId, samples }: Props) {
   const [rules, setRules] = useState(String(action.params.rules_md ?? ''));
   const [done, setDone] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const p = action.type === 'save_rules' ? { ...action.params, rules_md: rules } : action.params;
+  const [terms, setTerms] = useState(() =>
+    Object.fromEntries(TERM_FIELDS.map(f => [f.key, action.params[f.key] === undefined ? '' : String(action.params[f.key])])) as Record<TermKey, string>);
+  const editable = action.type === 'save_rules' || action.type === 'set_terms';
+  const p = action.type === 'save_rules' ? { ...action.params, rules_md: rules }
+    : action.type === 'set_terms' ? termsParams(terms) : action.params;
   const problems = setupActionErrors(action.type, p);
 
   async function save() {
@@ -50,7 +72,17 @@ export function SetupActionCard({ action, orgId, samples }: Props) {
       {action.type === 'save_locked_block' && (
         <LockedPreview name={String(action.params.name ?? '')} html={String(action.params.html ?? '')} />
       )}
-      {action.type === 'set_terms' && <TermsList terms={action.params} />}
+      {action.type === 'set_terms' && (state === 'editing' ? (
+        <div className="grid gap-2 sm:grid-cols-3">
+          {TERM_FIELDS.map(f => (
+            <label key={f.key} className="space-y-1 text-sm text-[var(--content-muted-text)]">
+              <span>{f.label}</span>
+              <Input value={terms[f.key]} inputMode={f.number ? 'decimal' : undefined}
+                onChange={e => setTerms(t => ({ ...t, [f.key]: e.target.value }))} />
+            </label>
+          ))}
+        </div>
+      ) : <TermsList terms={p} />)}
       {action.type === 'remove_sample' && (
         <p className="text-sm text-[var(--content-header-text)]">{sample ? sample.filename : 'A sample that is no longer on file.'}</p>
       )}
@@ -62,7 +94,7 @@ export function SetupActionCard({ action, orgId, samples }: Props) {
           <Button size="sm" onClick={save} disabled={state === 'running' || problems.length > 0}>
             {state === 'running' ? 'Saving…' : action.type === 'remove_sample' ? 'Remove' : 'Save'}
           </Button>
-          {action.type === 'save_rules' && state !== 'editing' && (
+          {editable && state !== 'editing' && (
             <Button size="sm" variant="outline" onClick={() => setState('editing')} disabled={state === 'running'}>Edit</Button>
           )}
           <Button size="sm" variant="ghost" onClick={() => setState('cancelled')} disabled={state === 'running'}>Cancel</Button>

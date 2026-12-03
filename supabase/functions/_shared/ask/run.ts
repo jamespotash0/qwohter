@@ -29,9 +29,10 @@ export interface AssistantConfig {
   readTools: ToolDef[];
   actionTools: ToolDef[];
   call: Usage['call'];
+  model: string;
   actionErrors?(name: string, params: Record<string, unknown>): string[];
 }
-export const ASK_CONFIG: AssistantConfig = { system: SYSTEM, readTools: READ_TOOLS, actionTools: ACTION_TOOLS, call: 'ask' };
+export const ASK_CONFIG: AssistantConfig = { system: SYSTEM, readTools: READ_TOOLS, actionTools: ACTION_TOOLS, call: 'ask', model: ASK_MODEL };
 
 const rowsOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []);
 
@@ -45,7 +46,7 @@ export async function runAsk(history: { role: 'user' | 'assistant'; content: str
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const res = await deps.callModel({ system: `${config.system}\nToday is ${new Date().toISOString().slice(0, 10)}.`, messages, tools });
-    turn.usage.push({ call: config.call, model: ASK_MODEL, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, costUsd: costUsd(ASK_MODEL, res.usage) });
+    turn.usage.push({ call: config.call, model: config.model, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, costUsd: costUsd(config.model, res.usage) });
     const uses = res.content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
     if (!uses.length) {
       turn.reply = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();

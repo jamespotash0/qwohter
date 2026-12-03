@@ -34,7 +34,7 @@ function markupErrors(template: string): string[] {
   return errors;
 }
 
-export function unsafeErrors(html: string): string[] {
+function unsafeErrors(html: string): string[] {
   const errors = /<script|<iframe|\son\w+\s*=|javascript:/i.test(html) ? ['Scripts, iframes and event handlers are not allowed.'] : [];
   return [...errors, ...markupErrors(html)];
 }

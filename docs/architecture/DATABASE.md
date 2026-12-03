@@ -106,7 +106,8 @@ proposal_kits            (one per org)
 
 proposal_kit_samples     (past proposals the engine imitates)
 ├── organization_id (FK)
-├── storage_path ("{org_id}/{filename}" in the private proposal-kit-samples bucket)
+├── storage_path ("{org_id}/{filename}" in the private proposal-kit-samples bucket; PDF only, 10 MB max)
+├── (insert trigger proposal_kit_samples_limit: at most 5 per org)
 └── filename, mime, created_at
 
 proposal_versions        (append-only; not proposal_documents, which holds attachments)

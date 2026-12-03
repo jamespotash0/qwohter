@@ -23,6 +23,27 @@ describe('setup tools', () => {
     expect(lockedBlockErrors('terms', '  ')).toHaveLength(1);
   });
 
+  it('allows only plain formatting tags, with no attributes or comments', () => {
+    const refused = [
+      '<p><img src="https://evil.test/x.png"></p>',
+      '<img src="//evil.test/x.png">',
+      '<style>p{color:red}</style><p>x</p>',
+      '<a href="https://evil.test">x</a>',
+      '<span style="color:red">x</span>',
+      '<p class="x">x</p>',
+      '<p>x</p><!-- hidden -->',
+      '<table><tr><td>x</td></tr></table>',
+    ];
+    for (const html of refused) expect(lockedBlockErrors('terms', html), html).not.toEqual([]);
+    expect(lockedBlockErrors('terms', '<img src="//evil.test/x.png">')[0]).toContain('<img>');
+    expect(lockedBlockErrors('terms', '<div><p><b>Terms</b> <i>net</i> <u>30</u><br/><strong>a</strong> <em>b</em></p><ol><li>x</li></ol><ul><li>y</li></ul></div>')).toEqual([]);
+  });
+
+  it('lets locked text name the kit terms but no other field', () => {
+    expect(lockedBlockErrors('terms', '<p>A {{terms.depositPct}}% deposit, valid {{terms.validityDays}} days, {{terms.paymentTerms}}.</p>')).toEqual([]);
+    expect(lockedBlockErrors('terms', '<p>{{walls.0.price}}</p>')[0]).toContain('{{walls.0.price}}');
+  });
+
   it('checks terms and other actions', () => {
     expect(setupActionErrors('set_terms', { depositPct: 40 })).toEqual([]);
     expect(setupActionErrors('set_terms', {})).toHaveLength(1);
@@ -31,6 +52,10 @@ describe('setup tools', () => {
     expect(setupActionErrors('save_rules', { rules_md: '' })).toHaveLength(1);
     expect(setupActionErrors('remove_sample', {})).toHaveLength(1);
     expect(setupActionErrors('save_locked_block', { name: 'terms', html: '<p>ok</p>' })).toEqual([]);
+  });
+
+  it('tells the model about samples it could not read', () => {
+    expect(setupUserContent('hi', [], ['b.pdf is over 10 MB and was not read.'])).toBe('hi\n\n(System note: b.pdf is over 10 MB and was not read.)');
   });
 
   it('sends uploaded samples as document blocks ahead of the text', () => {

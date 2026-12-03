@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import type { AskTurn, ProposedAction } from '@shared/ask/run.ts';
 import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
+import { MAX_SAMPLES, MAX_SAMPLE_BYTES } from '@shared/proposal-setup/prompt.ts';
 import { functionError } from '@/services/bidsService';
 
 export type { AskTurn, ProposedAction };
@@ -12,7 +13,6 @@ export interface ProposalKit { rules_md: string; locked_blocks: Record<string, s
 export interface KitSample { id: string; filename: string; created_at: string }
 
 const BUCKET = 'proposal-kit-samples';
-export const MAX_SAMPLES = 5;
 const EMPTY_KIT: ProposalKit = { rules_md: '', locked_blocks: {}, terms: {}, updated_at: null };
 
 export async function fetchKit(orgId: string): Promise<{ kit: ProposalKit; samples: KitSample[] }> {
@@ -26,30 +26,33 @@ export async function fetchKit(orgId: string): Promise<{ kit: ProposalKit; sampl
   return { kit, samples: s.data ?? [] };
 }
 
-/** Stores PDFs under the org's folder (the bucket's RLS path rule) and records them as samples. */
-export async function uploadSamples(orgId: string, files: File[], existing: number): Promise<KitSample[]> {
+/** Stores PDFs under the org's folder (the bucket's RLS path rule) and records them as samples. One bad file doesn't stop the rest. */
+export async function uploadSamples(orgId: string, files: File[], existing: number): Promise<{ added: KitSample[]; errors: string[] }> {
   const pdfs = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
   if (!pdfs.length) throw new Error('Drop your past proposals as PDFs.');
   if (existing + pdfs.length > MAX_SAMPLES) throw new Error(`Keep it to ${MAX_SAMPLES} samples; remove one first.`);
-  const out: KitSample[] = [];
+  const added: KitSample[] = [];
+  const errors: string[] = [];
   for (const f of pdfs) {
+    if (f.size > MAX_SAMPLE_BYTES) { errors.push(`${f.name} is over 10 MB.`); continue; }
     const path = `${orgId}/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]+/g, '_')}`;
     const up = await supabase.storage.from(BUCKET).upload(path, f, { contentType: 'application/pdf' });
-    if (up.error) throw new Error(`${f.name}: ${up.error.message}`);
+    if (up.error) { errors.push(`${f.name}: ${up.error.message}`); continue; }
     const { data, error } = await supabase.from('proposal_kit_samples')
       .insert({ organization_id: orgId, storage_path: path, filename: f.name, mime: 'application/pdf' })
       .select('id, filename, created_at').single();
     if (error) {
       await supabase.storage.from(BUCKET).remove([path]);
-      throw new Error(`${f.name}: ${error.message}`);
+      errors.push(`${f.name}: ${error.message}`);
+      continue;
     }
-    out.push(data);
+    added.push(data);
   }
-  return out;
+  return { added, errors };
 }
 
-export async function askSetup(history: { role: 'user' | 'assistant'; content: string }[], message: string, sampleIds: string[] = []): Promise<AskTurn> {
-  const { data, error } = await supabase.functions.invoke('proposal-setup', { body: { history, message, sampleIds } });
+export async function askSetup(organizationId: string, history: { role: 'user' | 'assistant'; content: string }[], message: string, sampleIds: string[] = []): Promise<AskTurn> {
+  const { data, error } = await supabase.functions.invoke('proposal-setup', { body: { organizationId, history, message, sampleIds } });
   if (error) throw new Error(await functionError(error));
   return data as AskTurn;
 }
@@ -89,7 +92,8 @@ export async function runSetupAction(type: string, p: Record<string, unknown>, o
         .eq('organization_id', orgId).eq('id', String(p.id)).select('storage_path');
       if (error) throw error;
       if (!data?.length) throw new Error('That sample is already gone.');
-      await supabase.storage.from(BUCKET).remove(data.map(d => d.storage_path));
+      const rm = await supabase.storage.from(BUCKET).remove(data.map(d => d.storage_path));
+      if (rm.error) throw new Error(`The sample is off the list, but its file could not be deleted: ${rm.error.message}`);
       return 'Sample removed.';
     }
     default:

@@ -37,7 +37,7 @@ describe('setup assistant run', () => {
     // Reads only: the save is a proposal for the dealer to confirm.
     expect(runReadTool.mock.calls.map((c) => c[0])).toEqual(['read_kit']);
     expect(turn.actions).toEqual([{ id: 't2', type: 'save_rules', summary: 'Save the drafted rules', params: { rules_md: rules } }]);
-    expect(turn.usage[0]!.call).toBe('setup');
+    expect(turn.usage[0]).toMatchObject({ call: 'setup', model: 'claude-sonnet-5-5' });
   });
 
   it('sends an acceptance block without the signature marker back to the model', async () => {
