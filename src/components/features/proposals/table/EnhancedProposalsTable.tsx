@@ -340,7 +340,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         <div className="flex items-center justify-center">
           <input
             type="checkbox"
-            className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
+            className="h-[18px] w-[18px] rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
             checked={table.getIsAllPageRowsSelected()}
             onChange={(e) => {
               table.toggleAllPageRowsSelected(e.target.checked);
@@ -369,7 +369,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           <div className="flex items-center justify-center">
             <input
               type="checkbox"
-              className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
+              className="h-[18px] w-[18px] rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
               checked={row.getIsSelected()}
               onChange={(e) => {
                 e.stopPropagation();
@@ -977,7 +977,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                               <div className="flex items-center justify-center">
                                 <input
                                   type="checkbox"
-                                  className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
+                                  className="h-[18px] w-[18px] rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
                                   checked={versionSelection[version.id] || false}
                                   onChange={(e) => setVersionSelection(prev => ({ ...prev, [version.id]: e.target.checked }))}
                                 />
