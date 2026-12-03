@@ -44,7 +44,7 @@ There are two, and the split is the whole navigation model: **the job** answers
 |--------|-------|--------------|
 | Job | `/projects/:id` | One job from won quote to money owed. The stage rail is its navigation. |
 | Today | `/today` | Everything across every job that needs a person, worst first. |
-| Schedule | `/schedule` | A week of site work by crew. |
+| Calendar | `/calendar` | Deliveries, ship dates and site work. Book a crew from a delivery; pick a crew to see its schedule. `/schedule` redirects here. |
 
 An order has no page of its own. `/orders/:id` resolves to the job that owns
 it (`OrderRedirect`), and `/orders` redirects to the jobs board — the list of
@@ -700,9 +700,14 @@ everywhere else, and only `Cancelled` is absolute.
 
 ## Scheduling
 
-**Screen:** `/schedule` — a week of site work by crew.
+**Screen:** `/calendar`. Scheduling starts from the delivery, not the crew:
+click a delivery (shipment ETA), **Assign Crew**, and the work order dialog
+opens on that job with the ETA (8am–4pm), the ship-to site and work type
+`Delivery` filled in. The crew picker beside the layer chips (Everyone / a
+crew) turns the calendar into that crew's schedule. Work orders are titled
+crew-first (`Crew A · Site`).
 
-This is the screen that decides whether an install day happens. The two most
+Scheduling decides whether an install day happens. The two most
 expensive routine mistakes a dealer makes are sending a crew to a building that
 is not ready, and sending two crews to the same place because a spreadsheet was
 out of date.
@@ -716,11 +721,10 @@ same crew is accepted. The service translates that rejection into
 
 **Site access is on the card, not behind a click.** Dock hours, elevator
 reservations, and COI requirements are why a crew gets turned away at the door,
-and a work order missing them is flagged in amber on the board. A detail a
-dispatcher has to go looking for is one they will not check.
+and belong in the work order's access notes.
 
-Subcontracted work gets its own lane rather than being dropped — it has no
-`crew_id`, but it still occupies a day on site and still needs the dock.
+Subcontracted work has no `crew_id`; it shows under Everyone, titled with the
+subcontractor's name.
 
 Crews live in **Settings › Crews**. `hourly_cost` is the *burdened* rate —
 wages, truck, insurance, overhead — because it is the cost side of every
@@ -821,10 +825,8 @@ much it is hiding.
 Each source swallows its own error and returns an empty list, so one
 unavailable table degrades that layer rather than emptying the calendar.
 
-> **What is left:** Schedule (`/schedule`) still owns the crew × week grid.
-> That is a genuinely different layout from a time-of-day calendar — crew lanes
-> against days, with the database refusing a double-booking — so it has not been
-> folded in. The data behind it is now on the calendar either way.
+The separate crew × week board (`/schedule`) was removed: dealers book from the
+delivery and then look at a crew, which the calendar's crew picker covers.
 
 ---
 

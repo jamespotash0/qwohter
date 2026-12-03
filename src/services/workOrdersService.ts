@@ -21,12 +21,10 @@ import { isWorkOrderLine, round2, type FulfillmentType } from '@/lib/pricing';
 type CrewRow = Database['public']['Tables']['crews']['Row'];
 type WorkOrderRow = Database['public']['Tables']['work_orders']['Row'];
 type WorkOrderLineRow = Database['public']['Tables']['work_order_lines']['Row'];
-type ScheduleRow = Database['public']['Views']['work_order_schedule']['Row'];
 
 export type Crew = CrewRow;
 export type WorkOrder = WorkOrderRow;
 export type WorkOrderLine = WorkOrderLineRow;
-export type ScheduledWorkOrder = ScheduleRow;
 
 export type WorkType = NonNullable<WorkOrderRow['work_type']>;
 export type WorkOrderStatus = NonNullable<WorkOrderRow['status']>;
@@ -316,33 +314,6 @@ export async function getWorkOrderLines(
   if (error) {
     console.error('[workOrdersService] getWorkOrderLines failed:', error);
     throw new Error(`Failed to load work order lines: ${error.message}`);
-  }
-
-  return data ?? [];
-}
-
-/**
- * The scheduling board for a date window.
- *
- * Overlaps the window rather than starting inside it, so a multi-day install
- * still appears on every day it runs.
- */
-export async function getSchedule(
-  organizationId: string,
-  from: string,
-  to: string
-): Promise<ScheduledWorkOrder[]> {
-  const { data, error } = await supabase
-    .from('work_order_schedule')
-    .select('*')
-    .eq('organization_id', organizationId)
-    .lte('scheduled_start', to)
-    .gte('scheduled_end', from)
-    .order('scheduled_start', { ascending: true });
-
-  if (error) {
-    console.error('[workOrdersService] getSchedule failed:', error);
-    throw new Error(`Failed to load schedule: ${error.message}`);
   }
 
   return data ?? [];

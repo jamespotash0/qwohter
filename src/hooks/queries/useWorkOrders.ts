@@ -1,5 +1,5 @@
 /**
- * React Query hooks for crews, work orders, and the schedule.
+ * React Query hooks for crews and work orders.
  *
  * Completing a work order writes `installed` events, so it invalidates the
  * sales order and project namespaces as well as its own — fulfillment
@@ -17,12 +17,10 @@ import {
   createWorkOrder,
   getWorkOrdersForProject,
   getWorkOrderLines,
-  getSchedule,
   completeWorkOrder,
   type Crew,
   type WorkOrder,
   type WorkOrderLine,
-  type ScheduledWorkOrder,
   type SchedulableLine,
   type CreateWorkOrderInput,
   type WorkOrderLineInput,
@@ -30,12 +28,12 @@ import {
 } from '@/services/workOrdersService';
 import { salesOrderKeys } from './useSalesOrders';
 import { projectHubKeys } from './useProjectHub';
+import { calendarQueryKeys } from './useCalendarEvents';
 
 export type {
   Crew,
   WorkOrder,
   WorkOrderLine,
-  ScheduledWorkOrder,
   SchedulableLine,
   WorkType,
   WorkOrderStatus,
@@ -50,8 +48,6 @@ export const workOrderKeys = {
   forProject: (projectId: string) =>
     [...workOrderKeys.all, 'project', projectId] as const,
   lines: (workOrderId: string) => [...workOrderKeys.all, 'lines', workOrderId] as const,
-  schedule: (organizationId: string, from: string, to: string) =>
-    [...workOrderKeys.all, 'schedule', organizationId, from, to] as const,
 };
 
 // ============================================================================
@@ -145,23 +141,6 @@ export function useWorkOrderLines(workOrderId?: string) {
   });
 }
 
-/** Everything crewed in a window, for the schedule board. */
-export function useSchedule(organizationId?: string, from?: string, to?: string) {
-  return useQuery({
-    queryKey: workOrderKeys.schedule(
-      organizationId ?? '__pending__',
-      from ?? '',
-      to ?? ''
-    ),
-    enabled: !!organizationId && !!from && !!to,
-    staleTime: 30 * 1000,
-    queryFn: async (): Promise<ScheduledWorkOrder[]> => {
-      if (!organizationId || !from || !to) return [];
-      return getSchedule(organizationId, from, to);
-    },
-  });
-}
-
 /**
  * Create a work order.
  *
@@ -183,6 +162,7 @@ export function useCreateWorkOrder() {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all });
       queryClient.invalidateQueries({ queryKey: salesOrderKeys.all });
       queryClient.invalidateQueries({ queryKey: projectHubKeys.all });
+      queryClient.invalidateQueries({ queryKey: calendarQueryKeys.all });
     },
   });
 }

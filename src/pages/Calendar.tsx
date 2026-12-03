@@ -28,6 +28,8 @@ import { CalendarWeekView } from '@/components/features/calendar/CalendarWeekVie
 import { CalendarDayView } from '@/components/features/calendar/CalendarDayView';
 import { CalendarYearView } from '@/components/features/calendar/CalendarYearView';
 import { CreateEventDialog } from '@/components/features/calendar/CreateEventDialog';
+import { WorkOrderDialog } from '@/components/features/projects/WorkOrderDialog';
+import { useCrews } from '@/hooks/queries/useWorkOrders';
 import { CalendarItemDetailSheet } from '@/components/features/calendar/CalendarItemDetailSheet';
 import {
   CALENDAR_SOURCE_LABELS,
@@ -47,6 +49,10 @@ const Calendar = () => {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [detailItem, setDetailItem] = useState<UnifiedCalendarItem | null>(null);
+  const [bookingFor, setBookingFor] = useState<UnifiedCalendarItem | null>(null);
+  // '' = everyone. Picking a crew turns the calendar into that crew's schedule.
+  const [crewFilter, setCrewFilter] = useState('');
+  const { data: crews = [] } = useCrews(organization?.id);
 
   const { data: calendarItems = [], isLoading } = useCalendarItems(
     organization?.id,
@@ -72,8 +78,13 @@ const Calendar = () => {
   }, []);
 
   const visibleItems = useMemo(
-    () => calendarItems.filter(item => !hiddenSources.has(item.source)),
-    [calendarItems, hiddenSources]
+    () =>
+      calendarItems.filter(item =>
+        crewFilter
+          ? item.source === 'work_order' && item.crewId === crewFilter
+          : !hiddenSources.has(item.source)
+      ),
+    [calendarItems, hiddenSources, crewFilter]
   );
 
   // Counts come from the unfiltered set, so a layer that is switched off still
@@ -266,11 +277,32 @@ const Calendar = () => {
           onNext={handleNext}
         />
 
-        <CalendarLayerFilter
-          counts={sourceCounts}
-          hidden={hiddenSources}
-          onToggle={toggleSource}
-        />
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0">
+            {!crewFilter && (
+              <CalendarLayerFilter
+                counts={sourceCounts}
+                hidden={hiddenSources}
+                onToggle={toggleSource}
+              />
+            )}
+          </div>
+          {crews.length > 0 && (
+            <select
+              value={crewFilter}
+              onChange={e => setCrewFilter(e.target.value)}
+              aria-label="Show a crew's schedule"
+              className="h-8 rounded-md border border-gray-300 dark:border-gray-600 bg-transparent px-2 text-sm"
+            >
+              <option value="">Everyone</option>
+              {crews.map(crew => (
+                <option key={crew.id} value={crew.id}>
+                  {crew.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
 
         {/* View content */}
         <div className="flex-1 min-h-0">
@@ -340,7 +372,28 @@ const Calendar = () => {
         onEdit={handleEditFromDetail}
         onDelete={handleDeleteFromDetail}
         isDeleting={!!deletingId}
+        onAssignCrew={
+          detailItem?.source === 'shipment_eta' && detailItem.projectId
+            ? () => {
+                setBookingFor(detailItem);
+                setDetailItem(null);
+              }
+            : undefined
+        }
       />
+
+      {bookingFor?.projectId && organization?.id && (
+        <WorkOrderDialog
+          open
+          onOpenChange={open => !open && setBookingFor(null)}
+          organizationId={organization.id}
+          projectId={bookingFor.projectId}
+          salesOrderId={bookingFor.salesOrderId}
+          defaultSite={bookingFor.site}
+          defaultDate={bookingFor.date.slice(0, 10)}
+          defaultWorkType="Delivery"
+        />
+      )}
     </PageContent>
   );
 };

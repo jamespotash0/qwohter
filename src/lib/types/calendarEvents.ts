@@ -75,6 +75,11 @@ export interface UnifiedCalendarItem {
   linkedProposalId?: string | null;
   linkedTaskId?: string | null;
   linkUrl?: string;
+  // Back office: a delivery carries its job so a crew can be booked from it.
+  projectId?: string;
+  salesOrderId?: string;
+  site?: { name?: string | null; city?: string | null; state?: string | null };
+  crewId?: string | null;
   // Only set for calendar_event source — enables edit
   calendarEvent?: CalendarEvent;
 }

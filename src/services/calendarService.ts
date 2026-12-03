@@ -230,7 +230,7 @@ export async function fetchWorkOrderDates(
 ): Promise<UnifiedCalendarItem[]> {
   const { data, error } = await (supabase
     .from('work_orders') as any)
-    .select('id, work_order_number, work_type, status, scheduled_start, scheduled_end, site_name, project_id')
+    .select('id, work_order_number, work_type, status, scheduled_start, scheduled_end, site_name, project_id, crew_id, subcontractor_name, crews(name)')
     .eq('organization_id', organizationId)
     .not('scheduled_start', 'is', null)
     .neq('status', 'Cancelled')
@@ -246,7 +246,11 @@ export async function fetchWorkOrderDates(
   return (data ?? []).map((w: any): UnifiedCalendarItem => ({
     id: `work-order-${w.id}`,
     source: 'work_order',
-    title: firstNonEmpty([w.site_name, w.work_order_number, w.work_type], 'Site work'),
+    // Who goes first: the calendar is read as "where is each crew today".
+    title: [
+      firstNonEmpty([w.crews?.name, w.subcontractor_name], ''),
+      firstNonEmpty([w.site_name, w.work_order_number, w.work_type], 'Site work'),
+    ].filter(Boolean).join(' · '),
     description: w.work_type ?? null,
     date: w.scheduled_start,
     endDate: w.scheduled_end ?? null,
@@ -255,7 +259,8 @@ export async function fetchWorkOrderDates(
     color: CALENDAR_SOURCE_COLORS.work_order,
     status: w.status ?? 'Scheduled',
     sourceId: w.id,
-    linkUrl: w.project_id ? `/projects/${w.project_id}` : '/schedule',
+    linkUrl: `/projects/${w.project_id}`,
+    crewId: w.crew_id ?? null,
   }));
 }
 
@@ -272,7 +277,7 @@ export async function fetchShipmentETAs(
 ): Promise<UnifiedCalendarItem[]> {
   const { data, error } = await (supabase
     .from('shipments') as any)
-    .select('id, estimated_delivery_date, tracking_status, carrier_name, carrier_code, tracking_number, sales_order_id, delivered_at')
+    .select('id, estimated_delivery_date, tracking_status, carrier_name, carrier_code, tracking_number, sales_order_id, delivered_at, sales_orders(project_id, ship_to_name, ship_to_city, ship_to_state)')
     .eq('organization_id', organizationId)
     .is('delivered_at', null)
     .not('estimated_delivery_date', 'is', null)
@@ -297,6 +302,13 @@ export async function fetchShipmentETAs(
     status: s.tracking_status ?? 'unknown',
     sourceId: s.id,
     linkUrl: s.sales_order_id ? `/orders/${s.sales_order_id}` : undefined,
+    projectId: s.sales_orders?.project_id,
+    salesOrderId: s.sales_order_id,
+    site: {
+      name: s.sales_orders?.ship_to_name,
+      city: s.sales_orders?.ship_to_city,
+      state: s.sales_orders?.ship_to_state,
+    },
   }));
 }
 

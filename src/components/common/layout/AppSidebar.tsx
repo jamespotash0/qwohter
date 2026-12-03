@@ -9,7 +9,6 @@ import {
   SquaresFour,
   CalendarBlankIcon,
   Sun,
-  Wrench,
 } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -78,8 +77,6 @@ const menuGroups: MenuGroup[] = [
     label: "Work",
     items: [
       { title: "Tasks", icon: CheckSquare, path: "/task-board", roles: ALL_ROLES },
-      // A week of site work by crew. Double-booking is refused by the database.
-      { title: "Schedule", icon: Wrench, path: "/schedule", roles: ALL_ROLES },
       { title: "Calendar", icon: CalendarBlankIcon, path: "/calendar", roles: ALL_ROLES },
     ],
   },

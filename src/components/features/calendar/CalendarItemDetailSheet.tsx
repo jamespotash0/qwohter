@@ -22,6 +22,7 @@ import {
   Buildings,
   Trash,
   PencilSimple,
+  Users,
 } from '@phosphor-icons/react';
 import {
   Sheet,
@@ -42,6 +43,8 @@ interface CalendarItemDetailSheetProps {
   onOpenChange: (open: boolean) => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Book a crew for a delivery. */
+  onAssignCrew?: () => void;
   isDeleting?: boolean;
 }
 
@@ -58,6 +61,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
   onOpenChange,
   onEdit,
   onDelete,
+  onAssignCrew,
   isDeleting,
 }) => {
   const navigate = useNavigate();
@@ -112,7 +116,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
   })();
 
   const hasActions =
-    item.linkUrl || (item.source === 'calendar_event' && (onEdit || onDelete));
+    item.linkUrl || onAssignCrew || (item.source === 'calendar_event' && (onEdit || onDelete));
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -325,6 +329,19 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                 >
                   <PencilSimple size={15} weight="bold" />
                   Edit Event
+                </button>
+              )}
+              {onAssignCrew && (
+                <button
+                  onClick={onAssignCrew}
+                  className={cn(
+                    'w-full h-10 rounded-xl text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
+                    'bg-coral hover:bg-coral-dark text-white',
+                    'active:scale-[0.98]',
+                  )}
+                >
+                  <Users size={15} weight="bold" />
+                  Assign Crew
                 </button>
               )}
               {item.linkUrl && (

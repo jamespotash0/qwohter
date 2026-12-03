@@ -78,6 +78,9 @@ interface WorkOrderDialogProps {
     city?: string | null;
     state?: string | null;
   };
+  /** yyyy-MM-dd, e.g. a delivery's ETA when booking from the calendar. */
+  defaultDate?: string;
+  defaultWorkType?: WorkType;
 }
 
 export function WorkOrderDialog({
@@ -87,6 +90,8 @@ export function WorkOrderDialog({
   projectId,
   salesOrderId,
   defaultSite,
+  defaultDate,
+  defaultWorkType = 'Installation',
 }: WorkOrderDialogProps) {
   const { data: crews = [] } = useCrews(organizationId);
   const { data: schedulable = [] } = useSchedulableLines(salesOrderId ?? undefined);
@@ -114,11 +119,11 @@ export function WorkOrderDialog({
   useEffect(() => {
     if (!open) return;
     createWorkOrder.reset();
-    setWorkType('Installation');
+    setWorkType(defaultWorkType);
     setPerformer('');
     setSubName('');
-    setStart('');
-    setEnd('');
+    setStart(defaultDate ? `${defaultDate}T08:00` : '');
+    setEnd(defaultDate ? `${defaultDate}T16:00` : '');
     setSiteName(defaultSite?.name ?? '');
     setSiteCity(defaultSite?.city ?? '');
     setSiteState(defaultSite?.state ?? '');
@@ -126,7 +131,7 @@ export function WorkOrderDialog({
     setContactPhone('');
     setAccessNotes('');
     setQuantities({});
-  }, [open, defaultSite?.name, defaultSite?.city, defaultSite?.state]);
+  }, [open, defaultSite?.name, defaultSite?.city, defaultSite?.state, defaultDate, defaultWorkType]);
 
   // Seed remaining quantities as the lines load, filling only missing keys so a
   // refetch cannot wipe out what has been typed.
