@@ -141,8 +141,18 @@ const Dashboard = () => {
   }, [proposals]);
 
   const firstName = ([effectiveProfile?.full_name, user?.email?.split('@')[0]].find(Boolean) ?? '').split(' ')[0];
-  const hour = new Date().getHours();
+  const now = new Date();
+  const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const subline = [
+    "Working the weekend? I've got you.",
+    'New week. What are we quoting first?',
+    'What are we quoting today?',
+    'What are we quoting today?',
+    'What are we quoting today?',
+    "Let's get a few quotes out before the weekend.",
+    "Working the weekend? I've got you.",
+  ][now.getDay()] ?? 'What are we quoting today?';
 
   // The shell scrolls the page; the chat must not, so fill exactly the content area (top bar 3.5rem + shell padding 3rem).
   return (
@@ -172,7 +182,7 @@ const Dashboard = () => {
         </div>
       )}
 
-      <AskThread orgId={organizationId ?? undefined} greeting={`${greeting}${firstName ? `, ${firstName}` : ''}`} />
+      <AskThread orgId={organizationId ?? undefined} greeting={`${greeting}${firstName ? `, ${firstName}` : ''}`} subline={subline} />
 
       {/* Trial Expiry Modal - 3-day warning */}
       {trialStatus && (
