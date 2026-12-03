@@ -3458,6 +3458,7 @@ export type Database = {
           locked_blocks: Json
           organization_id: string
           rules_md: string
+          terms: Json
           updated_at: string
           updated_by: string | null
         }
@@ -3466,6 +3467,7 @@ export type Database = {
           locked_blocks?: Json
           organization_id: string
           rules_md?: string
+          terms?: Json
           updated_at?: string
           updated_by?: string | null
         }
@@ -3474,6 +3476,7 @@ export type Database = {
           locked_blocks?: Json
           organization_id?: string
           rules_md?: string
+          terms?: Json
           updated_at?: string
           updated_by?: string | null
         }

@@ -1,0 +1,133 @@
+/**
+ * Proposal setup assistant: one Claude turn over the org's proposal kit, with propose-only action tools.
+ * The loop is ../_shared/ask/run.ts; tools and prompt in ../_shared/proposal-setup (tested in src/test/proposal-setup).
+ *
+ * Required Supabase Secrets: ANTHROPIC_API_KEY
+ */
+//@ts-ignore
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+//@ts-ignore
+import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
+//@ts-ignore
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+//@ts-ignore
+import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
+import { runAsk, type AskDeps } from '../_shared/ask/run.ts';
+import { SETUP_CONFIG } from '../_shared/proposal-setup/tools.ts';
+import { SETUP_MODEL, setupUserContent } from '../_shared/proposal-setup/prompt.ts';
+import { costUsd } from '../_shared/proposal-engine/generate.ts';
+import type { Usage } from '../_shared/bid/ingest.ts';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+const HISTORY = 20;
+// Drafted rules come back as history, so a turn can be long.
+const MAX_MESSAGE = 20000;
+const MAX_SAMPLES = 5;
+const BUCKET = 'proposal-kit-samples';
+
+// deno-lint-ignore no-explicit-any
+type Client = any;
+
+function readTools(db: Client, org: string) {
+  return async (name: string) => {
+    if (name === 'read_kit') {
+      const { data, error } = await db.from('proposal_kits').select('rules_md, locked_blocks, terms, updated_at').eq('organization_id', org).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data ?? { rules_md: '', locked_blocks: {}, terms: {}, note: 'Nothing saved yet.' };
+    }
+    if (name === 'list_samples') {
+      const { data, error } = await db.from('proposal_kit_samples').select('id, filename, created_at').eq('organization_id', org).order('created_at');
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    }
+    throw new Error(`Unknown tool: ${name}`);
+  };
+}
+
+// Only the samples uploaded this turn are sent; earlier ones stay in the conversation by name to cap cost.
+async function loadSamples(db: Client, org: string, ids: string[]) {
+  if (!ids.length) return [];
+  const { data, error } = await db.from('proposal_kit_samples').select('id, storage_path, filename, mime')
+    .eq('organization_id', org).in('id', ids);
+  if (error) throw new Error(error.message);
+  const out = [];
+  for (const f of data ?? []) {
+    if (f.mime !== 'application/pdf') continue;
+    const { data: blob, error: e } = await db.storage.from(BUCKET).download(f.storage_path);
+    if (e || !blob) throw new Error(`Could not read sample ${f.filename}`);
+    out.push({ filename: f.filename, base64: encodeBase64(new Uint8Array(await blob.arrayBuffer())) });
+  }
+  return out;
+}
+
+serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
+  const usage: Usage[] = [];
+  let org: string | undefined;
+  let admin: Client;
+  const logUsage = async () => {
+    if (!usage.length || !org) return;
+    const { error } = await admin.from('proposal_ai_usage').insert(usage.map((u) => ({
+      organization_id: org, call: u.call, model: u.model, input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
+    })));
+    if (error) console.error('[proposal-setup] usage not recorded', error.message);
+  };
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) return json({ error: 'Missing authorization header' }, 401);
+    //@ts-ignore
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) return json({ error: 'Unauthorized' }, 401);
+
+    const body = await req.json().catch(() => null) as { history?: unknown; message?: unknown; sampleIds?: unknown } | null;
+    const message = body?.message;
+    if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE) {
+      return json({ error: `message must be 1 to ${MAX_MESSAGE} characters` }, 400);
+    }
+    const sampleIds = (Array.isArray(body?.sampleIds) ? body!.sampleIds : []).filter((s): s is string => typeof s === 'string').slice(0, MAX_SAMPLES);
+    const history = (Array.isArray(body?.history) ? body!.history as { role?: unknown; content?: unknown }[] : [])
+      .filter((h) => (h?.role === 'user' || h?.role === 'assistant') && typeof h.content === 'string' && h.content && h.content.length <= MAX_MESSAGE)
+      .slice(-HISTORY) as { role: 'user' | 'assistant'; content: string }[];
+    while (history[0]?.role === 'assistant') history.shift();
+
+    const { data: member } = await supabase.from('memberships').select('organization_id, role')
+      .eq('user_id', user.id).eq('status', 'Active').limit(1).maybeSingle();
+    if (!member?.organization_id) return json({ error: 'No active organization.' }, 403);
+    // Matches proposal_kits RLS: only owners and admins change the style.
+    if (!['Owner', 'Admin'].includes(member.role)) return json({ error: 'Only owners and admins can change the proposal style.' }, 403);
+    org = member.organization_id as string;
+    //@ts-ignore
+    admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+    const samples = await loadSamples(supabase, org, sampleIds);
+    //@ts-ignore
+    const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
+    const deps: AskDeps = {
+      runReadTool: readTools(supabase, org),
+      callModel: async (r) => {
+        const msg = await anthropic.messages.create({ model: SETUP_MODEL, max_tokens: 8000, system: r.system, messages: r.messages, tools: r.tools });
+        usage.push({ call: 'setup', model: SETUP_MODEL, inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens, costUsd: costUsd(SETUP_MODEL, msg.usage) });
+        return { content: msg.content, usage: msg.usage, stop_reason: msg.stop_reason };
+      },
+    };
+    const turn = await runAsk(history, setupUserContent(message.trim(), samples), deps, SETUP_CONFIG);
+    await logUsage();
+    return json(turn);
+  } catch (error) {
+    console.error('[proposal-setup]', error);
+    await logUsage().catch(() => {});
+    return json({ error: 'The assistant could not answer just now. Try again.' }, 502);
+  }
+});

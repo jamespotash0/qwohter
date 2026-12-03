@@ -101,6 +101,7 @@ proposal_kits            (one per org)
 ├── organization_id (FK, unique)
 ├── rules_md (text - house rules the engine follows)
 ├── locked_blocks (JSONB - {name: html}; legal text placed as {{block:name}}, never written by the model)
+├── terms (JSONB - {depositPct?, validityDays?, paymentTerms?}; defaults kept by Settings → Proposals)
 └── updated_by, updated_at
 
 proposal_kit_samples     (past proposals the engine imitates)

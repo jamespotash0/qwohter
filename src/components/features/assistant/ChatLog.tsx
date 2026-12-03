@@ -1,0 +1,72 @@
+/** An assistant conversation read top-down in its own scrolling window; shared by the dashboard and settings chats. */
+
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
+import { AskThinking } from '@/components/features/dashboard/AskThinking';
+import { QwohterMark } from '@/components/features/dashboard/QwohterMark';
+
+export type ChatTurn<A> = { id: number } & (
+  | { role: 'user'; content: string; error?: string }
+  | ({ role: 'assistant'; content: string } & A)
+);
+
+interface Props<A> {
+  turns: ChatTurn<A>[];
+  thinking: boolean;
+  /** Overrides the guessed status line while thinking. */
+  thinkingLine?: string;
+  onRetry: (turn: ChatTurn<A>) => void;
+  /** Links, cards and the like under an assistant reply. */
+  renderExtras?: (turn: Extract<ChatTurn<A>, { role: 'assistant' }>) => ReactNode;
+}
+
+export function ChatLog<A>({ turns, thinking, thinkingLine, onRetry, renderExtras }: Props<A>) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  const lastQuestion = [...turns].reverse().find(t => t.role === 'user')?.content ?? '';
+
+  // Follow new messages only while the reader is at the bottom; scrolling up to read stops it.
+  // A new question always follows, since the reader just sent it.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (turns.at(-1)?.role === 'user') pinned.current = true;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
+  }, [turns, thinking]);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+
+  return (
+    <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-3xl flex-col space-y-6 pb-8 pt-2">
+        {turns.map(t =>
+          t.role === 'user' ? (
+            <div key={t.id} className="ask-enter flex flex-col items-end gap-1">
+              <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-[var(--accent-cream)] px-4 py-2.5 text-[15px] leading-[1.6] text-[var(--content-header-text)]">
+                {t.content}
+              </p>
+              {t.error && (
+                <p className="text-sm text-red-600">
+                  {t.error}{' '}
+                  <button type="button" disabled={thinking} onClick={() => onRetry(t)} className="font-medium underline underline-offset-2 disabled:opacity-50">
+                    Retry
+                  </button>
+                </p>
+              )}
+            </div>
+          ) : (
+            <div key={t.id} className="ask-enter flex gap-3">
+              <QwohterMark className="mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1 space-y-3">
+                <AskMarkdown text={t.content} />
+                {renderExtras?.(t as Extract<ChatTurn<A>, { role: 'assistant' }>)}
+              </div>
+            </div>
+          )
+        )}
+        {thinking && <AskThinking question={lastQuestion} line={thinkingLine} />}
+      </div>
+    </div>
+  );
+}

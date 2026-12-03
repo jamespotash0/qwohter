@@ -16,14 +16,14 @@ export const statusFor = (question: string) => FIRST.find(([re]) => re.test(ques
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function AskThinking({ question }: { question: string }) {
+export function AskThinking({ question, line: first }: { question: string; line?: string }) {
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (reducedMotion()) return undefined;
     const t = setInterval(() => setStep(s => Math.min(s + 1, LATER.length)), 2400);
     return () => clearInterval(t);
   }, []);
-  const line = step === 0 ? statusFor(question) : LATER[step - 1];
+  const line = step === 0 ? first ?? statusFor(question) : LATER[step - 1];
 
   return (
     <div className="ask-enter flex items-center gap-3" role="status">
