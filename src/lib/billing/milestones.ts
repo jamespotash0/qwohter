@@ -26,9 +26,10 @@ export const BILLING_MILESTONES = [
 export type BillingMilestone = (typeof BILLING_MILESTONES)[number];
 
 export const MILESTONE_LABELS: Record<BillingMilestone, string> = {
-  signed: 'Contract signed',
+  // Legacy proposals were marked Won without an e-signature; both count.
+  signed: 'Won / signed',
   delivered: 'Product delivered',
-  installed: 'Installation started',
+  installed: 'First install visit complete',
   complete: 'Job complete',
 };
 
@@ -38,16 +39,29 @@ export const MILESTONE_LABELS: Record<BillingMilestone, string> = {
  */
 export interface ProgressSnapshot {
   qty_received: number;
+  /** Completed on finished work orders. */
   qty_installed: number;
-  /** Every live work order complete (stage 'Ready to bill'). */
-  complete: boolean;
+  /** A signature on the proposal, a won bid, or (legacy) a Won proposal. */
+  signed: boolean;
+  work_order_count: number;
+  work_orders_open: number;
+  shipment_count: number;
+  /** Shipments neither delivered nor received. */
+  shipments_open: number;
 }
+
+/**
+ * Every work order done; with none, every shipment delivered or received. A job
+ * with neither is not complete.
+ */
+export const isJobComplete = (p: ProgressSnapshot): boolean =>
+  p.work_order_count > 0 ? p.work_orders_open === 0 : p.shipment_count > 0 && p.shipments_open === 0;
 
 /**
  * Whether a milestone has been reached.
  *
- * `signed` holds for any job: a project exists only once a proposal is won.
- * `complete` requires every work order closed. The others require *something* —
+ * `signed` needs evidence of signing; `complete` see isJobComplete. The others
+ * require *something* —
  * a first delivery earns a delivery payment, and waiting for the last carton
  * is how a dealer finances a manufacturer's back-order out of their own
  * working capital.
@@ -58,13 +72,13 @@ export function isMilestoneReached(
 ): boolean {
   switch (milestone) {
     case 'signed':
-      return true;
+      return progress.signed;
     case 'delivered':
       return progress.qty_received > 0;
     case 'installed':
       return progress.qty_installed > 0;
     case 'complete':
-      return progress.complete;
+      return isJobComplete(progress);
     default:
       return false;
   }

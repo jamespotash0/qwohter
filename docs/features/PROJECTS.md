@@ -648,16 +648,15 @@ when the contract is signed, not on the 15th:
 
 | Phase | Releases on | Reads |
 |-------|-------------|-------|
-| Deposit on signing | 50% | every job (a project exists only once won) |
+| Deposit on signing | 50% | a signature, a won bid, or (legacy) a Won proposal — labelled "Won / signed" |
 | On delivery | 40% | anything received |
-| Final on completion | 10% | every work order complete (stage Ready to bill) |
+| Final on completion | 10% | every work order complete, or (no work orders) every shipment delivered or received |
 
 `delivered` fires on the **first** delivery, not the last. Holding a delivery
 payment until the final carton arrives finances the manufacturer's back-order
 out of the dealer's own working capital.
 
-`complete` needs at least one work order, all of them Complete — a job with no
-work orders never reads as complete.
+A job with neither work orders nor shipments never reads as complete.
 
 An **unrecognised milestone key never qualifies**. Guessing would invoice a
 customer for something that may not have happened, which is the one mistake in

@@ -27,7 +27,7 @@ import {
   DEFAULT_MILESTONE_SCHEDULE,
   type PhaseLike,
 } from '@/lib/billing/milestones';
-import { useProjectProgress } from '@/hooks/queries/useProjectHub';
+import { useProjectProgress, useProjectSigned } from '@/hooks/queries/useProjectHub';
 import {
   useProjectPayments,
   useProjectPaymentMutations,
@@ -42,6 +42,7 @@ interface BillingHandoffProps {
 
 export function BillingHandoff({ organizationId, projectId, contractDefault }: BillingHandoffProps) {
   const { data: progress } = useProjectProgress(projectId);
+  const { data: signed = false } = useProjectSigned(projectId);
   const { data: jobs = [], isLoading } = useProjectPayments(projectId);
   const { createJob, createPhase } = useProjectPaymentMutations(projectId);
   const [creating, setCreating] = useState(false);
@@ -50,9 +51,13 @@ export function BillingHandoff({ organizationId, projectId, contractDefault }: B
     () => ({
       qty_received: Number(progress?.qty_received ?? 0),
       qty_installed: Number(progress?.qty_installed ?? 0),
-      complete: progress?.stage === 'Ready to bill',
+      signed,
+      work_order_count: Number(progress?.work_order_count ?? 0),
+      work_orders_open: Number(progress?.work_orders_open ?? 0),
+      shipment_count: Number(progress?.shipment_count ?? 0),
+      shipments_open: Number(progress?.shipments_open ?? 0),
     }),
-    [progress]
+    [progress, signed]
   );
 
   // Phases arrive nested under their job; a project normally has one contract
@@ -111,7 +116,6 @@ export function BillingHandoff({ organizationId, projectId, contractDefault }: B
 
   // Nothing billed yet — offer the handoff, sized from what was actually sold.
   if (!hasJob) {
-    // A job exists only once a proposal is won, so the deposit is already earned.
     return (
       <div
         className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-900/20"
@@ -121,10 +125,11 @@ export function BillingHandoff({ organizationId, projectId, contractDefault }: B
             <Receipt className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <div>
               <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
-                This job is ready to bill
+                {signed ? 'This job is ready to bill' : 'No billing schedule yet'}
               </p>
               <p className="mt-0.5 text-sm text-emerald-800 dark:text-emerald-300">
-                A deposit is earned on signing. Contract value {formatCurrency(sellTotal)}.
+                {signed ? 'The contract is won / signed, so the deposit is earned.' : 'The deposit is earned once the contract is signed.'}{' '}
+                Contract value {formatCurrency(sellTotal)}.
               </p>
             </div>
           </div>

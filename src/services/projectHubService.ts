@@ -65,6 +65,32 @@ export async function getProjectProgress(
   return (data as unknown as ProjectProgress) ?? null;
 }
 
+/**
+ * Whether the job's contract is signed: an e-signature on its proposal, a won
+ * bid linked to it, or — for legacy proposals marked Won by hand — Won status.
+ */
+export async function isProjectSigned(projectId: string): Promise<boolean> {
+  const { data: project, error } = await supabase
+    .from('projects')
+    .select('proposal_id, proposals(status)')
+    .eq('id', projectId)
+    .maybeSingle();
+  if (error) throw new Error(`Failed to load the project: ${error.message}`);
+  if ((project?.proposals as { status?: string } | null)?.status === 'Won') return true;
+
+  const [signatures, bids] = await Promise.all([
+    project?.proposal_id
+      ? supabase.from('proposal_signatures').select('id', { count: 'exact', head: true })
+          .eq('proposal_id', project.proposal_id)
+      : Promise.resolve({ count: 0, error: null }),
+    supabase.from('bids').select('id', { count: 'exact', head: true })
+      .eq('project_id', projectId).eq('status', 'won'),
+  ]);
+  if (signatures.error) throw new Error(`Failed to load signatures: ${signatures.error.message}`);
+  if (bids.error) throw new Error(`Failed to load proposals: ${bids.error.message}`);
+  return (signatures.count ?? 0) > 0 || (bids.count ?? 0) > 0;
+}
+
 /** Progress for every project in an organization, keyed by project id. */
 export async function getAllProjectProgress(
   organizationId: string

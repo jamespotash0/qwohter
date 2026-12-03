@@ -141,10 +141,16 @@ proposal arrives with Send and sign.
 ## Billing handoff
 
 `BillingHandoff` offers a milestone schedule (deposit on signing, on delivery,
-final on completion). Milestones read `project_progress`: `signed` holds for
-every job, `delivered` = anything received, `installed` = anything installed,
-`complete` = stage `Ready to bill` (`src/lib/billing/milestones.ts`). The
-default contract value is the won proposal's total.
+final on completion) — `src/lib/billing/milestones.ts`:
+
+| Milestone | Reached when |
+|-----------|--------------|
+| `signed` ("Won / signed") | the project's proposal has a `proposal_signatures` row, or a bid linked to the project is `won`, or — legacy — the proposal is `Won` (hand-marked, no e-signature) |
+| `delivered` | anything received |
+| `installed` ("First install visit complete") | quantity on a completed work order |
+| `complete` | every non-cancelled work order complete; with no work orders, every shipment delivered or received; never with neither |
+
+The default contract value is the won proposal's total.
 
 ---
 

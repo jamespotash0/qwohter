@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/sonner';
 import {
   getProjectProgress,
+  isProjectSigned,
   getAllProjectProgress,
   getProjectActivity,
   createProjectNote,
@@ -53,6 +54,15 @@ export function useProjectProgress(projectId?: string) {
       if (!projectId) return null;
       return getProjectProgress(projectId);
     },
+  });
+}
+
+export function useProjectSigned(projectId?: string) {
+  return useQuery({
+    queryKey: [...projectHubKeys.all, 'signed', projectId ?? '__pending__'],
+    enabled: !!projectId,
+    staleTime: 60 * 1000,
+    queryFn: () => isProjectSigned(projectId!),
   });
 }
 
