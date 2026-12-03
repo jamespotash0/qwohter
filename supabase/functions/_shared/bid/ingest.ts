@@ -53,10 +53,19 @@ const fromDrafts = (lines: LineDraft[], manufacturer: string | null): Extraction
   manufacturer, quoteNumber: null, quoteDate: null, projectName: null, lines, totals: { ...NO_TOTALS },
 });
 
+// Never throws: a failure keeps the usage of calls already made, since every AI call is billed.
 async function ingestOne(file: { name: string; bytes: Uint8Array }, deps: IngestDeps, hints: Hints): Promise<IngestResult[]> {
+  const usage: Usage[] = [];
+  try {
+    return await run(file, deps, hints, usage);
+  } catch (e) {
+    return [finish({ name: file.name, usage, extraction: null, parser: 'none', kind: 'other', error: e instanceof Error ? e.message : 'Could not read this file.' })];
+  }
+}
+
+async function run(file: { name: string; bytes: Uint8Array }, deps: IngestDeps, hints: Hints, usage: Usage[]): Promise<IngestResult[]> {
   const { name } = file;
   const ext = extOf(name);
-  const usage: Usage[] = [];
   const base = { name, usage, extraction: null, parser: 'none' as const };
 
   if (ext === 'zip') {
@@ -64,11 +73,7 @@ async function ingestOne(file: { name: string; bytes: Uint8Array }, deps: Ingest
     for (const entry of deps.unzip(file.bytes)) {
       const leaf = entry.name.split('/').pop() ?? '';
       if (!leaf || entry.name.startsWith('__MACOSX/') || entry.name.includes('/__MACOSX/') || leaf.startsWith('.')) continue;
-      try {
-        out.push(...await ingestOne(entry, deps, hints));
-      } catch (e) {
-        out.push(finish({ ...base, name: entry.name, usage: [], kind: 'other', error: e instanceof Error ? e.message : 'Could not read this file.' }));
-      }
+      out.push(...await ingestOne(entry, deps, hints));
     }
     return out;
   }

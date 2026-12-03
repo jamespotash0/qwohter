@@ -61,6 +61,14 @@ describe('ingestFile', () => {
     expect(r[0].error).toBe('bad docx');
     expect(r[1].parser).toBe('sif');
   });
+  it('keeps usage and sets error when extract throws', async () => {
+    const replies = [cls('quote')];
+    const { deps } = mk([], { callModel: async () => { const r = replies.shift(); if (!r) throw new Error('network down'); return r; } });
+    const r = await ingestFile({ name: 'q.pdf', bytes: bytes() }, deps);
+    expect(r).toHaveLength(1);
+    expect(r[0].error).toBe('network down');
+    expect(r[0].usage).toHaveLength(1);
+  });
   it('reads a SIF without the model; no totals flag', async () => {
     const { deps, callModel } = mk([]);
     const [r] = await ingestFile({ name: 'a.SIF', bytes: bytes(SIF) }, deps);
