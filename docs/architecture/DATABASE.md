@@ -469,15 +469,17 @@ Migration `20261202000000_bids.sql`. Money is bigint cents. Every table has `org
 | `bids` | One job. `bid_number` unique per org; status `draft/sent/won/lost/archived` (change orders are rows in `change_orders`, not a status); `current_version_id`, `won_variation_id`, `project_id` links |
 | `bid_documents` | Parse result for an uploaded file (file itself is in `attachments`, entity_type `bid`). `sha256` unique per bid; `usage` holds AI call costs |
 | `bid_variations` | Alternatives within a bid (e.g. fabric vs glass) |
-| `bid_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs |
+| `bid_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs; `line_no` is the row's place in its quote (order by `created_at, line_no, id`) |
 | `bid_versions` | Immutable pricing history (snapshot, ops, totals); unique `(bid_id, number)` |
-| `bid_messages` | Pricing chat, with proposed ops and applied/rejected state |
+| `bid_messages` | Pricing chat, with proposed ops and applied/rejected state; a proposal stores `base_version_id` (FK `(base_version_id, bid_id)` → `bid_versions`) and `proposed_totals` so Apply can refuse a stale one |
 | `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
 | `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
 
 Tenant guards (`20261202000001`): children use composite FKs `(bid_id, organization_id)` to `bids` (and `(variation_id, organization_id)` to `bid_variations`) so a row can't reference another org's bid; a trigger on `bids` rejects contact/company/project from another org.
 
 Also: `attachments` entity_type + `bid`, document_type + `sif`, `spreadsheet`, `request`; `proposal_ai_usage` + `bid_id`, `call`; back-office FKs `shipment_lines` / `receipt_lines` / `work_order_lines.bid_line_id` → `bid_lines` and `change_orders.from_version_id` / `to_version_id` → `bid_versions` (the composite `change_orders (bid_id, organization_id)` → `bids` FK is in the tenant-guards migration).
+
+Lock (design §21): `bid_lock_guard()` triggers on `bid_lines`, `bid_documents`, `bid_variations` and `bid_versions` refuse any insert, update or delete with "This proposal is locked (won/rejected)." while the bid is `won` or `lost`, unless the bid has an `open` change order. Deleting the bid still cascades.
 
 RLS: `bids`, `bid_variations`, `bid_lines`, `manufacturer_profiles` - members select/insert/update, Owner/Admin delete. `bid_documents` - members select only (inserts via service role); edits go through SECURITY DEFINER RPCs `accept_bid_document_difference(doc, reason)` and `set_bid_document_kind(doc, kind)`, which check membership. `bid_versions`, `bid_messages` - members select only (written by functions). `product_type_packs` - select when system or own org; Owner/Admin manage own-org rows.
 

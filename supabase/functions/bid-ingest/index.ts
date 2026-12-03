@@ -34,6 +34,7 @@ const json = (body: unknown, status = 200) =>
 
 const BUCKET = 'projects-attachments';
 const DUPLICATE = 'This file is already uploaded to this bid.';
+const LOCKED = 'This proposal is locked (won/rejected).';
 
 // deno-lint-ignore no-explicit-any
 type Client = any;
@@ -154,8 +155,13 @@ serve(async (req: Request) => {
     const fileSha = await sha256(bytes);
     const isZip = att.file_name.toLowerCase().endsWith('.zip');
 
-    const { data: existing } = await supabase.from('bid_documents').select('sha256').eq('bid_id', bid.id);
-    const seen = new Set<string>((existing ?? []).map((d: { sha256: string }) => d.sha256));
+    // A failed read isn't a duplicate: re-uploading the file replaces it.
+    const { data: existing } = await supabase.from('bid_documents').select('id, sha256, status').eq('bid_id', bid.id);
+    const failed = new Map<string, string>();
+    const seen = new Set<string>();
+    for (const d of (existing ?? []) as { id: string; sha256: string; status: string }[]) {
+      if (d.status === 'failed') failed.set(d.sha256, d.id); else seen.add(d.sha256);
+    }
     if (!isZip && seen.has(fileSha)) return json({ error: DUPLICATE }, 409);
 
     const [{ data: profiles }, { data: packs }] = await Promise.all([
@@ -214,6 +220,14 @@ serve(async (req: Request) => {
         const ex = r.extraction;
         const status = r.error ? 'failed' : r.check && !r.check.ok ? 'needs_review' : 'parsed';
         const manufacturerProfileId = await profileId(admin, orgId, ex?.manufacturer, known);
+        const stale = failed.get(sha);
+        if (stale) {
+          // Lines first: source_document_id is SET NULL, not cascade.
+          const { error: lineErr } = await admin.from('bid_lines').delete().eq('source_document_id', stale);
+          const { error: docErr } = lineErr ? { error: lineErr } : await admin.from('bid_documents').delete().eq('id', stale);
+          if (docErr) throw new Error(`Could not replace the failed upload of ${r.name}: ${docErr.message}`);
+          failed.delete(sha);
+        }
         const { data: doc, error } = await admin.from('bid_documents').insert({
           organization_id: orgId, bid_id: bid.id, attachment_id: att.id, variation_id: variationId, sha256: sha,
           kind: r.kind, parser: r.parser, status, error: r.error, manufacturer_profile_id: manufacturerProfileId,
@@ -243,6 +257,8 @@ serve(async (req: Request) => {
     return json({ documents, duplicates });
   } catch (error) {
     console.error('[bid-ingest]', error);
-    return json({ error: error instanceof Error ? error.message : 'Unknown error' }, 502);
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    if (message.includes(LOCKED)) return json({ error: LOCKED }, 409);
+    return json({ error: message }, 502);
   }
 });
