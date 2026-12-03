@@ -115,7 +115,7 @@ export const createTaskTool: RegisteredTool = createTool({
       reference: taskReference,
       title: taskParams.title || 'New Task',
       description: taskParams.description || '',
-      status: 'To Do',
+      status: 'todo',
       priority,
       due_date: parsedDueDate,
       created_by: userId,

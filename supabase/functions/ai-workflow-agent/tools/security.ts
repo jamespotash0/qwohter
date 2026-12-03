@@ -373,7 +373,7 @@ function validateToolSpecificRules(
       }
       // Status validation
       if (params.status) {
-        const validStatuses = ['To Do', 'In Progress', 'Done', 'todo', 'in progress', 'done'];
+        const validStatuses = ['To Do', 'In Progress', 'Done', 'todo', 'in progress', 'in_progress', 'done'];
         if (!validStatuses.some(s => s.toLowerCase() === (params.status as string).toLowerCase())) {
           errors.push('Invalid task status');
         }

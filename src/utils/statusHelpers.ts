@@ -277,7 +277,7 @@ export const TASK_PRIORITIES = ['Low', 'Medium', 'High'] as const;
 /**
  * Valid task statuses that match database constraints
  */
-export const TASK_STATUSES = ['To Do', 'In Progress', 'Done'] as const;
+export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
 
 /**
  * Generic normalizer that converts user input to a valid DB enum value
@@ -302,7 +302,7 @@ export function normalizeEnumValue<T extends string>(
 /**
  * Normalize proposal status for database insertion
  * @param status - User input (e.g., "draft", "DRAFT", "Draft")
- * @returns Properly capitalized status or null if invalid
+ * @returns Board column slug or null if invalid
  *
  * @example
  * normalizeProposalStatus('draft')     // 'Draft'
@@ -316,7 +316,7 @@ export function normalizeProposalStatus(status: string | null | undefined): Prop
 /**
  * Normalize membership status for database insertion
  * @param status - User input (e.g., "active", "ACTIVE", "Active")
- * @returns Properly capitalized status or null if invalid
+ * @returns Board column slug or null if invalid
  */
 export function normalizeMembershipStatus(status: string | null | undefined): MembershipStatus | null {
   return normalizeEnumValue(status, MEMBERSHIP_STATUSES);
@@ -347,12 +347,12 @@ export function normalizeTaskPriority(
 /**
  * Normalize task status for database insertion
  * @param status - User input (e.g., "to do", "TO DO", "To Do", "todo")
- * @param defaultStatus - Default if invalid (default: 'To Do')
- * @returns Properly capitalized status
+ * @param defaultStatus - Default if invalid (default: 'todo')
+ * @returns Board column slug
  */
 export function normalizeTaskStatus(
   status: string | null | undefined,
-  defaultStatus: typeof TASK_STATUSES[number] = 'To Do'
+  defaultStatus: typeof TASK_STATUSES[number] = 'todo'
 ): typeof TASK_STATUSES[number] {
   if (!status) return defaultStatus;
 
@@ -361,18 +361,18 @@ export function normalizeTaskStatus(
 
   // Map common variations to standard values
   const statusMap: Record<string, typeof TASK_STATUSES[number]> = {
-    'to do': 'To Do',
-    'todo': 'To Do',
-    'pending': 'To Do',
-    'not started': 'To Do',
-    'in progress': 'In Progress',
-    'inprogress': 'In Progress',
-    'working': 'In Progress',
-    'started': 'In Progress',
-    'done': 'Done',
-    'completed': 'Done',
-    'complete': 'Done',
-    'finished': 'Done',
+    'to do': 'todo',
+    'todo': 'todo',
+    'pending': 'todo',
+    'not started': 'todo',
+    'in progress': 'in_progress',
+    'inprogress': 'in_progress',
+    'working': 'in_progress',
+    'started': 'in_progress',
+    'done': 'done',
+    'completed': 'done',
+    'complete': 'done',
+    'finished': 'done',
   };
 
   return statusMap[normalized] ?? defaultStatus;
@@ -406,7 +406,7 @@ export function normalizeAIMessageRole(role: string | null | undefined): AIMessa
 /**
  * Normalize AI suggestion status for database insertion
  * @param status - User input (e.g., "pending", "PENDING", "Pending")
- * @returns Properly capitalized status or null if invalid
+ * @returns Board column slug or null if invalid
  */
 export function normalizeAISuggestionStatus(
   status: string | null | undefined
@@ -427,7 +427,7 @@ export type ProposalApprovalStatus = (typeof PROPOSAL_APPROVAL_STATUSES)[number]
 /**
  * Normalize proposal approval status for database insertion
  * @param status - User input (e.g., "approved", "APPROVED", "Approved")
- * @returns Properly capitalized status or null if invalid
+ * @returns Board column slug or null if invalid
  */
 export function normalizeProposalApprovalStatus(
   status: string | null | undefined
@@ -486,7 +486,7 @@ export function normalizeSigningEventType(
 /**
  * Normalize signing token status for database insertion
  * @param status - User input (e.g., "pending", "PENDING", "Pending")
- * @returns Properly capitalized status or null if invalid
+ * @returns Board column slug or null if invalid
  */
 export function normalizeSigningTokenStatus(
   status: string | null | undefined

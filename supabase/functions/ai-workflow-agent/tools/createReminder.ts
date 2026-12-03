@@ -87,7 +87,7 @@ export const createReminderTool: RegisteredTool = createTool({
       reference: taskReference,
       title: reminderParams.title || 'Reminder',
       description: reminderParams.message || `Reminder: ${reminderParams.title || 'Follow up'}`,
-      status: 'To Do',
+      status: 'todo',
       priority,
       due_date: parsedDueDate,
       created_by: userId,

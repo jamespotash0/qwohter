@@ -184,7 +184,7 @@ export async function createProjectTask(
       reference, // App-generated reference
       title: input.title,
       description: input.description || null,
-      status: input.status || 'To Do',
+      status: input.status || 'todo',
       priority: input.priority ?? 'Medium', // NOT NULL; an explicit null would bypass the column default
       due_date: input.due_date || null,
       assigned_to: input.assigned_to ?? user.id, // Default to creator if not specified
@@ -362,7 +362,7 @@ export async function assignTask(taskId: string, userId: string | null): Promise
 
 export async function updateTaskStatus(
   taskId: string,
-  status: 'To Do' | 'In Progress' | 'Done'
+  status: string
 ): Promise<ProjectTask> {
   return updateProjectTask(taskId, { status });
 }

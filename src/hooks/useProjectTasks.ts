@@ -149,7 +149,7 @@ export function useUpdateTaskStatus(organizationId: string, projectId?: string) 
     mutationFn: ({ taskId, status }: { taskId: string; status: TaskStatus }) =>
       updateTaskStatus(taskId, status),
     onSuccess: (_data, { status }) => {
-      if (status === 'Done') trackEvent('task_completed');
+      if (status === 'done') trackEvent('task_completed');
       if (projectId) {
         queryClient.invalidateQueries({ queryKey: [QUERY_KEY, projectId] });
       }

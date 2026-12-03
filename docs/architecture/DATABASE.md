@@ -82,6 +82,7 @@ projects
 project_tasks
 ├── id (uuid, PK)
 ├── project_id (FK → projects)
+├── status (text - task_board_columns.slug: todo, in_progress, done...; migration 20261203100000 converted legacy 'To Do'/'In Progress'/'Done' and set default 'todo')
 ├── reference (e.g., "CW-1")
 ├── title, description
 ├── priority ('Low' | 'Medium' | 'High' | 'Urgent')

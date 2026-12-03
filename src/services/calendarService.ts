@@ -11,6 +11,7 @@ import type {
   UpdateCalendarEventInput,
   UnifiedCalendarItem,
 } from '@/lib/types/calendarEvents';
+import { TASK_STATUS_LABELS } from '@/lib/types/projectTasks';
 import {
   CALENDAR_SOURCE_COLORS,
   CALENDAR_EVENT_TYPE_COLORS,
@@ -195,7 +196,7 @@ export async function fetchTaskDeadlines(
     endDate: null,
     allDay: true,
     color: CALENDAR_SOURCE_COLORS.task_deadline,
-    status: t.status || 'To Do',
+    status: TASK_STATUS_LABELS[t.status] ?? t.status ?? 'To-Do',
     sourceId: t.id,
     linkedTaskId: t.id,
     linkUrl: '/task-board',

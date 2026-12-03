@@ -4,7 +4,8 @@
  * Type definitions for project task management system
  */
 
-export type TaskStatus = 'To Do' | 'In Progress' | 'Done';
+// Same codes as task_board_columns.slug, so tasks land in a board column.
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
 
 export type TaskPriority = 'Low' | 'Medium' | 'High';
 
@@ -59,7 +60,7 @@ export interface CreateProjectTaskInput {
 export interface UpdateProjectTaskInput {
   title?: string;
   description?: string;
-  status?: TaskStatus;
+  status?: string;
   priority?: TaskPriority;
   assigned_to?: string | null;
   due_date?: string | null;
@@ -72,16 +73,25 @@ export interface ReorderTasksInput {
   newPosition: number;
 }
 
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
-  'To Do': 'To Do',
-  'In Progress': 'In Progress',
-  'Done': 'Done',
+// Fallback names when the org's board columns aren't loaded.
+export const TASK_STATUS_LABELS: Record<string, string> = {
+  todo: 'To-Do',
+  in_progress: 'In Progress',
+  done: 'Completed',
+  pending: 'Pending',
 };
 
-export const TASK_STATUS_COLORS: Record<TaskStatus, string> = {
-  'To Do': 'bg-gray-100 text-gray-700 border-gray-200',
-  'In Progress': 'bg-blue-100 text-blue-700 border-blue-200',
-  'Done': 'bg-green-100 text-green-700 border-green-200',
+export const taskStatusLabel = (slug: string, columns: { slug: string; name: string }[] = []) =>
+  columns.find((c) => c.slug === slug)?.name ?? TASK_STATUS_LABELS[slug] ?? slug;
+
+export const isTaskDone = (status: string) => status === 'done';
+
+export const toggledTaskStatus = (status: string) => (isTaskDone(status) ? 'todo' : 'done');
+
+export const TASK_STATUS_COLORS: Record<string, string> = {
+  todo: 'bg-gray-100 text-gray-700 border-gray-200',
+  in_progress: 'bg-blue-100 text-blue-700 border-blue-200',
+  done: 'bg-green-100 text-green-700 border-green-200',
 };
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
