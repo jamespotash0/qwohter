@@ -93,6 +93,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
   const { data: googleTokenStatus } = useGoogleConnection(organization?.id);
 
   // Get Google Docs settings for the settings dialog
+  const storageConnections = connectedIntegrations.filter(i => i.integration_type === 'google_docs' || i.integration_type === 'dropbox');
   const googleDocsIntegration = connectedIntegrations.find(i => i.integration_type === 'google_docs');
   const googleDocsSettings = googleDocsIntegration?.settings as { drive_folder_id?: string; connected_email?: string } | undefined;
 
@@ -274,7 +275,8 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
           })}
         </div>
 
-        {/* Storage Settings */}
+        {/* Storage Settings: only meaningful once a storage provider is connected */}
+        {storageConnections.length > 0 && (
         <div>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
             Storage Settings
@@ -297,7 +299,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
                   onValueChange={(value) => handleUpdateStorageSetting('primary_storage_provider', value === 'none' ? null : value)}
                   disabled={isUpdatingStorage}
                 >
-                  <SelectTrigger className="w-56 h-9 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600">
+                  <SelectTrigger className="w-56 h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-gray-900">
@@ -321,12 +323,13 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
                 <Switch
                   checked={organization?.sync_to_all_storage_providers || false}
                   onCheckedChange={(checked) => handleUpdateStorageSetting('sync_to_all_storage_providers', checked)}
-                  disabled={isUpdatingStorage || connectedIntegrations.filter(i => i.integration_type === 'google_docs' || i.integration_type === 'dropbox').length < 2}
+                  disabled={isUpdatingStorage || storageConnections.length < 2}
                 />
               </div>
             </div>
           </div>
         </div>
+        )}
 
         {/* Empty state if no integrations available */}
         {integrations.length === 0 && !isLoading && (

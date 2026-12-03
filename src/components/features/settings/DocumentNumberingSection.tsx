@@ -278,9 +278,9 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
           <Input
             value={editDocType}
             onChange={(e) => setEditDocType(e.target.value)}
-            placeholder="e.g., Proposal"
+            placeholder="e.g., Bid"
             disabled={typeInUse}
-            className={`w-48 h-9 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 ${typeInUse ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`w-48 h-9 ${typeInUse ? 'opacity-50 cursor-not-allowed' : ''}`}
           />
           <InlineError message={errorFor('docType')} className="w-48" />
         </div>
@@ -291,8 +291,8 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
           <Input
             value={editPrefix}
             onChange={(e) => setEditPrefix(e.target.value)}
-            placeholder="P"
-            className="w-24 h-9 font-mono bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600"
+            placeholder="B"
+            className="w-24 h-9 font-mono"
           />
         </div>
 
@@ -300,7 +300,7 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
         <div className="flex flex-col gap-1">
           <label className="text-xs text-gray-500">Sep</label>
           <Select value={editSeparator1 || "none"} onValueChange={(v) => setEditSeparator1(v === "none" ? "" : v)}>
-            <SelectTrigger className="w-24 h-9 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600">
+            <SelectTrigger className="w-24 h-9">
               <SelectValue placeholder="-" />
             </SelectTrigger>
             <SelectContent className="bg-white">
@@ -318,7 +318,7 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
             value={editStartNumber}
             onChange={(e) => setEditStartNumber(e.target.value)}
             placeholder="1"
-            className="w-28 h-9 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600"
+            className="w-28 h-9"
             min={1}
           />
           <InlineError message={errorFor('startNumber')} className="w-28" />
@@ -361,7 +361,7 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
             onValueChange={setEditPadding}
             disabled={!editBaseNumber}
           >
-            <SelectTrigger className={`w-20 h-9 ${editBaseNumber ? 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600' : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-50 cursor-not-allowed'}`}>
+            <SelectTrigger className={`w-20 h-9 ${editBaseNumber ? '' : 'bg-gray-100 dark:bg-gray-800 border-gray-200 dark:border-gray-700 opacity-50 cursor-not-allowed'}`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="bg-white">
