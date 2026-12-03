@@ -31,7 +31,8 @@
     "test:stripe:integration": "vitest run --config tests/stripe/vitest.integration.config.ts --testPathPattern=integration",
     "test:stripe:webhook": "vitest run --config tests/stripe/vitest.integration.config.ts --testPathPattern=webhook",
     "backfill:periods": "node scripts/backfill-subscription-periods.js",
-    "backfill:periods:apply": "node scripts/backfill-subscription-periods.js --apply"
+    "backfill:periods:apply": "node scripts/backfill-subscription-periods.js --apply",
+    "bench:quotes": "vite-node scripts/bench-quotes.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.0",
@@ -113,6 +114,7 @@
     "docxtemplater": "^3.65.3",
     "dompurify": "^3.2.6",
     "embla-carousel-react": "^8.3.0",
+    "fflate": "^0.8.3",
     "framer-motion": "^12.23.24",
     "fuse.js": "^7.1.0",
     "gsap": "^3.13.0",
@@ -154,6 +156,7 @@
     "tailwindcss-animate": "^1.0.7",
     "tippy.js": "^6.3.7",
     "vaul": "^0.9.3",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.23.8",
     "zustand": "^5.0.8"
   },
