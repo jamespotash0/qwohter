@@ -28,6 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, mutedDash, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from './tableParts';
 import { Contact, CONTACT_TYPES } from '@/lib/types/contacts';
 import { formatPhoneNumber } from '@/lib/utils/contactUtils';
 import {
@@ -72,6 +73,8 @@ export const ContactsTable = ({
 }: ContactsTableProps) => {
   const [sortField, setSortField] = useState<keyof Contact>('full_name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const [selectedContacts, setSelectedContacts] = useState<Set<string>>(new Set());
 
   const handleSelectAll = (checked: boolean) => {
@@ -181,115 +184,68 @@ export const ContactsTable = ({
     }
   });
 
-  // Helper to display array field with "+N" indicator
-  const displayArrayField = (values: string[] | undefined, emptyText = '-') => {
-    if (!values || values.length === 0) {
-      return <span className="text-muted-foreground">{emptyText}</span>;
-    }
-
-    const primaryValue = values[0];
-    const additionalCount = values.length - 1;
-
-    if (additionalCount === 0) {
-      return <span className="text-sm">{primaryValue}</span>;
-    }
-
+  // First value plus a "+N" hover for the rest; truncates with a tooltip.
+  const displayArrayField = (values: string[] | undefined) => {
+    if (!values || values.length === 0) return mutedDash;
+    const extra = values.length - 1;
     return (
-      <div className="flex items-center gap-1">
-        <span className="text-sm">{primaryValue}</span>
-        <HoverCard openDelay={200}>
-          <HoverCardTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-5 px-2 text-xs text-muted-foreground hover:text-foreground"
-            >
-              +{additionalCount}
-            </Button>
-          </HoverCardTrigger>
-          <HoverCardContent className="w-auto p-3" side="top">
-            <div className="space-y-1">
-              {values.slice(1).map((value, idx) => (
-                <div key={idx} className="text-sm">
-                  {value}
-                </div>
-              ))}
-            </div>
-          </HoverCardContent>
-        </HoverCard>
+      <div className="flex items-center gap-1 min-w-0">
+        <span className="truncate text-[13.5px]" title={values[0]}>{values[0]}</span>
+        {extra > 0 && (
+          <HoverCard openDelay={200}>
+            <HoverCardTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-5 px-1.5 shrink-0 text-xs text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]">
+                +{extra}
+              </Button>
+            </HoverCardTrigger>
+            <HoverCardContent className="w-auto p-3" side="top">
+              <div className="space-y-1">
+                {values.slice(1).map((value, idx) => (
+                  <div key={idx} className="text-[13.5px]">{value}</div>
+                ))}
+              </div>
+            </HoverCardContent>
+          </HoverCard>
+        )}
       </div>
     );
   };
 
   const hasActiveFilters = searchQuery !== '' || filterType !== 'all';
-  // With nothing to manage, Add Contact lives in the empty state, not the toolbar.
+  // With nothing to manage, New contact lives in the empty state, not the toolbar.
   const noContacts = !isLoading && contacts.length === 0 && !hasActiveFilters;
 
-  return (
-    <div className="border border-gray-200 bg-white dark:bg-[var(--content-card-bg)] dark:border-[var(--content-card-border)] shadow-sm rounded-lg overflow-hidden">
-      {/* Combined Search and Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center gap-3 py-4 px-4 bg-white dark:bg-[var(--content-card-bg)] border-b border-gray-200 dark:border-[var(--content-card-border)]">
-        {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 z-10" />
-          <input
-            type="text"
-            placeholder="Search by name, email, or company..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full h-9 pl-10 pr-10 text-sm border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] dark:focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
-          />
-          {searchQuery && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onSearchChange('')}
-              className="absolute right-1 top-1/2 transform -translate-y-1/2 w-8 h-6 p-0 rounded-full"
-            >
-              <X className="w-3 h-3" />
-            </Button>
-          )}
-        </div>
+  const pages = Math.max(1, Math.ceil(sortedContacts.length / pageSize));
+  const safePage = Math.min(page, pages - 1);
+  const pageContacts = sortedContacts.slice(safePage * pageSize, (safePage + 1) * pageSize);
+  const dirFor = (field: keyof Contact) => (sortField === field ? sortDirection : null);
 
-        {/* Show selection actions OR normal toolbar buttons */}
+  const newContactButton = onAddContact && (
+    <Button onClick={onAddContact} size="sm" className={primaryButtonClass}>
+      <UserPlus className="w-4 h-4" />
+      New contact
+    </Button>
+  );
+
+  return (
+    <div style={tableCardStyle} className={tableCardClass}>
+      <TableToolbar>
+        <SearchBox value={searchQuery} onChange={onSearchChange} placeholder="Search by name, email, or company..." />
+
         {selectedContacts.size > 0 ? (
           <>
-            {/* Selection count and clear */}
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
-                {selectedContacts.size} selected
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearSelection}
-                className="h-9 px-2 text-xs text-blue-600 hover:text-blue-800"
-              >
-                <X className="w-3 h-3 mr-1" />
-                Clear
-              </Button>
-            </div>
-
-            {/* Export Selected */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleExportSelected}
-              className="h-9"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Export
+            <span className="text-[13.5px] font-medium text-[var(--content-header-text)] whitespace-nowrap">
+              {selectedContacts.size} selected
+            </span>
+            <Button variant="ghost" size="sm" onClick={clearSelection} className="h-9 px-2 text-xs">
+              <X className="w-3 h-3 mr-1" />
+              Clear
             </Button>
-
-            {/* Delete Selected */}
+            <Button variant="outline" size="sm" onClick={handleExportSelected} className={iconButtonClass} title="Export selected">
+              <Download className="w-4 h-4" />
+            </Button>
             {onBulkDelete && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={handleBulkDelete}
-                disabled={isDeletingBulk}
-                className="h-9"
-              >
+              <Button variant="destructive" size="sm" onClick={handleBulkDelete} disabled={isDeletingBulk} className="h-9">
                 <Trash2 className="w-4 h-4 mr-2" />
                 {isDeletingBulk ? 'Deleting...' : 'Delete'}
               </Button>
@@ -297,9 +253,8 @@ export const ContactsTable = ({
           </>
         ) : (
           <>
-            {/* Type Filter */}
             <Select value={filterType} onValueChange={onFilterChange}>
-              <SelectTrigger className="w-full md:w-[160px] h-9">
+              <SelectTrigger className="w-[150px] h-9 text-[13.5px]">
                 <Filter className="w-4 h-4 mr-2 text-gray-400" />
                 <SelectValue placeholder="Filter by type" />
               </SelectTrigger>
@@ -310,38 +265,24 @@ export const ContactsTable = ({
                 ))}
               </SelectContent>
             </Select>
-
-            {/* Export All */}
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportAll}
               disabled={contacts.length === 0}
-              className="h-9"
+              className={iconButtonClass}
+              title="Export all"
             >
-              <Download className="w-4 h-4 mr-2" />
-              Export
+              <Download className="w-4 h-4" />
             </Button>
-
-            {/* Add Contact */}
-            {onAddContact && !noContacts && (
-              <Button
-                onClick={onAddContact}
-                size="sm"
-                className="h-9 bg-coral hover:bg-coral-dark text-white"
-              >
-                <UserPlus className="w-4 h-4 mr-2" />
-                Add Contact
-              </Button>
-            )}
+            {!noContacts && newContactButton}
           </>
         )}
-      </div>
+      </TableToolbar>
 
-      {/* Table Area */}
       {isLoading ? (
         <div className="flex items-center justify-center h-64">
-          <p className="text-muted-foreground">Loading contacts...</p>
+          <p className="text-[13.5px] text-[var(--content-muted-text)]">Loading contacts...</p>
         </div>
       ) : contacts.length === 0 ? (
         hasActiveFilters ? (
@@ -364,147 +305,76 @@ export const ContactsTable = ({
             </Button>
           </ListEmptyState>
         ) : (
-          <ListEmptyState
-            icon={Users}
-            title="No contacts yet"
-            description="Add your first contact to get started."
-          >
-            {onAddContact && (
-              <Button
-                onClick={onAddContact}
-                size="sm"
-                className="h-9 bg-coral hover:bg-coral-dark text-white"
-              >
-                <UserPlus className="w-4 h-4 mr-2" />
-                Add Contact
-              </Button>
-            )}
+          <ListEmptyState icon={Users} title="No contacts yet" description="Add your first contact to get started.">
+            {newContactButton}
           </ListEmptyState>
         )
       ) : (
-        <div className="relative">
-          <div className="overflow-x-auto overflow-y-auto max-h-[600px] scroll-smooth">
-            <table
-              className="w-full border-collapse font-table"
-              style={{ fontFamily: 'var(--font-table)', minWidth: '100%', tableLayout: 'fixed' }}
-            >
-              <thead className="bg-[#EE6C4D]/10 border-b border-[#EE6C4D]/20 sticky top-0 z-10">
+        <>
+          <div className="overflow-x-hidden overflow-y-auto max-h-[600px]">
+            <table className="w-full border-collapse font-table" style={{ fontFamily: 'var(--font-table)', tableLayout: 'fixed' }}>
+              <thead className={theadClass}>
                 <tr>
-                  <th className="w-10 px-1 py-1 text-left text-xs font-medium text-gray-500 h-9 border-r border-gray-200 dark:border-gray-700">
+                  <th className="w-10 px-1 py-1 h-10">
                     <div className="flex items-center justify-center">
                       <input
                         type="checkbox"
                         checked={isAllSelected}
-                        onChange={(e) => handleSelectAll(e.target.checked)}
+                        onChange={e => handleSelectAll(e.target.checked)}
                         aria-label="Select all contacts"
-                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
                       />
                     </div>
                   </th>
-                  <th
-                    className="px-3 py-1 text-left text-xs font-medium text-gray-500 h-9 cursor-pointer border-r border-gray-200 dark:border-gray-700"
-                    onClick={() => handleSort('full_name')}
-                  >
-                    Name {sortField === 'full_name' && (sortDirection === 'asc' ? '↑' : '↓')}
-                  </th>
-                  <th className="px-3 py-1 text-left text-xs font-medium text-gray-500 h-9 border-r border-gray-200 dark:border-gray-700">
-                    Email
-                  </th>
-                  <th className="px-3 py-1 text-left text-xs font-medium text-gray-500 h-9 border-r border-gray-200 dark:border-gray-700">
-                    Phone
-                  </th>
-                  <th
-                    className="px-3 py-1 text-left text-xs font-medium text-gray-500 h-9 cursor-pointer border-r border-gray-200 dark:border-gray-700"
-                    onClick={() => handleSort('company_name')}
-                  >
-                    Company {sortField === 'company_name' && (sortDirection === 'asc' ? '↑' : '↓')}
-                  </th>
-                  <th
-                    className="px-3 py-1 text-left text-xs font-medium text-gray-500 h-9 cursor-pointer border-r border-gray-200 dark:border-gray-700"
-                    onClick={() => handleSort('contact_type')}
-                  >
-                    Type {sortField === 'contact_type' && (sortDirection === 'asc' ? '↑' : '↓')}
-                  </th>
-                  <th className="w-16 px-2 py-1 text-center text-xs font-medium text-gray-500 h-9">
-                    Actions
-                  </th>
+                  <HeadCell sortDir={dirFor('full_name')} onSort={() => handleSort('full_name')}>Name</HeadCell>
+                  <HeadCell width="22%">Email</HeadCell>
+                  <HeadCell width="15%">Phone</HeadCell>
+                  <HeadCell width="16%" sortDir={dirFor('company_name')} onSort={() => handleSort('company_name')}>Company</HeadCell>
+                  <HeadCell width={120} sortDir={dirFor('contact_type')} onSort={() => handleSort('contact_type')}>Type</HeadCell>
+                  <th className="w-12 px-2 py-1 h-10" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {sortedContacts.map((contact) => (
-                  <tr
-                    key={contact.id}
-                    className={`group transition-colors h-11 hover:bg-gray-50/50 dark:hover:bg-[var(--content-table-row-hover)] ${selectedContacts.has(contact.id) ? 'bg-blue-50/50 dark:bg-blue-900/20' : ''}`}
-                  >
-                    {/* Checkbox */}
-                    <td className="px-1 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
+              <tbody className={tbodyClass}>
+                {pageContacts.map(contact => (
+                  <tr key={contact.id} className={`${trClass} ${selectedContacts.has(contact.id) ? 'bg-[var(--content-table-row-hover)]' : ''}`}>
+                    <td className="px-1 py-1.5">
                       <div className="flex items-center justify-center">
                         <input
                           type="checkbox"
                           checked={selectedContacts.has(contact.id)}
-                          onChange={(e) => handleSelectContact(contact.id, e.target.checked)}
-                          onClick={(e) => e.stopPropagation()}
+                          onChange={e => handleSelectContact(contact.id, e.target.checked)}
+                          onClick={e => e.stopPropagation()}
                           aria-label={`Select ${contact.full_name}`}
-                          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
                         />
                       </div>
                     </td>
-
-                    {/* Name */}
-                    <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="flex items-center gap-1.5 text-sm text-gray-900 dark:text-gray-100">
-                        {contact.full_name}
-                        {contact.is_in_organization && (
-                          <UserCheck className="w-3 h-3 text-muted-foreground" />
-                        )}
+                    <td className={tdClass}>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="truncate font-medium" title={contact.full_name}>{contact.full_name}</span>
+                        {contact.is_in_organization && <UserCheck className="w-3 h-3 shrink-0 text-muted-foreground" />}
                       </div>
                     </td>
-
-                    {/* Email */}
-                    <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="text-sm text-gray-900 dark:text-gray-100">
-                        {displayArrayField(contact.emails)}
-                      </div>
+                    <td className={tdClass}>{displayArrayField(contact.emails)}</td>
+                    <td className={`${tdClass} tabular-nums`}>
+                      {displayArrayField(contact.phones?.map(p => formatPhoneNumber(p)))}
                     </td>
-
-                    {/* Phone */}
-                    <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="text-sm text-gray-900 dark:text-gray-100">
-                        {contact.phones && contact.phones.length > 0
-                          ? displayArrayField(contact.phones.map(p => formatPhoneNumber(p)))
-                          : <span className="text-muted-foreground">-</span>
-                        }
-                      </div>
+                    <td className={tdClass}>
+                      {contact.company_name ? <CellText primary={contact.company_name} /> : mutedDash}
                     </td>
-
-                    {/* Company */}
-                    <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
-                      <div className="text-sm text-gray-900 dark:text-gray-100">
-                        {contact.company_name || (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Type */}
-                    <td className="px-3 py-1.5 text-xs border-r border-gray-100 dark:border-gray-700">
+                    <td className={tdClass}>
                       {contact.contact_type ? (
-                        <Badge
-                          variant="outline"
-                          className={`${getContactTypeColor(contact.contact_type)} text-xs px-1.5 py-0`}
-                        >
+                        <Badge variant="outline" className={`${getContactTypeColor(contact.contact_type)} text-xs px-1.5 py-0`}>
                           {contact.contact_type}
                         </Badge>
                       ) : (
-                        <span className="text-muted-foreground">-</span>
+                        mutedDash
                       )}
                     </td>
-
-                    {/* Actions */}
-                    <td className="px-2 py-1.5 text-xs text-center">
+                    <td className="px-2 py-1.5 text-center">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button className="h-8 w-8 p-0 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
+                          <button className="h-8 w-8 p-0 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors" aria-label="Contact actions">
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
                         </DropdownMenuTrigger>
@@ -514,10 +384,7 @@ export const ContactsTable = ({
                             Edit
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => onDelete(contact.id)}
-                            className="text-red-600 focus:text-red-600"
-                          >
+                          <DropdownMenuItem onClick={() => onDelete(contact.id)} className="text-red-600 focus:text-red-600">
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete
                           </DropdownMenuItem>
@@ -529,14 +396,17 @@ export const ContactsTable = ({
               </tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {/* Footer with count */}
-      {!isLoading && contacts.length > 0 && (
-        <div className="px-4 py-3 border-t border-gray-200 dark:border-[var(--content-card-border)] text-sm text-gray-500">
-          Showing {contacts.length} contact{contacts.length === 1 ? '' : 's'}
-        </div>
+          <TableFooter
+            total={sortedContacts.length}
+            page={safePage}
+            pageSize={pageSize}
+            onPage={setPage}
+            onPageSize={n => {
+              setPageSize(n);
+              setPage(0);
+            }}
+          />
+        </>
       )}
     </div>
   );

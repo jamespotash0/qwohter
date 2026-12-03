@@ -7,12 +7,15 @@ import { Button } from '@/components/ui/button';
 import { StatusChip } from '@/components/common/backoffice';
 import { ListEmptyState } from '@/components/common/ListEmptyState';
 import { useCompanies } from '@/hooks/queries/useCompanies';
+import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, mutedDash, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from '@/components/features/contacts/tableParts';
 import { CompanyDialog } from '@/components/features/companies/CompanyDialog';
 import type { Company } from '@/services/companiesService';
 
 export function CompaniesPanel({ organizationId }: { organizationId?: string }) {
   const [showInactive, setShowInactive] = useState(false);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const [editing, setEditing] = useState<Company | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -42,47 +45,37 @@ export function CompaniesPanel({ organizationId }: { organizationId?: string }) 
       onClick={openNew}
       disabled={!organizationId}
       size="sm"
-      className="h-9 bg-coral hover:bg-coral-dark text-white"
+      className={primaryButtonClass}
     >
-      <Plus className="w-4 h-4 mr-2" weight="bold" />
-      New Company
+      <Plus className="w-4 h-4" weight="bold" />
+      New company
     </Button>
   );
 
-  const th = 'px-3 py-1 text-left text-xs font-medium text-gray-500 h-9 border-r border-gray-200 dark:border-gray-700 last:border-r-0';
-  const td = 'px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 border-r border-gray-100 dark:border-gray-700 last:border-r-0';
-  const muted = <span className="text-muted-foreground">-</span>;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, pages - 1);
+  const pageRows = filtered.slice(safePage * pageSize, (safePage + 1) * pageSize);
 
   return (
     <>
-      {/* Same card, toolbar and table as Contacts */}
-      <div className="border border-gray-200 bg-white dark:bg-[var(--content-card-bg)] dark:border-[var(--content-card-border)] shadow-sm rounded-lg overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center gap-3 py-4 px-4 border-b border-gray-200 dark:border-[var(--content-card-border)]">
-          <div className="relative flex-1">
-            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search by name or city..."
-              className="w-full h-9 pl-10 pr-3 text-sm border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
-            />
-          </div>
+      <div style={tableCardStyle} className={tableCardClass}>
+        <TableToolbar>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search by name or city..." />
           <Button
-            variant={showInactive ? 'default' : 'outline'}
+            variant="outline"
             size="sm"
             onClick={() => setShowInactive(!showInactive)}
-            className={showInactive ? 'h-9 bg-coral hover:bg-coral-dark text-white' : 'h-9'}
+            className={`${iconButtonClass} ${showInactive ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : ''}`}
+            title={showInactive ? 'Hide inactive companies' : 'Show inactive companies'}
           >
-            <Archive className="w-4 h-4 mr-2" weight={showInactive ? 'fill' : 'regular'} />
-            Inactive
+            <Archive className="w-4 h-4" weight={showInactive ? 'fill' : 'regular'} />
           </Button>
           {!noCompanies && newCompanyButton}
-        </div>
+        </TableToolbar>
 
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
-            <p className="text-sm text-muted-foreground">Loading companies...</p>
+            <p className="text-[13.5px] text-[var(--content-muted-text)]">Loading companies...</p>
           </div>
         ) : filtered.length === 0 ? (
           search ? (
@@ -101,64 +94,72 @@ export function CompaniesPanel({ organizationId }: { organizationId?: string }) 
             </ListEmptyState>
           )
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse font-table">
-              <thead className="bg-[#EE6C4D]/10 border-b border-[#EE6C4D]/20">
-                <tr>
-                  <th className={th}>Company</th>
-                  <th className={th}>Type</th>
-                  <th className={th}>Bill to</th>
-                  <th className={th}>Phone</th>
-                  <th className={th}>Terms</th>
-                  <th className={th}>Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {filtered.map(company => {
-                  const where = [company.billing_city, company.billing_state].filter(Boolean).join(', ');
-                  return (
-                    <tr
-                      key={company.id}
-                      onClick={() => {
-                        setEditing(company);
-                        setDialogOpen(true);
-                      }}
-                      className="h-11 cursor-pointer transition-colors hover:bg-gray-50/50 dark:hover:bg-[var(--content-table-row-hover)]"
-                    >
-                      <td className={td}>
-                        {company.name}
-                        {company.legal_name && company.legal_name !== company.name && (
-                          <span className="block text-xs text-gray-500">{company.legal_name}</span>
-                        )}
-                      </td>
-                      <td className={td}>
-                        <StatusChip tone={company.company_type === 'Customer' ? 'info' : 'neutral'} size="sm">
-                          {company.company_type}
-                        </StatusChip>
-                      </td>
-                      <td className={td}>{where || muted}</td>
-                      <td className={`${td} tabular-nums`}>{company.phone ?? muted}</td>
-                      <td className={td}>
-                        {company.payment_terms ?? muted}
-                        {company.tax_exempt && (
-                          <StatusChip tone="neutral" size="sm" className="ml-1.5">
-                            Tax exempt
+          <>
+            <div className="overflow-x-hidden">
+              <table className="w-full border-collapse font-table" style={{ fontFamily: 'var(--font-table)', tableLayout: 'fixed' }}>
+                <thead className={theadClass}>
+                  <tr>
+                    <HeadCell>Company</HeadCell>
+                    <HeadCell width={110}>Type</HeadCell>
+                    <HeadCell width="18%">Bill to</HeadCell>
+                    <HeadCell width="14%">Phone</HeadCell>
+                    <HeadCell width="16%">Terms</HeadCell>
+                    <HeadCell width={100}>Status</HeadCell>
+                  </tr>
+                </thead>
+                <tbody className={tbodyClass}>
+                  {pageRows.map(company => {
+                    const where = [company.billing_city, company.billing_state].filter(Boolean).join(', ');
+                    return (
+                      <tr
+                        key={company.id}
+                        onClick={() => {
+                          setEditing(company);
+                          setDialogOpen(true);
+                        }}
+                        className={`${trClass} cursor-pointer`}
+                      >
+                        <td className={tdClass}>
+                          <CellText
+                            primary={<span className="font-medium">{company.name}</span>}
+                            secondary={company.legal_name && company.legal_name !== company.name ? company.legal_name : undefined}
+                          />
+                        </td>
+                        <td className={tdClass}>
+                          <StatusChip tone={company.company_type === 'Customer' ? 'info' : 'neutral'} size="sm">
+                            {company.company_type}
                           </StatusChip>
-                        )}
-                      </td>
-                      <td className={td}>
-                        {company.is_active ? (
-                          'Active'
-                        ) : (
-                          <StatusChip tone="neutral" size="sm">Inactive</StatusChip>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td className={tdClass}>{where ? <CellText primary={where} /> : mutedDash}</td>
+                        <td className={`${tdClass} tabular-nums`}>{company.phone ? <CellText primary={company.phone} /> : mutedDash}</td>
+                        <td className={tdClass}>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {company.payment_terms ? <span className="truncate" title={company.payment_terms}>{company.payment_terms}</span> : mutedDash}
+                            {company.tax_exempt && (
+                              <StatusChip tone="neutral" size="sm" className="shrink-0">Tax exempt</StatusChip>
+                            )}
+                          </div>
+                        </td>
+                        <td className={tdClass}>
+                          {company.is_active ? 'Active' : <StatusChip tone="neutral" size="sm">Inactive</StatusChip>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <TableFooter
+              total={filtered.length}
+              page={safePage}
+              pageSize={pageSize}
+              onPage={setPage}
+              onPageSize={n => {
+                setPageSize(n);
+                setPage(0);
+              }}
+            />
+          </>
         )}
       </div>
 
