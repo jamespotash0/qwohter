@@ -23,7 +23,7 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<UploadResult[]>([]);
-  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [created, setCreated] = useState<Pick<Bid, 'id' | 'bid_number'> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handle(list: FileList | File[]) {
@@ -32,18 +32,22 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
     setBusy(true);
     setError(null);
     setResults([]);
+    setCreated(null);
+    let target = bid;
     try {
-      const target = bid ?? (await createBid(orgId, (files[0]?.name ?? 'New bid').replace(/\.[^.]+$/, '')));
+      target = bid ?? (await createBid(orgId, (files[0]?.name ?? 'New bid').replace(/\.[^.]+$/, '')));
       const res = await uploadBidFiles(target, files, variationId);
       setResults(res);
       qc.invalidateQueries({ queryKey: bidKeys.all });
       if (!bid) {
         // Stay put when a file failed so its message can be read.
         if (res.every(r => r.ok)) navigate(`/bids/${target.id}`);
-        else setCreatedId(target.id);
+        else setCreated(target as Bid);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the bid.');
+      // The bid exists even though the upload threw; say so rather than leave it unseen.
+      if (!bid && target) setCreated(target as Bid);
     } finally {
       setBusy(false);
     }
@@ -86,6 +90,11 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
+      {created && !bid && !results.some(r => r.ok) && (
+        <p className="text-sm text-red-600">
+          Bid {created.bid_number} was created, but none of the files could be read.
+        </p>
+      )}
 
       {results.length > 0 && (
         <ul className="space-y-1 text-sm">
@@ -110,8 +119,8 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
         </ul>
       )}
 
-      {createdId && (
-        <Button variant="outline" onClick={() => navigate(`/bids/${createdId}`)}>
+      {created && (
+        <Button variant="outline" onClick={() => navigate(`/bids/${created.id}`)}>
           Open the bid
         </Button>
       )}

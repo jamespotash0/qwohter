@@ -10,21 +10,17 @@ import { DataTable, EmptyState, StatusChip, type DataColumn } from '@/components
 import { useUser } from '@/auth';
 import { useCurrentOrganization } from '@/hooks/queries';
 import { useBidsList } from '@/hooks/queries/useBids';
+import { fmtCents } from '@shared/bid/money.ts';
 import type { BidListRow } from '@/services/bidsService';
 import { NewBidDropzone } from '@/components/features/bids/NewBidDropzone';
 
 const STATUSES = ['all', 'draft', 'sent', 'won', 'lost', 'archived', 'change_order'] as const;
 
-const money = (cents: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(
-    cents / 100
-  );
-
 function priceRange(b: BidListRow) {
   if (b.minSellCents === null || b.maxSellCents === null) return '—';
   return b.minSellCents === b.maxSellCents
-    ? money(b.minSellCents)
-    : `${money(b.minSellCents)} – ${money(b.maxSellCents)}`;
+    ? fmtCents(b.minSellCents)
+    : `${fmtCents(b.minSellCents)} – ${fmtCents(b.maxSellCents)}`;
 }
 
 const columns: DataColumn<BidListRow>[] = [

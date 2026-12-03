@@ -154,6 +154,7 @@ async function ingestError(error: { message: string; context?: unknown }): Promi
   return error.message;
 }
 
+
 export async function uploadBidFiles(
   bid: Pick<Bid, 'id' | 'organization_id'>,
   files: File[],
@@ -162,6 +163,7 @@ export async function uploadBidFiles(
   const results: UploadResult[] = [];
   // One at a time: each ingest can call the model, and parallel calls would hit rate limits.
   for (const file of files) {
+    let attachmentId: string | undefined;
     try {
       const attachment = await uploadAttachment({
         organizationId: bid.organization_id,
@@ -169,18 +171,21 @@ export async function uploadBidFiles(
         entityId: bid.id,
         file,
       });
+      attachmentId = attachment.id;
       const { data, error } = await supabase.functions.invoke('bid-ingest', {
         body: { bidId: bid.id, attachmentId: attachment.id, variationId },
       });
       if (error) {
+        // Read the body before the status is lost; the file is removed below either way.
         const message = await ingestError(error);
-        // A duplicate's document already exists on the first attachment; drop this extra copy.
-        if (message.includes('already uploaded')) await deleteAttachment(attachment.id).catch(() => {});
+        // A retry uploads a fresh copy, so a failed ingest must not leave this one behind.
+        await deleteAttachment(attachment.id).catch(() => {});
         results.push({ name: file.name, ok: false, error: message });
       } else {
         results.push({ name: file.name, ok: true, duplicates: data?.duplicates });
       }
     } catch (e) {
+      if (attachmentId) await deleteAttachment(attachmentId).catch(() => {});
       results.push({ name: file.name, ok: false, error: e instanceof Error ? e.message : 'Upload failed' });
     }
   }
