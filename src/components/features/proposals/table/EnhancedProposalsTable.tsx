@@ -40,7 +40,6 @@ import { toast } from '@/components/ui/sonner';
 import { invalidateQueries } from "@/lib/queryClient";
 import { ProposalsTableToolbar } from './components/ProposalsTableToolbar';
 import { ProposalStatusMenu } from './components/ProposalStatusMenu';
-import { canSelectProposalRow } from '@/utils/bidProposalRows';
 import { BidVariationRows } from './BidVariationRows';
 import { StatusChip } from '@/components/common/backoffice';
 import { groupProposalsByVersion, groupKey, getBaseProposalNumber, type ProposalVersionGroup } from '@/utils/proposalVersionGrouping';
@@ -364,7 +363,6 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
       cell: ({ row }) => {
         const proposal = row.original;
         const versionGroup = proposalToGroupMap.get(proposal.id);
-        if (proposal.source === 'bid') return null;
         return (
           <div className="flex items-center justify-center">
             <input
@@ -749,7 +747,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    enableRowSelection: row => canSelectProposalRow(row.original),
+    enableRowSelection: true,
     enableColumnResizing: true,
     columnResizeMode,
   });

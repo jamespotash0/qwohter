@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { bidToProposalRow, canSelectProposalRow } from '@/utils/bidProposalRows';
+import { createElement } from 'react';
+import { render } from '@testing-library/react';
+import { BidVariationRows } from '@/components/features/proposals/table/BidVariationRows';
+import { bidToProposalRow, splitBulkIds, bidStatusFor } from '@/utils/bidProposalRows';
 import { groupProposalsByVersion, groupKey } from '@/utils/proposalVersionGrouping';
 import { createMockProposal } from '@/test/fixtures/proposals';
 import type { BidListRow } from '@/services/bidsService';
@@ -39,18 +42,25 @@ describe('grouping bids', () => {
   });
 });
 
-describe('selection guard', () => {
-  it('only legacy rows are selectable', async () => {
-    const { getCoreRowModel, createTable } = await import('@tanstack/react-table');
-    const rows = [createMockProposal({ id: 'p1' }), bidToProposalRow(bid())];
-    const table = createTable({
-      data: rows, columns: [], state: {}, onStateChange: () => {}, renderFallbackValue: null,
-      getCoreRowModel: getCoreRowModel(), enableRowSelection: row => canSelectProposalRow(row.original),
-    });
-    const [legacyRow, bidRow] = table.getRowModel().rows;
-    expect(legacyRow!.getCanSelect()).toBe(true);
-    expect(bidRow!.getCanSelect()).toBe(false);
-    table.toggleAllRowsSelected(true);
-    expect(Object.keys(table.getState().rowSelection ?? {})).not.toContain('1');
+describe('bulk id routing', () => {
+  it('splits a mixed selection into legacy and bid ids without duplicates', () => {
+    expect(splitBulkIds(['p1', 'b1', 'p2', 'b1'], ['b1', 'b2'])).toEqual({ legacy: ['p1', 'p2'], bids: ['b1'] });
+  });
+
+  it('maps table statuses to bid statuses', () => {
+    expect(['Draft', 'Submitted', 'Won', 'Rejected'].map(bidStatusFor)).toEqual(['draft', 'sent', 'won', 'lost']);
+    expect(bidStatusFor('Pending Approval')).toBeNull();
+  });
+});
+
+describe('selection', () => {
+  it('variation sub-rows have no checkbox; only the bid row selects', () => {
+    const table = { getVisibleLeafColumns: () => [{ id: 'select', getSize: () => 32 }, { id: 'proposal_number', getSize: () => 100 }] };
+    const { container } = render(
+      createElement('table', null, createElement('tbody', null,
+        createElement(BidVariationRows, { bid: bidToProposalRow(bid()), table: table as never, onOpen: () => {} })))
+    );
+    expect(container.querySelectorAll('tr')).toHaveLength(2);
+    expect(container.querySelector('input[type=checkbox]')).toBeNull();
   });
 });

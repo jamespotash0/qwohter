@@ -77,8 +77,8 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   return (
     <>
       {hasSelections && (
-        <div className="flex items-center space-x-4 h-10">
-          <div className="text-sm font-medium text-foreground">
+        <div className="flex items-center gap-3 h-10 px-3 rounded-md border border-[var(--line)] bg-[var(--accent-cream)]">
+          <div className="text-sm font-medium text-[var(--content-header-text)]">
             {totalSelected} proposal{totalSelected > 1 ? 's' : ''} selected
             {versionOnlyIds.length > 0 && (
               <span className="text-xs text-muted-foreground ml-2">
@@ -89,7 +89,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 px-3">
+              <Button variant="ghost" size="sm" className="bg-[var(--brand-coral)] text-[var(--content-header-text)] hover:bg-[var(--brand-coral)]/85 hover:text-[var(--content-header-text)] px-3">
                 Change Status
                 <ChevronDown className="w-3 h-3 ml-1" />
               </Button>
@@ -113,7 +113,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700 px-3">
+              <Button variant="outline" size="sm" className="border-[var(--line)] bg-transparent text-[var(--content-header-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] px-3">
                 More Actions
                 <ChevronDown className="w-3 h-3 ml-1" />
               </Button>
@@ -179,7 +179,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               size="sm"
               onClick={onToggleArchive}
               className={`w-9 h-9 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)] ${
-                showArchived ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : ''
+                showArchived ? 'bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)]' : ''
               }`}
               title={showArchived ? 'Show Active Proposals' : `View Archives (${archivedCount})`}
             >
@@ -202,28 +202,28 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
             <DropdownMenuContent align="end" className="w-40">
               <DropdownMenuItem
                 onClick={() => setDataDensity('compact')}
-                className={dataDensity === 'compact' ? 'bg-blue-50 dark:bg-blue-900/20' : ''}
+                className={dataDensity === 'compact' ? 'bg-[var(--accent-cream)]' : ''}
               >
                 <div className="flex items-center">
-                  <div className={`w-2 h-1 rounded mr-2 ${dataDensity === 'compact' ? 'bg-blue-600' : 'bg-gray-400'}`}></div>
+                  <div className={`w-2 h-1 rounded mr-2 ${dataDensity === 'compact' ? 'bg-[var(--brand-coral)]' : 'bg-gray-400'}`}></div>
                   <span className={dataDensity === 'compact' ? 'font-semibold' : ''}>Compact</span>
                 </div>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setDataDensity('comfortable')}
-                className={dataDensity === 'comfortable' ? 'bg-blue-50 dark:bg-blue-900/20' : ''}
+                className={dataDensity === 'comfortable' ? 'bg-[var(--accent-cream)]' : ''}
               >
                 <div className="flex items-center">
-                  <div className={`w-2 h-2 rounded mr-2 ${dataDensity === 'comfortable' ? 'bg-blue-600' : 'bg-gray-400'}`}></div>
+                  <div className={`w-2 h-2 rounded mr-2 ${dataDensity === 'comfortable' ? 'bg-[var(--brand-coral)]' : 'bg-gray-400'}`}></div>
                   <span className={dataDensity === 'comfortable' ? 'font-semibold' : ''}>Comfortable</span>
                 </div>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setDataDensity('spacious')}
-                className={dataDensity === 'spacious' ? 'bg-blue-50 dark:bg-blue-900/20' : ''}
+                className={dataDensity === 'spacious' ? 'bg-[var(--accent-cream)]' : ''}
               >
                 <div className="flex items-center">
-                  <div className={`w-2 h-3 rounded mr-2 ${dataDensity === 'spacious' ? 'bg-blue-600' : 'bg-gray-400'}`}></div>
+                  <div className={`w-2 h-3 rounded mr-2 ${dataDensity === 'spacious' ? 'bg-[var(--brand-coral)]' : 'bg-gray-400'}`}></div>
                   <span className={dataDensity === 'spacious' ? 'font-semibold' : ''}>Spacious</span>
                 </div>
               </DropdownMenuItem>

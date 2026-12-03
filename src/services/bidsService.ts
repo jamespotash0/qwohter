@@ -272,6 +272,20 @@ export async function setBidStatus(bidId: string, status: 'won' | 'lost'): Promi
   if (!data?.length) throw new Error('That proposal was not found.');
 }
 
+export async function setBidsStatus(ids: string[], status: string): Promise<void> {
+  const { data, error } = await supabase.from('bids').update({ status }).in('id', ids).select('id');
+  if (error) fail('Updating proposals', error);
+  if ((data?.length ?? 0) < ids.length) throw new Error('Some proposals could not be updated.');
+}
+
+/** Variations, lines, documents, versions and messages go with it (ON DELETE CASCADE). */
+export async function deleteBids(ids: string[]): Promise<void> {
+  const { data, error } = await supabase.from('bids').delete().in('id', ids).select('id');
+  if (error) fail('Deleting proposals', error);
+  // RLS hides rows a non-admin may not delete: no row back means nothing was deleted.
+  if ((data?.length ?? 0) < ids.length) throw new Error('Only an Owner or Admin can delete proposals.');
+}
+
 /** Open bids that can't be sent yet, with what stops each one. */
 export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blockers: string[] }[]> {
   const { data: bids, error } = await supabase

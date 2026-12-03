@@ -19,6 +19,7 @@ import {
   type Proposal,
 } from '@/hooks/queries/useProposals';
 import { useBidsList } from '@/hooks/queries/useBids';
+import { useBidBulkActions } from '@/hooks/useBidBulkActions';
 import { bidToProposalRow } from '@/utils/bidProposalRows';
 import { NewBidDropzone } from '@/components/features/bids/NewBidDropzone';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -259,7 +260,10 @@ export default function Proposals() {
   };
 
   const handleCreateVersion = async (id: string) => {
-    if (bids.some(b => b.id === id)) return; // bids version inside their workspace
+    if (bids.some(b => b.id === id)) { // bids version inside their workspace
+      toast.info("New proposals are revised in their own chat, so they weren't duplicated.", { id: 'bid-not-duplicated' });
+      return;
+    }
     try {
       const newVersion = await createVersionMutation.mutateAsync(id);
       navigate(`/proposals/${newVersion.id}/edit`);
@@ -274,7 +278,12 @@ export default function Proposals() {
     });
   };
 
-  const handleBulkDelete = async (ids: string[]) => {
+  const bidBulk = useBidBulkActions(bids.map(b => b.id));
+
+  const handleBulkDelete = async (all: string[]) => {
+    const { legacy: ids, bids: bidIds } = bidBulk.split(all);
+    if (!window.confirm(`Delete ${all.length} selected proposal${all.length === 1 ? '' : 's'}${bidIds.length ? ` (${bidIds.length} new, ${ids.length} legacy)` : ''}?`)) return;
+    void bidBulk.deleteSelected(bidIds);
     try {
       await Promise.all(ids.map(id => deleteMutation.mutateAsync(id)));
     } catch {
@@ -282,7 +291,10 @@ export default function Proposals() {
     }
   };
 
-  const handleBulkStatusChange = async (ids: string[], status: string) => {
+  const handleBulkStatusChange = async (all: string[], status: string) => {
+    const { legacy: ids, bids: bidIds } = bidBulk.split(all);
+    void bidBulk.setStatus(bidIds, status);
+    if (!ids.length) return;
     // Check if this is a Member trying to change to "Submitted" and approval is required
     if (status === 'Submitted' && role === 'Member' && organization?.id && user?.id) {
       const approvalRequired = await checkApprovalRequired(organization.id);
