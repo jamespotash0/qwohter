@@ -27,6 +27,13 @@ describe('parseExtraction', () => {
       expect(r.error).toMatch(/^Line 2:/);
     }
   });
+  it('reads included and no-charge prices as zero', () => {
+    for (const w of ['Included', ' incl ', 'Incl.', 'N/C', 'nc', 'No charge']) {
+      const r = parseExtraction(doc([line({ netUnit: w, netExt: w })])) as any;
+      expect(r.lines?.[0].netUnitCents, w).toBe(0);
+      expect(r.lines[0].netExtCents).toBe(0);
+    }
+  });
   it('rejects non-JSON', () => {
     expect('error' in (parseExtraction('nope') as object)).toBe(true);
   });

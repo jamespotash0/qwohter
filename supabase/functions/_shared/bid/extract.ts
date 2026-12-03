@@ -109,6 +109,8 @@ export function extractCall(f: FileInput, hints: { manufacturerNotes?: string; p
   };
 }
 
+// Real quotes print "Included" or "N/C" in the price column.
+const NO_CHARGE = /^(included|incl\.?|n\/c|nc|no charge)$/i;
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const parseJson = (text: string): unknown => { try { return JSON.parse(text); } catch { return undefined; } };
 
@@ -130,7 +132,8 @@ export function parseExtraction(text: string): Extraction | { error: string } {
     if (!isRecord(l)) return { error: `Line ${i + 1} is not an object.` };
     const net = {} as Record<'netUnit' | 'netExt', number>;
     for (const k of ['netUnit', 'netExt'] as const) {
-      const c = toCents(l[k] as string);
+      const raw = l[k];
+      const c = typeof raw === 'string' && NO_CHARGE.test(raw.trim()) ? 0 : toCents(raw as string);
       if (c == null) return { error: `Line ${i + 1}: "${String(l[k])}" is not an amount.` };
       net[k] = c;
     }
