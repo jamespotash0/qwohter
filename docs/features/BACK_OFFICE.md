@@ -162,13 +162,21 @@ The default contract value is the won proposal's total.
   receipt / work_order / punch_item / bid; `document_type` packing slip, BOL,
   damage photo, …). `entity_id` has no FK: deleting a parent must call
   `deleteAttachmentsForEntity()`. Private `projects-attachments` bucket, signed
-  URLs. `project_attachments` was folded in and dropped.
+  URLs. `project_attachments` was folded in and dropped. Delete (and editing
+  someone else's description) is limited to the uploader or Owner/Admin —
+  narrower than the old "any member" rule, because a damage photo is evidence
+  in a freight claim.
 - **`allocate_document_number(org, type)`** — atomic counter; formatting stays
   in `numberingConfigService`.
 - **`project_notes`**, **`project_activity`** (notes + shipments, deliveries,
   change orders, finished work orders, derived not copied).
 
 ---
+
+## Deploying
+
+Production steps (backup, catalog export, migration order, functions):
+[DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
 
 ## Key files
 

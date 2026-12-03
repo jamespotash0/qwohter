@@ -5,16 +5,15 @@
  * signed delivery tickets on a work order, files on a project or proposal.
  *
  * Files live in the private `projects-attachments` bucket and are read through
- * short-lived signed URLs, matching projectAttachmentsService. Nothing here
- * stores a public URL, because the bucket is not public.
+ * short-lived signed URLs. Nothing here stores a public URL, because the
+ * bucket is not public.
  */
 
 import { supabase } from '@/integrations/supabase/client';
 
 const BUCKET_NAME = 'projects-attachments';
 const SIGNED_URL_TTL_SECONDS = 60 * 60; // 1 hour
-// Matches the projects-attachments bucket cap and the limit project_attachments
-// enforced before the two tables were consolidated.
+// Matches the projects-attachments bucket cap.
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
 
 /** What an attachment hangs off. Mirrors the entity_type CHECK constraint. */

@@ -86,6 +86,7 @@ npm run docs:preview           # Preview built docs
 | [RESEND_SMTP_SETUP.md](docs/guides/RESEND_SMTP_SETUP.md) | Email SMTP configuration |
 | [LOCAL_DEV.md](docs/guides/LOCAL_DEV.md) | Local development setup, env files, running services |
 | [NEW_PROJECT_SETUP.md](docs/guides/NEW_PROJECT_SETUP.md) | Standing up a new Supabase project: schema scripts, auth config, edge function deploy |
+| [DEPLOY_BID_QUOTING.md](docs/guides/DEPLOY_BID_QUOTING.md) | Production deploy of bid quoting: backup, catalog export, migration order, functions |
 | [VARIABLES.md](docs/guides/VARIABLES.md) | Template variable syntax, BLOCK system, product fields |
 
 ### Reference
