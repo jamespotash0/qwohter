@@ -121,10 +121,10 @@ const scopeValue = (sc: Scope) => {
 
 export function validateOps(ops: PricingOp[], snap: Snapshot): string[] {
   const errs: string[] = [];
-  const lineIds = new Set(snap.lines.map(l => l.id));
   for (const op of ops) {
     if (op.variationId && !snap.variations.some(v => v.id === op.variationId)) { errs.push(`Unknown variation ${op.variationId}.`); continue; }
     const lines = snap.lines.filter(l => !op.variationId || l.variationId === op.variationId);
+    const lineIds = new Set(lines.map(l => l.id));
     const checkScope = (sc: Scope) => {
       if (sc.kind === 'lines') return sc.lineIds.forEach(id => lineIds.has(id) || errs.push(`Unknown line ${id}.`));
       if (lines.some(l => inScope(sc, { lineId: l.id, category: l.category, snap: l }))) return;
@@ -133,7 +133,11 @@ export function validateOps(ops: PricingOp[], snap: Snapshot): string[] {
     if (op.type === 'target_margin_pct' && op.pct >= 100) errs.push('Margin must be below 100%.');
     if (op.type === 'labor' && !(op.crew > 0 && op.ratePerDayCents > 0 && op.days > 0)) errs.push('Labor needs crew, rate per day and days.');
     if (op.type === 'override_line' && !lineIds.has(op.lineId)) errs.push(`Unknown line ${op.lineId}.`);
-    if (op.type === 'target_total') checkScope(op.adjust);
+    if (op.type === 'target_total') {
+      checkScope(op.adjust);
+      const adj = lines.filter(l => inScope(op.adjust, { lineId: l.id, category: l.category, snap: l }));
+      if (adj.length && adj.reduce((a, l) => a + l.netExtCents, 0) === 0) errs.push("Can't reach that total: the lines it adjusts have no cost.");
+    }
     else if ('scope' in op && op.scope) checkScope(op.scope);
   }
   return errs;

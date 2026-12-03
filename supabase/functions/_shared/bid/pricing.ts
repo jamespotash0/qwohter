@@ -62,7 +62,7 @@ function priceVariation(variationId: string, snapLines: SnapLine[], all: Indexed
   // 3. Added lines in op order.
   for (const { op, i } of all) {
     if (op.type === 'labor') {
-      const cost = op.crew * op.ratePerDayCents * op.days;
+      const cost = roundHalfAway(op.crew * op.ratePerDayCents * op.days);
       added(i, op.label ?? 'Installation', 'labor', cost, withPct(cost, op.markupPct ?? 0));
     } else if (op.type === 'fixed_line') {
       added(i, op.label, 'other', op.costCents ?? 0, op.sellCents);
@@ -112,7 +112,8 @@ function priceVariation(variationId: string, snapLines: SnapLine[], all: Indexed
   const out: PricedLine[] = lines.map(({ snap: _s, ...l }) => l);
   const costCents = sum(lines, l => l.costCents);
   const sellCents = sum(lines, l => l.sellCents);
-  const taxCents = sum(lines.filter(l => l.category === 'tax'), l => l.sellCents);
+  // Vendor tax on the quote is a pass-through cost; only our tax op's line is tax.
+  const taxCents = sum(lines.filter(l => l.category === 'tax' && !l.snap), l => l.sellCents);
   const profitCents = sellCents - taxCents - costCents;
   const net = sellCents - taxCents;
   return { variationId, lines: out, costCents, sellCents, taxCents, profitCents, margin: net ? profitCents / net : 0 };

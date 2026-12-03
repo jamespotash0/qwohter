@@ -102,4 +102,20 @@ describe('price', () => {
     expect(v(s, ops, 'A').sellCents).toBe(1300000);
     expect(v(s, ops, 'B').sellCents).toBe(1000000);
   });
+
+  it('passes vendor tax through at cost, outside taxCents', () => {
+    const withTax = () => snap([...spec().lines, line('vt', 50000, { category: 'tax', manufacturer: null })]);
+    const r = v(withTax(), [markup(30), { type: 'labor', crew: 5, ratePerDayCents: 20000, days: 3, markupPct: 20 }]);
+    expect([r.sellCents, r.taxCents, r.profitCents]).toEqual([5788900, 0, 1277700]);
+    expect(v(withTax(), [markup(30), { type: 'target_total', totalCents: 6000000, adjust: all }]).sellCents).toBe(6000000);
+  });
+
+  it('keeps labor in whole cents', () => {
+    const r = v(snap([]), [{ type: 'labor', crew: 3, ratePerDayCents: 33333, days: 1.5, markupPct: 20 }]);
+    expect(r.lines[0]).toMatchObject({ costCents: 149999, sellCents: 179999 });
+  });
+
+  it('rounds half away from zero on credits', () => {
+    expect(sell(snap([line('c', -12345)]), [markup(30)], 'c')).toBe(-16049);
+  });
 });

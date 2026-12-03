@@ -50,3 +50,18 @@ describe('opLabel', () => {
     expect(opLabel({ type: 'freight', remove: true }, snap)).toBe('Freight removed');
   });
 });
+
+describe('validateOps ids and cost', () => {
+  it('checks target total cost and per-variation ids', () => {
+    const s2: Snapshot = {
+      variations: [{ id: 'A', name: 'Base', sort: 0 }, { id: 'B', name: 'Alt', sort: 1 }],
+      lines: [line('p1'), line('z', { variationId: 'B', netExtCents: 0 })],
+    };
+    expect(validateOps([{ type: 'target_total', totalCents: 1, adjust: { kind: 'lines', lineIds: ['z'] } }], s2))
+      .toEqual(["Can't reach that total: the lines it adjusts have no cost."]);
+    expect(validateOps([
+      { type: 'override_line', lineId: 'z', sellCents: 1, variationId: 'A' },
+      { type: 'markup_pct', pct: 5, scope: { kind: 'lines', lineIds: ['p1'] }, variationId: 'B' },
+    ], s2)).toEqual(['Unknown line z.', 'Unknown line p1.']);
+  });
+});
