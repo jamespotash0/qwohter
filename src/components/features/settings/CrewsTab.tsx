@@ -128,12 +128,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100">Crews</h2>
-          <p className="text-xs text-gray-500">
-            Who installs. Nothing can be scheduled without at least one.
-          </p>
-        </div>
+        <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100">Crews</h2>
         <Button size="sm" onClick={startCreate} disabled={!organizationId}>
           <Plus className="w-4 h-4 mr-1.5" />
           Add crew

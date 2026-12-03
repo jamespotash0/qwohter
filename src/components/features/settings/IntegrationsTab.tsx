@@ -297,7 +297,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
                   onValueChange={(value) => handleUpdateStorageSetting('primary_storage_provider', value === 'none' ? null : value)}
                   disabled={isUpdatingStorage}
                 >
-                  <SelectTrigger className="w-56 h-9 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600">
+                  <SelectTrigger className="w-56 h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-white dark:bg-gray-900">
