@@ -29,5 +29,13 @@ const ACTION_NAMES = new Set(ACTION_TOOLS.map((t) => t.name));
 export const isActionTool = (name: string): boolean => ACTION_NAMES.has(name);
 export const READ_NAMES = new Set(READ_TOOLS.map((t) => t.name));
 
-// Links render in the app; only same-origin paths, never a scheme or a protocol-relative //host.
-export const isAppHref = (href: unknown): href is string => typeof href === 'string' && /^\/(?!\/)/.test(href);
+// Same-origin paths only: browsers read a backslash as "/" and drop tabs, so "/\host" or "/<tab>/host" leave the app.
+export const isAppHref = (href: unknown): href is string => {
+  // eslint-disable-next-line no-control-regex -- control characters are what this rejects
+  if (typeof href !== 'string' || !href.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(href)) return false;
+  try {
+    return new URL(href, 'https://app.invalid').origin === 'https://app.invalid';
+  } catch {
+    return false;
+  }
+};
