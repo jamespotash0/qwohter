@@ -39,6 +39,8 @@ import { sendProposalToProjectBoard, removeProposalFromProjectBoard } from "@/se
 import { toast } from '@/components/ui/sonner';
 import { invalidateQueries } from "@/lib/queryClient";
 import { ProposalsTableToolbar } from './components/ProposalsTableToolbar';
+import { ProposalStatusMenu } from './components/ProposalStatusMenu';
+import { StatusChip } from '@/components/common/backoffice';
 import { groupProposalsByVersion, getBaseProposalNumber, type ProposalVersionGroup } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
 import useEnhancedProposalSearch from '@/hooks/useEnhancedProposalSearch';
@@ -83,14 +85,6 @@ interface EnhancedProposalsTableProps {
   onApproveProposal?: (proposalId: string) => void;
   onManageReminders?: (proposalId: string, proposalNumber?: string) => void;
 }
-
-const STATUS_COLORS: Record<string, string> = {
-  Draft: 'bg-[var(--status-draft-bg)] text-[var(--status-draft-text)]',
-  'Pending Approval': 'bg-[var(--status-pending-bg)] text-[var(--status-pending-text)]',
-  Submitted: 'bg-[var(--status-sent-bg)] text-[var(--status-sent-text)]',
-  Won: 'bg-[var(--status-won-bg)] text-[var(--status-won-text)]',
-  Rejected: 'bg-[var(--status-lost-bg)] text-[var(--status-lost-text)]',
-};
 
 // Statuses that users can manually select (excludes system-only statuses like "Pending Approval")
 const USER_SELECTABLE_STATUSES = ['Draft', 'Submitted', 'Won', 'Rejected'];
@@ -551,9 +545,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           const canApprove = (userRole === 'Owner' || userRole === 'Admin') && onApproveProposal;
           return (
             <div className="flex items-center gap-1">
-              <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[status]}`}>
-                Pending
-              </span>
+              <StatusChip tone="warn" size="sm" dot>Pending</StatusChip>
               {canApprove && (
                 <TooltipProvider>
                   <Tooltip>
@@ -579,16 +571,11 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         }
 
         return (
-          <Select value={status} onValueChange={(value) => handleStatusChangeWithConfirm(proposal, value)}>
-            <SelectTrigger className={`w-24 h-6 border-0 text-xs px-2 ${STATUS_COLORS[status]}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {USER_SELECTABLE_STATUSES.map(s => (
-                <SelectItem key={s} value={s}>{s}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ProposalStatusMenu
+            status={status}
+            options={USER_SELECTABLE_STATUSES}
+            onChange={value => handleStatusChangeWithConfirm(proposal, value)}
+          />
         );
       },
       size: 140,
@@ -820,7 +807,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                       return (
                         <th
                           key={header.id}
-                          className={`relative ${columnPadding} py-1 ${isNumeric ? 'text-right' : 'text-left'} text-[12.5px] font-semibold text-[var(--content-muted-text)] whitespace-nowrap ${headerHeight} group`}
+                          className={`relative ${columnPadding} py-1 ${isNumeric ? 'text-right' : 'text-left'} text-sm font-semibold text-[var(--content-muted-text)] whitespace-nowrap ${headerHeight} group`}
                           style={{ width: header.getSize() }}
                         >
                           {header.isPlaceholder ? null : (
@@ -832,11 +819,11 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                               {header.column.getCanSort() && (
                                 <div className="flex flex-col">
                                   {header.column.getIsSorted() === 'asc' ? (
-                                    <ChevronUp className="w-3.5 h-3.5 text-[var(--brand-coral-ink)]" />
+                                    <ChevronUp className="w-4 h-4 text-[var(--brand-coral-ink)]" />
                                   ) : header.column.getIsSorted() === 'desc' ? (
-                                    <ChevronDown className="w-3.5 h-3.5 text-[var(--brand-coral-ink)]" />
+                                    <ChevronDown className="w-4 h-4 text-[var(--brand-coral-ink)]" />
                                   ) : (
-                                    <ArrowUpDown className="w-3 h-3 opacity-0 group-hover:opacity-60 transition-opacity" />
+                                    <ArrowUpDown className="w-4 h-4 opacity-0 group-hover:opacity-60 transition-opacity" />
                                   )}
                                 </div>
                               )}
@@ -1019,9 +1006,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                             <td className="px-3 py-1 border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('status')?.getSize() }}>
                               {version.status === 'Pending Approval' ? (
                                 <div className="flex items-center gap-1">
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS['Pending Approval']}`}>
-                                    Pending
-                                  </span>
+                                  <StatusChip tone="warn" size="sm" dot>Pending</StatusChip>
                                   {(userRole === 'Owner' || userRole === 'Admin') && onApproveProposal && (
                                     <TooltipProvider>
                                       <Tooltip>
@@ -1044,16 +1029,11 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                                   )}
                                 </div>
                               ) : (
-                                <Select value={version.status || 'Draft'} onValueChange={(value) => handleStatusChangeWithConfirm(version, value)}>
-                                  <SelectTrigger className={`w-24 h-6 border-0 text-xs px-2 ${STATUS_COLORS[version.status || 'Draft']}`}>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {USER_SELECTABLE_STATUSES.map(s => (
-                                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                <ProposalStatusMenu
+                                  status={version.status || 'Draft'}
+                                  options={USER_SELECTABLE_STATUSES}
+                                  onChange={value => handleStatusChangeWithConfirm(version, value)}
+                                />
                               )}
                             </td>
                             <td className="px-3 py-1 text-[13.5px] text-[var(--content-body-text)] border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('created_at')?.getSize() }}>

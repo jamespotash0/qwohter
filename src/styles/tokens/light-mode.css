@@ -11,15 +11,15 @@
        ======================================== */
 
     /* Sidebar Container */
-    --sidebar-bg: #F7F2E9;
-    --sidebar-border: #E8E1D7;
+    --sidebar-bg: #FAF8F4;                        /* Barely-warm white: frames the content without competing */
+    --sidebar-border: #EEE8DF;
 
     /* Navigation Items */
     --sidebar-nav-text: #6F6863;
     --sidebar-nav-text-hover: #2A2828;
     --sidebar-nav-text-active: #2A2828;
-    --sidebar-nav-bg-hover: #EFE7DA;
-    --sidebar-nav-bg-active: #FFFFFF;
+    --sidebar-nav-bg-hover: #F3EFE8;
+    --sidebar-nav-bg-active: #EDE7DD;
 
     /* Section Labels */
     --sidebar-section-label: #8A817B;

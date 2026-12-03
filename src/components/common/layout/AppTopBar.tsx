@@ -163,7 +163,7 @@ export function AppTopBar({ onLogout }: AppTopBarProps) {
               {canManageBilling && trialDaysRemaining !== null && (
                 <>
                   <div className="px-2 py-2">
-                    <div className="rounded-lg border border-[var(--content-card-border)] p-3">
+                    <div className="rounded-lg border border-coral/20 bg-coral/10 p-3">
                       <div className="flex items-center gap-2 mb-1 text-[var(--content-header-text)]">
                         <Clock size={14} />
                         <span className="text-xs font-semibold">Free trial</span>
@@ -173,7 +173,7 @@ export function AppTopBar({ onLogout }: AppTopBarProps) {
                       </p>
                       <button
                         onClick={() => navigate("/settings?tab=billing")}
-                        className="w-full mt-2 h-8 rounded-md border border-[var(--content-card-border)] text-xs font-medium text-[var(--content-header-text)] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                        className="w-full mt-2 h-8 rounded-md bg-coral text-xs font-medium text-white hover:bg-coral-dark transition-colors"
                       >
                         Manage plan
                       </button>
