@@ -40,6 +40,7 @@ import { toast } from '@/components/ui/sonner';
 import { invalidateQueries } from "@/lib/queryClient";
 import { ProposalsTableToolbar } from './components/ProposalsTableToolbar';
 import { ProposalStatusMenu } from './components/ProposalStatusMenu';
+import { canSelectProposalRow } from '@/utils/bidProposalRows';
 import { BidVariationRows } from './BidVariationRows';
 import { StatusChip } from '@/components/common/backoffice';
 import { groupProposalsByVersion, groupKey, getBaseProposalNumber, type ProposalVersionGroup } from '@/utils/proposalVersionGrouping';
@@ -748,8 +749,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    // Bids change in their workspace; keeping them unselectable keeps bulk legacy mutations off bid ids.
-    enableRowSelection: row => row.original.source !== 'bid',
+    enableRowSelection: row => canSelectProposalRow(row.original),
     enableColumnResizing: true,
     columnResizeMode,
   });

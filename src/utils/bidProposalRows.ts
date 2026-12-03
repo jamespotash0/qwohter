@@ -5,6 +5,9 @@ import type { BidListRow } from '@/services/bidsService';
 
 const STATUS: Record<string, string> = { sent: 'Submitted', won: 'Won', lost: 'Rejected' };
 
+/** Bids change in their workspace; unselectable keeps bulk legacy mutations off bid ids. */
+export const canSelectProposalRow = (p: Proposal) => p.source !== 'bid';
+
 export function bidToProposalRow(b: BidListRow): Proposal {
   return {
     id: b.id,

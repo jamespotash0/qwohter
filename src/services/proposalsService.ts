@@ -12,7 +12,8 @@ import { fetchUserProfile } from '@/auth/services/profileService';
 import {
   getNextProposalNumber as getNextFromConfig,
   incrementLastNumber,
-  allocateDocumentNumber,
+  allocateProposalNumber,
+  previewProposalNumber,
   type NumberingConfig,
 } from './numberingConfigService';
 
@@ -156,9 +157,8 @@ export async function generateNextProposalNumber(
     return configResult.number;
   }
 
-  // No config: bids allocate from the atomic counter in the default format, so legacy
-  // Proposals must too, or the two series collide and differ in format.
-  if (docType === 'Proposal') return (await allocateDocumentNumber(organizationId, docType)).number;
+  // No config: share the bids' counter (seeded from existing numbers) so the series never collide.
+  if (docType === 'Proposal') return (await allocateProposalNumber(organizationId)).number;
 
   // Fallback: use default prefix and scan existing proposals
   const prefix = getDocumentTypePrefix(documentType);
@@ -211,6 +211,11 @@ export async function getNextProposalNumberPreview(
       config: configResult.config,
       isConfigured: true,
     };
+  }
+
+  if (docType === 'Proposal') {
+    const p = await previewProposalNumber(organizationId);
+    return { number: p.number, nextNumeric: p.nextNumeric, config: p.config, isConfigured: false };
   }
 
   // No config - return fallback preview

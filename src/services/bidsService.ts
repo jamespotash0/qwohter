@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import type { CheckResult, LineStatus, Priced } from '@shared/bid/types.ts';
 import { bidBlockers } from '@shared/bid/flags.ts';
-import { allocateDocumentNumber } from '@/services/numberingConfigService';
+import { allocateProposalNumber } from '@/services/numberingConfigService';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
 
 type Tables = Database['public']['Tables'];
@@ -146,8 +146,8 @@ export async function getBid(bidId: string): Promise<BidDetail> {
 }
 
 export async function createBid(orgId: string, name: string): Promise<Bid> {
-  // The dealer's own proposal numbering (prefix/format from Settings), not a separate B- series.
-  const { number } = await allocateDocumentNumber(orgId, 'Proposal');
+  // Same series and counter as legacy proposals; no separate B- series.
+  const { number } = await allocateProposalNumber(orgId);
 
   const { data, error } = await supabase
     .from('bids')

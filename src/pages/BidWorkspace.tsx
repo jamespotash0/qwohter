@@ -1,6 +1,6 @@
 /** Bid workspace: files, lines and flags, with the pricing chat on the right. */
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { PageContent } from '@/components/common/layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,9 +19,11 @@ import type { Priced, PricingOp } from '@shared/bid/types.ts';
 
 export default function BidWorkspacePage() {
   const { bidId } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data, error } = useBid(bidId);
-  const [picked, setPicked] = useState<string | undefined>(searchParams.get('variation') ?? undefined);
+  // The URL holds the picked variation so back/forward follows it. Sub-row numbers in the list (1001.2) are positional.
+  const picked = searchParams.get('variation');
+  const setPicked = (id: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('variation', id); return n; });
 
   const variations = (data?.variations ?? []).filter(v => v.status !== 'archived');
   const current = variations.find(v => v.id === picked) ?? variations[0];

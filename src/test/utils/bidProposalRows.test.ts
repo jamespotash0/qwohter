@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bidToProposalRow } from '@/utils/bidProposalRows';
+import { bidToProposalRow, canSelectProposalRow } from '@/utils/bidProposalRows';
 import { groupProposalsByVersion, groupKey } from '@/utils/proposalVersionGrouping';
 import { createMockProposal } from '@/test/fixtures/proposals';
 import type { BidListRow } from '@/services/bidsService';
@@ -36,5 +36,21 @@ describe('grouping bids', () => {
     const groups = groupProposalsByVersion([legacy, bidToProposalRow(bid())]);
     expect(groups).toHaveLength(2);
     expect(groupKey(bidToProposalRow(bid()))).toBe('bid:b1');
+  });
+});
+
+describe('selection guard', () => {
+  it('only legacy rows are selectable', async () => {
+    const { getCoreRowModel, createTable } = await import('@tanstack/react-table');
+    const rows = [createMockProposal({ id: 'p1' }), bidToProposalRow(bid())];
+    const table = createTable({
+      data: rows, columns: [], state: {}, onStateChange: () => {}, renderFallbackValue: null,
+      getCoreRowModel: getCoreRowModel(), enableRowSelection: row => canSelectProposalRow(row.original),
+    });
+    const [legacyRow, bidRow] = table.getRowModel().rows;
+    expect(legacyRow!.getCanSelect()).toBe(true);
+    expect(bidRow!.getCanSelect()).toBe(false);
+    table.toggleAllRowsSelected(true);
+    expect(Object.keys(table.getState().rowSelection ?? {})).not.toContain('1');
   });
 });
