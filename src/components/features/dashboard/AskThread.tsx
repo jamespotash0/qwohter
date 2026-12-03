@@ -1,7 +1,7 @@
 /** The dashboard chat. The conversation lives only as long as the page. */
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CalendarBlank, ClockCountdown, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle } from '@phosphor-icons/react';
+import { CalendarBlank, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ask, type AskMessage, type AskTurn } from '@/services/askService';
@@ -20,10 +20,9 @@ const ASK_CHIPS = [
   { label: 'Which proposals are out with the customer?', Icon: PaperPlaneTilt },
   { label: 'Which projects are running late?', Icon: WarningCircle },
   { label: "What's on the schedule this week?", Icon: CalendarBlank },
-  { label: "Who's on site tomorrow?", Icon: ClockCountdown },
 ];
 const chipClass =
-  'inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)] disabled:opacity-50';
+  'flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)] disabled:opacity-50';
 
 type Turn = { id: number } & (
   | { role: 'user'; content: string; error?: string }
@@ -107,7 +106,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
         </div>
         {box}
         {uploadNotes}
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {ASK_CHIPS.map(({ label, Icon }) => (
             <button key={label} type="button" disabled={thinking || upload.busy} onClick={() => send(label)} className={chipClass}>
               <Icon className="h-4 w-4 text-[var(--brand-coral-ink)]" aria-hidden />
