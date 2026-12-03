@@ -231,7 +231,7 @@ export const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
             size="sm"
             onClick={onApply}
             disabled={isDisabled}
-            className="h-7 text-xs bg-purple-600 hover:bg-purple-700"
+            className="h-7 text-xs bg-coral hover:bg-coral-dark"
           >
             {isApplying ? (
               <Loader2 className="w-3 h-3 mr-1 animate-spin" />

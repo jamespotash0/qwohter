@@ -107,7 +107,7 @@ export const PasswordConfirmDialog: React.FC<PasswordConfirmDialogProps> = ({
             <Button
               type="submit"
               disabled={isVerifying || !password.trim()}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-coral hover:bg-coral-dark text-white"
             >
               {isVerifying ? 'Verifying...' : 'Confirm'}
             </Button>

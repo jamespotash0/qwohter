@@ -184,7 +184,7 @@ export function TaskCommentItem({
         return (
           <span
             key={index}
-            className="inline-flex items-center px-1 py-0.5 rounded bg-indigo-50 text-indigo-600 font-medium text-[11px] cursor-default"
+            className="inline-flex items-center px-1 py-0.5 rounded bg-indigo-50 text-indigo-600 font-medium text-xs cursor-default"
             title={name}
           >
             @{name}
@@ -251,14 +251,14 @@ export function TaskCommentItem({
         <div className="flex-1 min-w-0">
           {/* Header Row - Name, Time, Reply, Menu inline */}
           <div className="flex items-center gap-1.5 mb-0.5">
-            <span className={cn('font-medium text-gray-800', isReply ? 'text-[11px]' : 'text-xs')}>
+            <span className={cn('font-medium text-gray-800', isReply ? 'text-xs' : 'text-xs')}>
               {displayName}
             </span>
-            <span className="text-[10px] text-gray-400">
+            <span className="text-xs text-gray-400">
               {timeAgo}
             </span>
             {comment.is_edited && (
-              <span className="text-[9px] text-gray-400">(edited)</span>
+              <span className="text-xs text-gray-400">(edited)</span>
             )}
 
             {/* Inline Actions - Next to time, always visible */}
@@ -284,14 +284,14 @@ export function TaskCommentItem({
                     <DropdownMenuContent align="end" className="w-24 min-w-0">
                       <DropdownMenuItem
                         onClick={() => setIsEditing(true)}
-                        className="gap-1.5 text-[11px] py-1"
+                        className="gap-1.5 text-xs py-1"
                       >
                         <PencilSimple className="w-3 h-3" />
                         Edit
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => onDelete(comment.id)}
-                        className="gap-1.5 text-[11px] py-1 text-red-600 focus:text-red-600"
+                        className="gap-1.5 text-xs py-1 text-red-600 focus:text-red-600"
                       >
                         <Trash className="w-3 h-3" />
                         Delete
@@ -315,13 +315,13 @@ export function TaskCommentItem({
                 members={members}
                 minRows={1}
                 autoFocus
-                className="text-[11px]"
+                className="text-xs"
               />
               <div className="flex gap-1">
                 <Button
                   size="sm"
                   onClick={handleSaveEdit}
-                  className="h-5 text-[10px] px-2"
+                  className="h-5 text-xs px-2"
                 >
                   Save
                 </Button>
@@ -329,7 +329,7 @@ export function TaskCommentItem({
                   size="sm"
                   variant="ghost"
                   onClick={handleCancelEdit}
-                  className="h-5 text-[10px] px-2"
+                  className="h-5 text-xs px-2"
                 >
                   Cancel
                 </Button>
@@ -339,7 +339,7 @@ export function TaskCommentItem({
             <div
               className={cn(
                 'text-gray-600 whitespace-pre-wrap break-words leading-relaxed',
-                isReply ? 'text-[11px]' : 'text-xs'
+                isReply ? 'text-xs' : 'text-xs'
               )}
             >
               {renderContent}
@@ -360,14 +360,14 @@ export function TaskCommentItem({
                 minRows={1}
                 autoFocus
                 onSubmit={handleSubmitReply}
-                className="text-[11px]"
+                className="text-xs"
               />
               <div className="flex gap-1">
                 <Button
                   size="sm"
                   onClick={handleSubmitReply}
                   disabled={!replyContent.trim()}
-                  className="h-5 text-[10px] px-2"
+                  className="h-5 text-xs px-2"
                 >
                   Reply
                 </Button>
@@ -378,7 +378,7 @@ export function TaskCommentItem({
                     setIsReplying(false);
                     setReplyContent('');
                   }}
-                  className="h-5 text-[10px] px-2"
+                  className="h-5 text-xs px-2"
                 >
                   Cancel
                 </Button>
@@ -392,7 +392,7 @@ export function TaskCommentItem({
               {/* Thread collapse toggle */}
               <button
                 onClick={() => setIsThreadCollapsed(!isThreadCollapsed)}
-                className="flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-700 transition-colors mb-1.5 py-0.5"
+                className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 transition-colors mb-1.5 py-0.5"
               >
                 {isThreadCollapsed ? (
                   <>

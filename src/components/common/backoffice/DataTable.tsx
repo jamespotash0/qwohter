@@ -116,7 +116,7 @@ export function DataTable<T>({
                   key={column.key}
                   scope="col"
                   className={cn(
-                    'px-4 py-2.5 text-[11px] font-medium uppercase tracking-wide text-gray-500',
+                    'px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-gray-500',
                     ALIGN_CLASS[column.align ?? 'left'],
                     column.headerClassName
                   )}
@@ -184,7 +184,7 @@ export function DataTable<T>({
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
                   {secondary.map(column => (
                     <div key={column.key} className="min-w-0">
-                      <dt className="text-[10px] uppercase tracking-wide text-gray-500">
+                      <dt className="text-xs uppercase tracking-wide text-gray-500">
                         {column.cardLabel ??
                           (typeof column.header === 'string' ? column.header : column.key)}
                       </dt>

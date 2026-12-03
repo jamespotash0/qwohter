@@ -154,7 +154,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           </span>
           <Badge
             variant="outline"
-            className={`text-[10px] px-1.5 py-0 ${TASK_PRIORITY_COLORS[task.priority]}`}
+            className={`text-xs px-1.5 py-0 ${TASK_PRIORITY_COLORS[task.priority]}`}
           >
             <Flag className="w-2.5 h-2.5 mr-0.5" />
             {TASK_PRIORITY_LABELS[task.priority]}

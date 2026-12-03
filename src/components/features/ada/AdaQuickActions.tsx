@@ -64,7 +64,7 @@ export const AdaQuickActions: React.FC<AdaQuickActionsProps> = ({
 
   return (
     <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800">
-      <p className="text-[10px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
+      <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
         Quick Actions
       </p>
 
@@ -105,7 +105,7 @@ export const AdaQuickActions: React.FC<AdaQuickActionsProps> = ({
                 )}
               >
                 {isActive ? (
-                  <Loader2 className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Icon className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
                 )}

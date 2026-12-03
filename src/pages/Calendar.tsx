@@ -252,13 +252,13 @@ const Calendar = () => {
   return (
     <PageContent
       title="Calendar"
-      subtitle="Everything dated on one surface — proposals, tasks, factory ship dates, deliveries and site work"
       showPageHeader
-      className="!h-[calc(100dvh-3.5rem)]"
+      // Top bar (3.5rem) + content frame padding (pt-4 pb-8 = 3rem): fits with no page scroll.
+      className="!h-[calc(100dvh-6.5rem)]"
       headerActions={
         <Button
           onClick={() => setShowCreateDialog(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+          className="bg-coral hover:bg-coral-dark text-white gap-1.5"
         >
           <Plus size={16} weight="bold" />
           New Event

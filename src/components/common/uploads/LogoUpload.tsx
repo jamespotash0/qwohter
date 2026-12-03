@@ -162,7 +162,7 @@ export const LogoUpload: React.FC<LogoUploadProps> = ({
         {isUploading || isRemoving ? (
           // Loading state
           <div className="w-32 h-24 border-2 border-gray-200 dark:border-gray-700 rounded-lg flex items-center justify-center bg-gray-50 dark:bg-gray-800">
-            <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+            <Loader2 className="w-5 h-5 animate-spin" />
           </div>
         ) : hasLogo ? (
           // Has logo - show it with hover overlay
@@ -194,10 +194,10 @@ export const LogoUpload: React.FC<LogoUploadProps> = ({
           // No logo - show placeholder with helper text inside
           <div className="w-32 h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-800 flex flex-col items-center justify-center group-hover:border-gray-400 dark:group-hover:border-gray-500 transition-colors duration-200">
             <Upload className="w-5 h-5 text-gray-400 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-400 transition-colors duration-200" />
-            <span className="text-[10px] text-gray-500 mt-1.5 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300 transition-colors duration-200">
+            <span className="text-xs text-gray-500 mt-1.5 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300 transition-colors duration-200">
               Upload Logo
             </span>
-            <span className="text-[9px] text-gray-400 mt-0.5">
+            <span className="text-xs text-gray-400 mt-0.5">
               JPG, SVG (max 5MB)
             </span>
           </div>

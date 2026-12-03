@@ -41,7 +41,6 @@ interface ShipmentsPanelProps {
   salesOrderId: string;
   /** Opens the receiving dialog scoped to one shipment. */
   onReceive?: (shipmentId: string, vendorPOId: string | null) => void;
-  onRecordShipment?: () => void;
 }
 
 /** Attention first, then soonest expected. */
@@ -55,7 +54,6 @@ const ATTENTION_RANK: Record<string, number> = {
 export function ShipmentsPanel({
   salesOrderId,
   onReceive,
-  onRecordShipment,
 }: ShipmentsPanelProps) {
   const { data: shipments = [], isLoading } = useShipments(salesOrderId);
   const { data: progress = {} } = useShipmentProgress(salesOrderId);
@@ -102,11 +100,6 @@ export function ShipmentsPanel({
           the carrier reports the rest — where it is, when it is due, and the
           moment it lands.
         </p>
-        {onRecordShipment && (
-          <Button variant="outline" size="sm" className="mt-4" onClick={onRecordShipment}>
-            Record a shipment
-          </Button>
-        )}
       </div>
     );
   }

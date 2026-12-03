@@ -46,7 +46,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
         {/* Platform Requirement Badge - Top Right */}
         {platformRequirement && (
           <div className="absolute top-2 right-2">
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800">
+            <Badge variant="secondary" className="text-xs px-1.5 py-0.5 bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800">
               {platformRequirement}
             </Badge>
           </div>
@@ -130,9 +130,9 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
                   disabled={isLoading}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                     isConnected && !needsReconnection
-                      ? 'bg-blue-600 hover:bg-blue-700'
+                      ? 'bg-coral hover:bg-coral-dark'
                       : needsReconnection
-                        ? 'bg-amber-400 hover:bg-amber-500'
+                        ? 'bg-coral hover:bg-coral-dark'
                         : 'bg-gray-300 hover:bg-gray-400'
                   }`}
                   role="switch"

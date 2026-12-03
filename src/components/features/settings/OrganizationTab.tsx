@@ -246,7 +246,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('name', editedName.trim(), setIsUpdatingName, setIsEditingName)}
                       disabled={isUpdatingName || editedName.trim() === ''}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdatingName ? 'Saving...' : 'Save'}
                     </Button>
@@ -303,7 +303,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('industry', editedIndustry, setIsUpdatingIndustry, setIsEditingIndustry)}
                       disabled={isUpdatingIndustry}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdatingIndustry ? 'Saving...' : 'Save'}
                     </Button>
@@ -360,7 +360,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('website', editedWebsite || null, setIsUpdatingWebsite, setIsEditingWebsite)}
                       disabled={isUpdatingWebsite}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdatingWebsite ? 'Saving...' : 'Save'}
                     </Button>
@@ -431,7 +431,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('phone_number', editedPhone, setIsUpdatingPhone, setIsEditingPhone)}
                       disabled={isUpdatingPhone || (editedPhone !== '' && !isValidPhoneNumber(editedPhone))}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdatingPhone ? 'Saving...' : 'Save'}
                     </Button>
@@ -494,7 +494,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('fax_number', editedFax || null, setIsUpdatingFax, setIsEditingFax)}
                       disabled={isUpdatingFax || (editedFax !== '' && !isValidPhoneNumber(editedFax))}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdatingFax ? 'Saving...' : 'Save'}
                     </Button>
@@ -554,7 +554,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('company_address', editedAddress, setIsUpdatingAddress, setIsEditingAddress)}
                       disabled={isUpdatingAddress}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdatingAddress ? 'Saving...' : 'Save'}
                     </Button>

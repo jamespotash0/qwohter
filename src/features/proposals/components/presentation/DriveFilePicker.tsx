@@ -164,7 +164,7 @@ export function DriveFilePicker({
         <div className="max-h-[300px] overflow-y-auto">
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+              <Loader2 className="h-5 w-5 animate-spin" />
               <span className="ml-2 text-sm text-gray-500">Loading documents...</span>
             </div>
           ) : error ? (

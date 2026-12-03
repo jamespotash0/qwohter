@@ -232,7 +232,7 @@ export function MentionInput({
                 <Avatar className="h-7 w-7 ring-2 ring-white">
                   <AvatarFallback
                     className={cn(
-                      'text-[10px] font-medium',
+                      'text-xs font-medium',
                       index === suggestionIndex
                         ? 'bg-indigo-100 text-indigo-700'
                         : 'bg-gray-100 text-gray-600'

@@ -636,7 +636,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        <Loader2 className="w-8 h-8 animate-spin text-coral" />
       </div>
     );
   }
@@ -901,7 +901,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({
                       // Show Upgrade Plan or Manage based on subscription status
                       return (
                         <Button
-                          className="w-full bg-[#EE6C4D] hover:bg-[#d85a3d] text-white flex items-center justify-center gap-2"
+                          className="w-full bg-coral hover:bg-coral-dark text-white flex items-center justify-center gap-2"
                           onClick={() => subscription?.is_active ? handleOpenPortal() : handleUpgradePlan(plan)}
                           disabled={isProcessing || (subscription?.is_active && !subscription?.stripe_customer_id)}
                           title={subscription?.is_active && !subscription?.stripe_customer_id ? 'Available once you have a paid subscription' : undefined}

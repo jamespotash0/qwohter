@@ -44,7 +44,7 @@ export function InviteRequiredScreen() {
       {/* Primary CTA - Request Demo */}
       <button
         onClick={handleRequestDemo}
-        className="w-full flex items-center justify-center gap-2 bg-[#EE6C4D] hover:bg-[#d85a3d] text-white py-3.5 px-6 rounded-xl font-medium transition-colors mb-3"
+        className="w-full flex items-center justify-center gap-2 bg-coral hover:bg-coral-dark text-white py-3.5 px-6 rounded-xl font-medium transition-colors mb-3"
         style={{ fontFamily: "Urbanist, sans-serif" }}
       >
         <Calendar className="w-5 h-5" />

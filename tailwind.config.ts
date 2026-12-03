@@ -77,9 +77,8 @@ export default {
 			},
 			fontFamily: {
 				serif: ['var(--font-serif)'],
-				sans: ['Urbanist', 'var(--font-sans)', 'sans-serif'],
+				sans: ['Geist', 'system-ui', 'sans-serif'],
 				urbanist: ['Urbanist', 'sans-serif'],
-				inter: ['Inter', 'sans-serif']
 			},
 			boxShadow: {
 				'soft': 'var(--shadow-soft)',
@@ -110,6 +109,9 @@ export default {
 			// snapping at breakpoints. Each clamp() reaches its max around 1280px
 			// so the 1440px desktop design renders at its original sizes.
 			fontSize: {
+				// One step up from Tailwind's 12/14px: Inter at those sizes read small across the app.
+				xs: ['0.8125rem', { lineHeight: '1.125rem' }],
+				sm: ['0.9375rem', { lineHeight: '1.375rem' }],
 				'fluid-sm': ['clamp(0.875rem, 0.83rem + 0.22vw, 1rem)', { lineHeight: '1.5' }],
 				'fluid-base': ['clamp(1rem, 0.95rem + 0.24vw, 1.125rem)', { lineHeight: '1.65' }],
 				'fluid-lg': ['clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem)', { lineHeight: '1.45' }],

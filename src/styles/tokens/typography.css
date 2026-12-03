@@ -4,15 +4,13 @@
  * Font families, weights, sizes, and line heights
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 @layer base {
   :root {
     /* Font Families */
-    --font-primary: 'Space Grotesk', system-ui, sans-serif;
-    --font-table: 'Inter', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    --font-primary: 'Geist', system-ui, sans-serif;
+    --font-table: 'Geist', system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
 
     /* Font Weights */
     --font-light: 300;

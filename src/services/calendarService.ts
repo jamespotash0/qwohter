@@ -49,7 +49,7 @@ export async function fetchCalendarEvents(
     date: evt.start_date,
     endDate: evt.end_date,
     allDay: evt.all_day,
-    color: evt.color || CALENDAR_EVENT_TYPE_COLORS[evt.event_type] || CALENDAR_SOURCE_COLORS.calendar_event,
+    color: CALENDAR_EVENT_TYPE_COLORS[evt.event_type] || evt.color || CALENDAR_SOURCE_COLORS.calendar_event,
     sourceId: evt.id,
     linkedProposalId: evt.linked_proposal_id,
     linkedTaskId: evt.linked_task_id,

@@ -203,7 +203,7 @@ export const QBOnlineConnectDialog: React.FC<QBOnlineConnectDialogProps> = ({
           <Button
             onClick={handleConnect}
             disabled={isConnecting}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-coral hover:bg-coral-dark text-white"
           >
             {isConnecting ? (
               <>

@@ -145,7 +145,7 @@ const NotFound = () => {
         <div className="flex gap-3 justify-center">
           <Button
             onClick={() => navigate(-1)}
-            className="h-12 px-6 rounded-full bg-[#ee6c4d] hover:bg-[#d95b3e] text-white font-semibold flex items-center gap-2 shadow-lg shadow-[#ee6c4d]/20"
+            className="h-12 px-6 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold flex items-center gap-2 shadow-lg shadow-[#ee6c4d]/20"
             style={{ fontFamily: 'Urbanist, sans-serif' }}
           >
             <ArrowLeft className="w-4 h-4" />

@@ -134,7 +134,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
         <SheetHeader className="px-6 pt-5 pb-4">
           <div className="flex items-center justify-between mb-3">
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide uppercase"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide uppercase"
               style={{
                 backgroundColor: `${item.color}15`,
                 color: item.color,
@@ -146,7 +146,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
             {item.status && (
               <span
                 className={cn(
-                  'px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider',
+                  'px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider',
                   item.status === 'Won' ||
                     item.status === 'Done' ||
                     item.status === 'Completed'
@@ -188,7 +188,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
             )}
             {item.allDay && (
               <div className="flex items-center gap-2 pt-0.5">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 uppercase tracking-wider">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 uppercase tracking-wider">
                   All Day
                 </span>
               </div>
@@ -211,7 +211,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {/* Description */}
           {item.description && (
             <div>
-              <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
+              <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
                 Description
               </p>
               <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
@@ -224,7 +224,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {item.source === 'proposal' && (
             <>
               <div className="pt-1">
-                <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
                   Proposal Details
                 </p>
               </div>
@@ -288,7 +288,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {item.source === 'task_deadline' && item.status && (
             <>
               <div className="pt-1">
-                <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
                   Task Details
                 </p>
               </div>
@@ -302,7 +302,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {item.source === 'reminder' && item.status && (
             <>
               <div className="pt-1">
-                <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
                   Reminder Details
                 </p>
               </div>
@@ -398,7 +398,7 @@ const MetaRow: React.FC<MetaRowProps> = ({ icon: Icon, label, value }) => (
       <Icon size={14} className="text-gray-500 dark:text-gray-400" />
     </div>
     <div className="min-w-0 flex-1 pt-0.5">
-      <span className="text-[10px] text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider block leading-none mb-1">
+      <span className="text-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider block leading-none mb-1">
         {label}
       </span>
       <span className="text-sm text-gray-900 dark:text-white font-medium block break-words leading-snug">

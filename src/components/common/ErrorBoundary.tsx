@@ -39,7 +39,7 @@ const GlitchyRobot = () => (
             <span className="text-[#ee6c4d] font-bold text-lg" style={{ fontFamily: 'Urbanist, sans-serif' }}>✕</span>
           </div>
           <div className="w-10 h-10 bg-white rounded-xl border border-[#171717]/10 flex items-center justify-center shadow-inner">
-            <div className="w-5 h-5 border-2 border-[#ee6c4d] border-t-transparent rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-coral border-t-transparent rounded-full animate-spin" />
           </div>
         </div>
 
@@ -163,7 +163,7 @@ const ErrorFallback = ({
         <div className="flex gap-3 justify-center">
           <Button
             onClick={resetError}
-            className="h-12 px-6 rounded-full bg-[#ee6c4d] hover:bg-[#d95b3e] text-white font-semibold flex items-center gap-2"
+            className="h-12 px-6 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold flex items-center gap-2"
             style={{ fontFamily: 'Urbanist, sans-serif' }}
           >
             <RefreshCw className="w-4 h-4" />
@@ -248,7 +248,7 @@ export const ProposalErrorBoundary = ({
             <div className="flex gap-3 justify-center">
               <Button
                 onClick={resetError}
-                className="h-12 px-6 rounded-full bg-[#ee6c4d] hover:bg-[#d95b3e] text-white font-semibold flex items-center gap-2"
+                className="h-12 px-6 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold flex items-center gap-2"
                 style={{ fontFamily: 'Urbanist, sans-serif' }}
               >
                 <RefreshCw className="w-4 h-4" />
@@ -295,7 +295,7 @@ export const FeatureErrorBoundary = ({
             <div className="flex-shrink-0 w-12 h-12 bg-gradient-to-b from-[#f7f2e9] to-[#ebe5dc] rounded-xl border border-[#171717]/10 flex items-center justify-center">
               <div className="flex gap-1">
                 <span className="text-[#ee6c4d] text-xs font-bold">✕</span>
-                <div className="w-2 h-2 border border-[#ee6c4d] border-t-transparent rounded-full animate-spin" />
+                <div className="w-2 h-2 border border-coral border-t-transparent rounded-full animate-spin" />
               </div>
             </div>
 
@@ -326,7 +326,7 @@ export const FeatureErrorBoundary = ({
               <Button
                 onClick={resetError}
                 size="sm"
-                className="h-9 px-4 rounded-full bg-[#ee6c4d] hover:bg-[#d95b3e] text-white font-medium text-sm"
+                className="h-9 px-4 rounded-full bg-coral hover:bg-coral-dark text-white font-medium text-sm"
                 style={{ fontFamily: 'Urbanist, sans-serif' }}
               >
                 <RefreshCw className="w-3 h-3 mr-1.5" />

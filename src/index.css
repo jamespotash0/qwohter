@@ -60,14 +60,14 @@
     /* Form Elements */
     --border: 40 15% 90%; /* Border color */
     --input: 40 15% 88%; /* Input background */
-    --ring: 218 100% 62%; /* Focus rings */
+    --ring: 12 83% 62%; /* Focus rings: coral */
 
     /* Border Radius */
     --radius: 1rem; /* Standard radius */
     --radius-card: 2rem; /* Card-specific radius */
 
     /* Colors */
-    --primary: 218 100% 62%; /* #3A86FF - Blue */
+    --primary: 12 83% 62%; /* #EE6C4D coral: the one primary colour */
     --primary-foreground: 0 0% 100%; /* White text on primary */
 
     --secondary: 40 25% 95%; /* Soft cream */
@@ -99,7 +99,7 @@
 
     /* Typography */
     --font-serif: 'Crimson Text', serif;
-    --font-sans: 'Space Grotesk', 'Inter', sans-serif;
+    --font-sans: 'Geist', system-ui, sans-serif;
 
     /* App-specific */
     --sidebar-background: hsl(210 20% 98%); /* #F9FAFB */

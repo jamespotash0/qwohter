@@ -245,7 +245,7 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
               <Button
                 onClick={handleSubmit}
                 disabled={isSubmitting}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-coral hover:bg-coral-dark text-white"
               >
                 {isSubmitting ? (
                   <>
@@ -304,7 +304,7 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
               <div className="pt-4">
                 <Button
                   onClick={handleDownloadQWC}
-                  className="w-full bg-green-600 hover:bg-green-700 text-white"
+                  className="w-full bg-coral hover:bg-coral-dark text-white"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   Download Web Connector File (.QWC)

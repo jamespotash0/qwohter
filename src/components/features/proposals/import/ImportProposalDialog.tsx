@@ -583,7 +583,7 @@ export function ImportProposalDialog({ open, onOpenChange }: ImportProposalDialo
               <Button
                 onClick={handleExtractAndParse}
                 disabled={!state.file}
-                className="bg-orange-600 hover:bg-orange-700"
+                className="bg-coral hover:bg-coral-dark"
               >
                 Extract Data
                 <ArrowRight className="w-4 h-4 ml-2" />
@@ -599,7 +599,7 @@ export function ImportProposalDialog({ open, onOpenChange }: ImportProposalDialo
                   !state.manual.formId ||
                   !state.manual.templateId
                 }
-                className="bg-orange-600 hover:bg-orange-700"
+                className="bg-coral hover:bg-coral-dark"
               >
                 {isCreating ? (
                   <>

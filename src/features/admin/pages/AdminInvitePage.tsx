@@ -181,7 +181,7 @@ export function AdminInvitePage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-emerald-600 hover:bg-emerald-700"
+              className="w-full bg-coral hover:bg-coral-dark"
             >
               {loading ? (
                 <>

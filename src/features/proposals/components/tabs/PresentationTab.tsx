@@ -127,7 +127,7 @@ export function PresentationTab({
           className={cn(
             'absolute right-0 top-1/2 -translate-y-1/2 z-10',
             'flex items-center gap-1 px-1.5 py-3',
-            'bg-blue-600 hover:bg-blue-700 text-white',
+            'bg-coral hover:bg-coral-dark text-white',
             'rounded-l-md shadow-md transition-colors',
             'writing-mode-vertical'
           )}
@@ -135,7 +135,7 @@ export function PresentationTab({
           title="Show template variables"
         >
           <BracketsCurly className="w-4 h-4 rotate-90" />
-          <span className="text-[10px] font-medium tracking-wider uppercase">Variables</span>
+          <span className="text-xs font-medium tracking-wider uppercase">Variables</span>
         </button>
       )}
 

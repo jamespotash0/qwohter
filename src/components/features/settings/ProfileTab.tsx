@@ -153,7 +153,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
                   size="sm"
                   onClick={handleSaveName}
                   disabled={isUpdatingProfile}
-                  className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                  className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                 >
                   {isUpdatingProfile ? 'Saving...' : 'Save'}
                 </Button>
@@ -270,7 +270,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
                   <Button
                     onClick={handleEmailChange}
                     disabled={isUpdatingEmail || !newEmail || !currentPassword}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    className="bg-coral hover:bg-coral-dark text-white"
                   >
                     {isUpdatingEmail ? 'Updating...' : 'Update Email'}
                   </Button>
@@ -355,7 +355,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
                   <Button
                     onClick={handlePasswordReset}
                     disabled={isResettingPassword}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    className="bg-coral hover:bg-coral-dark text-white"
                   >
                     {isResettingPassword ? 'Sending...' : 'Send Reset Link'}
                   </Button>

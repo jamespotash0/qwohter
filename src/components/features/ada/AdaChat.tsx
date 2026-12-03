@@ -471,7 +471,7 @@ export const AdaChat: React.FC<AdaChatProps> = ({
             {/* Empty state for proposal context */}
             {!isLoading && !hasMessages && (!suggestions || suggestions.length === 0) && (
               <div className="text-center py-4">
-                <p className="text-gray-500 dark:text-gray-400 text-[11px]">
+                <p className="text-gray-500 dark:text-gray-400 text-xs">
                   Ask me anything about this proposal
                 </p>
               </div>
@@ -485,7 +485,7 @@ export const AdaChat: React.FC<AdaChatProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   className="space-y-1.5"
                 >
-                  <p className="text-[9px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                  <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
                     Suggestions
                   </p>
                   {suggestions.map((suggestion, index) => (
@@ -507,7 +507,7 @@ export const AdaChat: React.FC<AdaChatProps> = ({
                 {(suggestions?.length || 0) > 0 && (
                   <div className="flex items-center gap-2 py-1">
                     <div className="flex-1 h-px bg-gray-200 dark:bg-white/10" />
-                    <span className="text-[9px] text-gray-400 dark:text-gray-500">
+                    <span className="text-xs text-gray-400 dark:text-gray-500">
                       Chat
                     </span>
                     <div className="flex-1 h-px bg-gray-200 dark:bg-white/10" />

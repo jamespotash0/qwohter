@@ -324,7 +324,7 @@ function ChangeOrderRow({
 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <Label className="text-[10px] uppercase tracking-wide text-gray-500">
+          <Label className="text-xs uppercase tracking-wide text-gray-500">
             Sell
           </Label>
           <Input
@@ -337,7 +337,7 @@ function ChangeOrderRow({
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-[10px] uppercase tracking-wide text-gray-500">
+          <Label className="text-xs uppercase tracking-wide text-gray-500">
             Cost
           </Label>
           <Input

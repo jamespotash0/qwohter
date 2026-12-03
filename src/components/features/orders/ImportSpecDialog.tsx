@@ -304,7 +304,7 @@ export function ImportSpecDialog({
                     key={tile.label}
                     className="rounded-lg border border-gray-200 dark:border-gray-700 p-3"
                   >
-                    <p className="text-[10px] uppercase tracking-wide text-gray-500">
+                    <p className="text-xs uppercase tracking-wide text-gray-500">
                       {tile.label}
                     </p>
                     <p

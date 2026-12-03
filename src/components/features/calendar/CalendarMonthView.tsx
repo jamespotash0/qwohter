@@ -199,7 +199,7 @@ export const CalendarMonthView: React.FC<CalendarMonthViewProps> = ({
                             className="w-[5px] h-[5px] rounded-full flex-shrink-0"
                             style={{ backgroundColor: item.color }}
                           />
-                          <span className="text-[11px] text-gray-700 dark:text-gray-300 truncate leading-tight">
+                          <span className="text-xs text-gray-700 dark:text-gray-300 truncate leading-tight">
                             {!item.allDay && (
                               <span className="text-gray-500 dark:text-gray-400">
                                 {formatEventTime(item.date, item.allDay)}{' '}

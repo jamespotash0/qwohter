@@ -397,7 +397,7 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
           <button
             onClick={handleConnect}
             disabled={isConnecting}
-            className="flex-1 h-12 bg-[#EE6C4D] hover:bg-[#EE6C4D]/90 text-white rounded-full transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98]"
+            className="flex-1 h-12 bg-coral hover:bg-coral-dark/90 text-white rounded-full transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98]"
             style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 600 }}
           >
             {isConnecting ? (

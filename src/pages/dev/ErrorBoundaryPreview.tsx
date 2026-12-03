@@ -33,7 +33,7 @@ const GlitchyRobot = () => (
             <span className="text-[#ee6c4d] font-bold text-lg" style={{ fontFamily: 'Urbanist, sans-serif' }}>✕</span>
           </div>
           <div className="w-10 h-10 bg-white rounded-xl border border-[#171717]/10 flex items-center justify-center shadow-inner">
-            <div className="w-5 h-5 border-2 border-[#ee6c4d] border-t-transparent rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-coral border-t-transparent rounded-full animate-spin" />
           </div>
         </div>
 
@@ -128,7 +128,7 @@ export default function ErrorBoundaryPreview() {
         <div className="flex gap-3 justify-center">
           <Button
             onClick={() => alert('Try Again clicked')}
-            className="h-12 px-6 rounded-full bg-[#ee6c4d] hover:bg-[#d95b3e] text-white font-semibold flex items-center gap-2"
+            className="h-12 px-6 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold flex items-center gap-2"
             style={{ fontFamily: 'Urbanist, sans-serif' }}
           >
             <RefreshCw className="w-4 h-4" />

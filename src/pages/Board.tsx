@@ -927,7 +927,7 @@ export default function Board() {
                                 {project.priority && (
                                   <Popover>
                                     <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                      <button className={`text-[10px] px-2 py-0.5 rounded-full border ${getPriorityColor(project.priority)} capitalize font-medium cursor-pointer hover:opacity-80`}>
+                                      <button className={`text-xs px-2 py-0.5 rounded-full border ${getPriorityColor(project.priority)} capitalize font-medium cursor-pointer hover:opacity-80`}>
                                         {project.priority}
                                       </button>
                                     </PopoverTrigger>

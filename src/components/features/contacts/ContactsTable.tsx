@@ -328,7 +328,7 @@ export const ContactsTable = ({
               <Button
                 onClick={onAddContact}
                 size="sm"
-                className="h-9 bg-[#EE6C4D] hover:bg-[#d85d3f] text-white"
+                className="h-9 bg-coral hover:bg-coral-dark text-white"
               >
                 <UserPlus className="w-4 h-4 mr-2" />
                 Add Contact

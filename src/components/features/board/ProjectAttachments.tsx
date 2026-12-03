@@ -157,7 +157,7 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
                 <p className="text-xs font-medium text-gray-900 truncate">
                   {attachment.file_name}
                 </p>
-                <div className="flex items-center gap-2 text-[10px] text-gray-500">
+                <div className="flex items-center gap-2 text-xs text-gray-500">
                   <span>{formatFileSize(attachment.file_size)}</span>
                   {attachment.document_type !== 'other' && (
                     <>

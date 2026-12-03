@@ -369,13 +369,9 @@ export function PresentationBuilderConfig() {
                 <h4 className="font-medium text-gray-900 dark:text-white mb-1">
                   No Templates Yet
                 </h4>
-                <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm mb-4">
+                <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm">
                   Add a Google Docs template to enable document generation for this form.
                 </p>
-                <Button size="sm" onClick={() => setShowAddDialog(true)}>
-                  <Plus className="w-4 h-4 mr-1" />
-                  Add Your First Template
-                </Button>
               </div>
             ) : (
               <div className="space-y-2">
@@ -540,7 +536,7 @@ export function PresentationBuilderConfig() {
                   </code>
                 </div>
                 <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-2">
-                  Returns the first non-empty value. Chain multiple: <code className="text-[10px]">{'{{a || b || c}}'}</code>
+                  Returns the first non-empty value. Chain multiple: <code className="text-xs">{'{{a || b || c}}'}</code>
                 </p>
               </div>
 
@@ -560,7 +556,7 @@ export function PresentationBuilderConfig() {
                   ))}
                 </div>
                 <p className="text-xs text-purple-600 dark:text-purple-400">
-                  The row will be duplicated for each item. Available: <code className="text-[10px]">pricing</code>, <code className="text-[10px]">products</code>
+                  The row will be duplicated for each item. Available: <code className="text-xs">pricing</code>, <code className="text-xs">products</code>
                 </p>
               </div>
             </div>

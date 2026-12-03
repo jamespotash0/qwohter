@@ -69,7 +69,7 @@ export function NotificationBell() {
         >
           <Bell size={20} weight={unreadCount > 0 ? 'fill' : 'regular'} className="text-[var(--content-body-text)]" />
           {unreadCount > 0 && (
-            <span className="absolute top-0.5 right-0.5 h-4 min-w-4 px-1 flex items-center justify-center text-[10px] font-medium text-white bg-red-500 rounded-full">
+            <span className="absolute top-0.5 right-0.5 h-4 min-w-4 px-1 flex items-center justify-center text-xs font-medium text-white bg-red-500 rounded-full">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}

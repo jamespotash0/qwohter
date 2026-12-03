@@ -161,7 +161,7 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
                 <div className="text-center">
                   <Button
                     onClick={() => window.open(invoiceUrl, '_blank')}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    className="bg-coral hover:bg-coral-dark text-white"
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
                     View Invoice in QuickBooks
@@ -311,7 +311,7 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
               <Button
                 onClick={handleCreateInvoice}
                 disabled={isCreating || !selectedIntegration || availableIntegrations.length === 0}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className="bg-coral hover:bg-coral-dark text-white"
               >
                 {isCreating ? (
                   <>

@@ -70,7 +70,7 @@ export const EventCard: React.FC<EventCardProps> = ({ item, onEdit }) => {
 
       {/* Source badge */}
       <span
-        className="self-start text-[10px] font-medium px-1.5 py-0.5 rounded shrink-0"
+        className="self-start text-xs font-medium px-1.5 py-0.5 rounded shrink-0"
         style={{
           backgroundColor: `${item.color}18`,
           color: item.color,

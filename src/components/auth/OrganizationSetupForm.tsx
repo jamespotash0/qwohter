@@ -63,7 +63,7 @@ export const OrganizationSetupForm: React.FC<OrganizationSetupFormProps> = ({
 
         <Button
           type="submit"
-          className="w-full h-12 bg-[#ee6c4d] hover:bg-[#ee6c4d]/90 text-white font-semibold rounded-full transition-all duration-200 group"
+          className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full transition-all duration-200 group"
           style={{ fontFamily: 'Urbanist, sans-serif' }}
           disabled={loading || !orgName.trim()}
         >

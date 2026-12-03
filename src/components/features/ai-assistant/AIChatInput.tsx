@@ -121,7 +121,7 @@ export const AIChatInput: React.FC<AIChatInputProps> = ({
             size="icon"
             className={cn(
               'h-[44px] w-[44px] flex-shrink-0',
-              'bg-purple-600 hover:bg-purple-700 disabled:bg-gray-300'
+              'bg-coral hover:bg-coral-dark disabled:bg-gray-300'
             )}
           >
             {isSending ? (

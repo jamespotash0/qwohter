@@ -48,7 +48,7 @@ export function LineItemsSection({
       {/* Table Card */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700/50 overflow-hidden">
         {/* Table Header */}
-        <div className="grid grid-cols-12 gap-1 px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-600 text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+        <div className="grid grid-cols-12 gap-1 px-3 py-2 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-600 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
           <div className="col-span-3">Name</div>
           <div className="col-span-2">Model #</div>
           <div className="col-span-2">SKU / Part #</div>
@@ -205,7 +205,7 @@ function PricingLinkedBadge({
     <Popover>
       <PopoverTrigger asChild>
         <button
-          className="text-[10px] text-green-600 dark:text-green-400 flex items-center gap-1 px-1 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors cursor-pointer"
+          className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1 px-1 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors cursor-pointer"
           title="View pricing details"
         >
           <Check className="w-3 h-3" />
@@ -242,7 +242,7 @@ function PricingLinkedBadge({
               <span className="font-semibold text-green-600">{formatCurrency(totalAmount)}</span>
             </div>
           </div>
-          <p className="text-[10px] text-gray-400 pt-1 italic">
+          <p className="text-xs text-gray-400 pt-1 italic">
             Edit in Pricing tab
           </p>
         </div>
@@ -273,7 +273,7 @@ function AddToPricingPopover({
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 p-1">
-        <div className="text-[10px] font-medium text-gray-500 uppercase px-2 py-1">Add to Section</div>
+        <div className="text-xs font-medium text-gray-500 uppercase px-2 py-1">Add to Section</div>
         {pricingSections.length === 0 ? (
           <button
             onClick={() => onAddToPricing(product)}

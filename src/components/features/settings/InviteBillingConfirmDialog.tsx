@@ -95,7 +95,7 @@ export function InviteBillingConfirmDialog({
           <Button
             onClick={handleConfirm}
             disabled={isLoading || initialInvites.length === 0}
-            className="bg-green-600 hover:bg-green-700 text-white"
+            className="bg-coral hover:bg-coral-dark text-white"
           >
             {isLoading ? 'Sending...' : 'Confirm'}
           </Button>

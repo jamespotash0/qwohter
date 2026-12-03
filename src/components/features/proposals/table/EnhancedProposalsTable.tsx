@@ -19,7 +19,7 @@ import {
 } from '@tanstack/react-table';
 import {
   ChevronDown, ChevronUp, ArrowUpDown, MoreHorizontal,
-  Edit3, Trash2, Copy, Archive, ArchiveRestore, ChevronRight, Star, Search, X, AlertTriangle, Plus, Upload, FileText, Clock, Kanban, CheckCircle2, Bell
+  Edit3, Trash2, Copy, Archive, ArchiveRestore, ChevronRight, Star, Search, X, AlertTriangle, FileText, Clock, Kanban, CheckCircle2, Bell
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -85,11 +85,11 @@ interface EnhancedProposalsTableProps {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  Draft: 'bg-gray-100 text-gray-800',
-  'Pending Approval': 'bg-orange-100 text-orange-700 border border-orange-300',
-  Submitted: 'bg-purple-100 text-purple-800',
-  Won: 'bg-emerald-100 text-emerald-800',
-  Rejected: 'bg-red-100 text-red-800',
+  Draft: 'bg-[var(--status-draft-bg)] text-[var(--status-draft-text)]',
+  'Pending Approval': 'bg-[var(--status-pending-bg)] text-[var(--status-pending-text)]',
+  Submitted: 'bg-[var(--status-sent-bg)] text-[var(--status-sent-text)]',
+  Won: 'bg-[var(--status-won-bg)] text-[var(--status-won-text)]',
+  Rejected: 'bg-[var(--status-lost-bg)] text-[var(--status-lost-text)]',
 };
 
 // Statuses that users can manually select (excludes system-only statuses like "Pending Approval")
@@ -344,7 +344,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         <div className="flex items-center justify-center">
           <input
             type="checkbox"
-            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
             checked={table.getIsAllPageRowsSelected()}
             onChange={(e) => {
               table.toggleAllPageRowsSelected(e.target.checked);
@@ -372,7 +372,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           <div className="flex items-center justify-center">
             <input
               type="checkbox"
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+              className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
               checked={row.getIsSelected()}
               onChange={(e) => {
                 e.stopPropagation();
@@ -447,7 +447,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 </Tooltip>
               </TooltipProvider>
             )}
-            <div className="font-mono text-[13px] text-gray-900 dark:text-gray-100">
+            <div className="tabular-nums text-[13.5px] font-medium text-[var(--content-header-text)]">
               {displayNumber}
             </div>
             {hasMultipleVersions && versionGroup && (
@@ -456,7 +456,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                   e.stopPropagation();
                   toggleExpandedRow(baseNumber);
                 }}
-                className="flex items-center gap-0.5 text-[11px] text-gray-400 hover:text-blue-600 transition-colors"
+                className="flex items-center gap-0.5 text-xs text-gray-400 hover:text-[var(--brand-coral-ink)] transition-colors"
                 title={isExpanded ? 'Collapse versions' : `Show ${versionGroup.versions.length} versions`}
               >
                 <ChevronRight className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
@@ -466,7 +466,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           </div>
         );
       },
-      size: 140,
+      size: 132,
       enableSorting: true,
     }),
     columnHelper.accessor('project_name', {
@@ -478,21 +478,21 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
 
         // For version groups, show "Various" like other columns
         if (versionGroup && versionGroup.hasMultipleVersions) {
-          return <div className="text-sm text-gray-500 italic">Various</div>;
+          return <div className="text-[13.5px] text-[var(--content-muted-text)]">Various</div>;
         }
 
         const projectName = proposal.project_name || '—';
         const jobLocation = proposal.job_location || '';
         return (
           <div className="space-y-0 min-w-0">
-            <span className="text-[13px] text-gray-900 dark:text-gray-100 truncate block" title={projectName}>{projectName}</span>
+            <span className="text-[13.5px] text-[var(--content-header-text)] truncate block" title={projectName}>{projectName}</span>
             {jobLocation && (
               <div className="text-xs text-gray-500 truncate" title={jobLocation}>{jobLocation}</div>
             )}
           </div>
         );
       },
-      size: 240,
+      size: 300,
       enableSorting: false,
     }),
     columnHelper.accessor('client_name', {
@@ -502,12 +502,12 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const proposal = row.original;
         const versionGroup = proposalToGroupMap.get(proposal.id);
         if (versionGroup && versionGroup.hasMultipleVersions) {
-          return <div className="text-sm text-gray-500 italic">Various</div>;
+          return <div className="text-[13.5px] text-[var(--content-muted-text)]">Various</div>;
         }
         const clientName = proposal.client_name || proposal.client_company || '—';
-        return <div className="text-[13px] text-gray-900 dark:text-gray-100 truncate" title={clientName}>{clientName}</div>;
+        return <div className="text-[13.5px] text-[var(--content-header-text)] truncate" title={clientName}>{clientName}</div>;
       },
-      size: 160,
+      size: 200,
       enableSorting: false,
     }),
     columnHelper.accessor('total_value', {
@@ -517,16 +517,22 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const proposal = row.original;
         const versionGroup = proposalToGroupMap.get(proposal.id);
         if (versionGroup && versionGroup.hasMultipleVersions) {
-          return <div className="text-sm italic text-gray-500">Range</div>;
+          const totals = versionGroup.versions.map(v => v.total_value).filter((v): v is number => v != null);
+          const lo = Math.min(...totals), hi = Math.max(...totals);
+          return (
+            <div className="text-right tabular-nums text-[13.5px] text-[var(--content-header-text)] truncate">
+              {totals.length === 0 ? '—' : lo === hi ? formatCurrency(lo) : `${formatCurrency(lo)} – ${formatCurrency(hi)}`}
+            </div>
+          );
         }
         const total = proposal.total_value;
         return (
-          <div className="text-[13px] text-gray-900 dark:text-gray-100">
+          <div className="text-right tabular-nums text-[13.5px] text-[var(--content-header-text)]">
             {total != null ? formatCurrency(total) : '—'}
           </div>
         );
       },
-      size: 110,
+      size: 150,
       enableSorting: true,
     }),
     columnHelper.accessor('status', {
@@ -536,7 +542,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const proposal = row.original;
         const versionGroup = proposalToGroupMap.get(proposal.id);
         if (versionGroup && versionGroup.hasMultipleVersions) {
-          return <div className="text-sm italic text-gray-500">Various</div>;
+          return <div className="text-[13.5px] text-[var(--content-muted-text)]">Various</div>;
         }
         const status = proposal.status || 'Draft';
 
@@ -585,7 +591,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           </Select>
         );
       },
-      size: 150,
+      size: 140,
       enableSorting: false,
     }),
     columnHelper.accessor('created_at', {
@@ -595,10 +601,10 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const proposal = row.original;
         const versionGroup = proposalToGroupMap.get(proposal.id);
         if (versionGroup && versionGroup.hasMultipleVersions) {
-          return <div className="text-sm italic text-gray-500">Various</div>;
+          return <div className="text-[13.5px] text-[var(--content-muted-text)]">Various</div>;
         }
         return (
-          <div className="text-[13px] text-gray-900 dark:text-gray-100">
+          <div className="text-[13.5px] text-[var(--content-header-text)]">
             {proposal.created_at ? formatTimestamp(proposal.created_at) : '—'}
           </div>
         );
@@ -714,15 +720,15 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
   });
 
   const rowHeight = dataDensity === 'compact' ? 'h-9' : dataDensity === 'comfortable' ? 'h-11' : 'h-14';
-  const headerHeight = dataDensity === 'compact' ? 'h-8' : dataDensity === 'comfortable' ? 'h-9' : 'h-10';
+  const headerHeight = dataDensity === 'compact' ? 'h-10' : 'h-12';
   const paddingY = dataDensity === 'compact' ? 'py-1' : dataDensity === 'comfortable' ? 'py-1.5' : 'py-2';
 
   return (
-    <div className="space-y-0">
+    <div className="flex h-full min-h-0 flex-col">
       {/* Table with integrated header */}
-      <div style={{ borderRadius: 'var(--radius-quotes-table, 8px)' }} className="border border-gray-200 bg-white dark:bg-[var(--content-card-bg)] dark:border-[var(--content-card-border)] shadow-sm overflow-hidden">
+      <div style={{ borderRadius: 'var(--radius-quotes-table, 8px)' }} className="flex min-h-0 flex-1 flex-col border border-gray-200 bg-white dark:bg-[var(--content-card-bg)] dark:border-[var(--content-card-border)] shadow-sm overflow-hidden">
         {/* Combined Search and Toolbar */}
-        <div className="flex items-center py-4 px-4 bg-white dark:bg-[var(--content-card-bg)] border-b border-gray-200 dark:border-[var(--content-card-border)] min-h-[72px]">
+        <div className="flex shrink-0 items-center py-4 px-4 bg-white dark:bg-[var(--content-card-bg)] border-b border-gray-200 dark:border-[var(--content-card-border)] min-h-[72px]">
           {/* Enhanced Search Input with Suggestions */}
           <div className="relative flex-1 mr-4">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 z-10" />
@@ -733,7 +739,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               onChange={(e) => handleSearchChange(e.target.value)}
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-              className="w-full pl-10 pr-20 py-2 text-sm border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] dark:focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
+              className="w-full h-9 pl-10 pr-20 text-[13.5px] border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] dark:focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
             />
             <div className="absolute right-1 top-1/2 transform -translate-y-1/2 flex items-center space-x-1 z-10">
               {searchInput && (
@@ -749,7 +755,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 {searchSuggestions.map((suggestion, index) => (
                   <button
                     key={index}
-                    className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+                    className="w-full px-4 py-2 text-left text-[13.5px] hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
                     onMouseDown={(e) => {
                       e.preventDefault();
                       setSearchInput(suggestion);
@@ -789,9 +795,9 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           />
         </div>
 
-        {/* Table Area */}
-        <div className="relative">
-          <div className="overflow-x-auto overflow-y-auto max-h-[600px] scroll-smooth">
+        {/* Table Area: the only part that scrolls */}
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-auto scroll-smooth">
             <table
               className="w-full border-collapse font-table"
               style={{
@@ -801,37 +807,36 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 tableLayout: 'fixed',
               }}
             >
-              <thead className="bg-[#EE6C4D]/10 border-b border-[#EE6C4D]/20 sticky top-0 z-10">
+              <thead className="sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--card-header-bg)] dark:bg-[var(--content-card-bg)]">
                 {table.getHeaderGroups().map(headerGroup => (
                   <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header, headerIndex) => {
+                    {headerGroup.headers.map((header) => {
                       const isSelectColumn = header.id === 'select';
                       const isActionsColumn = header.id === 'actions';
-                      const isLastColumn = headerIndex === headerGroup.headers.length - 1;
                       const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
                       const canResize = header.column.getCanResize() && !isSelectColumn && !isActionsColumn;
-                      const columnBorder = !isLastColumn ? 'border-r border-gray-200 dark:border-gray-700' : '';
+                      const isNumeric = header.id === 'total_value';
 
                       return (
                         <th
                           key={header.id}
-                          className={`relative ${columnPadding} py-1 text-left text-xs font-medium text-gray-500 ${headerHeight} group ${columnBorder}`}
+                          className={`relative ${columnPadding} py-1 ${isNumeric ? 'text-right' : 'text-left'} text-[12.5px] font-semibold text-[var(--content-muted-text)] whitespace-nowrap ${headerHeight} group`}
                           style={{ width: header.getSize() }}
                         >
                           {header.isPlaceholder ? null : (
                             <div
-                              className={`flex items-center ${isSelectColumn ? 'justify-center' : 'space-x-1'} ${header.column.getCanSort() ? 'cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-gray-700 rounded p-1 -m-1' : ''}`}
+                              className={`flex items-center ${isSelectColumn ? 'justify-center' : isNumeric ? 'justify-end gap-1' : 'gap-1'} ${header.column.getCanSort() ? 'cursor-pointer select-none hover:text-[var(--content-header-text)] rounded p-1 -m-1' : ''}`}
                               onClick={header.column.getToggleSortingHandler()}
                             >
                               {flexRender(header.column.columnDef.header, header.getContext())}
                               {header.column.getCanSort() && (
                                 <div className="flex flex-col">
                                   {header.column.getIsSorted() === 'asc' ? (
-                                    <ChevronUp className="w-3.5 h-3.5 text-blue-600" />
+                                    <ChevronUp className="w-3.5 h-3.5 text-[var(--brand-coral-ink)]" />
                                   ) : header.column.getIsSorted() === 'desc' ? (
-                                    <ChevronDown className="w-3.5 h-3.5 text-blue-600" />
+                                    <ChevronDown className="w-3.5 h-3.5 text-[var(--brand-coral-ink)]" />
                                   ) : (
-                                    <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
+                                    <ArrowUpDown className="w-3 h-3 opacity-0 group-hover:opacity-60 transition-opacity" />
                                   )}
                                 </div>
                               )}
@@ -843,7 +848,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                               onMouseDown={header.getResizeHandler()}
                               onTouchStart={header.getResizeHandler()}
                               className={`absolute right-0 top-0 h-full w-1 cursor-col-resize select-none touch-none opacity-0 group-hover:opacity-100 transition-opacity ${
-                                header.column.getIsResizing() ? 'bg-blue-500 opacity-100' : 'bg-gray-300 hover:bg-gray-400'
+                                header.column.getIsResizing() ? 'bg-[var(--brand-coral)] opacity-100' : 'bg-[var(--line)]'
                               }`}
                             />
                           )}
@@ -853,7 +858,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+              <tbody className="divide-y divide-[var(--content-table-border)]">
                 {table.getRowModel().rows.length === 0 ? (
                   <tr>
                     <td colSpan={columns.length} className="py-20">
@@ -864,7 +869,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                             <p className="text-base font-semibold text-[var(--content-header-text)] mb-1">
                               No results found
                             </p>
-                            <p className="text-sm text-[var(--content-muted-text)] mb-5">
+                            <p className="text-[13.5px] text-[var(--content-muted-text)] mb-5">
                               No proposals match "{globalFilter}". Try a different search term.
                             </p>
                             <Button
@@ -882,7 +887,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                             <p className="text-base font-semibold text-[var(--content-header-text)] mb-1">
                               No archived proposals
                             </p>
-                            <p className="text-sm text-[var(--content-muted-text)]">
+                            <p className="text-[13.5px] text-[var(--content-muted-text)]">
                               Archived proposals will appear here.
                             </p>
                           </>
@@ -892,23 +897,9 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                             <p className="text-base font-semibold text-[var(--content-header-text)] mb-1">
                               No proposals...
                             </p>
-                            <p className="text-sm text-[var(--content-muted-text)] mb-5">
-                              Start visualizing your proposal pipeline. Add or import a new proposal.
+                            <p className="text-[13.5px] text-[var(--content-muted-text)]">
+                              Create or import one with the + button above.
                             </p>
-                            <div className="flex gap-3">
-                              {onImportProposal && (
-                                <Button variant="outline" size="default" onClick={onImportProposal}>
-                                  <Upload className="w-4 h-4 mr-2" />
-                                  Import
-                                </Button>
-                              )}
-                              {onCreateProposal && (
-                                <Button size="default" onClick={onCreateProposal} className="bg-[var(--sidebar-icon-active)] hover:bg-[var(--brand-orange-700)] text-white">
-                                  <Plus className="w-4 h-4 mr-2" />
-                                  New Proposal
-                                </Button>
-                              )}
-                            </div>
                           </>
                         )}
                       </div>
@@ -923,14 +914,13 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                   return (
                     <React.Fragment key={row.id}>
                       {/* Main Row */}
-                      <tr className={`group transition-colors ${rowHeight} hover:bg-gray-50/50 dark:hover:bg-[var(--content-table-row-hover)]`}>
-                        {row.getVisibleCells().map((cell, cellIndex) => {
+                      <tr className={`group transition-colors ${rowHeight} hover:bg-[var(--content-table-row-hover)]`}>
+                        {row.getVisibleCells().map((cell) => {
                           const isSelectColumn = cell.column.id === 'select';
-                          const isLastColumn = cellIndex === row.getVisibleCells().length - 1;
                           const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
-                          const columnBorder = !isLastColumn ? 'border-r border-gray-100 dark:border-gray-700' : '';
+                          const columnBorder = '';
                           return (
-                            <td key={cell.id} className={`${columnPadding} ${paddingY} text-xs ${columnBorder}`} style={{ width: cell.column.getSize() }}>
+                            <td key={cell.id} className={`${columnPadding} ${paddingY} text-[13.5px] ${columnBorder}`} style={{ width: cell.column.getSize() }}>
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}
                             </td>
                           );
@@ -945,7 +935,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                               <div className="flex items-center justify-center">
                                 <input
                                   type="checkbox"
-                                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                  className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
                                   checked={versionSelection[version.id] || false}
                                   onChange={(e) => setVersionSelection(prev => ({ ...prev, [version.id]: e.target.checked }))}
                                 />
@@ -1014,16 +1004,16 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                             </td>
                             <td className="px-3 py-1 border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('project_name')?.getSize() }}>
                               <div className="space-y-0 min-w-0">
-                                <span className="text-[13px] text-gray-700 dark:text-gray-300 truncate block">{version.project_name || '—'}</span>
+                                <span className="text-[13.5px] text-[var(--content-body-text)] truncate block">{version.project_name || '—'}</span>
                                 {version.job_location && (
                                   <div className="text-xs text-gray-500 truncate">{version.job_location}</div>
                                 )}
                               </div>
                             </td>
-                            <td className="px-3 py-1 text-[13px] text-gray-700 dark:text-gray-300 truncate border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('client_name')?.getSize() }}>
+                            <td className="px-3 py-1 text-[13.5px] text-[var(--content-body-text)] truncate border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('client_name')?.getSize() }}>
                               {version.client_name || version.client_company || '—'}
                             </td>
-                            <td className="px-3 py-1 text-[13px] text-gray-700 dark:text-gray-300 border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('total_value')?.getSize() }}>
+                            <td className="px-3 py-1 text-[13.5px] text-[var(--content-body-text)] border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('total_value')?.getSize() }}>
                               {version.total_value != null ? formatCurrency(version.total_value) : '—'}
                             </td>
                             <td className="px-3 py-1 border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('status')?.getSize() }}>
@@ -1066,7 +1056,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                                 </Select>
                               )}
                             </td>
-                            <td className="px-3 py-1 text-[13px] text-gray-700 dark:text-gray-300 border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('created_at')?.getSize() }}>
+                            <td className="px-3 py-1 text-[13.5px] text-[var(--content-body-text)] border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('created_at')?.getSize() }}>
                               {version.created_at ? formatTimestamp(version.created_at) : '—'}
                             </td>
                             <td className="px-3 py-1" style={{ width: table.getColumn('actions')?.getSize() }}>
@@ -1123,8 +1113,8 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         </div>
 
         {/* Pagination */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-[var(--content-card-border)]">
-          <div className="text-sm text-gray-500">
+        <div className="flex shrink-0 items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-[var(--content-card-border)]">
+          <div className="text-[13.5px] text-gray-500">
             Showing {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1} to{' '}
             {Math.min(
               (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
@@ -1138,7 +1128,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               value={String(table.getState().pagination.pageSize)}
               onValueChange={(value) => table.setPageSize(Number(value))}
             >
-              <SelectTrigger className="w-16 h-8 text-sm">
+              <SelectTrigger className="w-16 h-8 text-[13.5px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1171,7 +1161,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
             </Button>
 
             {/* Page Info */}
-            <span className="text-sm text-gray-600 dark:text-gray-400 min-w-[80px] text-center">
+            <span className="text-[13.5px] text-gray-600 dark:text-gray-400 min-w-[80px] text-center">
               Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
             </span>
 

@@ -106,7 +106,7 @@ export function ApprovalRequestDialog({
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={isSubmitting}
-            className="bg-amber-600 hover:bg-amber-700 text-white"
+            className="bg-coral hover:bg-coral-dark text-white"
           >
             {isSubmitting ? (
               <>

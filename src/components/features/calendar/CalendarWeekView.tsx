@@ -186,7 +186,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                   !selected && 'hover:bg-gray-100/50 dark:hover:bg-gray-800/30',
                 )}
               >
-                <div className="text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase">
+                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                   {format(day, 'EEE')}
                 </div>
                 <div
@@ -211,7 +211,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
         }) && (
           <div className="flex border-b border-gray-200 dark:border-gray-700">
             <div className="w-14 flex-shrink-0 pr-2 pt-1.5 text-right">
-              <span className="text-[10px] text-gray-400 dark:text-gray-500 font-medium">
+              <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">
                 ALL DAY
               </span>
             </div>
@@ -230,7 +230,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                     <button
                       key={item.id}
                       onClick={() => onEventClick?.(item)}
-                      className="block w-full text-[10px] font-medium px-1.5 py-0.5 rounded truncate text-left mb-0.5"
+                      className="block w-full text-xs font-medium px-1.5 py-0.5 rounded truncate text-left mb-0.5"
                       style={{ backgroundColor: `${item.color}30`, color: item.color }}
                     >
                       {item.title}
@@ -253,7 +253,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                   className="absolute w-full pr-2 pt-1 text-right border-b border-gray-100 dark:border-gray-800"
                   style={{ top: (hour - START_HOUR) * HOUR_HEIGHT, height: HOUR_HEIGHT }}
                 >
-                  <span className="text-[10px] text-gray-400 dark:text-gray-500 font-medium">
+                  <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">
                     {formatHourLabel(hour)}
                   </span>
                 </div>
@@ -314,17 +314,17 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                         backgroundColor: `${item.color}35`,
                       }}
                     >
-                      <span className="text-[10px] font-medium text-gray-900 dark:text-white truncate block leading-tight">
+                      <span className="text-xs font-medium text-gray-900 dark:text-white truncate block leading-tight">
                         {item.title}
                       </span>
                       {height >= 28 && (
-                        <span className="text-[9px] text-gray-500 dark:text-gray-400 block leading-tight truncate">
+                        <span className="text-xs text-gray-500 dark:text-gray-400 block leading-tight truncate">
                           {format(parseISO(item.date), 'h:mm a')}
                           {item.endDate && ` – ${format(parseISO(item.endDate), 'h:mm a')}`}
                         </span>
                       )}
                       {height >= 44 && item.description && (
-                        <span className="text-[9px] text-gray-400 dark:text-gray-500 block leading-tight truncate mt-px">
+                        <span className="text-xs text-gray-400 dark:text-gray-500 block leading-tight truncate mt-px">
                           {item.description}
                         </span>
                       )}

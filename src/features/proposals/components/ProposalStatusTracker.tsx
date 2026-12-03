@@ -192,7 +192,7 @@ function ReminderIndicator({ info, onStopped }: { info: ReminderInfo; onStopped?
             </span>
           </div>
 
-          <div className="text-[11px] text-gray-500 dark:text-gray-400 space-y-1">
+          <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
             <p>Every {info.intervalDays} day{info.intervalDays > 1 ? 's' : ''}</p>
             <p>{info.sentCount} of {info.maxReminders} sent</p>
             <p>{lastSentLabel}</p>
@@ -204,12 +204,12 @@ function ReminderIndicator({ info, onStopped }: { info: ReminderInfo; onStopped?
           <button
             onClick={handleStop}
             disabled={stopping}
-            className="flex items-center gap-1.5 w-full mt-1 px-2 py-1.5 text-[11px] font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 w-full mt-1 px-2 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors disabled:opacity-50"
           >
             <BellSlash className="w-3 h-3" />
             {stopping ? 'Stopping...' : 'Stop reminders'}
           </button>
-          <InlineError message={error} className="text-[11px]" />
+          <InlineError message={error} className="text-xs" />
         </div>
       </PopoverContent>
     </Popover>
@@ -260,7 +260,7 @@ function StepTrack({ steps }: { steps: Step[] }) {
             )}
             <span
               className={cn(
-                'text-[10px] font-medium',
+                'text-xs font-medium',
                 step.completed
                   ? step.variant === 'destructive'
                     ? 'text-red-600 dark:text-red-400'

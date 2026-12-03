@@ -108,7 +108,7 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
   if (isLoading || isProvisioning) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-gradient-to-br from-[#FFFEFA] via-[#FFF9F7] to-[#FFE8E3]">
-        <Loader2 className="w-16 h-16 animate-spin text-[#ee6c4d]" />
+        <Loader2 className="w-16 h-16 animate-spin text-coral" />
         {isProvisioning && (
           <p
             className="text-2xl font-medium text-[#171717]/70"
@@ -144,7 +144,7 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
               <Button
                 onClick={() => navigate('/settings?tab=billing')}
                 size="sm"
-                className="rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex-shrink-0"
+                className="rounded-full bg-coral hover:bg-coral-dark text-white text-xs font-semibold flex-shrink-0"
                 style={{ fontFamily: 'Urbanist, sans-serif' }}
               >
                 Update Payment
@@ -253,7 +253,7 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
               {isOwner ? (
                 <Button
                   onClick={() => navigate('/settings?tab=billing')}
-                  className="flex-1 h-12 rounded-full bg-[#ee6c4d] hover:bg-[#d95b3e] text-white font-semibold text-sm"
+                  className="flex-1 h-12 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold text-sm"
                   style={{ fontFamily: 'Urbanist, sans-serif' }}
                 >
                   {blockKind === 'payment'

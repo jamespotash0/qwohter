@@ -417,7 +417,7 @@ export function TeamTab() {
             <Button
               onClick={handleSendInvites}
               disabled={!hasValidInvites || isSending}
-              className="bg-green-600 hover:bg-green-700 text-white px-6"
+              className="bg-coral hover:bg-coral-dark text-white px-6"
             >
               {isSending ? 'Sending...' : 'Invite'}
             </Button>
@@ -680,7 +680,7 @@ export function TeamTab() {
                         <Button
                           size="sm"
                           onClick={() => handleReactivateMember(member.id)}
-                          className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white"
+                          className="h-7 text-xs bg-coral hover:bg-coral-dark text-white"
                         >
                           <RotateCcw className="w-3 h-3 mr-1" />
                           Reactivate
@@ -822,7 +822,7 @@ export function TeamTab() {
               Cancel
             </Button>
             <Button
-              className="bg-amber-600 hover:bg-amber-700 text-white"
+              className="bg-coral hover:bg-coral-dark text-white"
               onClick={handleTransferOwnership}
             >
               Transfer Ownership
@@ -894,7 +894,7 @@ export function TeamTab() {
           <DialogFooter className="sm:justify-center">
             <Button
               onClick={() => setInviteSentDialog({ open: false, emails: [] })}
-              className="bg-[var(--sidebar-icon-active)] hover:bg-[var(--brand-orange-700)] text-white px-8"
+              className="bg-coral hover:bg-coral-dark text-white px-8"
             >
               Got it
             </Button>

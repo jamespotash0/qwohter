@@ -253,7 +253,7 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
     return (
       <div className="h-screen w-full bg-[var(--content-bg)] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-[var(--content-button-primary-bg)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-[var(--content-muted-text)]">Loading...</p>
         </div>
       </div>
@@ -265,7 +265,7 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
     return (
       <div className="h-screen w-full bg-[var(--content-bg)] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-[var(--content-button-primary-bg)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-[var(--content-muted-text)]">Redirecting...</p>
         </div>
       </div>

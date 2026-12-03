@@ -140,7 +140,7 @@ export const AIProactiveSuggestion: React.FC<AIProactiveSuggestionProps> = ({
           size="sm"
           onClick={onAccept}
           disabled={isLoading}
-          className="bg-purple-600 hover:bg-purple-700 h-8"
+          className="bg-coral hover:bg-coral-dark h-8"
         >
           {isAccepting ? (
             <Loader2 className="w-3 h-3 mr-1 animate-spin" />

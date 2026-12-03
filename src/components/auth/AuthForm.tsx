@@ -232,7 +232,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         {/* Submit button */}
         <Button
           type="submit"
-          className="w-full h-12 bg-[#ee6c4d] hover:bg-[#ee6c4d]/90 text-white font-semibold rounded-full transition-all duration-200 group"
+          className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full transition-all duration-200 group"
           style={{ fontFamily: 'Urbanist, sans-serif' }}
           disabled={loading}
         >
@@ -251,7 +251,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
         {/* Terms notice for signup */}
         {isSignUp && (
-          <p className="text-center text-[11px] text-[#171717]/40" style={{ fontFamily: 'Urbanist, sans-serif' }}>
+          <p className="text-center text-xs text-[#171717]/40" style={{ fontFamily: 'Urbanist, sans-serif' }}>
             By signing up to Qwohter, you accept our{" "}
             <a
               href="/terms-of-service"

@@ -80,7 +80,7 @@ role, and a group whose items are all filtered away is not rendered at all.
 
 | Group | Items | Why together |
 |-------|-------|--------------|
-| *(none)* | Today, Dashboard | Where you start |
+| *(none)* | Dashboard | Where you start |
 | Pipeline | Proposals, Jobs | The money moving through |
 | Work | Tasks, Calendar | Time and people |
 | Reference | Contacts (People / Companies tabs), Analytics | What you look things up in |
@@ -99,7 +99,8 @@ waiting on a person. Neither is unreachable:
 |-----------|-----|
 | `/orders` | Redirects to `/project-board` |
 | `/orders/:id` | Resolves to the job that owns the order (`OrderRedirect`) |
-| `/acknowledgments` | Redirects to `/today?q=acks` |
+| `/acknowledgments` | Redirects to `/dashboard?q=acks` |
+| `/today` | Redirects to `/dashboard` (keeps `?q=`); `?q=drift` goes to `/analytics?tab=drift` |
 
 Creating an order happens on the job page, where the proposal and project it
 needs are already in hand. Importing a specification happens earlier still — on

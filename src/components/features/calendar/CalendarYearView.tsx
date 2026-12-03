@@ -125,7 +125,7 @@ const MiniMonth: React.FC<MiniMonthProps> = ({ month, itemsByDate, onDayClick, o
                   inMonth
                     ? 'text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800'
                     : 'text-gray-300 dark:text-gray-700 cursor-default',
-                  today && inMonth && 'bg-blue-600 text-white hover:bg-blue-700 font-semibold',
+                  today && inMonth && 'bg-coral text-white hover:bg-coral-dark font-semibold',
                 )}
               >
                 {day.getDate()}

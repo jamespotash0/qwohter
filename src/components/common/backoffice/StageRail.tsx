@@ -112,7 +112,7 @@ export function StageRail({
 
               <span
                 className={cn(
-                  'px-1 text-center text-[11px] leading-tight transition-colors sm:text-xs',
+                  'px-1 text-center text-xs leading-tight transition-colors sm:text-xs',
                   isSelected
                     ? 'font-semibold text-gray-900 dark:text-gray-100'
                     : position === 'upcoming'
@@ -125,7 +125,7 @@ export function StageRail({
               </span>
 
               {count > 0 && (
-                <span className="rounded-full bg-amber-100 px-1.5 text-[10px] font-medium tabular-nums text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
+                <span className="rounded-full bg-amber-100 px-1.5 text-xs font-medium tabular-nums text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
                   {count}
                 </span>
               )}

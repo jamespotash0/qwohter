@@ -231,7 +231,7 @@ export function CreateFormDialog({
             <Button
               type="submit"
               disabled={!formName.trim() || !documentType || isLoading || hasNoConfiguredTypes}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              className="bg-coral hover:bg-coral-dark text-white"
             >
               {isLoading ? 'Creating...' : 'Continue to Form Builder'}
             </Button>

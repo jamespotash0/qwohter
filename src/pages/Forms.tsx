@@ -309,7 +309,7 @@ export default function Forms() {
                     variant={showArchived ? "default" : "outline"}
                     size="icon"
                     onClick={() => setShowArchived(!showArchived)}
-                    className={showArchived ? "bg-amber-500 hover:bg-amber-600 text-white" : ""}
+                    className={showArchived ? "bg-coral hover:bg-coral-dark text-white" : ""}
                   >
                     <Archive className="w-4 h-4" weight={showArchived ? "fill" : "regular"} />
                   </Button>
@@ -465,7 +465,7 @@ export default function Forms() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmArchive}
-              className="bg-amber-600 hover:bg-amber-700 text-white"
+              className="bg-coral hover:bg-coral-dark text-white"
             >
               Archive
             </AlertDialogAction>
@@ -730,7 +730,7 @@ function FormCard({ form, members, isArchived, onEdit, onDuplicate, onDelete, on
           {/* Stats Footer */}
           <div className="px-4 py-3 bg-gray-50/50">
             {/* Creator Avatar, Document Type, and Date */}
-            <div className="flex items-center justify-between text-[10px] text-gray-500">
+            <div className="flex items-center justify-between text-xs text-gray-500">
               <div className="flex items-center gap-2">
                 {/* Creator Avatar with Tooltip */}
                 <TooltipProvider delayDuration={200}>
@@ -746,7 +746,7 @@ function FormCard({ form, members, isArchived, onEdit, onDuplicate, onDelete, on
                   </Tooltip>
                 </TooltipProvider>
                 {/* Document Type Badge */}
-                <div className="px-1.5 py-0.5 rounded text-[9px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                <div className="px-1.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                   {documentTypeDisplay}
                 </div>
               </div>

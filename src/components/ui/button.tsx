@@ -10,14 +10,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[#3A86FF] text-white hover:bg-[#2563EB] shadow-sm",
+        default: "bg-primary text-primary-foreground hover:bg-coral-dark shadow-sm",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "bg-gray-100 hover:bg-gray-200 text-gray-700",
+        ghost: "bg-transparent text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800",
         link: "text-coral underline-offset-4 hover:underline hover:text-coral-dark",
       },
       size: {

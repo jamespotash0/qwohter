@@ -40,6 +40,19 @@
        🎨 MAIN CONTENT AREA - DARK MODE
        ======================================== */
 
+
+    /* Brand + status chips (dark) */
+    --brand-coral: #EE6C4D;
+    --brand-coral-ink: #F4937B;
+    --brand-cream: #F7F2E9;
+    --brand-charcoal: #2A2828;
+    --line: #2A2D38;
+    --status-draft-bg: rgba(247, 242, 233, 0.08);  --status-draft-text: #D6CFC6;
+    --status-pending-bg: rgba(238, 108, 77, 0.18);  --status-pending-text: #F4A28D;
+    --status-sent-bg: rgba(96, 145, 196, 0.18);     --status-sent-text: #9CC0E4;
+    --status-won-bg: rgba(74, 160, 112, 0.18);      --status-won-text: #8FD1AC;
+    --status-lost-bg: rgba(200, 80, 80, 0.18);      --status-lost-text: #EBA0A0;
+
     /* Content Backgrounds */
     --content-bg: #0F1419;                        /* Deep dark blue-gray */
 
@@ -67,8 +80,8 @@
     --content-table-border: #2A2D38;              /* Subtle borders */
 
     /* Content Buttons */
-    --content-button-primary-bg: #F79F41;         /* Bright orange */
-    --content-button-primary-hover: #FF8C42;      /* Lighter orange hover */
+    --content-button-primary-bg: #EE6C4D;         /* Coral */
+    --content-button-primary-hover: #F2836A;      /* Coral light */
     --content-button-secondary-bg: #242938;       /* Dark gray */
     --content-button-secondary-hover: #2D3548;    /* Lighter dark gray hover */
 
@@ -251,8 +264,8 @@
     --card-foreground: 40 12% 95%;
     --popover: 20 12% 10%;
     --popover-foreground: 40 12% 95%;
-    --primary: 218 100% 70%;
-    --primary-foreground: 20 12% 8%;
+    --primary: 12 83% 62%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 20 10% 15%;
     --secondary-foreground: 40 12% 95%;
     --muted: 20 10% 15%;
@@ -263,7 +276,7 @@
     --destructive-foreground: 40 12% 95%;
     --border: 20 10% 18%;
     --input: 20 10% 18%;
-    --ring: 218 100% 70%;
+    --ring: 12 83% 62%;
     --quote-bg: 20 12% 12%;
     --shadow-soft: 0 2px 20px hsla(0, 0%, 0%, 0.3);
     --shadow-medium: 0 8px 40px hsla(0, 0%, 0%, 0.4);

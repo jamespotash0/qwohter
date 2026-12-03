@@ -751,7 +751,6 @@ export default function TaskBoard() {
     return (
       <PageContent
         title="Task Board"
-        subtitle="Manage all organization tasks"
         showPageHeader={true}
       >
         <div className="flex items-center justify-center h-64">
@@ -764,7 +763,6 @@ export default function TaskBoard() {
   return (
     <PageContent
       title="Task Board"
-      subtitle="Manage all organization tasks across projects"
       showPageHeader={true}
       contentClassName="overflow-hidden"
     >
@@ -1229,7 +1227,7 @@ export default function TaskBoard() {
                                 <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
                                   <button>
                                     <Avatar className="h-6 w-6 hover:ring-2 ring-blue-300">
-                                      <AvatarFallback className="bg-blue-100 text-blue-700 text-[10px]">
+                                      <AvatarFallback className="bg-blue-100 text-blue-700 text-xs">
                                         {getInitials(task.assignee.full_name)}
                                       </AvatarFallback>
                                     </Avatar>

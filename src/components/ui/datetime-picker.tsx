@@ -108,7 +108,7 @@ export function DateTimePicker({
         <div className="p-3 border-t flex gap-2">
           <Button
             onClick={handleConfirm}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+            className="flex-1 bg-coral hover:bg-coral-dark text-white"
             disabled={!tempDate}
           >
             {date ? "Update" : "Confirm"}

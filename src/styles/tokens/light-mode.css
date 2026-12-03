@@ -11,128 +11,144 @@
        ======================================== */
 
     /* Sidebar Container */
-    --sidebar-bg: #F3F4F6;                        /* Sidebar background */
-    --sidebar-border: #E5E7EB;                    /* Sidebar border */
+    --sidebar-bg: #F7F2E9;
+    --sidebar-border: #E8E1D7;
 
     /* Navigation Items */
-    --sidebar-nav-text: #9C9898;                  /* Inactive nav text/icons */
-    --sidebar-nav-text-hover: #000000;            /* Hover nav text - black */
-    --sidebar-nav-text-active: #000000;           /* Active nav text - black */
-    --sidebar-nav-bg-hover: #E8E9EA; /* Hover background - amber 25% */
-    --sidebar-nav-bg-active: rgba(238, 108, 77, 0.25); /* Active bg - amber 25% */
+    --sidebar-nav-text: #6F6863;
+    --sidebar-nav-text-hover: #2A2828;
+    --sidebar-nav-text-active: #2A2828;
+    --sidebar-nav-bg-hover: #EFE7DA;
+    --sidebar-nav-bg-active: #FFFFFF;
 
     /* Section Labels */
-    --sidebar-section-label: #777572;             /* Section label - "General" */
+    --sidebar-section-label: #8A817B;
 
     /* Sidebar Icons */
-    --sidebar-icon-default: #9C9898;              /* Inactive icons */
-    --sidebar-icon-hover: #A0522D;                /* Hover icons - dark orange/brown */
-    --sidebar-icon-active: #A0522D;               /* Active icons - dark orange/brown */
+    --sidebar-icon-default: #8A817B;
+    --sidebar-icon-hover: #B9472C;
+    --sidebar-icon-active: #EE6C4D;
     --sidebar-icon-sun: #E5C719;                  /* Sun icon - yellow */
 
     /* User Profile in Sidebar */
-    --sidebar-user-text: #000000;                 /* User name - black */
-    --sidebar-user-subtitle: #9C9898;             /* User role - gray */
-    --sidebar-user-hover-bg: #E8E9EA;             /* User hover background */
-    --sidebar-user-avatar-bg: #A0522D;            /* Avatar bg/border - dark orange/brown */
+    --sidebar-user-text: #2A2828;
+    --sidebar-user-subtitle: #8A817B;
+    --sidebar-user-hover-bg: #EFE7DA;
+    --sidebar-user-avatar-bg: #EE6C4D;
 
     /* ========================================
        🎨 MAIN CONTENT AREA - LIGHT MODE
        ======================================== */
 
+
+    /* Brand (from the logo): coral, cream, charcoal. Coral is too light for text on white; use --brand-coral-ink for text. */
+    --brand-coral: #EE6C4D;
+    --brand-coral-ink: #B9472C;
+    --brand-cream: #F7F2E9;
+    --brand-charcoal: #2A2828;
+    --line: #E8E1D7;
+    --accent-cream: #F7F2E9;      /* the accent surface: headers, selection, sidebar */
+
+    /* Status chips: tinted from the brand's warm neutrals so they sit in the palette */
+    --status-draft-bg: #F1ECE4;    --status-draft-text: #5A534F;
+    --status-pending-bg: #FDE7DF;  --status-pending-text: #A23F26;
+    --status-sent-bg: #E4ECF4;     --status-sent-text: #2B5580;
+    --status-won-bg: #E1F0E6;      --status-won-text: #1F6B45;
+    --status-lost-bg: #F6E2E0;     --status-lost-text: #973131;
+
     /* Content Backgrounds */
-    --content-bg: #FFFFFF;                        /* Pure white main background */
+    --content-bg: #FFFFFF;
 
     /* Content Text Colors */
-    --content-header-text: #1F2937;               /* Dark gray headings */
-    --content-body-text: #374151;                 /* Medium dark gray body */
-    --content-muted-text: #6B7280;                /* Muted gray secondary */
+    --content-header-text: #2A2828;
+    --content-body-text: #4A4542;
+    --content-muted-text: #6F6863;
 
     /* Content Cards */
-    --content-card-bg: #F9FAFB;                   /* Light gray card background */
-    --content-card-border: #E5E7EB;               /* Light gray border */
+    --content-card-bg: #FFFFFF;
+    --content-card-border: #E8E1D7;
     --content-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
     --content-card-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 
     /* Analytics Numbers */
-    --content-number-primary: #A0522D;            /* Dark orange/brown */
+    --content-number-primary: #B9472C;
     --content-number-success: #059669;            /* Green */
     --content-number-warning: #D97706;            /* Amber */
     --content-number-info: #2563EB;               /* Blue */
 
     /* Content Tables */
-    --content-table-bg: #FFFFFF;                  /* White table background */
-    --content-table-row-hover: #F9FAFB;           /* Very light gray hover */
-    --content-table-row-selected: rgba(160, 82, 45, 0.08); /* Light brown tint */
-    --content-table-border: #E5E7EB;              /* Light gray borders */
+    --content-table-bg: #FFFFFF;
+    --content-table-row-hover: #FBF7F1;
+    --content-table-row-selected: #F7F2E9;
+    --content-table-border: #EFE9E0;
 
     /* Content Buttons */
-    --content-button-primary-bg: #A0522D;         /* Dark orange/brown */
-    --content-button-primary-hover: #8B4513;      /* Darker brown hover */
-    --content-button-secondary-bg: #F3F4F6;       /* Light gray */
-    --content-button-secondary-hover: #E5E7EB;    /* Medium light gray hover */
+    --content-button-primary-bg: #EE6C4D;
+    --content-button-primary-hover: #E35B3B;
+    --content-button-secondary-bg: #F7F2E9;
+    --content-button-secondary-hover: #EFE7DA;
 
     /* ========================================
        📄 PAGE & LAYOUT
        ======================================== */
 
     /* Main Page Background */
-    --page-bg-primary: #FFFFFF;                   /* Main app background */
-    --page-bg-secondary: #F9FAFB;                 /* Alternative page bg */
-    --page-bg-tertiary: #F3F4F6;                  /* Subtle accent areas */
+    --page-bg-primary: #FFFFFF;
+    --page-bg-secondary: #F9FAFB;
+    --page-bg-tertiary: #EFE9E0;
 
     /* Content Areas */
-    --content-area-bg: #FFFFFF;                   /* Main content wrapper */
-    --content-section-bg: #F9FAFB;                /* Section backgrounds */
+    --content-area-bg: #FFFFFF;
+    --content-section-bg: #F9FAFB;
 
     /* Text Colors for Content */
-    --page-title-text: #1F2937;                   /* Main page headings */
-    --page-subtitle-text: #6B7280;                /* Page descriptions */
-    --body-text-primary: #374151;                 /* Main body text */
-    --body-text-secondary: #6B7280;               /* Secondary text */
-    --body-text-muted: #9CA3AF;                   /* Muted/disabled text */
+    --page-title-text: #2A2828;
+    --page-subtitle-text: #6F6863;
+    --body-text-primary: #4A4542;
+    --body-text-secondary: #6F6863;
+    --body-text-muted: #9A928C;
 
     /* ========================================
        📦 CARD SYSTEM (Additional component-level tokens)
        ======================================== */
 
     /* Card Headers */
-    --card-header-bg: #F9FAFB;                    /* Card header background */
-    --card-header-text: #1F2937;                  /* Card header text */
-    --card-header-border: #E5E7EB;                /* Header bottom border */
+    --card-header-bg: #F7F2E9;
+    --card-header-text: #2A2828;
+    --card-header-border: #E8E1D7;
 
     /* Card Content */
-    --card-content-bg: #FFFFFF;                   /* Card body background */
-    --card-content-text: #4B5563;                 /* Card body text */
+    --card-content-bg: #FFFFFF;
+    --card-content-text: #4A4542;
 
     /* Card Interactive States */
-    --card-hover-bg: #F9FAFB;                     /* Card hover background */
-    --card-active-bg: #F3F4F6;                    /* Card active background */
+    --card-hover-bg: #FBF7F1;
+    --card-active-bg: #F3EDE3;
 
     /* ========================================
        🔘 BUTTON SYSTEM
        ======================================== */
 
     /* Primary Button */
-    --btn-primary-bg: #3A86FF;                    /* Primary button background */
-    --btn-primary-text: #FFFFFF;                  /* Primary button text */
-    --btn-primary-hover-bg: #2563EB;              /* Primary hover background */
-    --btn-primary-active-bg: #1D4ED8;             /* Primary active background */
-    --btn-primary-disabled-bg: #D1D5DB;           /* Primary disabled background */
-    --btn-primary-disabled-text: #9CA3AF;         /* Primary disabled text */
+    --btn-primary-bg: #EE6C4D;
+    --btn-primary-text: #2A2828;
+    --btn-primary-hover-bg: #E35B3B;
+    --btn-primary-active-bg: #D2553A;
+    --btn-primary-disabled-bg: #EFE9E0;
+    --btn-primary-disabled-text: #9A928C;
 
     /* Secondary Button */
-    --btn-secondary-bg: #F9FAFB;                  /* Light gray background (was transparent) */
-    --btn-secondary-text: #3A86FF;                /* Secondary text */
-    --btn-secondary-border: #3A86FF;              /* Secondary border */
-    --btn-secondary-hover-bg: #3A86FF;            /* Secondary hover bg */
-    --btn-secondary-hover-text: #FFFFFF;          /* Secondary hover text */
+    --btn-secondary-bg: #F7F2E9;
+    --btn-secondary-text: #2A2828;
+    --btn-secondary-border: #D9D0C3;
+    --btn-secondary-hover-bg: #EFE7DA;
+    --btn-secondary-hover-text: #2A2828;
 
     /* Ghost Button */
-    --btn-ghost-bg: #F9FAFB;                      /* Light gray background (was transparent) */
-    --btn-ghost-text: #374151;                    /* Ghost text */
-    --btn-ghost-hover-bg: #E5E7EB;                /* Slightly darker gray on hover */
-    --btn-ghost-hover-text: #1F2937;              /* Ghost hover text */
+    --btn-ghost-bg: transparent;
+    --btn-ghost-text: #4A4542;
+    --btn-ghost-hover-bg: #F3EDE3;
+    --btn-ghost-hover-text: #2A2828;
 
     /* Danger Button */
     --btn-danger-bg: #EF4444;                     /* Danger background */
@@ -246,24 +262,24 @@
        ======================================== */
 
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 0 2% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 2% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 8% 91%;  /* #E8E9EA - Sidebar hover grayish blue */
-    --accent-foreground: 0 0% 0%;  /* Black text on accent */
+    --popover-foreground: 0 2% 16%;
+    --primary: 12 83% 62%;
+    --primary-foreground: 0 2% 16%;
+    --secondary: 38 41% 94%;
+    --secondary-foreground: 0 2% 16%;
+    --muted: 38 41% 94%;
+    --muted-foreground: 20 5% 41%;
+    --accent: 36 33% 92%;
+    --accent-foreground: 0 2% 16%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 217 91% 60%;
+    --border: 35 27% 88%;
+    --input: 35 27% 85%;
+    --ring: 12 83% 62%;
     --radius: 0.5rem;
     --quote-bg: 0 0% 100%;
     --shadow-soft: 0 1px 10px hsla(0, 0%, 0%, 0.05);

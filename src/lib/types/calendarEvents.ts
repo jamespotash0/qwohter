@@ -84,26 +84,31 @@ export interface UnifiedCalendarItem {
   calendarEvent?: CalendarEvent;
 }
 
+// Four groups of work, one colour each. More hues than this stopped meaning anything.
+const SALES = '#EE6C4D';   // coral (brand)
+const TASKS = '#64748B';   // slate
+const FREIGHT = '#C99A3E'; // sand
+const SITE = '#3F8F72';    // green
+
 export const CALENDAR_SOURCE_COLORS: Record<UnifiedCalendarItemSource, string> = {
-  calendar_event: '#3B82F6', // Blue (fallback — events use their event_type color)
-  reminder: '#EC4899',       // Pink
-  proposal: '#0D9488',       // Teal
-  task_deadline: '#84CC16',  // Lime
-  work_order: '#6366F1',     // Indigo — matches the Installation event type
-  shipment_eta: '#06B6D4',   // Cyan — matches the Delivery event type
-  ack_ship_date: '#8B5CF6',  // Purple — a factory commitment, not yet freight
+  calendar_event: SALES,
+  proposal: SALES,
+  reminder: TASKS,
+  task_deadline: TASKS,
+  ack_ship_date: FREIGHT,
+  shipment_eta: FREIGHT,
+  work_order: SITE,
 };
 
-
 export const CALENDAR_EVENT_TYPE_COLORS: Record<CalendarEventType, string> = {
-  Custom: '#3B82F6',        // Blue
-  Meeting: '#10B981',       // Emerald
-  'Site Visit': '#F97316',  // Orange
-  'Follow Up': '#F59E0B',   // Amber
-  Deadline: '#EF4444',      // Red
-  Milestone: '#8B5CF6',     // Purple
-  Delivery: '#06B6D4',      // Cyan
-  Installation: '#6366F1',  // Indigo
+  Custom: SALES,
+  Meeting: SALES,
+  'Follow Up': SALES,
+  Deadline: TASKS,
+  Milestone: TASKS,
+  Delivery: FREIGHT,
+  Installation: SITE,
+  'Site Visit': SITE,
 };
 
 export const CALENDAR_EVENT_TYPE_LABELS: Record<CalendarEventType, string> = {

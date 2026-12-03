@@ -1,4 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
+
+// Keeps old /today?q=… links landing on the same queue.
+function TodayRedirect() {
+  const q = useSearchParams()[0].get("q");
+  if (q === "drift") return <Navigate to="/analytics?tab=drift" replace />;
+  return <Navigate to={q ? `/dashboard?q=${q}` : "/dashboard"} replace />;
+}
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { MainLayout } from "@/components/common/layout/MainLayout";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
@@ -117,7 +124,7 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
     return (
       <div className="h-screen w-full bg-[var(--content-bg)] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-[var(--content-button-primary-bg)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-[var(--content-muted-text)]">Loading...</p>
         </div>
       </div>
@@ -184,10 +191,6 @@ const TaskBoard = lazy(() => import("@/pages/TaskBoard"));
 // Contacts page
 const Contacts = lazy(() => import("@/pages/Contacts"));
 
-// Back office: purchase order acknowledgment variance
-// Everything across every job that needs a person. Absorbs what the standalone
-// acknowledgment queue used to be.
-const Today = lazy(() => import("@/pages/Today"));
 // An order is part of a job, not a page of its own: this resolves the old
 // deep link to the job that owns it.
 const OrderRedirect = lazy(() => import("@/pages/OrderRedirect"));
@@ -213,7 +216,7 @@ const UiPreview = lazy(() => import("@/pages/dev/UiPreview"));
 // Loading component
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-screen">
-    <Loader2 className="h-8 w-8 animate-spin" />
+    <Loader2 className="h-8 w-8 animate-spin text-coral" />
   </div>
 );
 
@@ -324,12 +327,11 @@ export const AppRouter = () => (
           <Route path="/contacts" element={<Contacts />} />
           <Route path="/companies" element={<Navigate to="/contacts?type=company" replace />} />
 
-          {/* Back office: acknowledgment variance queue */}
-          <Route path="/today" element={<Today />} />
-          {/* The acknowledgment queue is a segment of Today now. */}
+          {/* Today merged into the Dashboard; rate drift moved to Analytics. */}
+          <Route path="/today" element={<TodayRedirect />} />
           <Route
             path="/acknowledgments"
-            element={<Navigate to="/today?q=acks" replace />}
+            element={<Navigate to="/dashboard?q=acks" replace />}
           />
           {/* The list of orders was the list of jobs wearing a different hat.
               Creating and importing one now happens on the job it belongs to. */}

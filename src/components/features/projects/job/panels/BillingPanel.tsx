@@ -33,6 +33,7 @@ export function BillingPanel({
         projectId={projectId}
         organizationId={organizationId}
         contractDefault={contractDefault}
+        hideEmpty
       />
     </div>
   );

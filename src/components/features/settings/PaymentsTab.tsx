@@ -224,7 +224,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('bank_name', editedBankName, setIsEditingBankName)}
                       disabled={isUpdating}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdating ? 'Saving...' : 'Save'}
                     </Button>
@@ -290,7 +290,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
                         setShowPasswordConfirm(true);
                       }}
                       disabled={isUpdating || (editedRoutingNumber !== '' && !isValidRoutingNumber(editedRoutingNumber))}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdating ? 'Saving...' : 'Save'}
                     </Button>
@@ -360,7 +360,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
                         setShowPasswordConfirm(true);
                       }}
                       disabled={isUpdating || (editedAccountNumber !== '' && !isValidAccountNumber(editedAccountNumber))}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdating ? 'Saving...' : 'Save'}
                     </Button>
@@ -429,7 +429,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('payment_url', editedPaymentUrl, setIsEditingPaymentUrl)}
                       disabled={isUpdating}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdating ? 'Saving...' : 'Save'}
                     </Button>
@@ -486,7 +486,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
                       size="sm"
                       onClick={() => handleUpdateField('payment_button_label', editedButtonLabel || 'Pay Online', setIsEditingButtonLabel)}
                       disabled={isUpdating}
-                      className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                      className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
                     >
                       {isUpdating ? 'Saving...' : 'Save'}
                     </Button>

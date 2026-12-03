@@ -134,8 +134,8 @@ function AttachmentChip({
       ) : (
         <File className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
       )}
-      <span className="text-[10px] text-gray-600 truncate max-w-[100px]">{attachment.file_name}</span>
-      <span className="text-[9px] text-gray-400">{fileSize}</span>
+      <span className="text-xs text-gray-600 truncate max-w-[100px]">{attachment.file_name}</span>
+      <span className="text-xs text-gray-400">{fileSize}</span>
       <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
         <a
           href={attachment.file_url}
@@ -388,14 +388,14 @@ export function TaskDetailOverlay({
             <div className="flex items-center gap-2">
               {/* Task reference first */}
               {task.reference && (
-                <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wide whitespace-nowrap">
+                <span className="text-xs font-mono text-gray-400 uppercase tracking-wide whitespace-nowrap">
                   {task.reference}
                 </span>
               )}
 
               {/* Status pill */}
               <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
-                <SelectTrigger className="h-6 text-[11px] border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[80px]">
+                <SelectTrigger className="h-6 text-xs border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[80px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -467,7 +467,7 @@ export function TaskDetailOverlay({
                 handleSave('priority', newPriority);
               }}
             >
-              <SelectTrigger className="h-6 text-[11px] border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[80px]">
+              <SelectTrigger className="h-6 text-xs border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[80px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -497,7 +497,7 @@ export function TaskDetailOverlay({
                 handleSave('assigned_to', newValue || null);
               }}
             >
-              <SelectTrigger className="h-6 text-[11px] border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[100px] max-w-[140px]">
+              <SelectTrigger className="h-6 text-xs border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[100px] max-w-[140px]">
                 <SelectValue placeholder="Unassigned" />
               </SelectTrigger>
               <SelectContent>
@@ -529,7 +529,7 @@ export function TaskDetailOverlay({
               <PopoverTrigger asChild>
                 <button
                   className={cn(
-                    'h-6 px-2 text-[11px] rounded-md flex items-center gap-1',
+                    'h-6 px-2 text-xs rounded-md flex items-center gap-1',
                     'bg-gray-50 hover:bg-gray-100 transition-colors',
                     dueDateInfo?.isOverdue && 'bg-red-50 text-red-600 hover:bg-red-100',
                     dueDateInfo?.isDueToday && 'bg-amber-50 text-amber-600 hover:bg-amber-100'
@@ -554,7 +554,7 @@ export function TaskDetailOverlay({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full mt-1 h-6 text-[10px] text-gray-500"
+                    className="w-full mt-1 h-6 text-xs text-gray-500"
                     onClick={() => {
                       setDueDate('');
                       handleSave('due_date', null);
@@ -615,7 +615,7 @@ export function TaskDetailOverlay({
                   if (newProjectId) trackEvent('task_linked_to_project');
                 }}
               >
-                <SelectTrigger className="h-6 text-[11px] border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[80px] max-w-[120px]">
+                <SelectTrigger className="h-6 text-xs border-0 bg-gray-50 hover:bg-gray-100 px-2 gap-1 rounded-md w-auto min-w-[80px] max-w-[120px]">
                   <FolderOpen className="w-3 h-3 text-purple-500" />
                   <SelectValue placeholder="No project" />
                 </SelectTrigger>
@@ -649,7 +649,7 @@ export function TaskDetailOverlay({
             {/* Description */}
             <div>
               <div className="flex items-center mb-1.5">
-                <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">Description</span>
+                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">Description</span>
               </div>
 
               <div
@@ -691,7 +691,7 @@ export function TaskDetailOverlay({
                       title="Add attachment"
                     >
                       {isUploadingAttachment ? (
-                        <div className="animate-spin w-3 h-3 border border-gray-300 border-t-gray-600 rounded-full" />
+                        <div className="animate-spin w-3 h-3 border border-coral border-t-transparent rounded-full" />
                       ) : (
                         <Paperclip className="w-3.5 h-3.5" />
                       )}
@@ -700,7 +700,7 @@ export function TaskDetailOverlay({
                       <button
                         onClick={handleDescriptionSave}
                         disabled={isSaving}
-                        className="h-5 px-2 flex items-center gap-0.5 text-[9px] font-medium text-white bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 rounded-sm transition-colors"
+                        className="h-5 px-2 flex items-center gap-0.5 text-xs font-medium text-white bg-coral hover:bg-coral-dark disabled:bg-indigo-300 rounded-sm transition-colors"
                       >
                         <Check className="w-2.5 h-2.5" />
                         {isSaving ? 'Saving' : 'Save'}
@@ -721,8 +721,8 @@ export function TaskDetailOverlay({
                     ))}
                     {isUploadingAttachment && (
                       <div className="flex items-center gap-1 px-2 py-1 rounded bg-blue-50 border border-blue-100">
-                        <div className="animate-spin w-2.5 h-2.5 border border-blue-300 border-t-blue-600 rounded-full" />
-                        <span className="text-[9px] text-blue-600">Uploading...</span>
+                        <div className="animate-spin w-2.5 h-2.5 border border-coral border-t-transparent rounded-full" />
+                        <span className="text-xs text-blue-600">Uploading...</span>
                       </div>
                     )}
                   </div>
@@ -732,7 +732,7 @@ export function TaskDetailOverlay({
                 {descriptionDragOver && (
                   <div className="flex items-center gap-2 px-3 py-2 bg-indigo-50 border-2 border-t-0 border-dashed border-indigo-400 rounded-b-sm">
                     <Paperclip className="w-4 h-4 text-indigo-500" />
-                    <p className="text-[11px] text-indigo-600 font-medium">Drop files here to attach</p>
+                    <p className="text-xs text-indigo-600 font-medium">Drop files here to attach</p>
                   </div>
                 )}
               </div>
@@ -751,11 +751,11 @@ export function TaskDetailOverlay({
                     <CaretDown className="w-3 h-3 text-gray-400" weight="bold" />
                   )}
                   <Paperclip className="w-3 h-3 text-gray-400" />
-                  <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                     Attachments
                   </span>
                   {attachments.length > 0 && (
-                    <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
+                    <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
                       {attachments.length}
                     </span>
                   )}
@@ -767,7 +767,7 @@ export function TaskDetailOverlay({
                       fileInputRef.current?.click();
                     }}
                     disabled={isUploadingAttachment}
-                    className="text-[10px] text-indigo-500 hover:text-indigo-600 font-medium"
+                    className="text-xs text-indigo-500 hover:text-indigo-600 font-medium"
                   >
                     + Add
                   </button>
@@ -779,7 +779,7 @@ export function TaskDetailOverlay({
                   {/* Uploading indicator */}
                   {isUploadingAttachment && (
                     <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-blue-50 border border-blue-100">
-                      <div className="animate-spin w-3 h-3 border-2 border-blue-300 border-t-blue-600 rounded-full" />
+                      <div className="animate-spin w-3 h-3 border-2 border-coral border-t-transparent rounded-full" />
                       <span className="text-xs text-blue-600">Uploading...</span>
                     </div>
                   )}
@@ -796,7 +796,7 @@ export function TaskDetailOverlay({
                       ))}
                     </div>
                   ) : !isUploadingAttachment ? (
-                    <p className="text-[10px] text-gray-400 text-center py-2">
+                    <p className="text-xs text-gray-400 text-center py-2">
                       No attachments. Drag files to description or click + Add
                     </p>
                   ) : null}
@@ -818,11 +818,11 @@ export function TaskDetailOverlay({
                     <CaretDown className="w-3 h-3 text-gray-400" weight="bold" />
                   )}
                   <ChatCircle className="w-3 h-3 text-gray-400" />
-                  <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                     Comments
                   </span>
                   {totalComments > 0 && (
-                    <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
+                    <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
                       {totalComments}
                     </span>
                   )}
@@ -869,7 +869,7 @@ export function TaskDetailOverlay({
                           {newComment.trim() && (
                             <button
                               onClick={handleAddComment}
-                              className="h-5 w-5 flex items-center justify-center text-white bg-indigo-500 hover:bg-indigo-600 rounded-sm transition-colors"
+                              className="h-5 w-5 flex items-center justify-center text-white bg-coral hover:bg-coral-dark rounded-sm transition-colors"
                             >
                               <PaperPlaneTilt className="w-3 h-3" />
                             </button>
@@ -880,7 +880,7 @@ export function TaskDetailOverlay({
                       {commentDragOver && (
                         <div className="flex items-center gap-2 px-3 py-1.5 bg-indigo-50 border-2 border-t-0 border-dashed border-indigo-400 rounded-b-md">
                           <Paperclip className="w-3.5 h-3.5 text-indigo-500" />
-                          <p className="text-[10px] text-indigo-600 font-medium">Drop files here</p>
+                          <p className="text-xs text-indigo-600 font-medium">Drop files here</p>
                         </div>
                       )}
                     </div>
@@ -889,7 +889,7 @@ export function TaskDetailOverlay({
                   {/* Comments List */}
                   {isLoadingComments ? (
                     <div className="flex items-center justify-center py-4">
-                      <div className="animate-spin w-4 h-4 border-2 border-gray-200 border-t-gray-600 rounded-full" />
+                      <div className="animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full" />
                     </div>
                   ) : topLevelComments.length > 0 ? (
                     <div className="space-y-3">
@@ -912,7 +912,7 @@ export function TaskDetailOverlay({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-gray-400 text-center py-3">No comments yet</p>
+                    <p className="text-xs text-gray-400 text-center py-3">No comments yet</p>
                   )}
                 </>
               )}
@@ -931,11 +931,11 @@ export function TaskDetailOverlay({
                     <CaretDown className="w-3 h-3 text-gray-400" weight="bold" />
                   )}
                   <ClockCounterClockwise className="w-3 h-3 text-gray-400" />
-                  <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                     Activity
                   </span>
                   {activities.length > 0 && (
-                    <span className="text-[9px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
+                    <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">
                       {activities.length}
                     </span>
                   )}
@@ -946,14 +946,14 @@ export function TaskDetailOverlay({
                 <div className="space-y-2">
                   {isLoadingActivities ? (
                     <div className="flex items-center justify-center py-4">
-                      <div className="animate-spin w-4 h-4 border-2 border-gray-200 border-t-gray-600 rounded-full" />
+                      <div className="animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full" />
                     </div>
                   ) : activities.length > 0 ? (
                     <div className="space-y-2">
                       {activities.map((activity) => (
                         <div
                           key={activity.id}
-                          className="flex items-start gap-2 text-[10px] text-gray-500 py-1"
+                          className="flex items-start gap-2 text-xs text-gray-500 py-1"
                         >
                           <Avatar className="h-4 w-4 flex-shrink-0 mt-0.5">
                             <AvatarFallback className="bg-gray-100 text-gray-500 text-[6px]">
@@ -991,7 +991,7 @@ export function TaskDetailOverlay({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[10px] text-gray-400 text-center py-2">No activity yet</p>
+                    <p className="text-xs text-gray-400 text-center py-2">No activity yet</p>
                   )}
                 </div>
               )}
@@ -1001,7 +1001,7 @@ export function TaskDetailOverlay({
 
         {/* Footer */}
         <div className="flex-shrink-0 px-4 py-2 border-t border-gray-50 bg-gray-50/50">
-          <div className="flex items-center text-[9px] text-gray-400">
+          <div className="flex items-center text-xs text-gray-400">
             <Clock className="w-2.5 h-2.5 mr-1" />
             Created {format(new Date(task.created_at), 'MMM d, yyyy')}
             {task.creator && <span className="ml-1">by {task.creator.full_name || task.creator.email}</span>}

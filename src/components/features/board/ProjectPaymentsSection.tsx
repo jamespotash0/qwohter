@@ -24,6 +24,8 @@ interface ProjectPaymentsSectionProps {
   organizationId: string;
   /** Default contract total for a new job (the linked proposal's value). */
   contractDefault?: number;
+  /** When a sibling already offers "create schedule", render nothing while empty. */
+  hideEmpty?: boolean;
 }
 
 const fmtCurrency = (amount: number) =>
@@ -47,6 +49,7 @@ export function ProjectPaymentsSection({
   projectId,
   organizationId,
   contractDefault = 0,
+  hideEmpty = false,
 }: ProjectPaymentsSectionProps) {
   const { data: jobs = [], isLoading } = useProjectPayments(projectId);
   const m = useProjectPaymentMutations(projectId);
@@ -56,6 +59,7 @@ export function ProjectPaymentsSection({
   }
 
   if (jobs.length === 0) {
+    if (hideEmpty) return null;
     return (
       <div className="space-y-2">
         <p className="text-xs text-gray-500">
@@ -71,7 +75,7 @@ export function ProjectPaymentsSection({
             })
           }
           disabled={m.createJob.isPending}
-          className="h-7 px-2.5 text-[11px] rounded-md bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors flex items-center gap-1 disabled:opacity-50"
+          className="h-7 px-2.5 text-xs rounded-md bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors flex items-center gap-1 disabled:opacity-50"
         >
           <Plus className="w-3 h-3" />
           Create payment plan
@@ -105,7 +109,7 @@ function PaymentJobCard({
       {/* Job header: name + contract total (editable) */}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-gray-700 truncate">{job.name}</span>
-        <label className="flex items-center gap-1 text-[11px] text-gray-400">
+        <label className="flex items-center gap-1 text-xs text-gray-400">
           Contract
           <input
             type="number"
@@ -114,7 +118,7 @@ function PaymentJobCard({
               const v = parseFloat(e.target.value) || 0;
               if (v !== job.contract_total) m.updateJob.mutate({ id: job.id, patch: { contract_total: v } });
             }}
-            className="w-24 h-6 px-1.5 text-right text-[11px] rounded border border-gray-200 bg-gray-50"
+            className="w-24 h-6 px-1.5 text-right text-xs rounded border border-gray-200 bg-gray-50"
           />
         </label>
       </div>
@@ -132,7 +136,7 @@ function PaymentJobCard({
       </div>
 
       {/* Allocation summary */}
-      <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 text-[11px]">
+      <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 text-xs">
         <span className="text-gray-400">
           Allocated {fmtCurrency(alloc.allocated)} of {fmtCurrency(job.contract_total)}
         </span>
@@ -158,7 +162,7 @@ function PaymentJobCard({
           })
         }
         disabled={m.createPhase.isPending}
-        className="h-6 px-2 text-[11px] rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1 disabled:opacity-50"
+        className="h-6 px-2 text-xs rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1 disabled:opacity-50"
       >
         <Plus className="w-3 h-3" />
         Add phase
@@ -188,14 +192,14 @@ function PhaseRow({
         onBlur={(e) => {
           if (e.target.value !== phase.name) m.updatePhase.mutate({ id: phase.id, patch: { name: e.target.value } });
         }}
-        className="flex-1 min-w-0 h-6 px-1.5 text-[11px] rounded border border-transparent hover:border-gray-200 bg-transparent"
+        className="flex-1 min-w-0 h-6 px-1.5 text-xs rounded border border-transparent hover:border-gray-200 bg-transparent"
       />
 
       {/* Amount type */}
       <select
         value={phase.amount_type}
         onChange={(e) => m.updatePhase.mutate({ id: phase.id, patch: { amount_type: e.target.value as BillingPhase['amount_type'] } })}
-        className="h-6 text-[11px] px-1 rounded border border-gray-200 bg-gray-50"
+        className="h-6 text-xs px-1 rounded border border-gray-200 bg-gray-50"
       >
         <option value="percent">%</option>
         <option value="fixed">$</option>
@@ -209,14 +213,14 @@ function PhaseRow({
           const v = parseFloat(e.target.value) || 0;
           if (v !== phase.amount_value) m.updatePhase.mutate({ id: phase.id, patch: { amount_value: v } });
         }}
-        className="w-16 h-6 px-1.5 text-right text-[11px] rounded border border-gray-200 bg-gray-50"
+        className="w-16 h-6 px-1.5 text-right text-xs rounded border border-gray-200 bg-gray-50"
       />
 
       {/* Resolved $ */}
-      <span className="w-16 text-right text-[11px] text-gray-500 tabular-nums">{fmtCurrency(resolved)}</span>
+      <span className="w-16 text-right text-xs text-gray-500 tabular-nums">{fmtCurrency(resolved)}</span>
 
       {/* Status */}
-      <span className={`px-1.5 py-0.5 rounded text-[10px] ${PHASE_STATUS_COLORS[phase.status]}`}>
+      <span className={`px-1.5 py-0.5 rounded text-xs ${PHASE_STATUS_COLORS[phase.status]}`}>
         {phase.status}
       </span>
 

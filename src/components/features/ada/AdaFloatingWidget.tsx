@@ -268,7 +268,7 @@ export const AdaFloatingWidget: React.FC = () => {
 
             {/* AI badge */}
             <span className={cn(
-              'px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide',
+              'px-1.5 py-0.5 rounded text-xs font-semibold uppercase tracking-wide',
               'bg-white/20 dark:bg-gray-900/20'
             )}>
               AI
@@ -276,7 +276,7 @@ export const AdaFloatingWidget: React.FC = () => {
 
             {/* Beta badge */}
             <span className={cn(
-              'px-1.5 py-0.5 rounded text-[9px] font-medium uppercase',
+              'px-1.5 py-0.5 rounded text-xs font-medium uppercase',
               'bg-amber-400/30 text-amber-200 dark:bg-amber-500/20 dark:text-amber-300'
             )}>
               Beta
@@ -287,7 +287,7 @@ export const AdaFloatingWidget: React.FC = () => {
               <span className={cn(
                 'absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1',
                 'flex items-center justify-center',
-                'rounded-full text-[10px] font-bold',
+                'rounded-full text-xs font-bold',
                 'bg-blue-500 text-white'
               )}>
                 {unreadCount > 9 ? '9+' : unreadCount}
@@ -326,7 +326,7 @@ export const AdaFloatingWidget: React.FC = () => {
                     'flex items-center justify-center'
                   )}
                 >
-                  <span className="text-[10px] font-bold text-white dark:text-gray-900">A</span>
+                  <span className="text-xs font-bold text-white dark:text-gray-900">A</span>
                 </div>
                 <h2 className="font-medium text-gray-900 dark:text-white text-sm">
                   Ada
@@ -414,13 +414,13 @@ export const AdaFloatingWidget: React.FC = () => {
                     <div className="flex gap-1">
                       <button
                         onClick={() => setShowClearConfirm(false)}
-                        className="px-2 py-1 text-[10px] text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                        className="px-2 py-1 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
                       >
                         Cancel
                       </button>
                       <button
                         onClick={handleClearChat}
-                        className="px-2 py-1 text-[10px] text-red-600 hover:text-red-700 dark:text-red-400 font-medium"
+                        className="px-2 py-1 text-xs text-red-600 hover:text-red-700 dark:text-red-400 font-medium"
                       >
                         Clear
                       </button>

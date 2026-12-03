@@ -160,7 +160,7 @@ function CalculatorPopover() {
   };
 
   const btnClass = "h-8 text-xs font-medium rounded bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors";
-  const fnBtnClass = "h-8 text-[10px] font-medium rounded bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors";
+  const fnBtnClass = "h-8 text-xs font-medium rounded bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors";
   const opBtnClass = "h-8 text-xs font-medium rounded bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-900/50 transition-colors";
 
   return (
@@ -186,7 +186,7 @@ function CalculatorPopover() {
             <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">Calculator</span>
             <button
               onClick={clear}
-              className="text-[10px] px-2 py-0.5 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="text-xs px-2 py-0.5 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
             >
               Clear
             </button>
@@ -273,7 +273,7 @@ function CalculatorPopover() {
           {/* History */}
           {history.length > 0 && (
             <div className="border-t border-gray-200 dark:border-gray-700 pt-2">
-              <p className="text-[10px] text-gray-400 uppercase tracking-wide mb-1">History</p>
+              <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">History</p>
               <div className="space-y-0.5 max-h-16 overflow-y-auto">
                 {history.map((item, idx) => (
                   <button
@@ -283,7 +283,7 @@ function CalculatorPopover() {
                       const parts = item.split(' = ');
                       if (parts[0]) setExpression(parts[0]);
                     }}
-                    className="block w-full text-left text-[10px] font-mono text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 truncate"
+                    className="block w-full text-left text-xs font-mono text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 truncate"
                   >
                     {item}
                   </button>
@@ -432,7 +432,7 @@ function SortableSectionRow({
             {FULFILLMENT_TYPES.map((type) => (
               <SelectItem key={type} value={type}>
                 <span className="font-medium">{FULFILLMENT_TYPE_LABELS[type].label}</span>
-                <span className="block text-[10px] text-gray-500">
+                <span className="block text-xs text-gray-500">
                   {FULFILLMENT_TYPE_LABELS[type].description}
                 </span>
               </SelectItem>
@@ -443,7 +443,7 @@ function SortableSectionRow({
 
       {/* Collapsed by default checkbox */}
       <div className="col-span-1">
-        <label className="flex items-center gap-1.5 text-[10px] text-gray-500 whitespace-nowrap cursor-pointer">
+        <label className="flex items-center gap-1.5 text-xs text-gray-500 whitespace-nowrap cursor-pointer">
           <input
             type="checkbox"
             checked={section.collapsed}
@@ -1127,7 +1127,7 @@ export function PricingTab({ mode }: PricingTabProps) {
                           disabled
                           className={cn(disabledInputClassName, 'text-center pr-5')}
                         />
-                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">
+                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">
                           %
                         </span>
                       </div>
@@ -1318,7 +1318,7 @@ export function PricingTab({ mode }: PricingTabProps) {
                                     </div>
                                   )}
                                 </div>
-                                <p className="text-[10px] text-gray-400 pt-1 italic">
+                                <p className="text-xs text-gray-400 pt-1 italic">
                                   Edit in Products tab
                                 </p>
                               </div>
@@ -1375,7 +1375,7 @@ export function PricingTab({ mode }: PricingTabProps) {
                       {/* Unit Cost */}
                       <div className="col-span-2">
                         <div className="relative">
-                          <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">$</span>
+                          <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">$</span>
                           <Input
                             type="number"
                             inputMode="decimal"
@@ -1417,7 +1417,7 @@ export function PricingTab({ mode }: PricingTabProps) {
                                 markupType: markupType === 'percent' ? 'dollar' : 'percent',
                               })
                             }
-                            className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-coral text-[9px] font-medium"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-coral text-xs font-medium"
                             title={`Click to switch to ${markupType === 'percent' ? 'dollar' : 'percent'}`}
                           >
                             {markupType === 'percent' ? '%' : '$'}
@@ -1449,7 +1449,7 @@ export function PricingTab({ mode }: PricingTabProps) {
                                 discountType: discountType === 'percent' ? 'dollar' : 'percent',
                               })
                             }
-                            className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-coral text-[9px] font-medium"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-400 hover:text-coral text-xs font-medium"
                             title={`Click to switch to ${discountType === 'percent' ? 'dollar' : 'percent'}`}
                           >
                             {discountType === 'percent' ? '%' : '$'}
@@ -1481,7 +1481,7 @@ export function PricingTab({ mode }: PricingTabProps) {
                             >
                               {formatCurrency(sellPrice)}
                               {item.isTaxable && salesTaxPercent > 0 && (
-                                <span className="text-[10px] text-blue-500 ml-1">
+                                <span className="text-xs text-blue-500 ml-1">
                                   +{formatCurrency(itemTax)}
                                 </span>
                               )}
@@ -1551,7 +1551,7 @@ export function PricingTab({ mode }: PricingTabProps) {
                       variant="ghost"
                       size="sm"
                       onClick={() => addLineItem(section.id)}
-                      className="text-gray-400 hover:text-coral hover:bg-coral/5 h-6 text-[10px]"
+                      className="text-gray-400 hover:text-coral hover:bg-coral/5 h-6 text-xs"
                     >
                       <Plus className="w-3 h-3 mr-1" />
                       Add Item
@@ -1632,14 +1632,14 @@ export function PricingTab({ mode }: PricingTabProps) {
                     </SelectTrigger>
                     <SelectContent className="max-h-80 w-64">
                       {/* States section */}
-                      <div className="px-2 py-1 text-[10px] font-medium text-gray-400 uppercase tracking-wider">States</div>
+                      <div className="px-2 py-1 text-xs font-medium text-gray-400 uppercase tracking-wider">States</div>
                       {stateOptions.filter(opt => !opt.isCity).map((opt) => (
                         <SelectItem key={opt.value} value={opt.value} className="text-xs">
                           {opt.label}
                         </SelectItem>
                       ))}
                       {/* Cities section */}
-                      <div className="px-2 py-1 mt-1 border-t text-[10px] font-medium text-gray-400 uppercase tracking-wider">Cities</div>
+                      <div className="px-2 py-1 mt-1 border-t text-xs font-medium text-gray-400 uppercase tracking-wider">Cities</div>
                       {stateOptions.filter(opt => opt.isCity).map((opt) => (
                         <SelectItem key={opt.value} value={opt.value} className="text-xs">
                           {opt.label}

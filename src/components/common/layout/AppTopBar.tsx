@@ -150,7 +150,7 @@ export function AppTopBar({ onLogout }: AppTopBarProps) {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <p className="text-sm font-medium truncate">{userDisplayName}</p>
-                    <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wide bg-[var(--content-table-row-selected)] text-[var(--sidebar-icon-active)]">
+                    <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md text-xs font-medium uppercase tracking-wide bg-[var(--content-table-row-selected)] text-[var(--sidebar-icon-active)]">
                       {roleLabel}
                     </span>
                   </div>
@@ -163,19 +163,19 @@ export function AppTopBar({ onLogout }: AppTopBarProps) {
               {canManageBilling && trialDaysRemaining !== null && (
                 <>
                   <div className="px-2 py-2">
-                    <div className="rounded-lg bg-gradient-to-r from-[var(--brand-orange-600)] to-[var(--brand-orange-800)] p-3 text-white shadow-sm">
-                      <div className="flex items-center gap-2 mb-1">
+                    <div className="rounded-lg border border-[var(--content-card-border)] p-3">
+                      <div className="flex items-center gap-2 mb-1 text-[var(--content-header-text)]">
                         <Clock size={14} />
-                        <span className="text-xs font-semibold">Free Trial</span>
+                        <span className="text-xs font-semibold">Free trial</span>
                       </div>
-                      <p className="text-xs opacity-90">
+                      <p className="text-xs text-[var(--content-muted-text)]">
                         {trialDaysRemaining} {trialDaysRemaining === 1 ? "day" : "days"} remaining
                       </p>
                       <button
                         onClick={() => navigate("/settings?tab=billing")}
-                        className="w-full mt-2 h-7 rounded-md text-xs bg-white/20 hover:bg-white/30 transition-colors"
+                        className="w-full mt-2 h-8 rounded-md border border-[var(--content-card-border)] text-xs font-medium text-[var(--content-header-text)] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                       >
-                        Manage Plan
+                        Manage plan
                       </button>
                     </div>
                   </div>
@@ -186,17 +186,17 @@ export function AppTopBar({ onLogout }: AppTopBarProps) {
               {canManageBilling && inGracePeriod && (
                 <>
                   <div className="px-2 py-2">
-                    <div className="rounded-lg bg-gradient-to-r from-red-500 to-red-600 p-3 text-white shadow-sm border border-red-400">
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
                       <div className="flex items-center gap-2 mb-1">
-                        <Clock size={14} className="animate-pulse" />
-                        <span className="text-xs font-semibold">Trial Expired!</span>
+                        <Clock size={14} />
+                        <span className="text-xs font-semibold">Trial expired</span>
                       </div>
-                      <p className="text-xs opacity-90">
+                      <p className="text-xs">
                         Grace period: {graceDaysRemaining} {graceDaysRemaining === 1 ? "day" : "days"} left
                       </p>
                       <button
                         onClick={() => navigate("/settings?tab=billing&upgrade=true")}
-                        className="w-full mt-2 h-7 rounded-md text-xs font-semibold bg-white/30 hover:bg-white/40 transition-colors"
+                        className="w-full mt-2 h-8 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors"
                       >
                         Add Payment Method
                       </button>

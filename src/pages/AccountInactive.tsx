@@ -110,7 +110,7 @@ const AccountInactive: React.FC = () => {
   if (!isValidRedirect) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#FFFEFA] via-[#FFF9F7] to-[#FFE8E3]">
-        <div className="w-10 h-10 border-4 border-[#ee6c4d] border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-coral border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -161,7 +161,7 @@ const AccountInactive: React.FC = () => {
         <div className="flex gap-3 justify-center mb-6">
           <Button
             onClick={handleContactSupport}
-            className="h-12 px-6 rounded-full bg-[#ee6c4d] hover:bg-[#d95b3e] text-white font-semibold flex items-center gap-2 shadow-lg shadow-[#ee6c4d]/20"
+            className="h-12 px-6 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold flex items-center gap-2 shadow-lg shadow-[#ee6c4d]/20"
             style={{ fontFamily: 'Urbanist, sans-serif' }}
           >
             <Mail className="w-4 h-4" />

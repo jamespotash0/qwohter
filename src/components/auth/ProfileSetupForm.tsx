@@ -40,7 +40,7 @@ export const ProfileSetupForm: React.FC<ProfileSetupFormProps> = ({
 
       <Button
         type="submit"
-        className="w-full bg-slate-600 hover:bg-slate-700 text-white font-semibold h-12 transition-colors"
+        className="w-full bg-coral hover:bg-coral-dark text-white font-semibold h-12 transition-colors"
         disabled={loading || !fullName}
       >
         {loading ? "Saving..." : "Continue"}

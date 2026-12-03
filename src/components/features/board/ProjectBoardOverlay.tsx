@@ -99,11 +99,11 @@ export function ProjectBoardOverlay({
                 {project.proposal?.project_name || 'Untitled Project'}
               </h2>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-[10px] font-mono text-gray-400 uppercase">
+                <span className="text-xs font-mono text-gray-400 uppercase">
                   {project.proposal?.proposal_number || 'No #'}
                 </span>
                 <span className="text-gray-300">·</span>
-                <span className="text-[11px] text-gray-500">{project.workflow_status}</span>
+                <span className="text-xs text-gray-500">{project.workflow_status}</span>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -111,7 +111,7 @@ export function ProjectBoardOverlay({
                   actually lives — orders, acknowledgments, changes, activity. */}
               <a
                 href={`/projects/${project.id}`}
-                className="rounded-md px-2 py-1 text-[11px] font-medium text-[#ee6c4d] hover:bg-orange-50 transition-colors"
+                className="rounded-md px-2 py-1 text-xs font-medium text-[#ee6c4d] hover:bg-orange-50 transition-colors"
               >
                 Open full project →
               </a>
@@ -130,7 +130,7 @@ export function ProjectBoardOverlay({
             <select
               value={project.priority || ''}
               onChange={(e) => { trackEvent('project_field_edited', { field: 'priority' }); handleUpdate({ priority: (e.target.value as ProjectPriority) || null }); }}
-              className={`h-6 text-[11px] px-2 rounded-md border-0 bg-gray-50 hover:bg-gray-100 cursor-pointer ${
+              className={`h-6 text-xs px-2 rounded-md border-0 bg-gray-50 hover:bg-gray-100 cursor-pointer ${
                 project.priority === 'High' || project.priority === 'Highest'
                   ? 'text-red-600'
                   : project.priority === 'Medium'
@@ -151,7 +151,7 @@ export function ProjectBoardOverlay({
               type="date"
               value={project.completion_date || ''}
               onChange={(e) => { trackEvent('project_field_edited', { field: 'completion_date' }); handleUpdate({ completion_date: e.target.value || null }); }}
-              className="h-6 text-[11px] w-28 border-0 bg-gray-50 hover:bg-gray-100 px-2"
+              className="h-6 text-xs w-28 border-0 bg-gray-50 hover:bg-gray-100 px-2"
               placeholder="Due date"
             />
 
@@ -159,7 +159,7 @@ export function ProjectBoardOverlay({
             {project.proposal?.id && (
               <button
                 onClick={() => { window.location.href = `/proposals/${project.proposal!.id}/edit`; }}
-                className="h-6 px-2.5 text-[11px] rounded-md bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors flex items-center gap-1"
+                className="h-6 px-2.5 text-xs rounded-md bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors flex items-center gap-1"
               >
                 <FileIcon className="w-3 h-3" />
                 Proposal
@@ -182,7 +182,7 @@ export function ProjectBoardOverlay({
                 ) : (
                   <CaretDownIcon className="w-3 h-3 text-gray-400" />
                 )}
-                <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                   Project Details
                 </span>
               </button>
@@ -227,7 +227,7 @@ export function ProjectBoardOverlay({
                 ) : (
                   <CaretDownIcon className="w-3 h-3 text-gray-400" />
                 )}
-                <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                   Timeline
                 </span>
               </button>
@@ -255,7 +255,7 @@ export function ProjectBoardOverlay({
                 ) : (
                   <CaretDownIcon className="w-3 h-3 text-gray-400" />
                 )}
-                <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                   Tasks
                 </span>
               </button>
@@ -282,7 +282,7 @@ export function ProjectBoardOverlay({
                   ) : (
                     <CaretDownIcon className="w-3 h-3 text-gray-400" />
                   )}
-                  <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                     Payments
                   </span>
                 </button>
@@ -309,7 +309,7 @@ export function ProjectBoardOverlay({
                 ) : (
                   <CaretDownIcon className="w-3 h-3 text-gray-400" />
                 )}
-                <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
                   Documents
                 </span>
               </button>

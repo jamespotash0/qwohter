@@ -289,7 +289,7 @@ const ResetPassword = () => {
                   </p>
                   <Button
                     onClick={() => navigate("/forgot-password")}
-                    className="w-full h-12 bg-[#ee6c4d] hover:bg-[#ee6c4d]/90 text-white font-semibold rounded-full"
+                    className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full"
                     style={{ fontFamily: 'Urbanist, sans-serif' }}
                   >
                     Send a new link
@@ -414,7 +414,7 @@ const ResetPassword = () => {
 
                   <Button
                     type="submit"
-                    className="w-full h-12 bg-[#ee6c4d] hover:bg-[#ee6c4d]/90 text-white font-semibold rounded-full transition-all duration-200"
+                    className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full transition-all duration-200"
                     style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
                     disabled={loading || !passwordValidation.isValid || password !== confirmPassword || !sessionReady}
                   >
@@ -443,7 +443,7 @@ const ResetPassword = () => {
 
                   <Button
                     onClick={() => navigate("/sign-in")}
-                    className="w-full h-12 bg-[#ee6c4d] hover:bg-[#ee6c4d]/90 text-white font-semibold rounded-full transition-all duration-200"
+                    className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full transition-all duration-200"
                     style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
                   >
                     Continue to sign in

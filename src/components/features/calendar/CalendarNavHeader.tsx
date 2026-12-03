@@ -98,7 +98,7 @@ export const CalendarNavHeader: React.FC<CalendarNavHeaderProps> = ({
           className={cn(
             'px-3 py-1.5 text-xs font-medium rounded-md transition-all',
             view === opt.value
-              ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
+              ? 'bg-coral text-white shadow-sm'
               : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300',
           )}
         >

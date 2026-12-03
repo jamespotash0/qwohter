@@ -170,7 +170,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
       {/* ── All-day events ── */}
       {allDayItems.length > 0 && (
         <div className="mb-3 space-y-1">
-          <span className="text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+          <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">
             All Day
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -213,7 +213,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
             >
               {/* Time label */}
               <div className="w-16 flex-shrink-0 pr-3 pt-1.5 text-right">
-                <span className="text-[11px] text-gray-400 dark:text-gray-500 font-medium">
+                <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">
                   {hour === 0
                     ? '12 AM'
                     : hour < 12
@@ -265,7 +265,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
                     {item.title}
                   </span>
                   <span
-                      className="text-[9px] font-medium px-1.5 py-0.5 rounded flex-shrink-0 truncate"
+                      className="text-xs font-medium px-1.5 py-0.5 rounded flex-shrink-0 truncate"
                       style={{ backgroundColor: `${item.color}20`, color: item.color }}
                     >
                       {item.source === 'calendar_event' && item.calendarEvent
@@ -274,7 +274,7 @@ export const CalendarDayView: React.FC<CalendarDayViewProps> = ({
                     </span>
                 </div>
                 {height >= 40 && (
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     {format(parseISO(item.date), 'h:mm a')}
                     {item.endDate && ` – ${format(parseISO(item.endDate), 'h:mm a')}`}
                   </p>

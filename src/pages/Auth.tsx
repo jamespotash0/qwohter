@@ -746,7 +746,7 @@ const Auth = () => {
     return (
       <div className="min-h-screen bg-[#FFFEFA] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-10 h-10 border-4 border-[#EE6C4D] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-10 h-10 border-4 border-coral border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p
             className="text-[#171717]/50 text-sm"
             style={{ fontFamily: 'Urbanist, sans-serif' }}

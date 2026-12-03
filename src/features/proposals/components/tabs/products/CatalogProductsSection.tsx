@@ -128,7 +128,7 @@ function CatalogProductCard({
       <ManufacturerLine rawData={rawData} />
 
       {/* Product Details */}
-      <div className="space-y-1 text-[11px]">
+      <div className="space-y-1 text-xs">
         <KeyInfoRow rawData={rawData} />
         <SpecificationFields rawData={rawData} />
       </div>
@@ -144,7 +144,7 @@ function ManufacturerLine({ rawData }: { rawData: Record<string, unknown> | unde
   if (!manufacturer && !series && !model) return null;
 
   return (
-    <div className="flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-400 mb-1 pb-1 border-b border-gray-100 dark:border-gray-700">
+    <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 mb-1 pb-1 border-b border-gray-100 dark:border-gray-700">
       {manufacturer && <span className="font-medium">{manufacturer}</span>}
       {manufacturer && series && <span className="text-gray-400">|</span>}
       {series && <span>{series}</span>}

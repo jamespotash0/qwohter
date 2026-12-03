@@ -317,7 +317,7 @@ const ContactUs = () => {
         {/* Get a Demo Button */}
         <Button
           onClick={() => navigate('/demo')}
-          className="mt-[40px] w-[198px] h-[48px] bg-[#ee6c4d] hover:bg-[#d95b3e] text-white rounded-full transition-colors"
+          className="mt-[40px] w-[198px] h-[48px] bg-coral hover:bg-coral-dark text-white rounded-full transition-colors"
           style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 600, fontSize: '18px', lineHeight: '28px' }}
         >
           Get a demo now

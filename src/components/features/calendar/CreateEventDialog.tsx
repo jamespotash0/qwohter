@@ -225,7 +225,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
 
           {/* ── Event Type pills ── */}
           <div className="space-y-2.5">
-            <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-[0.08em]">
+            <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-[0.08em]">
               Event Type
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -266,7 +266,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
           {/* ── Schedule section ── */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-[0.08em] flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-[0.08em] flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
                 Schedule
               </span>
@@ -309,7 +309,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
               {/* Start row */}
               <div>
                 {hasEndDate && (
-                  <Label className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1.5 block">
+                  <Label className="text-xs text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1.5 block">
                     Start
                   </Label>
                 )}
@@ -318,7 +318,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                   style={{ gridTemplateColumns: allDay ? '1fr' : '1fr 1fr' }}
                 >
                   <div className="space-y-1.5">
-                    <Label className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                    <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                       Date
                     </Label>
                     <Input
@@ -336,7 +336,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                   </div>
                   {!allDay && (
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1">
+                      <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         Time
                       </Label>
@@ -354,7 +354,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
               {/* End row */}
               {hasEndDate && (
                 <div>
-                  <Label className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1.5 block">
+                  <Label className="text-xs text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1.5 block">
                     End
                   </Label>
                   <div
@@ -362,7 +362,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                     style={{ gridTemplateColumns: allDay ? '1fr' : '1fr 1fr' }}
                   >
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                      <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                         Date
                       </Label>
                       <Input
@@ -375,7 +375,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                     </div>
                     {!allDay && (
                       <div className="space-y-1.5">
-                        <Label className="text-[11px] text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1">
+                        <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           Time
                         </Label>

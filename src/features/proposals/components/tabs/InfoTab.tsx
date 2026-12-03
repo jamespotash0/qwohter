@@ -984,7 +984,7 @@ export const InfoTab = forwardRef<InfoTabRef, InfoTabProps>(function InfoTab(
                       className="h-6 px-2 gap-1"
                     >
                       <UserPlus className="w-3 h-3" />
-                      <span className="text-[10px]">Save Contact</span>
+                      <span className="text-xs">Save Contact</span>
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top">

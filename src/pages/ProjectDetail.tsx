@@ -52,6 +52,7 @@ import {
   AUX_VIEWS,
   type AuxView,
   type JobActions,
+  type JobActionKey,
 } from '@/components/features/projects/job';
 import { ProjectActivityFeed } from '@/components/features/projects/ProjectActivityFeed';
 import { ChangeOrdersPanel } from '@/components/features/projects/ChangeOrdersPanel';
@@ -197,8 +198,23 @@ export default function ProjectDetailPage() {
   // One button, chosen by where the job is rather than where the reader is
   // looking. Most of them move to the panel that owns the work; the two that
   // open a dialog do so because there is nothing to choose between first.
+  // Hidden when the panel on screen already offers the same action.
+  const ACTION_SHOWN_IN: Record<JobActionKey, JobStage[]> = {
+    createOrder: ['Quoted', 'Released'],
+    fanOut: ['Released'],
+    recordAck: ['Ordering'],
+    addShipment: ['Awaiting delivery'],
+    receive: ['Receiving'],
+    scheduleWork: ['Installing'],
+    createBilling: ['Ready to bill'],
+  };
   const actionKey = STAGE_ACTION_KEYS[stage];
-  const primaryAction = actionKey ? (
+  const panelOffersAction =
+    !!actionKey &&
+    (auxView
+      ? auxView === 'lines' && actionKey === 'createOrder'
+      : !!selectedStage && ACTION_SHOWN_IN[actionKey].includes(selectedStage));
+  const primaryAction = actionKey && !panelOffersAction ? (
     <Button
       size="sm"
       onClick={() => {

@@ -41,7 +41,6 @@ export function TransitPanel({ salesOrderId, actions }: TransitPanelProps) {
       </div>
       <ShipmentsPanel
         salesOrderId={salesOrderId}
-        onRecordShipment={() => actions.onShip(null)}
         onReceive={(shipmentId, vendorPOId) => actions.onReceive(vendorPOId, shipmentId)}
       />
     </div>

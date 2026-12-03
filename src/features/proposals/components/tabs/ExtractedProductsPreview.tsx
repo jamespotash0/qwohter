@@ -180,7 +180,7 @@ export function ExtractedProductsPreview({
           <Button
             onClick={handleConfirm}
             disabled={selectedCount === 0}
-            className="bg-purple-600 hover:bg-purple-700 text-white"
+            className="bg-coral hover:bg-coral-dark text-white"
           >
             <Check className="w-4 h-4 mr-2" />
             Add {selectedCount} Product{selectedCount !== 1 ? 's' : ''}

@@ -179,11 +179,11 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
             <Icon className="w-2.5 h-2.5 text-white" />
           </div>
           <div className="flex items-center gap-1.5">
-            <p className="text-[9px] font-medium text-blue-600 dark:text-blue-400 uppercase">
+            <p className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase">
               Confirm
             </p>
-            <span className="text-[9px] text-gray-400">•</span>
-            <p className="text-[10px] font-medium text-gray-900 dark:text-white">
+            <span className="text-xs text-gray-400">•</span>
+            <p className="text-xs font-medium text-gray-900 dark:text-white">
               {ACTION_LABELS[action.type]}
             </p>
           </div>
@@ -194,14 +194,14 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
       <div className="px-2.5 py-2 space-y-1.5">
         {/* Title */}
         {action.params.title && (
-          <p className="text-[10px] font-medium text-gray-900 dark:text-white">
+          <p className="text-xs font-medium text-gray-900 dark:text-white">
             {action.params.title}
           </p>
         )}
 
         {/* Description / Body / Message */}
         {(action.params.description || action.params.body || action.params.message) && (
-          <p className="text-[9px] text-gray-600 dark:text-gray-400 line-clamp-2">
+          <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2">
             {action.params.description || action.params.body || action.params.message}
           </p>
         )}
@@ -317,7 +317,7 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
           {(action.params.due_date || action.params.scheduled_for) && (
             <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800">
               <Calendar className="w-2.5 h-2.5 text-gray-500" />
-              <span className="text-[9px] text-gray-600 dark:text-gray-400">
+              <span className="text-xs text-gray-600 dark:text-gray-400">
                 {formatDate(action.params.due_date || action.params.scheduled_for)}
               </span>
             </div>
@@ -330,7 +330,7 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
               PRIORITY_COLORS[action.params.priority] || PRIORITY_COLORS.medium
             )}>
               <Flag className="w-2.5 h-2.5" />
-              <span className="text-[9px] font-medium capitalize">
+              <span className="text-xs font-medium capitalize">
                 {action.params.priority}
               </span>
             </div>
@@ -339,7 +339,7 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
           {/* Tone */}
           {action.params.tone && (
             <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800">
-              <span className="text-[9px] text-gray-600 dark:text-gray-400 capitalize">
+              <span className="text-xs text-gray-600 dark:text-gray-400 capitalize">
                 {action.params.tone}
               </span>
             </div>
@@ -348,7 +348,7 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
 
         {/* Proposal context */}
         {action.proposalName && (
-          <p className="text-[9px] text-gray-500 dark:text-gray-400 pt-1 border-t border-blue-200/50 dark:border-blue-800/50">
+          <p className="text-xs text-gray-500 dark:text-gray-400 pt-1 border-t border-blue-200/50 dark:border-blue-800/50">
             → {action.proposalName}
           </p>
         )}
@@ -362,8 +362,8 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
           className={cn(
             'flex-1 flex items-center justify-center gap-1',
             'px-2 py-1 rounded',
-            'bg-blue-600 hover:bg-blue-700',
-            'text-white text-[10px] font-medium',
+            'bg-coral hover:bg-coral-dark',
+            'text-white text-xs font-medium',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             'transition-colors duration-150'
           )}
@@ -384,7 +384,7 @@ export const AdaActionConfirmation: React.FC<AdaActionConfirmationProps> = ({
           className={cn(
             'px-2 py-1 rounded',
             'border border-gray-200 dark:border-gray-700',
-            'text-gray-500 dark:text-gray-400 text-[10px]',
+            'text-gray-500 dark:text-gray-400 text-xs',
             'hover:bg-gray-50 dark:hover:bg-gray-800',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             'transition-colors duration-150'

@@ -56,7 +56,7 @@ export const ManageRemindersDialog: React.FC<ManageRemindersDialogProps> = ({
 
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+            <Loader2 className="w-5 h-5 animate-spin" />
           </div>
         ) : activeTokens.length === 0 ? (
           <div className="text-center py-8">
@@ -192,7 +192,7 @@ function TokenReminderCard({ token, onUpdated }: { token: SigningToken; onUpdate
       )}
 
       {/* Status info */}
-      <div className="flex items-center gap-3 text-[11px] text-gray-400">
+      <div className="flex items-center gap-3 text-xs text-gray-400">
         {config.enabled ? (
           <>
             <span>{sentCount} of {config.maxReminders} sent</span>

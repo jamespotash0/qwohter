@@ -6,7 +6,6 @@ import {
   AddressBook,
   CheckSquare,
   CalendarBlankIcon,
-  Sun,
 } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -48,9 +47,9 @@ const ALL_ROLES = ['Owner', 'Admin', 'Member'];
  * were stages of a job, not places — an order belongs to the job that sold it,
  * and an unanswered acknowledgment belongs in the cross-job queue with every
  * other thing waiting on a person. Both are still reachable: /orders/:id
- * resolves to its job, and /acknowledgments lands on Today.
+ * resolves to its job, and /acknowledgments lands on the Dashboard queue.
  *
- * What is left divides cleanly. Today and Dashboard are where you start;
+ * What is left divides cleanly. Dashboard is where you start;
  * Pipeline is the money moving through; Work is time and people; Reference is
  * what you look things up in.
  */
@@ -58,8 +57,6 @@ const menuGroups: MenuGroup[] = [
   {
     label: null,
     items: [
-      // Everything across every job that needs a person, worst first.
-      { title: "Today", icon: Sun, path: "/today", roles: ALL_ROLES },
       { title: "Dashboard", icon: House, path: "/dashboard", roles: ALL_ROLES },
     ],
   },
@@ -133,11 +130,11 @@ export function AppSidebar() {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <SidebarContent className="px-0 pt-0 pb-6 flex-1">
-        {visibleGroups.map((group, groupIndex) => (
+      <SidebarContent className="px-0 pt-4 pb-6 flex-1">
+        {visibleGroups.map((group) => (
         <SidebarGroup
           key={group.label ?? "start"}
-          className={`px-2 py-0 ${groupIndex > 0 ? "mt-2" : ""}`}
+          className="px-2 py-0"
         >
           {/*
             The heading slot keeps its height in both states so the rail's
@@ -145,23 +142,23 @@ export function AppSidebar() {
             label; collapsed, it is the rule that label was implying anyway.
           */}
           {group.label && (
-            <div className="relative h-6" aria-hidden={isCollapsed}>
+            <div className="relative h-8" aria-hidden={isCollapsed}>
               <span
-                className={`absolute bottom-1 left-[15px] font-inter text-[10px] font-medium uppercase tracking-wider whitespace-nowrap text-[var(--sidebar-nav-text)] ${SLIDE} ${
-                  isCollapsed ? "opacity-0 -translate-x-1" : "opacity-50 translate-x-0"
+                className={`absolute bottom-2 left-4 text-xs font-semibold uppercase tracking-wider whitespace-nowrap text-[var(--sidebar-nav-text)] ${SLIDE} ${
+                  isCollapsed ? "opacity-0 -translate-x-1" : "opacity-100 translate-x-0"
                 }`}
               >
                 {group.label}
               </span>
               <span
-                className={`absolute bottom-[9px] left-[15px] h-px w-[18px] rounded-full bg-[var(--sidebar-nav-text)] ${SLIDE} ${
+                className={`absolute bottom-4 left-4 h-px w-4 rounded-full bg-[var(--sidebar-nav-text)] ${SLIDE} ${
                   isCollapsed ? "opacity-25" : "opacity-0"
                 }`}
               />
             </div>
           )}
           <SidebarGroupContent>
-            <SidebarMenu className="gap-0.5">
+            <SidebarMenu className="gap-1">
               {group.items.map((item) => {
                 const isActive = location.pathname === item.path;
                 const Icon = item.icon;
@@ -184,7 +181,7 @@ export function AppSidebar() {
                         which also puts the icon centre on 32px — the centre of
                         the rail and of the logo slot above it.
                       */
-                      className={`group/item h-11 w-full justify-start gap-3.5 overflow-hidden pl-[15px] pr-[15px] [&>svg]:!size-[18px] group-data-[collapsible=icon]:!size-auto group-data-[collapsible=icon]:!h-11 group-data-[collapsible=icon]:!w-full group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:!pl-[15px] transition-colors duration-[120ms] ${
+                      className={`group/item h-10 w-full justify-start gap-3 overflow-hidden pl-[15px] pr-4 [&>svg]:!size-[18px] group-data-[collapsible=icon]:!size-auto group-data-[collapsible=icon]:!h-10 group-data-[collapsible=icon]:!w-full group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:!pl-[15px] transition-colors duration-[120ms] ${
                         isActive
                           ? 'text-[var(--sidebar-nav-text-active)] [&:hover]:text-[var(--sidebar-nav-text-active)]'
                           : 'text-[var(--sidebar-nav-text)] hover:text-[var(--sidebar-nav-text-hover)] hover:bg-[var(--sidebar-nav-bg-hover)]'
@@ -213,7 +210,7 @@ export function AppSidebar() {
                       />
                       {/* Label stays mounted and fades, so it reveals with the panel */}
                       <span
-                        className={`font-inter text-sm tracking-tight whitespace-nowrap ${SLIDE} ${
+                        className={`text-sm tracking-tight whitespace-nowrap ${SLIDE} ${
                           isActive ? 'font-medium' : 'font-normal'
                         } ${isCollapsed ? 'opacity-0 -translate-x-1' : 'opacity-100 translate-x-0'}`}
                       >

@@ -62,10 +62,8 @@
    ======================================== */
 
 @layer utilities {
-  /* Page Layout Utilities */
-  .bg-primary { background-color: var(--page-bg-primary); }
-  .bg-secondary { background-color: var(--page-bg-secondary); }
-  .bg-tertiary { background-color: var(--page-bg-tertiary); }
+  /* No bg-primary/bg-secondary here: they shadowed Tailwind's theme colours
+     and turned primary buttons white. Page backgrounds use var(--page-bg-*) directly. */
 
   /* Spacing Utilities */
   .space-page { padding: var(--space-xl); }

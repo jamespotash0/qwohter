@@ -144,7 +144,7 @@ export const AIFloatingWidget: React.FC<AIFloatingWidgetProps> = ({
                           <span className="text-gray-600">
                             {SUGGESTION_TYPE_LABELS[type] || type}
                           </span>
-                          <Badge variant="secondary" className="h-4 px-1 text-[10px]">
+                          <Badge variant="secondary" className="h-4 px-1 text-xs">
                             {count}
                           </Badge>
                         </div>

@@ -180,7 +180,7 @@ export const GoogleDocsSettingsDialog: React.FC<GoogleDocsSettingsDialogProps> =
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="px-4 py-2 text-sm font-medium bg-[#EE6C4D] hover:bg-[#EE6C4D]/90 text-white rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium bg-coral hover:bg-coral-dark/90 text-white rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
           >
             {isSaving ? (
               <>

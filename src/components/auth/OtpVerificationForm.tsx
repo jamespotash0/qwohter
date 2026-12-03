@@ -159,7 +159,7 @@ export const OtpVerificationForm: React.FC<OtpVerificationFormProps> = ({
                 size="sm"
                 onClick={handleEmailChange}
                 disabled={emailChangeLoading || !editedEmail}
-                className="h-11 px-4 bg-green-600 hover:bg-green-700 text-white rounded-lg"
+                className="h-11 px-4 bg-coral hover:bg-coral-dark text-white rounded-lg"
               >
                 {emailChangeLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -224,7 +224,7 @@ export const OtpVerificationForm: React.FC<OtpVerificationFormProps> = ({
         {/* Verify Button */}
         <Button
           type="submit"
-          className="w-full h-12 bg-[#ee6c4d] hover:bg-[#ee6c4d]/90 text-white font-semibold rounded-full transition-all duration-200 group"
+          className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full transition-all duration-200 group"
           style={{ fontFamily: 'Urbanist, sans-serif' }}
           disabled={loading || !isCodeComplete}
         >

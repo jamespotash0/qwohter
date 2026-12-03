@@ -182,7 +182,7 @@ export const AdaMessage: React.FC<AdaMessageProps> = ({
         {isProactive && (
           <div className="flex items-center gap-1 mb-1">
             <span className="w-1 h-1 rounded-full bg-emerald-500" />
-            <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 uppercase">
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase">
               Insight
             </span>
           </div>
@@ -221,7 +221,7 @@ export const AdaMessage: React.FC<AdaMessageProps> = ({
         <div className="flex items-center justify-between mt-1 gap-2">
           <p
             className={cn(
-              'text-[10px]',
+              'text-xs',
               isUser
                 ? 'text-white/70'
                 : 'opacity-50'
@@ -237,7 +237,7 @@ export const AdaMessage: React.FC<AdaMessageProps> = ({
                 <motion.div
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400"
+                  className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"
                 >
                   <Check className="w-3 h-3" />
                   <span>Thanks!</span>
@@ -260,7 +260,7 @@ export const AdaMessage: React.FC<AdaMessageProps> = ({
                     }}
                     placeholder="What went wrong? (optional)"
                     className={cn(
-                      'w-32 px-2 py-0.5 text-[10px] rounded',
+                      'w-32 px-2 py-0.5 text-xs rounded',
                       'bg-white dark:bg-gray-800',
                       'border border-gray-200 dark:border-gray-600',
                       'focus:outline-none focus:ring-1 focus:ring-red-400',

@@ -404,7 +404,7 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
             size="sm"
             onClick={() => handleSave(docType)}
             disabled={saving}
-            className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+            className="h-9 px-4 bg-coral hover:bg-coral-dark text-white shadow-sm"
           >
             {saving ? 'Saving...' : 'Save'}
           </Button>

@@ -110,7 +110,7 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
       >
         <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
           {/* Date label */}
-          <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+          <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">
             {format(date, 'EEE, MMM d')}
           </p>
 
@@ -155,7 +155,7 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
                   type="button"
                   onClick={() => setEventType(type)}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition-all border',
+                    'flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-all border',
                     isSelected
                       ? 'bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white'
                       : 'bg-gray-50 dark:bg-gray-800/60 border-transparent text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50',
@@ -177,10 +177,10 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-gray-400" />
-                <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">Time</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Time</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-gray-500 dark:text-gray-400 select-none">All day</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 select-none">All day</span>
                 <Switch
                   checked={allDay}
                   onCheckedChange={setAllDay}

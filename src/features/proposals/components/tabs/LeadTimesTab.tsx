@@ -419,7 +419,7 @@ export function LeadTimesTab({ mode }: LeadTimesTabProps) {
 
                   {/* Collapsed by default checkbox */}
                   <div className="col-span-1">
-                    <label className="flex items-center gap-1.5 text-[10px] text-gray-500 whitespace-nowrap cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs text-gray-500 whitespace-nowrap cursor-pointer">
                       <input
                         type="checkbox"
                         checked={section.collapsed}
@@ -641,7 +641,7 @@ export function LeadTimesTab({ mode }: LeadTimesTabProps) {
                     variant="ghost"
                     size="sm"
                     onClick={() => addPhase(section.id)}
-                    className="text-gray-400 hover:text-coral hover:bg-coral/5 h-6 text-[10px]"
+                    className="text-gray-400 hover:text-coral hover:bg-coral/5 h-6 text-xs"
                   >
                     <Plus className="w-3 h-3 mr-1" />
                     Add Phase

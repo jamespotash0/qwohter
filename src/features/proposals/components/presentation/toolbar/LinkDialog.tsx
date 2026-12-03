@@ -137,7 +137,7 @@ export function LinkDialog({
                 type="submit"
                 size="sm"
                 disabled={!url.trim()}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-coral hover:bg-coral-dark"
               >
                 {initialUrl ? 'Update' : 'Apply'}
               </Button>

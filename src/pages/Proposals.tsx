@@ -18,9 +18,7 @@ import {
   useDeleteVersionWithPromotion,
   type Proposal,
 } from '@/hooks/queries/useProposals';
-import { FileText, Clock, CheckCircle, DollarSign } from 'lucide-react';
 import { toast } from '@/components/ui/sonner';
-import { Card, CardContent } from '@/components/ui/card';
 import { PageContent } from '@/components/common/layout';
 import { EnhancedProposalsTable } from '@/components/features/proposals/table/EnhancedProposalsTable';
 import CreateProposalDialog, { type ProposalInitialData } from '@/components/features/proposals/creation/CreateProposalDialog';
@@ -35,6 +33,28 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+
+// Month-over-month change, measured on what happened in each month.
+function StatTile({ label, value, delta: [current, previous] }: { label: string; value: string; delta: readonly [number, number] }) {
+  const pct = previous > 0 ? ((current - previous) / previous) * 100 : null;
+  return (
+    <div className="rounded-xl border border-gray-200 bg-[var(--content-card-bg)] p-4 dark:border-gray-700">
+      <p className="text-sm text-[var(--content-muted-text)]">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--content-header-text)]">{value}</p>
+      <p
+        className={`mt-1 text-xs ${
+          pct === null || pct === 0
+            ? 'text-[var(--content-muted-text)]'
+            : pct > 0
+              ? 'text-green-600 dark:text-green-400'
+              : 'text-red-600 dark:text-red-400'
+        }`}
+      >
+        {pct === null ? 'No data last month' : `${pct > 0 ? '+' : ''}${pct.toFixed(1)}% vs last month`}
+      </p>
+    </div>
+  );
+}
 
 export default function Proposals() {
   const navigate = useNavigate();
@@ -89,11 +109,20 @@ export default function Proposals() {
 
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    const createdThisMonth = mainVersions.filter(p => new Date(p.created_at) >= monthStart);
-    const wonThisMonth = mainVersions.filter(p =>
-      p.status === 'Won' && new Date(p.updated_at) >= monthStart
-    );
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    // [this month, last month] counts by the given timestamp
+    const byMonth = (list: typeof mainVersions, at: (p: (typeof mainVersions)[number]) => string | null | undefined) => {
+      const dates = list.map(at).filter(Boolean).map(d => new Date(d!));
+      return [
+        dates.filter(d => d >= monthStart).length,
+        dates.filter(d => d >= lastMonthStart && d < monthStart).length,
+      ] as const;
+    };
+    const active = mainVersions.filter(p => p.status === 'Draft' || p.status === 'Submitted');
+    const valueIn = (from: Date, to?: Date) =>
+      active
+        .filter(p => { if (!p.created_at) return false; const d = new Date(p.created_at); return d >= from && (!to || d < to); })
+        .reduce((sum, p) => sum + (p.total_value || 0), 0);
 
     // Total value from main versions (only active: Draft, Submitted)
     const totalValue = mainVersions
@@ -102,11 +131,13 @@ export default function Proposals() {
 
     return {
       totalProposals: mainVersions.length,
-      totalProposalsThisMonth: createdThisMonth.length,
+      created: byMonth(mainVersions, p => p.created_at),
       submitted: mainVersions.filter(p => p.status === 'Submitted').length,
+      submittedByMonth: byMonth(mainVersions, p => p.submitted_at),
       won: mainVersions.filter(p => p.status === 'Won').length,
-      wonThisMonth: wonThisMonth.length,
+      wonByMonth: byMonth(mainVersions.filter(p => p.status === 'Won'), p => p.won_at),
       totalValue,
+      valueByMonth: [valueIn(monthStart), valueIn(lastMonthStart, monthStart)] as const,
     };
   }, [activeProposals]);
 
@@ -436,95 +467,34 @@ export default function Proposals() {
   };
 
   return (
-    <PageContent title="Proposals" subtitle="Manage proposals from your custom forms" showPageHeader={true}>
+    <PageContent
+      title="Proposals"
+      showPageHeader
+      // Fit the viewport (top bar 3.5rem + frame padding 3rem) so only the table scrolls.
+      className="!h-[calc(100dvh-6.5rem)]"
+    >
       {/* Loading State */}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-20">
-          <div className="w-12 h-12 border-4 border-[var(--brand-primary)] border-t-transparent rounded-full animate-spin mb-4"></div>
+          <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mb-4"></div>
           <p className="text-[var(--content-muted-text)]">Loading proposals...</p>
         </div>
       ) : (
         <>
           {/* Statistics Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card className="bg-[var(--content-card-bg)] shadow-[var(--content-card-shadow)] border-0 hover:shadow-2xl hover:scale-105 hover:bg-white dark:hover:bg-[var(--content-card-bg)] transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6">
-                <div className="flex items-center">
-                  <div className="p-3 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900 dark:to-blue-800">
-                    <FileText className="w-6 h-6 text-blue-600 dark:text-blue-300" />
-                  </div>
-                  <div className="ml-4">
-                    <h3 className="text-sm font-medium text-[var(--content-muted-text)]">Total Proposals</h3>
-                    <p className="text-2xl font-bold text-[var(--content-header-text)]">{stats.totalProposals}</p>
-                    {stats.totalProposalsThisMonth > 0 && (
-                      <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                        +{stats.totalProposalsThisMonth} this month
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-[var(--content-card-bg)] shadow-[var(--content-card-shadow)] border-0 hover:shadow-2xl hover:scale-105 hover:bg-white dark:hover:bg-[var(--content-card-bg)] transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6">
-                <div className="flex items-center">
-                  <div className="p-3 rounded-full bg-gradient-to-br from-yellow-100 to-yellow-200 dark:from-yellow-900 dark:to-yellow-800">
-                    <Clock className="w-6 h-6 text-yellow-600 dark:text-yellow-300" />
-                  </div>
-                  <div className="ml-4">
-                    <h3 className="text-sm font-medium text-[var(--content-muted-text)]">Submitted</h3>
-                    <p className="text-2xl font-bold text-[var(--content-header-text)]">{stats.submitted}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-[var(--content-card-bg)] shadow-[var(--content-card-shadow)] border-0 hover:shadow-2xl hover:scale-105 hover:bg-white dark:hover:bg-[var(--content-card-bg)] transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6">
-                <div className="flex items-center">
-                  <div className="p-3 rounded-full bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900 dark:to-green-800">
-                    <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-300" />
-                  </div>
-                  <div className="ml-4">
-                    <h3 className="text-sm font-medium text-[var(--content-muted-text)]">Won</h3>
-                    <p className="text-2xl font-bold text-[var(--content-header-text)]">{stats.won}</p>
-                    {stats.wonThisMonth > 0 && (
-                      <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                        +{stats.wonThisMonth} this month
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-[var(--content-card-bg)] shadow-[var(--content-card-shadow)] border-0 hover:shadow-2xl hover:scale-105 hover:bg-white dark:hover:bg-[var(--content-card-bg)] transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6">
-                <div className="flex items-center">
-                  <div className="p-3 rounded-full bg-gradient-to-br from-purple-100 to-purple-200 dark:from-purple-900 dark:to-purple-800">
-                    <DollarSign className="w-6 h-6 text-purple-600 dark:text-purple-300" />
-                  </div>
-                  <div className="ml-4">
-                    <h3 className="text-sm font-medium text-[var(--content-muted-text)]">Total Active Value</h3>
-                    <p className="text-2xl font-bold text-[var(--content-header-text)]">
-                      {new Intl.NumberFormat('en-US', {
-                        style: 'currency',
-                        currency: 'USD',
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 0
-                      }).format(stats.totalValue)}
-                    </p>
-                    <p className="text-xs text-[var(--content-muted-text)] mt-1">
-                      Outstanding Proposals Only
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="mb-6 grid shrink-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <StatTile label="Total proposals" value={String(stats.totalProposals)} delta={stats.created} />
+            <StatTile label="Submitted" value={String(stats.submitted)} delta={stats.submittedByMonth} />
+            <StatTile label="Won" value={String(stats.won)} delta={stats.wonByMonth} />
+            <StatTile
+              label="Active value"
+              value={new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(stats.totalValue)}
+              delta={stats.valueByMonth}
+            />
           </div>
 
           {/* Proposals Table (handles its own empty state) */}
+          <div className="min-h-0 flex-1">
           <EnhancedProposalsTable
             proposals={displayedProposals}
             onEditProposal={handleEditProposal}
@@ -551,6 +521,7 @@ export default function Proposals() {
               setRemindersDialog({ open: true, proposalId, proposalNumber })
             }
           />
+          </div>
         </>
       )}
 

@@ -123,7 +123,7 @@ export const AdaSuggestionCard: React.FC<AdaSuggestionCardProps> = ({
               )}
             >
               <CheckCircle className="w-3 h-3" />
-              <span className="text-[10px] font-medium">
+              <span className="text-xs font-medium">
                 {Math.round(suggestion.confidence_score * 100)}%
               </span>
             </div>

@@ -58,7 +58,7 @@ export const AdaTypingIndicator: React.FC<AdaTypingIndicatorProps> = ({
           </div>
 
           {/* Optional message */}
-          <span className="text-[9px] text-gray-400 dark:text-gray-500">
+          <span className="text-xs text-gray-400 dark:text-gray-500">
             {message}
           </span>
         </div>
