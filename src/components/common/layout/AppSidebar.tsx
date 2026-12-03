@@ -65,7 +65,7 @@ const menuGroups: MenuGroup[] = [
     items: [
       { title: "Proposals", icon: FileText, path: "/proposals", roles: ALL_ROLES },
       // A won quote becomes a job: orders, freight, crews and billing hang off it.
-      { title: "Jobs", icon: Kanban, path: "/project-board", roles: ALL_ROLES },
+      { title: "Projects", icon: Kanban, path: "/project-board", roles: ALL_ROLES },
     ],
   },
   {

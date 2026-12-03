@@ -151,7 +151,7 @@ export default function ProjectDetailPage() {
 
   if (!project || !projectId || !organizationId) {
     return (
-      <PageContent showPageHeader title="Job not found">
+      <PageContent showPageHeader title="Project not found">
         <Button variant="outline" onClick={() => navigate('/project-board')}>
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           Back to the board
@@ -163,7 +163,7 @@ export default function ProjectDetailPage() {
   const projectName = (proposal?.project_name as string) ?? null;
   const proposalNumber = (proposal?.proposal_number as string) ?? null;
   const proposalId = (proposal?.id as string) ?? null;
-  const name = projectName ?? proposalNumber ?? 'Untitled job';
+  const name = projectName ?? proposalNumber ?? 'Untitled project';
   const client =
     (proposal?.client_company as string) ?? (proposal?.client_name as string) ?? null;
 
@@ -292,7 +292,7 @@ export default function ProjectDetailPage() {
               organizationId={organizationId}
               entityType="project"
               entityId={projectId}
-              title="Job files"
+              title="Project files"
             />
           )}
 

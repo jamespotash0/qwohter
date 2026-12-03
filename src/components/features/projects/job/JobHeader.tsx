@@ -89,7 +89,7 @@ export function JobHeader({
             className="mb-1 flex items-center gap-1 text-xs text-gray-500 transition-colors hover:text-gray-900 dark:hover:text-gray-100"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Jobs
+            Projects
           </button>
           <h1 className="truncate text-2xl font-bold tracking-tight text-[var(--content-header-text)] sm:text-3xl">
             {name}
