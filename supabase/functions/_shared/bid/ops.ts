@@ -105,6 +105,14 @@ export function toOps(raw: unknown[]): { ops: PricingOp[] } | { errors: string[]
   return errors.length ? { errors } : { ops: res as PricingOp[] };
 }
 
+const RAW_KEYS: Record<string, string> = {
+  ratePerDayCents: 'ratePerDay', costCents: 'cost', sellCents: 'sell', amountPerUnitCents: 'amountPerUnit',
+  costPerUnitCents: 'costPerUnit', amountCents: 'amount', toCents: 'roundTo', totalCents: 'total',
+};
+// Inverse of toOps, so the model can be shown the current ops in the form it must reply in.
+export const toRawOps = (ops: PricingOp[]): Raw[] => ops.map(op => Object.fromEntries(Object.entries(op).map(([k, v]) =>
+  RAW_KEYS[k] ? [RAW_KEYS[k], (v as number) / 100] : [k, v])));
+
 const SCOPE_NAMES: Record<Scope['kind'], string> = {
   all_product: 'product', manufacturer: 'manufacturer', category: 'category', product_type: 'product type', spec_section: 'spec section', lines: 'lines',
 };
@@ -119,6 +127,8 @@ const scopeValue = (sc: Scope) => {
   }
 };
 
+const TAX_SCOPE = 'Tax lines from the manufacturer pass through at cost; use the tax step to charge sales tax.';
+
 export function validateOps(ops: PricingOp[], snap: Snapshot): string[] {
   const errs: string[] = [];
   for (const op of ops) {
@@ -126,6 +136,7 @@ export function validateOps(ops: PricingOp[], snap: Snapshot): string[] {
     const lines = snap.lines.filter(l => !op.variationId || l.variationId === op.variationId);
     const lineIds = new Set(lines.map(l => l.id));
     const checkScope = (sc: Scope) => {
+      if (sc.kind === 'category' && sc.category === 'tax') return errs.push(TAX_SCOPE);
       if (sc.kind === 'lines') return sc.lineIds.forEach(id => lineIds.has(id) || errs.push(`Unknown line ${id}.`));
       if (lines.some(l => inScope(sc, { lineId: l.id, category: l.category, snap: l }))) return;
       errs.push(sc.kind === 'all_product' ? 'No product lines.' : `No lines match ${SCOPE_NAMES[sc.kind]} "${scopeValue(sc)}".`);

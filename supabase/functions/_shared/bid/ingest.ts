@@ -16,7 +16,7 @@ export interface IngestDeps {
   unzip(bytes: Uint8Array): { name: string; bytes: Uint8Array }[];
   base64(bytes: Uint8Array): string;
 }
-export interface Usage { call: 'classify' | 'extract' | 'map'; model: string; inputTokens: number; outputTokens: number; costUsd: number }
+export interface Usage { call: 'classify' | 'extract' | 'map' | 'chat'; model: string; inputTokens: number; outputTokens: number; costUsd: number }
 export interface IngestResult {
   name: string; kind: FileKind; parser: 'sif' | 'sheet' | 'ai' | 'none';
   extraction: Extraction | null; check: CheckResult | null; mapping?: ColumnMapping; error: string | null; usage: Usage[];

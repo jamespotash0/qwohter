@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { opLabel, toOps, validateOps } from '@shared/bid/ops.ts';
+import { opLabel, toOps, toRawOps, validateOps } from '@shared/bid/ops.ts';
 import type { PricingOp, SnapLine, Snapshot } from '@shared/bid/types.ts';
 
 const line = (id: string, o: Partial<SnapLine> = {}): SnapLine => ({
@@ -63,5 +63,18 @@ describe('validateOps ids and cost', () => {
       { type: 'override_line', lineId: 'z', sellCents: 1, variationId: 'A' },
       { type: 'markup_pct', pct: 5, scope: { kind: 'lines', lineIds: ['p1'] }, variationId: 'B' },
     ], s2)).toEqual(['Unknown line z.', 'Unknown line p1.']);
+  });
+});
+
+describe('tax scope and raw ops', () => {
+  it('rejects marking up vendor tax', () => {
+    expect(validateOps([{ type: 'markup_pct', pct: 10, scope: { kind: 'category', category: 'tax' } }], snap))
+      .toEqual(['Tax lines from the manufacturer pass through at cost; use the tax step to charge sales tax.']);
+  });
+  it('round-trips through dollars', () => {
+    const ops: PricingOp[] = [labor, { type: 'round', scope: { kind: 'all_product' }, toCents: 10000 },
+      { type: 'target_total', totalCents: 123456, adjust: { kind: 'lines', lineIds: ['p1'] }, variationId: 'A' }];
+    expect(toRawOps(ops)[0]).toMatchObject({ ratePerDay: 200 });
+    expect(toOps(toRawOps(ops))).toEqual({ ops });
   });
 });
