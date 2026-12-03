@@ -101,11 +101,13 @@ proposal_kits            (one per org)
 ├── organization_id (FK, unique)
 ├── rules_md (text - house rules the engine follows)
 ├── locked_blocks (JSONB - {name: html}; legal text placed as {{block:name}}, never written by the model)
+├── terms (JSONB - {depositPct?, validityDays?, paymentTerms?}; defaults kept by Settings → Proposals)
 └── updated_by, updated_at
 
 proposal_kit_samples     (past proposals the engine imitates)
 ├── organization_id (FK)
-├── storage_path ("{org_id}/{filename}" in the private proposal-kit-samples bucket)
+├── storage_path ("{org_id}/{filename}" in the private proposal-kit-samples bucket; PDF only, 10 MB max)
+├── (insert trigger proposal_kit_samples_limit: at most 5 per org)
 └── filename, mime, created_at
 
 proposal_versions        (append-only; not proposal_documents, which holds attachments)

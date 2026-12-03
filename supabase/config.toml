@@ -271,3 +271,6 @@ verify_jwt = false
 
 [functions.ask]
 verify_jwt = false
+
+[functions.proposal-setup]
+verify_jwt = false

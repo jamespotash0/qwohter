@@ -14,6 +14,8 @@ import { IntegrationsTab } from "@/components/features/settings/IntegrationsTab"
 import { NotificationsTab } from "@/components/features/settings/NotificationsTab";
 import { CrewsTab } from "@/components/features/settings/CrewsTab";
 import { PaymentsTab } from "@/components/features/settings/PaymentsTab";
+import { QuotingTab } from "@/components/features/settings/QuotingTab";
+import { hasAdminPermissions } from "@/utils/permissions";
 import { useAvailableSettingsTabs } from "@/components/features/settings/settingsTabs";
 
 /**
@@ -106,6 +108,8 @@ const Settings = () => {
             onOrganizationUpdate={refetchOrganization}
           />
         );
+      case 'proposals':
+        return <QuotingTab organizationId={organization?.id} canEdit={hasAdminPermissions(userRole ?? 'Member')} />;
       case 'billing':
         return <BillingTab organization={organization} userRole={userRole || 'Member'} />;
       default:

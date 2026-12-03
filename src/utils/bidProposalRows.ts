@@ -5,8 +5,16 @@ import type { BidListRow } from '@/services/bidsService';
 
 const STATUS: Record<string, string> = { sent: 'Submitted', won: 'Won', lost: 'Rejected' };
 
-/** Bids change in their workspace; unselectable keeps bulk legacy mutations off bid ids. */
-export const canSelectProposalRow = (p: Proposal) => p.source !== 'bid';
+/** Table status label -> bids.status; labels with no bid equivalent (Pending Approval) map to null. */
+const BID_STATUS: Record<string, string> = { Draft: 'draft', Submitted: 'sent', Won: 'won', Rejected: 'lost' };
+export const bidStatusFor = (label: string): string | null => BID_STATUS[label] ?? null;
+
+/** Bulk selections mix both kinds; legacy mutations must never see a bid id. */
+export function splitBulkIds(ids: string[], bidIds: string[]) {
+  const isBid = new Set(bidIds);
+  const unique = [...new Set(ids)];
+  return { legacy: unique.filter(id => !isBid.has(id)), bids: unique.filter(id => isBid.has(id)) };
+}
 
 export function bidToProposalRow(b: BidListRow): Proposal {
   return {

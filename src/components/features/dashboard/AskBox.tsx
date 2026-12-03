@@ -14,9 +14,16 @@ interface Props {
   uploading: boolean;
   /** Owned by the thread so a suggestion chip can open the file picker too. */
   picker: RefObject<HTMLInputElement | null>;
+  placeholder?: string;
+  attachLabel?: string;
+  /** File picker filter, e.g. "application/pdf". */
+  accept?: string;
 }
 
-export function AskBox({ onAsk, onFiles, thinking, uploading, picker }: Props) {
+export function AskBox({
+  onAsk, onFiles, thinking, uploading, picker,
+  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Attach a manufacturer quote', accept,
+}: Props) {
   const [text, setText] = useState('');
   const [over, setOver] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -60,8 +67,8 @@ export function AskBox({ onAsk, onFiles, thinking, uploading, picker }: Props) {
         value={text}
         rows={1}
         autoFocus
-        aria-label="Ask anything, or drop a manufacturer quote"
-        placeholder={uploading ? 'Reading your files…' : 'Ask anything, or drop a manufacturer quote…'}
+        aria-label={placeholder}
+        placeholder={uploading ? 'Reading your files…' : `${placeholder}…`}
         onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -81,7 +88,7 @@ export function AskBox({ onAsk, onFiles, thinking, uploading, picker }: Props) {
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="Attach a manufacturer quote"
+              aria-label={attachLabel}
               disabled={uploading}
               onClick={() => picker.current?.click()}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)] disabled:opacity-50"
@@ -89,7 +96,7 @@ export function AskBox({ onAsk, onFiles, thinking, uploading, picker }: Props) {
               <Paperclip className="h-5 w-5" />
             </button>
           </TooltipTrigger>
-          <TooltipContent side="top" className="text-xs">Attach a manufacturer quote</TooltipContent>
+          <TooltipContent side="top" className="text-xs">{attachLabel}</TooltipContent>
         </Tooltip>
         <button
           type="button"
@@ -110,6 +117,7 @@ export function AskBox({ onAsk, onFiles, thinking, uploading, picker }: Props) {
         ref={picker}
         type="file"
         multiple
+        accept={accept}
         hidden
         onChange={e => {
           if (e.target.files?.length) onFiles(Array.from(e.target.files));

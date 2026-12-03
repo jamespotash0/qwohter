@@ -1,11 +1,11 @@
 // Tool definitions for the dashboard assistant. Read tools run server-side; action tools only propose.
 export interface ToolDef { name: string; description: string; input_schema: { type: 'object'; properties: Record<string, unknown>; required: string[] } }
 
-const str = (description: string) => ({ type: 'string', description });
+export const str = (description: string) => ({ type: 'string', description });
 const bool = (description: string) => ({ type: 'boolean', description });
-const tool = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ToolDef =>
+export const tool = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ToolDef =>
   ({ name, description, input_schema: { type: 'object', properties, required } });
-const action = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ToolDef =>
+export const action = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ToolDef =>
   tool(name, description, { ...properties, summary: str('One line the dealer reads on the confirm card') }, [...required, 'summary']);
 
 export const READ_TOOLS: ToolDef[] = [

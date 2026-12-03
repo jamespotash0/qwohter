@@ -1,6 +1,7 @@
 /** Bids: quote files in, lines out. Money is integer cents; sells come from the pricing module, not here. */
 
 import { supabase } from '@/integrations/supabase/client';
+import { functionError } from '@/lib/functionError';
 import type { Database } from '@/integrations/supabase/types';
 import type { CheckResult, LineStatus, Priced } from '@shared/bid/types.ts';
 import { bidBlockers } from '@shared/bid/flags.ts';
@@ -158,20 +159,6 @@ export async function createBid(orgId: string, name: string): Promise<Bid> {
   return data;
 }
 
-/** The function's own message (e.g. the 409 duplicate) lives in the response body. */
-export async function functionError(error: { message: string; context?: unknown }): Promise<string> {
-  const res = error.context;
-  if (res instanceof Response) {
-    try {
-      const body = await res.json();
-      if (typeof body?.error === 'string') return body.error;
-    } catch {
-      /* fall through to the generic message */
-    }
-  }
-  return error.message;
-}
-
 /** Delete an attachment unless a document was saved from it (the server may have committed before the response was lost). */
 async function dropIfUnreferenced(attachmentId: string): Promise<void> {
   const { count, error } = await supabase
@@ -272,6 +259,20 @@ export async function setBidStatus(bidId: string, status: 'won' | 'lost'): Promi
   if (!data?.length) throw new Error('That proposal was not found.');
 }
 
+export async function setBidsStatus(ids: string[], status: string): Promise<void> {
+  const { data, error } = await supabase.from('bids').update({ status }).in('id', ids).select('id');
+  if (error) fail('Updating proposals', error);
+  if ((data?.length ?? 0) < ids.length) throw new Error('Some proposals could not be updated.');
+}
+
+/** Variations, lines, documents, versions and messages go with it (ON DELETE CASCADE). */
+export async function deleteBids(ids: string[]): Promise<void> {
+  const { data, error } = await supabase.from('bids').delete().in('id', ids).select('id');
+  if (error) fail('Deleting proposals', error);
+  // RLS hides rows a non-admin may not delete: no row back means nothing was deleted.
+  if ((data?.length ?? 0) < ids.length) throw new Error('Only an Owner or Admin can delete proposals.');
+}
+
 /** Open bids that can't be sent yet, with what stops each one. */
 export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blockers: string[] }[]> {
   const { data: bids, error } = await supabase
@@ -297,3 +298,6 @@ export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blocke
     }))
     .filter(r => r.blockers.length);
 }
+
+// The function's own message (e.g. the 409 duplicate) lives in the response body.
+export { functionError };

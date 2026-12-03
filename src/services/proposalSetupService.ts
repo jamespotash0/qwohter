@@ -1,0 +1,102 @@
+/** Settings → Proposals: the org's proposal kit, its samples, one assistant turn, and confirmed writes. */
+
+import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
+import type { AskTurn, ProposedAction } from '@shared/ask/run.ts';
+import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
+import { MAX_SAMPLES, MAX_SAMPLE_BYTES } from '@shared/proposal-setup/prompt.ts';
+import { functionError } from '@/services/bidsService';
+
+export type { AskTurn, ProposedAction };
+export interface KitTerms { depositPct?: number; validityDays?: number; paymentTerms?: string }
+export interface ProposalKit { rules_md: string; locked_blocks: Record<string, string>; terms: KitTerms; updated_at: string | null }
+export interface KitSample { id: string; filename: string; created_at: string }
+
+const BUCKET = 'proposal-kit-samples';
+const EMPTY_KIT: ProposalKit = { rules_md: '', locked_blocks: {}, terms: {}, updated_at: null };
+
+export async function fetchKit(orgId: string): Promise<{ kit: ProposalKit; samples: KitSample[] }> {
+  const [k, s] = await Promise.all([
+    supabase.from('proposal_kits').select('rules_md, locked_blocks, terms, updated_at').eq('organization_id', orgId).maybeSingle(),
+    supabase.from('proposal_kit_samples').select('id, filename, created_at').eq('organization_id', orgId).order('created_at'),
+  ]);
+  if (k.error) throw k.error;
+  if (s.error) throw s.error;
+  const kit = k.data ? { ...k.data, locked_blocks: (k.data.locked_blocks ?? {}) as Record<string, string>, terms: (k.data.terms ?? {}) as KitTerms } : EMPTY_KIT;
+  return { kit, samples: s.data ?? [] };
+}
+
+/** Stores PDFs under the org's folder (the bucket's RLS path rule) and records them as samples. One bad file doesn't stop the rest. */
+export async function uploadSamples(orgId: string, files: File[], existing: number): Promise<{ added: KitSample[]; errors: string[] }> {
+  const pdfs = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+  if (!pdfs.length) throw new Error('Drop your past proposals as PDFs.');
+  if (existing + pdfs.length > MAX_SAMPLES) throw new Error(`Keep it to ${MAX_SAMPLES} samples; remove one first.`);
+  const added: KitSample[] = [];
+  const errors: string[] = [];
+  for (const f of pdfs) {
+    if (f.size > MAX_SAMPLE_BYTES) { errors.push(`${f.name} is over 10 MB.`); continue; }
+    const path = `${orgId}/${crypto.randomUUID()}-${f.name.replace(/[^\w.-]+/g, '_')}`;
+    const up = await supabase.storage.from(BUCKET).upload(path, f, { contentType: 'application/pdf' });
+    if (up.error) { errors.push(`${f.name}: ${up.error.message}`); continue; }
+    const { data, error } = await supabase.from('proposal_kit_samples')
+      .insert({ organization_id: orgId, storage_path: path, filename: f.name, mime: 'application/pdf' })
+      .select('id, filename, created_at').single();
+    if (error) {
+      await supabase.storage.from(BUCKET).remove([path]);
+      errors.push(`${f.name}: ${error.message}`);
+      continue;
+    }
+    added.push(data);
+  }
+  return { added, errors };
+}
+
+export async function askSetup(organizationId: string, history: { role: 'user' | 'assistant'; content: string }[], message: string, sampleIds: string[] = []): Promise<AskTurn> {
+  const { data, error } = await supabase.functions.invoke('proposal-setup', { body: { organizationId, history, message, sampleIds } });
+  if (error) throw new Error(await functionError(error));
+  return data as AskTurn;
+}
+
+async function saveKit(orgId: string, patch: { rules_md?: string; locked_blocks?: Json; terms?: Json }) {
+  const { data: { user } } = await supabase.auth.getUser();
+  const { error } = await supabase.from('proposal_kits')
+    .upsert({ organization_id: orgId, ...patch, updated_by: user?.id ?? null, updated_at: new Date().toISOString() }, { onConflict: 'organization_id' });
+  if (error) throw error;
+}
+
+/** Runs a confirmed card. params may carry the dealer's edits (e.g. edited rules). */
+export async function runSetupAction(type: string, p: Record<string, unknown>, orgId: string): Promise<string> {
+  const errors = setupActionErrors(type, p);
+  if (errors.length) throw new Error(errors.join(' '));
+  switch (type) {
+    case 'save_rules':
+      await saveKit(orgId, { rules_md: String(p.rules_md).trim() });
+      return 'Rules saved.';
+    case 'save_locked_block': {
+      // Merge into what is saved now, not what the page loaded: two cards may be confirmed back to back.
+      const { kit } = await fetchKit(orgId);
+      await saveKit(orgId, { locked_blocks: { ...kit.locked_blocks, [String(p.name)]: String(p.html) } });
+      return `Saved the ${String(p.name)} text.`;
+    }
+    case 'set_terms': {
+      const { kit } = await fetchKit(orgId);
+      const terms: KitTerms = { ...kit.terms };
+      if (p.depositPct !== undefined) terms.depositPct = p.depositPct as number;
+      if (p.validityDays !== undefined) terms.validityDays = p.validityDays as number;
+      if (p.paymentTerms !== undefined) terms.paymentTerms = String(p.paymentTerms).trim();
+      await saveKit(orgId, { terms: terms as Json });
+      return 'Terms saved.';
+    }
+    case 'remove_sample': {
+      const { data, error } = await supabase.from('proposal_kit_samples').delete()
+        .eq('organization_id', orgId).eq('id', String(p.id)).select('storage_path');
+      if (error) throw error;
+      if (!data?.length) throw new Error('That sample is already gone.');
+      const rm = await supabase.storage.from(BUCKET).remove(data.map(d => d.storage_path));
+      if (rm.error) throw new Error(`The sample is off the list, but its file could not be deleted: ${rm.error.message}`);
+      return 'Sample removed.';
+    }
+    default:
+      throw new Error(`"${type}" is not something I can save.`);
+  }
+}
