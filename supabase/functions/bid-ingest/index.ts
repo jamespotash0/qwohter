@@ -80,23 +80,20 @@ function makeDeps(anthropic: Anthropic): IngestDeps {
 async function resolveVariation(
   supabase: Client, admin: Client, bid: { id: string; organization_id: string },
   requested: string | undefined, results: IngestResult[], fileName: string,
-): Promise<string | null | 'unknown'> {
-  if (requested) {
-    const { data } = await supabase.from('bid_variations').select('id').eq('id', requested).eq('bid_id', bid.id).maybeSingle();
-    return data ? requested : 'unknown';
-  }
+): Promise<{ id: string | null; created: boolean }> {
+  if (requested) return { id: requested, created: false };
   const first = results.find(r => r.extraction?.lines.length);
-  if (!first) return null;
+  if (!first) return { id: null, created: false };
   const { data: vars } = await supabase.from('bid_variations').select('id').eq('bid_id', bid.id);
   if (vars?.length === 1) {
     const { count } = await supabase.from('bid_lines').select('id', { count: 'exact', head: true }).eq('variation_id', vars[0].id);
-    if (!count) return vars[0].id;
+    if (!count) return { id: vars[0].id, created: false };
   }
   const { data: created, error } = await admin.from('bid_variations')
     .insert({ organization_id: bid.organization_id, bid_id: bid.id, name: first.extraction?.manufacturer ?? fileName, sort: vars?.length ?? 0 })
     .select('id').single();
   if (error) throw new Error(`Could not create the variation: ${error.message}`);
-  return created.id;
+  return { id: created.id, created: true };
 }
 
 // Select by lower(name) then insert: the unique index is on an expression, so upsert onConflict can't target it.
@@ -136,14 +133,20 @@ serve(async (req: Request) => {
     if (!body?.bidId || !body?.attachmentId) return json({ error: 'bidId and attachmentId are required' }, 400);
 
     // The user's own client: RLS decides whether they can see the bid and file at all.
-    const { data: att } = await supabase.from('attachments').select('id, organization_id, entity_id, file_name, file_path')
+    const { data: att } = await supabase.from('attachments').select('id, organization_id, entity_type, entity_id, file_name, file_path')
       .eq('id', body.attachmentId).maybeSingle();
     const { data: bid } = await supabase.from('bids').select('id, organization_id').eq('id', body.bidId).maybeSingle();
-    if (!att || !bid || att.entity_id !== bid.id || att.organization_id !== bid.organization_id) return json({ error: 'Attachment not found.' }, 404);
+    if (!att || !bid || att.entity_type !== 'bid' || att.entity_id !== bid.id || att.organization_id !== bid.organization_id) return json({ error: 'Attachment not found.' }, 404);
 
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const orgId: string = bid.organization_id;
+
+    // Checked before the paid extraction. The DB doesn't stop a same-org variation from another bid.
+    if (body.variationId) {
+      const { data: v } = await supabase.from('bid_variations').select('id').eq('id', body.variationId).eq('bid_id', bid.id).maybeSingle();
+      if (!v) return json({ error: 'Unknown variation.' }, 400);
+    }
 
     const { data: blob, error: dlError } = await admin.storage.from(BUCKET).download(att.file_path);
     if (dlError || !blob) return json({ error: 'Could not read the uploaded file.' }, 502);
@@ -199,28 +202,43 @@ serve(async (req: Request) => {
       fresh.push({ r, sha });
     }
 
-    const variationId = await resolveVariation(supabase, admin, bid, body.variationId, fresh.map(f => f.r), att.file_name);
-    if (variationId === 'unknown') return json({ error: 'Unknown variation.' }, 400);
-
+    const written: string[] = [];
+    let createdVariation: string | null = null;
     const documents = [];
-    for (const { r, sha } of fresh) {
-      const ex = r.extraction;
-      const status = r.error ? 'failed' : r.check && !r.check.ok ? 'needs_review' : 'parsed';
-      const { data: doc, error } = await admin.from('bid_documents').insert({
-        organization_id: orgId, bid_id: bid.id, attachment_id: att.id, variation_id: variationId, sha256: sha,
-        kind: r.kind, parser: r.parser, status, error: r.error,
-        manufacturer_profile_id: await profileId(admin, orgId, ex?.manufacturer, known),
-        stated_totals: ex?.totals ?? null, check_result: r.check, extraction: ex, usage: r.usage,
-      }).select('id').single();
-      if (error?.code === '23505') { if (!isZip) return json({ error: DUPLICATE }, 409); duplicates.push(r.name); continue; }
-      if (error) throw new Error(`Could not save ${r.name}: ${error.message}`);
+    try {
+      const v = await resolveVariation(supabase, admin, bid, body.variationId, fresh.map(f => f.r), att.file_name);
+      const variationId = v.id;
+      if (v.created) createdVariation = v.id;
 
-      if (r.kind === 'quote' && ex && r.check && variationId && ex.lines.length) {
-        const { error: lineError } = await admin.from('bid_lines').insert(
-          toLineRows(ex, r.check, { orgId, bidId: bid.id, variationId, documentId: doc.id }));
-        if (lineError) throw new Error(`Could not save lines for ${r.name}: ${lineError.message}`);
+      for (const { r, sha } of fresh) {
+        const ex = r.extraction;
+        const status = r.error ? 'failed' : r.check && !r.check.ok ? 'needs_review' : 'parsed';
+        const manufacturerProfileId = await profileId(admin, orgId, ex?.manufacturer, known);
+        const { data: doc, error } = await admin.from('bid_documents').insert({
+          organization_id: orgId, bid_id: bid.id, attachment_id: att.id, variation_id: variationId, sha256: sha,
+          kind: r.kind, parser: r.parser, status, error: r.error, manufacturer_profile_id: manufacturerProfileId,
+          stated_totals: ex?.totals ?? null, check_result: r.check, extraction: ex, usage: r.usage,
+        }).select('id').single();
+        if (error?.code === '23505') { if (!isZip) return json({ error: DUPLICATE }, 409); duplicates.push(r.name); continue; }
+        if (error) throw new Error(`Could not save ${r.name}: ${error.message}`);
+        written.push(doc.id);
+
+        if (r.kind === 'quote' && ex && r.check && variationId && ex.lines.length) {
+          const { error: lineError } = await admin.from('bid_lines').insert(
+            toLineRows(ex, r.check, { orgId, bidId: bid.id, variationId, documentId: doc.id }));
+          if (lineError) throw new Error(`Could not save lines for ${r.name}: ${lineError.message}`);
+        }
+        documents.push({ id: doc.id, name: r.name, kind: r.kind, status, flags: r.check?.flags ?? [] });
       }
-      documents.push({ id: doc.id, name: r.name, kind: r.kind, status, flags: r.check?.flags ?? [] });
+    } catch (e) {
+      // A saved document with no lines would block the retry (same sha256), so undo this request's writes.
+      // bid_lines.source_document_id is SET NULL, not cascade, so lines go first.
+      if (written.length) {
+        await admin.from('bid_lines').delete().in('source_document_id', written);
+        await admin.from('bid_documents').delete().in('id', written);
+      }
+      if (createdVariation) await admin.from('bid_variations').delete().eq('id', createdVariation);
+      throw e;
     }
     return json({ documents, duplicates });
   } catch (error) {
