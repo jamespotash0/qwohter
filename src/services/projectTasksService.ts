@@ -185,7 +185,7 @@ export async function createProjectTask(
       title: input.title,
       description: input.description || null,
       status: input.status || 'To Do',
-      priority: input.priority || null,
+      priority: input.priority ?? 'Medium', // NOT NULL; an explicit null would bypass the column default
       due_date: input.due_date || null,
       assigned_to: input.assigned_to ?? user.id, // Default to creator if not specified
     };

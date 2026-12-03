@@ -1,7 +1,7 @@
 /** Bid workspace: files, lines and flags, with the pricing chat on the right. */
 
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { PageContent } from '@/components/common/layout';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -19,6 +19,7 @@ import type { Priced, PricingOp } from '@shared/bid/types.ts';
 
 export default function BidWorkspacePage() {
   const { bidId } = useParams();
+  const [searchParams] = useSearchParams();
   const { data, error } = useBid(bidId);
   const [picked, setPicked] = useState<string>();
 
@@ -77,7 +78,7 @@ export default function BidWorkspacePage() {
                   variationId={current?.id}
                   previous={parent && { number: parent.number, totals: parent.totals as unknown as Priced }}
                 />
-                <ChatPanel bidId={data.bid.id} messages={data.messages} versions={data.versions} />
+                <ChatPanel bidId={data.bid.id} messages={data.messages} versions={data.versions} initialText={searchParams.get('ask') ?? undefined} />
               </div>
             </div>
           </div>

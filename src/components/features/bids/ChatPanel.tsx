@@ -10,13 +10,15 @@ interface Props {
   bidId: string;
   messages: BidMessage[];
   versions: BidVersion[];
+  /** Prefills the input (from the dashboard assistant); never sent without the dealer. */
+  initialText?: string;
 }
 
-export function ChatPanel({ bidId, messages, versions }: Props) {
+export function ChatPanel({ bidId, messages, versions, initialText }: Props) {
   const send = useSendChat(bidId);
   const apply = useApplyProposal(bidId);
   const reject = useRejectProposal(bidId);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText ?? '');
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);

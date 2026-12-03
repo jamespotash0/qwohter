@@ -2,7 +2,8 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
-import type { CheckResult, Priced } from '@shared/bid/types.ts';
+import type { CheckResult, LineStatus, Priced } from '@shared/bid/types.ts';
+import { bidBlockers } from '@shared/bid/flags.ts';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
 
 type Tables = Database['public']['Tables'];
@@ -144,7 +145,7 @@ export async function createBid(orgId: string, name: string): Promise<Bid> {
 }
 
 /** The function's own message (e.g. the 409 duplicate) lives in the response body. */
-async function functionError(error: { message: string; context?: unknown }): Promise<string> {
+export async function functionError(error: { message: string; context?: unknown }): Promise<string> {
   const res = error.context;
   if (res instanceof Response) {
     try {
@@ -249,3 +250,36 @@ export async function setDocumentKind(id: string, kind: BidDocument['kind']): Pr
 export type DocCheck = CheckResult & { accepted_by?: string | null };
 export const checkOf = (d: BidDocument) => d.check_result as DocCheck | null;
 export const docName = (d: BidDocument, names: Record<string, string>) => names[d.attachment_id ?? ''] ?? d.kind;
+
+export async function setBidStatus(bidId: string, status: 'won' | 'lost'): Promise<void> {
+  const { data, error } = await supabase.from('bids').update({ status }).eq('id', bidId).select('id');
+  if (error) fail('Updating the bid', error);
+  // RLS hides rows it won't update, so no row back means nothing changed.
+  if (!data?.length) throw new Error('That proposal was not found.');
+}
+
+/** Open bids that can't be sent yet, with what stops each one. */
+export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blockers: string[] }[]> {
+  const { data: bids, error } = await supabase
+    .from('bids')
+    .select('*')
+    .eq('organization_id', orgId)
+    .in('status', ['draft', 'change_order']);
+  if (error) return fail('Loading bids', error);
+  if (!bids?.length) return [];
+  const ids = bids.map(b => b.id);
+  const [docs, lines] = await Promise.all([
+    supabase.from('bid_documents').select('bid_id, kind, check_result').in('bid_id', ids).not('check_result', 'is', null),
+    supabase.from('bid_lines').select('bid_id, status').in('bid_id', ids).is('removed_at', null).neq('status', 'ok'),
+  ]);
+  for (const r of [docs, lines]) if (r.error) return fail('Loading bids', r.error);
+  return bids
+    .map(bid => ({
+      bid,
+      blockers: bidBlockers(
+        (docs.data ?? []).filter(d => d.bid_id === bid.id).map(d => ({ name: d.kind, check_result: d.check_result as unknown as DocCheck })),
+        (lines.data ?? []).filter(l => l.bid_id === bid.id) as { status: LineStatus }[]
+      ),
+    }))
+    .filter(r => r.blockers.length);
+}
