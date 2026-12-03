@@ -1,40 +1,21 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { PageContent } from "@/components/common/layout";
-import { Plus } from '@phosphor-icons/react';
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { useProposals } from "@/hooks/queries/useProposals";
 import { useUser, useProfile } from "@/auth";
-import CreateProposalDialog, { type ProposalInitialData } from "@/components/features/proposals/creation/CreateProposalDialog";
 import { groupProposalsByVersion } from "@/utils/proposalVersionGrouping";
 import { TrialExpiryModal } from "@/components/trial/TrialExpiryModal";
 import { supabase } from "@/integrations/supabase/client";
 import { NeedsAttention } from "@/components/features/today/NeedsAttention";
-
-function Metric({ label, value, loading, children }: { label: string; value: string; loading: boolean; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-[var(--content-card-bg)] p-4 dark:border-gray-700">
-      <p className="text-sm text-[var(--content-muted-text)]">{label}</p>
-      {loading ? (
-        <Skeleton className="mt-2 h-8 w-32" />
-      ) : (
-        <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--content-header-text)]">{value}</p>
-      )}
-      <p className="mt-1 text-xs text-[var(--content-muted-text)]">{children}</p>
-    </div>
-  );
-}
+import { AskThread } from "@/components/features/dashboard/AskThread";
+import { NeedsYou } from "@/components/features/dashboard/NeedsYou";
 
 /**
- * Dashboard - Executive Overview
- *
- * Key metrics, quick actions, and what needs attention across jobs
+ * Dashboard: the assistant first, then what needs the dealer.
  */
 const Dashboard = () => {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Use auth and React Query hooks
@@ -44,10 +25,9 @@ const Dashboard = () => {
   // React Query hooks for organization and proposals
   const { organization: currentOrganization } = useCurrentOrganization(user?.id ?? '', !!user?.id);
   const organizationId = currentOrganization?.id || null;
-  const { data: proposals = [], isLoading: proposalsLoading } = useProposals(organizationId || undefined);
+  const { data: proposals = [] } = useProposals(organizationId || undefined);
 
 
-  const [showNewProposalDialog, setShowNewProposalDialog] = useState(false);
   const [showExpiryModal, setShowExpiryModal] = useState(false);
   const [showWelcomeOverlay, setShowWelcomeOverlay] = useState(false);
   const [trialStatus, setTrialStatus] = useState<{
@@ -155,61 +135,18 @@ const Dashboard = () => {
 
   // React Query automatically fetches proposals - no manual fetching needed!
 
-  // Calculate key metrics
-  const metrics = useMemo(() => {
-    const now = new Date();
-    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
-
-    // Group proposals by version to avoid counting duplicates
-    const proposalGroups = groupProposalsByVersion(proposals);
-
-    // Track when proposal groups were marked as Won using won_at timestamp
-    // Use the won version if exists, otherwise use latest version
-    const wonProposalGroupsThisMonth = proposalGroups.filter(group => {
-      const wonVersion = group.versions.find(v => v.status === 'Won' && v.won_at);
-      if (!wonVersion) return false;
-      const wonDate = new Date(wonVersion.won_at!);
-      return wonDate >= thisMonth;
-    });
-
-    const wonProposalGroupsLastMonth = proposalGroups.filter(group => {
-      const wonVersion = group.versions.find(v => v.status === 'Won' && v.won_at);
-      if (!wonVersion) return false;
-      const wonDate = new Date(wonVersion.won_at!);
-      return wonDate >= lastMonth && wonDate <= lastMonthEnd;
-    });
-
-    const totalRevenue = wonProposalGroupsThisMonth.reduce((sum, group) => {
-      const wonVersion = group.versions.find(v => v.status === 'Won');
-      return sum + (wonVersion?.total_value || 0);
+  // Won revenue this month, for the trial-expiry modal.
+  const totalRevenue = useMemo(() => {
+    const thisMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    return groupProposalsByVersion(proposals).reduce((sum, group) => {
+      const won = group.versions.find(v => v.status === 'Won' && v.won_at);
+      return won && new Date(won.won_at!) >= thisMonth ? sum + (won.total_value ?? 0) : sum;
     }, 0);
-
-    const lastMonthRevenue = wonProposalGroupsLastMonth.reduce((sum, group) => {
-      const wonVersion = group.versions.find(v => v.status === 'Won');
-      return sum + (wonVersion?.total_value || 0);
-    }, 0);
-
-    const activeProposals = proposalGroups.filter(group =>
-      group.versions.some(v => ['Submitted'].includes(v.status || ''))
-    ).length;
-
-    return {
-      totalRevenue,
-      lastMonthRevenue,
-      activeProposals,
-    };
   }, [proposals]);
 
-  const formatCurrency = useCallback((amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(amount);
-  }, []);
+  const firstName = ([effectiveProfile?.full_name, user?.email?.split('@')[0]].find(Boolean) ?? '').split(' ')[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   return (
     <PageContent>
@@ -238,56 +175,18 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold text-[var(--content-header-text)]">
-          Hello, {effectiveProfile?.full_name || user?.email?.split('@')[0] || 'User'}
-        </h1>
-        <div className="flex gap-2">
-          <Button onClick={() => setShowNewProposalDialog(true)} className="bg-coral hover:bg-coral-dark text-white text-[14px]">
-            <Plus className="h-4 w-4" />
-            New proposal
-          </Button>
-          <Button variant="outline" className="text-[14px]" onClick={() => navigate('/task-board')}>New task</Button>
-          <Button variant="outline" className="text-[14px]" onClick={() => navigate('/forms/new')}>New form</Button>
+      <div className="space-y-12">
+        <div className="mx-auto max-w-3xl space-y-4 pt-4">
+          <h1 className="text-2xl font-semibold text-[var(--content-header-text)]">
+            {greeting}{firstName ? `, ${firstName}` : ''}
+          </h1>
+          <AskThread orgId={organizationId ?? undefined} />
         </div>
-      </div>
 
-      <div className="space-y-8">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Metric label="Revenue this month" loading={proposalsLoading} value={formatCurrency(metrics.totalRevenue)}>
-            {metrics.lastMonthRevenue > 0 ? (
-              <span className={metrics.totalRevenue >= metrics.lastMonthRevenue ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
-                {metrics.totalRevenue > metrics.lastMonthRevenue ? '+' : ''}
-                {(((metrics.totalRevenue - metrics.lastMonthRevenue) / metrics.lastMonthRevenue) * 100).toFixed(1)}% vs last month
-              </span>
-            ) : (
-              'No revenue last month'
-            )}
-          </Metric>
-          <Metric label="Active proposals" loading={proposalsLoading} value={String(metrics.activeProposals)}>
-            Submitted, awaiting a decision
-          </Metric>
-        </div>
+        <NeedsYou orgId={organizationId ?? undefined} proposals={proposals} />
 
         <NeedsAttention organizationId={organizationId ?? undefined} />
-
       </div>
-
-      {/* Create Proposal Dialog */}
-      <CreateProposalDialog
-        open={showNewProposalDialog}
-        onOpenChange={setShowNewProposalDialog}
-        onCreateProposal={async (data: ProposalInitialData) => {
-          // Errors propagate so the dialog stays open and shows them.
-          const { createProposal } = await import('@/services/proposalsService');
-          const proposal = await createProposal({
-            form_id: data.formId,
-            project_name: data.projectName,
-            status: 'Draft',
-          });
-          navigate(`/proposals/${proposal.id}/edit`);
-        }}
-      />
 
       {/* Trial Expiry Modal - 3-day warning */}
       {trialStatus && (
@@ -297,7 +196,7 @@ const Dashboard = () => {
           onClose={() => setShowExpiryModal(false)}
           metrics={{
             proposalsCreated: proposals.length,
-            totalRevenue: metrics.totalRevenue,
+            totalRevenue,
             teamMembers: 1,
           }}
         />

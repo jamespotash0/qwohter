@@ -3,26 +3,20 @@ import type { ModelCall, ModelReply } from '../proposal-engine/types.ts';
 import { costUsd } from '../proposal-engine/generate.ts';
 import type { Usage } from './ingest.ts';
 import { describeMath } from './math.ts';
-import { OP_SCHEMA, toOps, toRawOps, validateOps } from './ops.ts';
+import { toOps, toRawOps, validateOps } from './ops.ts';
 import { price } from './pricing.ts';
 import type { Priced, PricingOp, Snapshot } from './types.ts';
 
 export const CHAT_MODEL = 'claude-sonnet-5-5';
 
-export const CHAT_SCHEMA = {
-  type: 'object',
-  properties: {
-    kind: { type: 'string', enum: ['propose', 'ask', 'answer'] },
-    message: { type: 'string' },
-    ops: { anyOf: [{ type: 'array', items: OP_SCHEMA }, { type: 'null' }] },
-  },
-  required: ['kind', 'message', 'ops'],
-  additionalProperties: false,
-};
-
 const CHAT_SYSTEM = `You help a dealer price a bid. The bid's lines come from manufacturer quotes; their costs are facts. You turn the dealer's instructions into pricing steps (ops). Code computes every price and total from those ops.
 
-Reply with one of:
+Reply with a single JSON object: {"kind": "propose" | "ask" | "answer", "message": string, "ops": [op, ...] | null}. Each op is a flat object with these fields, null when unused:
+type ("markup_pct", "target_margin_pct", "labor", "fixed_line", "per_unit_charge", "discount", "freight", "round", "target_total", "override_line" or "tax"), variationId, scope, pct, crew, ratePerDay, days, markupPct, label, cost, sell, amountPerUnit, costPerUnit, amount, remove, roundTo, total, adjust, lineId.
+scope and adjust are {"kind": "all_product" | "manufacturer" | "category" | "product_type" | "spec_section" | "lines", "name", "category", "productType", "section", "lineIds"}, also null when unused. adjust is the lines a target_total changes. Money fields are dollars.
+Reply with the JSON only.
+
+The kinds:
 - kind "propose": the ops to apply. \`ops\` is the complete list after this change, in dollars: copy the current ops you keep, change or drop the ones the dealer changed, and add the new ones. Keep \`message\` to a sentence or two on what you changed.
 - kind "ask": a question, when you must not guess. \`ops\` is null.
 - kind "answer": a reply to a question about the bid that changes nothing. \`ops\` is null.
@@ -75,7 +69,6 @@ export function chatCall(input: ChatInput): ModelCall {
       // Escaped so a line description can't close the tag; JSON.parse reads \u003c back as <.
       { role: 'user', content: `<bid>\n${JSON.stringify(summary(input)).replace(/</g, '\\u003c')}\n</bid>\n\n${input.message}` },
     ],
-    jsonSchema: CHAT_SCHEMA,
   };
 }
 
@@ -86,7 +79,9 @@ type Parsed = { kind: 'ask' | 'answer'; message: string } | { kind: 'propose'; m
 
 function parse(text: string, snap: Snapshot): Parsed {
   let r: { kind?: unknown; message?: unknown; ops?: unknown };
-  try { r = JSON.parse(text); } catch { return { errors: ['The reply was not valid JSON.'] }; }
+  // Without a schema the model sometimes fences its JSON.
+  const body = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, '$1');
+  try { r = JSON.parse(body); } catch { return { errors: ['The reply was not valid JSON.'] }; }
   const message = typeof r?.message === 'string' ? r.message.trim() : '';
   if (r?.kind === 'ask' || r?.kind === 'answer') return message ? { kind: r.kind, message } : { errors: [EMPTY] };
   if (r?.kind !== 'propose') return { errors: ['kind must be propose, ask or answer.'] };

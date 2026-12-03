@@ -17,6 +17,10 @@ A dealer uploads manufacturer quote files to a bid. The AI extracts lines, and c
 
 The workspace prices in the browser too: `price(snapshotFrom(variations, lines), currentVersion.ops)` feeds the sell column, the pricing summary (sell, profit and margin, plus the change vs. the previous version) and the version menu (`vN ▾` with each version's diff).
 
+## Dashboard assistant
+
+The dashboard (`/dashboard`) leads with one box: "Ask anything, or drop a manufacturer quote…". Dropping or pasting files runs the new-bid flow (`useBidUpload`: create, upload, ingest) and opens the bid. A question goes to the `ask` function; the conversation lives only in the page. Every action the assistant proposes shows as a card and runs only on **Confirm**, from the browser: `create_bid` (`createBid`), `create_task` (`createProjectTask`), `set_bid_status` (`setBidStatus`, won or lost), `draft_email` (Copy or Open in mail; never sent), `open_bid_chat` (opens `/bids/:id?ask=…`, which prefills the chat input without sending). Below the box: **Needs you** (unsent bids with `bidBlockers`, legacy proposals pending approval), **Open proposals** (draft, sent and change-order bids; pipeline is the sum of each bid's current-version sell range), **Jobs in flight** (board jobs; late = target completion date passed), then the back-office Needs attention strip. The UI says "proposal" for bids.
+
 ## Tables
 
 | Table | Holds |
@@ -40,5 +44,6 @@ Members read everything under RLS. Members can't insert `bid_versions` or `bid_m
 | `supabase/functions/bid-chat/` | `message` / `apply` / `reject` |
 | `src/services/bidsService.ts`, `src/hooks/queries/useBids.ts` | Reads, line edits, `sendChat`, `applyProposal`, `rejectProposal` |
 | `src/pages/BidWorkspace.tsx`, `src/components/features/bids/` | Workspace UI: `FilesPanel`, `LinesPanel`, `FlagsBar`, `ChatPanel`, `PricingSummary`, `VersionMenu` |
+| `src/pages/Dashboard.tsx`, `src/components/features/dashboard/`, `src/services/askService.ts` | Dashboard assistant: `AskBox`, `AskThread`, `ActionCard`, `NeedsYou`; `ask` and `runAction` |
 
 Every AI call logs to `proposal_ai_usage` with `bid_id` and `call` (`classify`, `extract`, `map`, `chat`).

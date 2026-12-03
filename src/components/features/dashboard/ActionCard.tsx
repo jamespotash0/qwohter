@@ -1,0 +1,104 @@
+/** One action the assistant proposed. Nothing runs until the dealer clicks Confirm. */
+
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { bidKeys } from '@/hooks/queries/useBids';
+import { bidChatHref, runAction, type ActionOutcome, type ProposedAction } from '@/services/askService';
+
+const LABELS: Record<string, string> = {
+  name: 'Name', title: 'Title', due: 'Due', status: 'Mark as', instruction: 'Tell the proposal chat',
+  to: 'To', subject: 'Subject', body: 'Body',
+};
+
+// Ids mean nothing to the dealer; the summary already names the record.
+const shown = (params: Record<string, unknown>) =>
+  Object.entries(params).filter(([k, v]) => !k.endsWith('_id') && typeof v === 'string' && v.trim());
+
+export function ActionCard({ action, orgId }: { action: ProposedAction; orgId: string | undefined }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [state, setState] = useState<'open' | 'running' | 'done' | 'cancelled'>('open');
+  const [outcome, setOutcome] = useState<ActionOutcome | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const p = action.params ?? {};
+  const isEmail = action.type === 'draft_email';
+
+  async function confirm() {
+    setError(null);
+    try {
+      if (action.type === 'open_bid_chat') return navigate(bidChatHref(p));
+      if (!orgId) throw new Error('Your organization is still loading. Try again in a moment.');
+      setState('running');
+      setOutcome(await runAction(action, orgId));
+      setState('done');
+      qc.invalidateQueries({ queryKey: bidKeys.all });
+    } catch (e) {
+      setState('open');
+      // Some services throw the raw Supabase error, which is not an Error instance.
+      const message = (e as { message?: unknown } | null)?.message;
+      setError(typeof message === 'string' && message ? message : 'That did not work.');
+    }
+  }
+
+  async function copy() {
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(`Subject: ${String(p.subject ?? '')}\n\n${String(p.body ?? '')}`);
+      setCopied(true);
+    } catch {
+      setError('Could not copy. Select the text and copy it yourself.');
+    }
+  }
+
+  const mailto = `mailto:${encodeURIComponent(String(p.to ?? ''))}?subject=${encodeURIComponent(String(p.subject ?? ''))}&body=${encodeURIComponent(String(p.body ?? ''))}`;
+
+  if (state === 'cancelled') {
+    return <p className="text-sm text-[var(--content-muted-text)]">Cancelled: {action.summary}</p>;
+  }
+
+  return (
+    <div className="rounded-lg border border-[var(--line)] bg-white p-4 dark:bg-gray-900">
+      <p className="font-medium text-[var(--content-header-text)]">{action.summary}</p>
+      <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+        {shown(p).map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-[var(--content-muted-text)]">{LABELS[k] ?? k}</dt>
+            <dd className="whitespace-pre-wrap text-[var(--content-header-text)]">{String(v)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {state === 'done' && outcome ? (
+        <p className="mt-3 text-sm">
+          {outcome.message}{' '}
+          <Link to={outcome.href} className="font-medium text-[var(--brand-coral-ink)] underline-offset-2 hover:underline">
+            {outcome.label}
+          </Link>
+        </p>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {isEmail ? (
+            <>
+              <Button size="sm" asChild>
+                <a href={mailto}>Open in mail</a>
+              </Button>
+              <Button size="sm" variant="outline" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
+            </>
+          ) : (
+            <Button size="sm" onClick={confirm} disabled={state === 'running'}>
+              {state === 'running' ? 'Working…' : 'Confirm'}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => setState('cancelled')} disabled={state === 'running'}>
+            {isEmail ? 'Dismiss' : 'Cancel'}
+          </Button>
+        </div>
+      )}
+      {isEmail && <p className="mt-2 text-xs text-[var(--content-muted-text)]">Nothing is sent from here.</p>}
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}

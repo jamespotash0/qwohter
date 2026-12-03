@@ -405,3 +405,7 @@ The dashboard leads with one box: **"Ask anything, or drop a manufacturer quote.
 - Conversation lives in the page session (not stored) for day one; usage logs to `proposal_ai_usage` with `call: 'ask'`.
 - Below the box: **Needs you** (bids with blockers, proposals pending approval, back-office attention items), **Open bids** (count and pipeline, counted once per bid), **Jobs in flight**. The $0 metric cards go.
 - Brand: white page, cream accent surfaces, coral primary, charcoal text (PRODUCT.md).
+
+## 17. One list: Proposals (James, 2026-12-03)
+
+Bids and proposals are one thing to the dealer. The UI shows a single **Proposals** list (the bids list, with legacy proposals merged in and tagged), one sidebar item, and the word Proposal everywhere. Underneath, `bids` stays the working job and each `proposals` row is one sent document (a version, to a recipient, signed or not), shown inside the proposal as its Sent history. New bids use the dealer's own proposal numbering. Sprint 3 (send and sign) comes right after the dashboard assistant.

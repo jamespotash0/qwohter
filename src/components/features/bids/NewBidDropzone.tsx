@@ -2,12 +2,11 @@
 
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { UploadSimple, WarningCircle, CheckCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { createBid, uploadBidFiles, type Bid, type UploadResult } from '@/services/bidsService';
-import { bidKeys } from '@/hooks/queries/useBids';
+import type { Bid } from '@/services/bidsService';
+import { useBidUpload } from './useBidUpload';
 
 interface Props {
   orgId: string;
@@ -20,44 +19,17 @@ interface Props {
 
 export function NewBidDropzone({ orgId, bid, variationId, variationName }: Props) {
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [results, setResults] = useState<UploadResult[]>([]);
-  const [created, setCreated] = useState<Bid | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<File[]>([]);
+  const { busy, results, created, error, upload } = useBidUpload(orgId, bid);
 
-  // Omitting variationId makes bid-ingest open a new variation.
-  async function handle(list: FileList | File[], choice?: 'current' | 'new') {
+  function handle(list: FileList | File[], choice?: 'current' | 'new') {
     const files = Array.from(list);
     if (!files.length || busy) return;
     if (bid && variationName && !choice) return setPending(files);
     setPending([]);
-    setBusy(true);
-    setError(null);
-    setResults([]);
-    setCreated(null);
-    let newBid: Bid | undefined;
-    try {
-      if (!bid) newBid = await createBid(orgId, (files[0]?.name ?? 'New bid').replace(/\.[^.]+$/, ''));
-      const target = bid ?? newBid!;
-      const res = await uploadBidFiles(target, files, choice === 'new' ? undefined : variationId);
-      setResults(res);
-      qc.invalidateQueries({ queryKey: bidKeys.all });
-      // Stay put when a file failed so its message can be read.
-      if (newBid) {
-        if (res.every(r => r.ok)) navigate(`/bids/${newBid.id}`);
-        else setCreated(newBid);
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start the bid.');
-      // The bid exists even though the upload threw; say so rather than leave it unseen.
-      if (newBid) setCreated(newBid);
-    } finally {
-      setBusy(false);
-    }
+    upload(files, choice === 'new' ? undefined : variationId);
   }
 
   return (
