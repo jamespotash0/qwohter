@@ -217,7 +217,11 @@ export async function updateLine(id: string, patch: BidLinePatch): Promise<void>
   if (error) fail('Saving the line', error);
 }
 
-export const confirmLine = (id: string) => updateLine(id, { status: 'ok' });
+// Only needs_review: a stale screen must not clear a needs_reprice line.
+export async function confirmLine(id: string): Promise<void> {
+  const { error } = await supabase.from('bid_lines').update({ status: 'ok' }).eq('id', id).eq('status', 'needs_review');
+  if (error) fail('Confirming the line', error);
+}
 
 // Members can't UPDATE bid_documents directly; these RPCs are the only write path.
 export async function acceptDifference(documentId: string, reason: string): Promise<void> {

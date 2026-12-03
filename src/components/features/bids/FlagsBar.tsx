@@ -28,10 +28,7 @@ export function FlagsBar({ bidId, documents, lines, fileNames }: Props) {
     return c ? [{ d, name: docName(d, fileNames), check_result: c }] : [];
   });
   const lineMsgs = bidBlockers([], lines.map(l => ({ status: l.status as LineStatus })));
-  const docMsgs = checked.flatMap(x => {
-    const msgs = bidBlockers([x], []);
-    return msgs.map(m => ({ m, doc: x.d }));
-  });
+  const docMsgs = checked.map(x => ({ doc: x.d, msgs: bidBlockers([x], []) })).filter(x => x.msgs.length);
   if (!docMsgs.length && !lineMsgs.length) return null;
 
   async function submit() {
@@ -49,10 +46,14 @@ export function FlagsBar({ bidId, documents, lines, fileNames }: Props) {
 
   return (
     <div className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-      {docMsgs.map(({ m, doc }, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <Warning className="h-4 w-4 shrink-0 text-amber-600" />
-          <span className="flex-1">{m}</span>
+      {docMsgs.map(({ doc, msgs }) => (
+        <div key={doc.id} className="space-y-1">
+          {msgs.map((m, i) => (
+            <div key={`${doc.id}-${i}`} className="flex items-center gap-2">
+              <Warning className="h-4 w-4 shrink-0 text-amber-600" />
+              {m}
+            </div>
+          ))}
           <Button size="sm" variant="outline" onClick={() => { setTarget(doc); setError(null); }}>Accept difference</Button>
         </div>
       ))}
