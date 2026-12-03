@@ -74,20 +74,6 @@ export const TONE_SURFACE_TEXT: Record<Tone, string> = {
 
 // ============================================================================
 // The status vocabularies, each mapped onto the six tones
-/** sales_orders.status, and the derived_status the progress view reports. */
-export const ORDER_STATUS_TONES: Record<string, Tone> = {
-  Draft: 'neutral',
-  Released: 'info',
-  // Somebody ordered half a job and stopped. That is a person's problem, not a
-  // state, so it warns rather than reading as normal progress.
-  'Partially Ordered': 'warn',
-  Ordered: 'info',
-  Receiving: 'active',
-  Installing: 'active',
-  Complete: 'success',
-  Cancelled: 'neutral',
-};
-
 /** work_orders.status */
 export const WORK_ORDER_STATUS_TONES: Record<string, Tone> = {
   Draft: 'neutral',
@@ -99,32 +85,10 @@ export const WORK_ORDER_STATUS_TONES: Record<string, Tone> = {
 
 /** change_orders.status */
 export const CHANGE_ORDER_STATUS_TONES: Record<string, Tone> = {
-  Requested: 'warn',
-  Pricing: 'info',
-  Submitted: 'info',
-  Approved: 'success',
-  Rejected: 'danger',
-  Withdrawn: 'neutral',
-};
-
-/** po_line_variance.variance_status */
-export const VARIANCE_STATUS_TONES: Record<string, Tone> = {
-  awaiting_ack: 'warn',
-  match: 'success',
-  // A price that moved costs the dealer margin; a date that moved costs them a
-  // crew booking. Both matter, but only one of them is money.
-  price: 'danger',
-  date: 'warn',
-  price_and_date: 'danger',
-};
-
-/** Human labels for variance statuses, which arrive as snake_case. */
-export const VARIANCE_STATUS_LABELS: Record<string, string> = {
-  awaiting_ack: 'Awaiting ack',
-  match: 'Match',
-  price: 'Price',
-  date: 'Date',
-  price_and_date: 'Price + date',
+  open: 'warn',
+  sent: 'info',
+  signed: 'success',
+  declined: 'danger',
 };
 
 /**

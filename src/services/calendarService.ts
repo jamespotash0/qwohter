@@ -278,7 +278,7 @@ export async function fetchShipmentETAs(
 ): Promise<UnifiedCalendarItem[]> {
   const { data, error } = await (supabase
     .from('shipments') as any)
-    .select('id, estimated_delivery_date, tracking_status, carrier_name, carrier_code, tracking_number, sales_order_id, delivered_at, sales_orders(project_id, ship_to_name, ship_to_city, ship_to_state)')
+    .select('id, estimated_delivery_date, tracking_status, carrier_name, carrier_code, tracking_number, project_id, delivered_at')
     .eq('organization_id', organizationId)
     .is('delivered_at', null)
     .not('estimated_delivery_date', 'is', null)
@@ -302,55 +302,8 @@ export async function fetchShipmentETAs(
     color: CALENDAR_SOURCE_COLORS.shipment_eta,
     status: s.tracking_status ?? 'unknown',
     sourceId: s.id,
-    linkUrl: s.sales_order_id ? `/orders/${s.sales_order_id}` : undefined,
-    projectId: s.sales_orders?.project_id,
-    salesOrderId: s.sales_order_id,
-    site: {
-      name: s.sales_orders?.ship_to_name,
-      city: s.sales_orders?.ship_to_city,
-      state: s.sales_orders?.ship_to_state,
-    },
-  }));
-}
-
-/**
- * The date a factory said it would ship.
- *
- * Distinct from a delivery ETA and shown separately on purpose: this is a
- * commitment somebody made, not an observation a carrier reported, and the gap
- * between the two is where a schedule goes wrong.
- */
-export async function fetchAcknowledgedShipDates(
-  organizationId: string,
-  startDate: string,
-  endDate: string,
-): Promise<UnifiedCalendarItem[]> {
-  const { data, error } = await (supabase
-    .from('vendor_pos') as any)
-    .select('id, po_number, manufacturer_name, acknowledged_ship_date, status, sales_order_id')
-    .eq('organization_id', organizationId)
-    .not('acknowledged_ship_date', 'is', null)
-    .gte('acknowledged_ship_date', startDate.split('T')[0])
-    .lte('acknowledged_ship_date', endDate.split('T')[0])
-    .order('acknowledged_ship_date', { ascending: true });
-
-  if (error) {
-    console.error('[calendarService] fetchAcknowledgedShipDates error:', error);
-    return [];
-  }
-
-  return (data ?? []).map((p: any): UnifiedCalendarItem => ({
-    id: `ack-ship-${p.id}`,
-    source: 'ack_ship_date',
-    title: `${firstNonEmpty([p.manufacturer_name], 'Factory')} ships`,
-    description: p.po_number ?? null,
-    date: p.acknowledged_ship_date,
-    endDate: null,
-    allDay: true,
-    color: CALENDAR_SOURCE_COLORS.ack_ship_date,
-    status: p.status ?? undefined,
-    sourceId: p.id,
-    linkUrl: p.sales_order_id ? `/orders/${p.sales_order_id}` : undefined,
+    linkUrl: `/projects/${s.project_id}?view=Awaiting+delivery`,
+    projectId: s.project_id,
   }));
 }
 
@@ -364,7 +317,7 @@ export async function fetchAllCalendarItems(
 ): Promise<UnifiedCalendarItem[]> {
   // Each source already swallows its own error and returns [], so one
   // unavailable table degrades that layer rather than emptying the calendar.
-  const [events, proposals, reminders, tasks, workOrders, shipments, ackDates] =
+  const [events, proposals, reminders, tasks, workOrders, shipments] =
     await Promise.all([
       fetchCalendarEvents(organizationId, startDate, endDate),
       fetchProposalDates(organizationId, startDate, endDate),
@@ -372,7 +325,6 @@ export async function fetchAllCalendarItems(
       fetchTaskDeadlines(organizationId, startDate, endDate),
       fetchWorkOrderDates(organizationId, startDate, endDate),
       fetchShipmentETAs(organizationId, startDate, endDate),
-      fetchAcknowledgedShipDates(organizationId, startDate, endDate),
     ]);
 
   return [
@@ -382,7 +334,6 @@ export async function fetchAllCalendarItems(
     ...tasks,
     ...workOrders,
     ...shipments,
-    ...ackDates,
   ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 

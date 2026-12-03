@@ -53,13 +53,10 @@ export type UnifiedCalendarItemSource =
   | 'reminder'
   | 'proposal'
   | 'task_deadline'
-  // The back office, on the same surface as everything else. An install date
-  // depends on a delivery date which depends on a factory's confirmed ship
-  // date, and reading those off three separate screens is how a crew gets
-  // booked for a week when the product lands in the next one.
+  // Install depends on delivery; seeing both on one surface is how a crew
+  // isn't booked for a week the product lands in the next one.
   | 'work_order'
-  | 'shipment_eta'
-  | 'ack_ship_date';
+  | 'shipment_eta';
 
 export interface UnifiedCalendarItem {
   id: string;
@@ -77,7 +74,6 @@ export interface UnifiedCalendarItem {
   linkUrl?: string;
   // Back office: a delivery carries its job so a crew can be booked from it.
   projectId?: string;
-  salesOrderId?: string;
   site?: { name?: string | null; city?: string | null; state?: string | null };
   crewId?: string | null;
   // Only set for calendar_event source — enables edit
@@ -95,7 +91,6 @@ export const CALENDAR_SOURCE_COLORS: Record<UnifiedCalendarItemSource, string> =
   proposal: SALES,
   reminder: TASKS,
   task_deadline: TASKS,
-  ack_ship_date: FREIGHT,
   shipment_eta: FREIGHT,
   work_order: SITE,
 };
@@ -129,5 +124,4 @@ export const CALENDAR_SOURCE_LABELS: Record<UnifiedCalendarItemSource, string> =
   task_deadline: 'Task',
   work_order: 'Site work',
   shipment_eta: 'Delivery',
-  ack_ship_date: 'Factory ship date',
 };

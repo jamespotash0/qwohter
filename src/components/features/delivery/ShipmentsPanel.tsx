@@ -1,8 +1,8 @@
 /**
  * Shipments Panel
  *
- * The weeks between "the factory acknowledged it" and "it is on our dock" —
- * the part of a job a dealer currently tracks by phoning freight lines.
+ * The weeks between "it shipped" and "it is on site" — the part of a job a
+ * dealer currently tracks by phoning freight lines.
  *
  * Sorted by what needs a person, not by date. A pallet the carrier flagged and
  * a pallet delivered that nobody has counted both outrank one that is quietly
@@ -38,9 +38,9 @@ import { TrackingTimeline } from './TrackingTimeline';
 import { cn } from '@/lib/utils';
 
 interface ShipmentsPanelProps {
-  salesOrderId: string;
+  projectId: string;
   /** Opens the receiving dialog scoped to one shipment. */
-  onReceive?: (shipmentId: string, vendorPOId: string | null) => void;
+  onReceive?: (shipmentId: string) => void;
 }
 
 /** Attention first, then soonest expected. */
@@ -52,11 +52,11 @@ const ATTENTION_RANK: Record<string, number> = {
 };
 
 export function ShipmentsPanel({
-  salesOrderId,
+  projectId,
   onReceive,
 }: ShipmentsPanelProps) {
-  const { data: shipments = [], isLoading } = useShipments(salesOrderId);
-  const { data: progress = {} } = useShipmentProgress(salesOrderId);
+  const { data: shipments = [], isLoading } = useShipments(projectId);
+  const { data: progress = {} } = useShipmentProgress(projectId);
   const refresh = useRefreshTracking();
   const markDelivered = useMarkManualDelivery();
 
@@ -244,7 +244,7 @@ export function ShipmentsPanel({
                   <Button
                     variant={summary.attention === 'uncounted' ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => onReceive(shipment.id, shipment.vendor_po_id)}
+                    onClick={() => onReceive(shipment.id)}
                   >
                     <Package className="w-4 h-4 mr-1.5" />
                     Receive

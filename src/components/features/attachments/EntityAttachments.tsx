@@ -1,19 +1,19 @@
 /**
  * Entity Attachments
  *
- * Files against anything the polymorphic `attachments` table supports — an
- * order, a manufacturer order, a receipt, a work order.
+ * Files against anything the polymorphic `attachments` table supports — a
+ * project, a receipt, a work order.
  *
  * The project board has had its own attachments panel since before that table
  * was polymorphic, and it takes its list as a prop and calls back on every
  * change. This is self-contained instead: give it an entity and it owns the
  * query, the upload, and the invalidation. That matters because the entities
- * this will hang off next — acknowledgments, packing slips, damage photos — are
+ * this hangs off — packing slips, damage photos, delivery tickets — are
  * reached from half a dozen screens, and threading a list and a refetch through
  * each one is how those screens end up disagreeing about what is attached.
  *
  * Document type is asked for on upload rather than inferred from the file. A
- * PDF might be an acknowledgment, a packing slip, or a freight invoice, and
+ * PDF might be a packing slip, a bill of lading, or a freight invoice, and
  * guessing wrong is worse than asking — the type is what makes a file findable
  * later, and what a freight claim is built from.
  */
@@ -40,20 +40,12 @@ import {
 } from '@/services/attachmentsService';
 import { cn } from '@/lib/utils';
 
-/**
- * Types offered per entity, most likely first. A manufacturer order collects
- * acknowledgments and freight paperwork; an order collects the customer's own
- * documents. Offering all thirteen everywhere makes the useful ones harder to
- * pick.
- */
+/** Types offered per entity, most likely first; offering all of them everywhere buries the useful ones. */
 const TYPES_BY_ENTITY: Partial<
   Record<AttachmentEntityType, AttachmentDocumentType[]>
 > = {
-  vendor_po: ['acknowledgment', 'vendor_invoice', 'packing_slip', 'bill_of_lading', 'other'],
-  sales_order: ['contract', 'quote', 'specification', 'spec_file', 'drawing', 'customer_invoice', 'other'],
   receipt: ['packing_slip', 'bill_of_lading', 'damage_photo', 'photo', 'other'],
   work_order: ['drawing', 'photo', 'damage_photo', 'other'],
-  order_line: ['specification', 'drawing', 'photo', 'other'],
 };
 
 const FALLBACK_TYPES: AttachmentDocumentType[] = [
@@ -65,7 +57,6 @@ const FALLBACK_TYPES: AttachmentDocumentType[] = [
 ];
 
 const TYPE_LABELS: Record<AttachmentDocumentType, string> = {
-  acknowledgment: 'Acknowledgment',
   packing_slip: 'Packing slip',
   bill_of_lading: 'Bill of lading',
   damage_photo: 'Damage photo',
@@ -77,6 +68,9 @@ const TYPE_LABELS: Record<AttachmentDocumentType, string> = {
   spec_file: 'Spec file',
   photo: 'Photo',
   contract: 'Contract',
+  sif: 'SIF file',
+  spreadsheet: 'Spreadsheet',
+  request: 'Request',
   other: 'Other',
 };
 

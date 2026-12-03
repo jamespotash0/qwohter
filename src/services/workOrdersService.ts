@@ -1,8 +1,7 @@
 /**
  * Work Orders Service
  *
- * The service half of a dealer's job. Product is bought through purchase
- * orders; delivery and installation are scheduled here.
+ * Installation and site visits on a job, scheduled to a crew or subcontractor.
  *
  * A work order is performed either by one of the dealer's crews or by a
  * subcontractor. Both need a date, a site contact, and dock access — someone
@@ -16,7 +15,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { Database, Json } from '@/integrations/supabase/types';
-import { isWorkOrderLine, round2, type FulfillmentType } from '@/lib/pricing';
 
 type CrewRow = Database['public']['Tables']['crews']['Row'];
 type WorkOrderRow = Database['public']['Tables']['work_orders']['Row'];
@@ -94,115 +92,12 @@ export async function updateCrew(
 }
 
 // ============================================================================
-// Planning
-// ============================================================================
-
-/** An order line that still needs to be scheduled. */
-export interface SchedulableLine {
-  orderLineId: string;
-  lineNumber: number;
-  description: string;
-  fulfillmentType: FulfillmentType;
-  /** Quantity sold. */
-  quantity: number;
-  /** Already installed, from fulfillment events. */
-  installed: number;
-  /** Already covered by another work order, planned but not yet complete. */
-  scheduled: number;
-  /** Still needs a slot. */
-  remaining: number;
-}
-
-/**
- * Lines on an order that still need site work scheduled.
- *
- * Subtracts what is already installed *and* what other work orders already
- * cover, so re-running this while a job is part-scheduled does not double-book
- * the same chairs onto a second day.
- */
-export async function planSchedulableLines(
-  salesOrderId: string
-): Promise<SchedulableLine[]> {
-  const [lines, fulfillment, scheduled] = await Promise.all([
-    supabase
-      .from('order_lines')
-      .select('id, line_number, description, quantity, fulfillment_type')
-      .eq('sales_order_id', salesOrderId)
-      .neq('status', 'Cancelled')
-      .order('line_number', { ascending: true }),
-    supabase
-      .from('order_line_fulfillment')
-      .select('order_line_id, qty_installed')
-      .eq('sales_order_id', salesOrderId),
-    supabase
-      .from('work_order_lines')
-      .select('order_line_id, quantity, work_orders!inner(status, sales_order_id)')
-      .eq('work_orders.sales_order_id', salesOrderId),
-  ]);
-
-  if (lines.error) {
-    console.error('[workOrdersService] planSchedulableLines failed:', lines.error);
-    throw new Error(`Failed to load order lines: ${lines.error.message}`);
-  }
-  if (fulfillment.error) {
-    throw new Error(`Failed to load fulfillment: ${fulfillment.error.message}`);
-  }
-  if (scheduled.error) {
-    throw new Error(`Failed to load existing work orders: ${scheduled.error.message}`);
-  }
-
-  const installedBy = new Map(
-    (fulfillment.data ?? []).map(row => [row.order_line_id, Number(row.qty_installed ?? 0)])
-  );
-
-  // Cancelled work orders release their claim; completed ones are already
-  // counted through installed quantities, so only live plans are subtracted.
-  const scheduledBy = new Map<string, number>();
-  for (const row of scheduled.data ?? []) {
-    const status = (row as { work_orders?: { status: string } | null }).work_orders?.status;
-    if (status === 'Cancelled' || status === 'Complete') continue;
-    scheduledBy.set(
-      row.order_line_id,
-      (scheduledBy.get(row.order_line_id) ?? 0) + Number(row.quantity)
-    );
-  }
-
-  const result: SchedulableLine[] = [];
-
-  for (const line of lines.data ?? []) {
-    const fulfillmentType = line.fulfillment_type as FulfillmentType | null;
-    if (!isWorkOrderLine(fulfillmentType)) continue;
-
-    const quantity = Number(line.quantity);
-    const installed = installedBy.get(line.id) ?? 0;
-    const alreadyScheduled = scheduledBy.get(line.id) ?? 0;
-    const remaining = round2(quantity - installed - alreadyScheduled);
-
-    if (remaining <= 0) continue;
-
-    result.push({
-      orderLineId: line.id,
-      lineNumber: line.line_number,
-      description: line.description,
-      fulfillmentType: fulfillmentType as FulfillmentType,
-      quantity,
-      installed,
-      scheduled: alreadyScheduled,
-      remaining,
-    });
-  }
-
-  return result;
-}
-
-// ============================================================================
 // Scheduling
 // ============================================================================
 
 export interface CreateWorkOrderInput {
   organization_id: string;
   project_id: string;
-  sales_order_id?: string | null;
   work_order_number?: string | null;
   work_type?: WorkType;
   status?: WorkOrderStatus;
@@ -223,10 +118,11 @@ export interface CreateWorkOrderInput {
   notes?: string | null;
 }
 
+/** Free text; bid_line_id ties it to the won proposal when known. */
 export interface WorkOrderLineInput {
-  order_line_id: string;
+  description: string;
   quantity: number;
-  notes?: string | null;
+  bid_line_id?: string | null;
 }
 
 /** Raised when the database refuses a booking because the crew is already out. */
@@ -254,7 +150,7 @@ export async function createWorkOrder(
 
   const { data, error } = await supabase.rpc('create_work_order_with_lines', {
     p_work_order: workOrder as unknown as Json,
-    p_lines: lines as unknown as Json,
+    p_lines: lines.filter(l => l.description.trim() && l.quantity > 0) as unknown as Json,
   });
 
   if (error) {
@@ -332,8 +228,7 @@ export interface LineCompletion {
  * Close out a work order.
  *
  * Pass completions only for lines the crew did not finish as planned; anything
- * omitted completes at its planned quantity. Writes 'installed' fulfillment
- * events, so installed quantities stay derived rather than stored.
+ * omitted completes at its planned quantity.
  */
 export async function completeWorkOrder(
   workOrderId: string,

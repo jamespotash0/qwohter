@@ -11,8 +11,8 @@ import { describe, it, expect } from 'vitest';
 import {
   describeTracking,
   describeLastChecked,
-  summarizeShipment,
-  buildShipmentLines,
+  cleanLines,
+  sumLines,
   canSaveShipment,
   carrierName,
   isManualCarrierCode,
@@ -197,31 +197,34 @@ describe('describeLastChecked', () => {
   });
 });
 
-describe('summarizeShipment', () => {
-  it('ignores entries whose line is no longer visible', () => {
-    // Same failure the receiving dialog had: the scope narrows as the
-    // manufacturer's lines load, while the entry map only grows.
-    const totals = summarizeShipment(
-      { a: { shipped: '10' }, b: { shipped: '5' }, stale: { shipped: '99' } },
-      ['a', 'b']
-    );
-    expect(totals.shipped).toBe(15);
-    expect(totals.lineCount).toBe(2);
+describe('cleanLines', () => {
+  it('drops blank, zero and junk rows rather than sending them', () => {
+    expect(
+      cleanLines([
+        { description: ' Panels ', quantity: '4' },
+        { description: 'Track', quantity: '0' },
+        { description: '', quantity: '3' },
+        { description: 'Seals', quantity: 'ten' },
+      ])
+    ).toEqual([{ description: 'Panels', quantity: 4, quantity_damaged: 0 }]);
   });
 
-  it('treats blanks and junk as nothing shipped', () => {
-    const totals = summarizeShipment({ a: { shipped: '' }, b: { shipped: 'ten' } }, ['a', 'b']);
-    expect(totals).toEqual({ shipped: 0, lineCount: 0 });
+  it('keeps a line that only records damage', () => {
+    expect(cleanLines([{ description: 'Panel 3', quantity: '', damaged: '1' }])).toEqual([
+      { description: 'Panel 3', quantity: 0, quantity_damaged: 1 },
+    ]);
   });
 });
 
-describe('buildShipmentLines', () => {
-  it('drops lines with nothing on them rather than sending zeroes', () => {
-    const payload = buildShipmentLines(
-      { a: { shipped: '4' }, b: { shipped: '0' }, c: { shipped: '' } },
-      ['a', 'b', 'c']
-    );
-    expect(payload).toEqual([{ order_line_id: 'a', quantity_shipped: 4 }]);
+describe('sumLines', () => {
+  it('totals only the lines that would be saved', () => {
+    expect(
+      sumLines([
+        { description: 'Panels', quantity: '10', damaged: '2' },
+        { description: 'Track', quantity: '5' },
+        { description: '', quantity: '99' },
+      ])
+    ).toEqual({ quantity: 15, damaged: 2, lineCount: 2 });
   });
 });
 

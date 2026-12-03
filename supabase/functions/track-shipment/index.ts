@@ -92,7 +92,7 @@ serve(async (req) => {
       .from('shipments')
       .select(
         'id, organization_id, carrier_code, carrier_name, tracking_number, pro_number, ' +
-          'tracking_provider, provider_tracking_id, sales_order_id'
+          'tracking_provider, provider_tracking_id, project_id'
       )
       .eq('id', shipmentId)
       .maybeSingle();
@@ -123,7 +123,7 @@ serve(async (req) => {
     const identity = {
       carrierCode,
       trackingNumber: number,
-      title: `Order ${shipment.sales_order_id}`,
+      title: `Job ${shipment.project_id}`,
       // Echoed back by the provider on every webhook. This is how a push update
       // finds its row without a lookup table.
       reference: shipment.id,

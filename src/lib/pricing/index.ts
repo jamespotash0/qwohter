@@ -1,8 +1,7 @@
 /**
  * Pricing library — pure calculation for priced line items.
  *
- * Consumed by the proposal editor today; by order lines, purchase orders, and
- * job costing as the back office lands.
+ * Consumed by the legacy proposal editor and spec import.
  */
 
 export {
@@ -24,16 +23,7 @@ export {
   formatCurrency,
 } from './calculate';
 
-export {
-  materializeOrderLines,
-  summarizeMaterialization,
-} from './materialize';
-
-export type {
-  MaterializedOrderLine,
-  MaterializeOptions,
-  MaterializeSummary,
-} from './materialize';
+export type { MaterializedOrderLine } from './materialize';
 
 export {
   FULFILLMENT_TYPES,
@@ -43,38 +33,6 @@ export {
   isPurchasable,
   isWorkOrderLine,
 } from './fulfillment';
-
-export { summarizeVariance, sortVarianceQueue, varianceAmount } from './variance';
-
-export { summarizeReceipt, buildReceiptLines } from './receiving';
-
-export type {
-  ReceiptEntry,
-  ReceiptTotals,
-  ReceiptLinePayload,
-} from './receiving';
-
-export type {
-  VarianceStatus,
-  VarianceLine,
-  VarianceSummary,
-} from './variance';
-
-export {
-  lineDiscountPercent,
-  findObservedRate,
-  detectDiscountAnomaly,
-  findDriftingRates,
-} from './observed';
-
-export type {
-  ObservedRate,
-  ObservedRateQuery,
-  DiscountAnomaly,
-  AnomalyOptions,
-  RateDrift,
-  DriftOptions,
-} from './observed';
 
 export type {
   PricingLineItem,

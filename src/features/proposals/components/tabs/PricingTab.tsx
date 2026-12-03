@@ -345,7 +345,7 @@ const DEFAULT_SECTIONS: PricingSection[] = [
   },
 ];
 
-import { ImportSpecDialog } from '@/components/features/orders/ImportSpecDialog';
+import { ImportSpecDialog } from './pricing/ImportSpecDialog';
 import { useSpecImport } from './pricing/useSpecImport';
 
 interface PricingTabProps {

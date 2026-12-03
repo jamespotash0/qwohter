@@ -193,10 +193,6 @@ const TaskBoard = lazy(() => import("@/pages/TaskBoard"));
 // Contacts page
 const Contacts = lazy(() => import("@/pages/Contacts"));
 
-// An order is part of a job, not a page of its own: this resolves the old
-// deep link to the job that owns it.
-const OrderRedirect = lazy(() => import("@/pages/OrderRedirect"));
-
 // Calendar page
 const Calendar = lazy(() => import("@/pages/Calendar"));
 
@@ -336,16 +332,8 @@ export const AppRouter = () => (
           <Route path="/contacts" element={<Contacts />} />
           <Route path="/companies" element={<Navigate to="/contacts?type=company" replace />} />
 
-          {/* Today merged into the Dashboard; rate drift moved to Analytics. */}
+          {/* Today merged into the Dashboard. */}
           <Route path="/today" element={<TodayRedirect />} />
-          <Route
-            path="/acknowledgments"
-            element={<Navigate to="/dashboard?q=acks" replace />}
-          />
-          {/* The list of orders was the list of jobs wearing a different hat.
-              Creating and importing one now happens on the job it belongs to. */}
-          <Route path="/orders" element={<Navigate to="/project-board" replace />} />
-          <Route path="/orders/:orderId" element={<OrderRedirect />} />
 
           {/* Calendar */}
           <Route path="/calendar" element={<Calendar />} />

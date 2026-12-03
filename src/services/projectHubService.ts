@@ -2,16 +2,15 @@
  * Project Hub Service
  *
  * The project is the job. Everything a dealer does after a quote is won already
- * carries a project_id — proposals, sales orders, manufacturer orders,
- * receipts, work orders, tasks, attachments, payment jobs — and this reads that
- * graph back as one thing.
+ * carries a project_id — proposals, shipments, receipts, work orders, tasks,
+ * attachments, payment jobs — and this reads that graph back as one thing.
  *
  * Two of the four reads here are views rather than tables, on purpose:
  *
  *   project_activity  notes UNIONed with events derived from the tables that
  *                     already hold those facts. A written activity log is a
  *                     second copy, and the copy is what goes stale.
- *   project_progress  where the job actually is, rolled up from its orders.
+ *   project_progress  where the job actually is, from deliveries and work.
  *                     Distinct from projects.workflow_status, which is the
  *                     Kanban column somebody dragged it to — an intention, not
  *                     a fact.
@@ -42,12 +41,8 @@ const trimmedOrNull = (value: string | null | undefined): string | null => {
   return t === undefined || t.length === 0 ? null : t;
 };
 
-/** Statuses where the dealer still owes the customer an answer or a price. */
-export const OPEN_CHANGE_ORDER_STATUSES: ChangeOrderStatus[] = [
-  'Requested',
-  'Pricing',
-  'Submitted',
-];
+/** Change orders still being revised or waiting on the customer. */
+export const OPEN_CHANGE_ORDER_STATUSES: ChangeOrderStatus[] = ['open', 'sent'];
 
 // ============================================================================
 // Progress
@@ -262,7 +257,7 @@ export interface UpdateChangeOrderInput {
 /**
  * Update a change order.
  *
- * Approving or rejecting stamps `responded_at` when the caller has not, because
+ * Signing or declining stamps `responded_at` when the caller has not, because
  * the database requires an answered change order to say when it was answered —
  * and the date somebody clicked is the honest default.
  */
@@ -270,7 +265,7 @@ export async function updateChangeOrder(
   changeOrderId: string,
   patch: UpdateChangeOrderInput
 ): Promise<ChangeOrder> {
-  const answered = patch.status === 'Approved' || patch.status === 'Rejected';
+  const answered = patch.status === 'signed' || patch.status === 'declined';
   const payload = {
     ...patch,
     responded_at:

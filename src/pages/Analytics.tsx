@@ -8,7 +8,6 @@ import { filterMainVersionProposals } from "@/utils/analyticsCalculations";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trackEvent } from "@/lib/analytics";
 import { useSearchParams } from "react-router-dom";
-import { RateDriftPanel } from "@/components/features/variance/RateDriftPanel";
 
 // Tab components
 import { AnalyticsOverviewTab } from "@/components/features/analytics/AnalyticsOverviewTab";
@@ -58,7 +57,6 @@ const Analytics = () => {
             <TabsTrigger value="pipeline" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:text-gray-900 dark:data-[state=active]:text-white text-gray-600 dark:text-gray-400 rounded-md px-4 py-1.5">Pipeline</TabsTrigger>
             <TabsTrigger value="products" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:text-gray-900 dark:data-[state=active]:text-white text-gray-600 dark:text-gray-400 rounded-md px-4 py-1.5">Products</TabsTrigger>
             <TabsTrigger value="sources" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:text-gray-900 dark:data-[state=active]:text-white text-gray-600 dark:text-gray-400 rounded-md px-4 py-1.5">Sources</TabsTrigger>
-            <TabsTrigger value="drift" className="data-[state=active]:bg-white dark:data-[state=active]:bg-gray-700 data-[state=active]:text-gray-900 dark:data-[state=active]:text-white text-gray-600 dark:text-gray-400 rounded-md px-4 py-1.5">Rate drift</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -75,10 +73,6 @@ const Analytics = () => {
 
           <TabsContent value="sources">
             <AnalyticsSourcesTab proposals={mainVersionProposals} />
-          </TabsContent>
-
-          <TabsContent value="drift">
-            <RateDriftPanel organizationId={currentOrganization?.id} />
           </TabsContent>
         </Tabs>
       )}

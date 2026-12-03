@@ -49,12 +49,6 @@ export const shapeContact = (c: R) => ({
 
 export const shapeCompany = (c: R) => ({ id: c.id, name: c.name, type: c.company_type ?? null, href: hrefFor('company', String(c.id)) });
 
-export const shapeOrder = (o: R & { projects?: { proposals?: R | null } | null }) => ({
-  id: o.id, name: o.order_number || o.projects?.proposals?.project_name || 'Order',
-  label: labelOf(o.order_number, o.projects?.proposals?.project_name, 'Order'), status: o.status,
-  requested_delivery_date: o.requested_delivery_date ?? null, href: hrefFor('project', String(o.project_id)),
-});
-
 export const shapeWork = (w: R) => ({
   id: w.work_order_id, name: w.work_order_number || w.work_type, type: w.work_type, status: w.status,
   start: w.scheduled_start ?? null, end: w.scheduled_end ?? null, crew: w.crew_name ?? w.subcontractor_name ?? null,

@@ -1,9 +1,8 @@
 /**
  * Attachments Service
  *
- * Polymorphic file attachments for back-office entities — acknowledgments on a
- * purchase order, packing slips and damage photos on a receipt, signed delivery
- * tickets on a work order.
+ * Polymorphic file attachments — packing slips and damage photos on a receipt,
+ * signed delivery tickets on a work order, files on a project or proposal.
  *
  * Files live in the private `projects-attachments` bucket and are read through
  * short-lived signed URLs, matching projectAttachmentsService. Nothing here
@@ -23,10 +22,6 @@ export type AttachmentEntityType =
   | 'project'
   | 'proposal'
   | 'company'
-  | 'sales_order'
-  | 'order_line'
-  | 'vendor_po'
-  | 'acknowledgment'
   | 'receipt'
   | 'work_order'
   | 'punch_item'
@@ -34,7 +29,6 @@ export type AttachmentEntityType =
 
 /** What the file is, independent of what it is attached to. */
 export type AttachmentDocumentType =
-  | 'acknowledgment'
   | 'packing_slip'
   | 'bill_of_lading'
   | 'damage_photo'
@@ -190,7 +184,7 @@ export async function getAttachments(
 }
 
 /**
- * Attachments of one kind across an organization — "every acknowledgment
+ * Attachments of one kind across an organization — "every damage photo
  * uploaded this week", for the review queue.
  */
 export async function getAttachmentsByDocumentType(

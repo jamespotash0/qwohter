@@ -4,8 +4,8 @@
  * Where the freight is between the factory and the dock.
  *
  * Two kinds of field live on a shipment and they are written by different
- * people. What a human knows — which order this covers, the carrier, the PRO
- * number off the acknowledgment, what the vendor says is on the truck — is
+ * people. What a human knows — which job this covers, the carrier, the PRO
+ * number, what the vendor says is on the truck — is
  * written here. What the carrier knows — status, ETA, scans — is written only
  * by the tracking edge functions under the service role, because a status
  * anyone can type is a status that proves nothing in a freight claim.
@@ -33,8 +33,7 @@ export type ShipmentTrackingEvent = Pick<
 
 export interface CreateShipmentInput {
   organization_id: string;
-  sales_order_id: string;
-  vendor_po_id?: string | null;
+  project_id: string;
   carrier_code?: string | null;
   carrier_name?: string | null;
   tracking_number?: string | null;
@@ -50,10 +49,11 @@ export interface CreateShipmentInput {
   notes?: string | null;
 }
 
+/** Free text; bid_line_id ties it to the won proposal when known. */
 export interface CreateShipmentLineInput {
-  order_line_id: string;
-  quantity_shipped: number;
-  notes?: string | null;
+  description: string;
+  quantity: number;
+  bid_line_id?: string | null;
 }
 
 /**
@@ -67,7 +67,7 @@ export async function createShipment(
   shipment: CreateShipmentInput,
   lines: CreateShipmentLineInput[] = []
 ): Promise<string> {
-  const meaningful = lines.filter(line => Number(line.quantity_shipped) > 0);
+  const meaningful = lines.filter(line => line.description.trim() && Number(line.quantity) > 0);
 
   const { data, error } = await supabase.rpc('create_shipment_with_lines', {
     p_shipment: shipment,
@@ -85,12 +85,12 @@ export async function createShipment(
   return shipmentId;
 }
 
-/** Shipments against one order, most recently shipped first. */
-export async function getShipments(salesOrderId: string): Promise<Shipment[]> {
+/** Shipments on one job, most recently shipped first. */
+export async function getShipments(projectId: string): Promise<Shipment[]> {
   const { data, error } = await supabase
     .from('shipments')
     .select('*')
-    .eq('sales_order_id', salesOrderId)
+    .eq('project_id', projectId)
     .order('ship_date', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
 
@@ -140,12 +140,12 @@ export async function getTrackingEvents(shipmentId: string): Promise<ShipmentTra
 
 /** Manifest against counted, keyed by shipment id. */
 export async function getShipmentProgress(
-  salesOrderId: string
+  projectId: string
 ): Promise<Record<string, ShipmentProgress>> {
   const { data, error } = await supabase
     .from('shipment_progress')
     .select('*')
-    .eq('sales_order_id', salesOrderId);
+    .eq('project_id', projectId);
 
   if (error) {
     console.error('[shipmentsService] getShipmentProgress failed:', error);
@@ -186,11 +186,7 @@ export async function getOpenShipments(organizationId: string, limit = 200): Pro
 /**
  * Shipment progress for a whole organization, keyed by shipment id.
  *
- * The per-order version answers "what is left on this job"; this one backs the
- * cross-job freight queue, where the question is "which shipment does somebody
- * have to do something about". It is a separate read rather than a filter over
- * the other because the queue needs `awaiting_receipt` for shipments spread
- * across every open order, and asking per order would be one query per job.
+ * Backs the cross-job freight queue: one read instead of one per job.
  */
 export async function getShipmentProgressForOrg(
   organizationId: string

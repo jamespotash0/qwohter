@@ -3,8 +3,7 @@
  *
  * Owns the dialog state and the conversion so PricingTab gains a button rather
  * than a feature. The parsing, the column mapping and the preview all belong to
- * ImportSpecDialog, which is shared with the order-side import — the same file
- * read the same way, landing somewhere else.
+ * ImportSpecDialog.
  *
  * What it reports back matters as much as what it writes. A specification that
  * imports at list because no discount was known reads as pure margin, and a

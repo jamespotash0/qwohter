@@ -20,9 +20,7 @@ import {
   PushPinSlash,
   Trash,
   Note,
-  ShoppingCart,
-  Storefront,
-  CheckCircle,
+  Package,
   Truck,
   ArrowsClockwise,
   Wrench,
@@ -45,20 +43,10 @@ const KIND_META: Record<
   { icon: typeof Note; tone: string; ring: string }
 > = {
   note: { icon: Note, tone: 'text-gray-500', ring: 'bg-gray-100 dark:bg-gray-800' },
-  order_created: {
-    icon: ShoppingCart,
+  shipment: {
+    icon: Package,
     tone: 'text-blue-600 dark:text-blue-400',
     ring: 'bg-blue-50 dark:bg-blue-900/20',
-  },
-  order_placed: {
-    icon: Storefront,
-    tone: 'text-indigo-600 dark:text-indigo-400',
-    ring: 'bg-indigo-50 dark:bg-indigo-900/20',
-  },
-  acknowledgment: {
-    icon: CheckCircle,
-    tone: 'text-amber-600 dark:text-amber-400',
-    ring: 'bg-amber-50 dark:bg-amber-900/20',
   },
   delivery: {
     icon: Truck,

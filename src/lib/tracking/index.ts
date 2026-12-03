@@ -23,10 +23,6 @@ export type {
   TrackableShipment,
 } from './status';
 
-export {
-  summarizeShipment,
-  buildShipmentLines,
-  canSaveShipment,
-} from './manifest';
+export { cleanLines, sumLines, canSaveShipment } from './manifest';
 
-export type { ShipmentEntry, ShipmentTotals, ShipmentLinePayload } from './manifest';
+export type { LineEntry, CleanLine, LineTotals } from './manifest';

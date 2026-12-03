@@ -13,7 +13,6 @@ export const READ_TOOLS: ToolDef[] = [
   tool('list_bids', 'List bids, optionally by status or due date.', { status: str('Bid status'), due_before: str('ISO date') }),
   tool('get_bid', 'One bid with variations, lines and current version totals.', { id: str('Bid id') }, ['id']),
   tool('list_jobs', 'List jobs in flight.', { late: bool('Only late jobs') }),
-  tool('list_orders', 'List orders.', { late: bool('Only late orders'), unacknowledged: bool('Only orders without an acknowledgement') }),
   tool('get_schedule', 'Scheduled work between two dates.', { from: str('ISO date'), to: str('ISO date') }, ['from', 'to']),
 ];
 

@@ -8,8 +8,8 @@
  * never shipped, or finishes an install in March and gets round to the final
  * invoice in May. Both cost real money, and neither is visible on a calendar.
  *
- * These milestones are read from the same event log everything else derives
- * from, so "delivered" means product was received, not that a date passed.
+ * These milestones are read from project_progress, so "delivered" means
+ * product was received, not that a date passed.
  *
  * Pure. The reconciliation this feeds already lives in paymentsService; this
  * only answers whether a phase's trigger has been met.
@@ -17,7 +17,7 @@
 
 /** What a billing phase can wait on. Ordered by when it happens on a job. */
 export const BILLING_MILESTONES = [
-  'order_placed',
+  'signed',
   'delivered',
   'installed',
   'complete',
@@ -26,7 +26,7 @@ export const BILLING_MILESTONES = [
 export type BillingMilestone = (typeof BILLING_MILESTONES)[number];
 
 export const MILESTONE_LABELS: Record<BillingMilestone, string> = {
-  order_placed: 'Order placed with the manufacturer',
+  signed: 'Contract signed',
   delivered: 'Product delivered',
   installed: 'Installation started',
   complete: 'Job complete',
@@ -37,16 +37,17 @@ export const MILESTONE_LABELS: Record<BillingMilestone, string> = {
  * Structural rather than the view's row type so this stays testable.
  */
 export interface ProgressSnapshot {
-  qty_total: number;
-  qty_ordered: number;
   qty_received: number;
   qty_installed: number;
+  /** Every live work order complete (stage 'Ready to bill'). */
+  complete: boolean;
 }
 
 /**
  * Whether a milestone has been reached.
  *
- * `complete` requires everything installed. The others require *something* —
+ * `signed` holds for any job: a project exists only once a proposal is won.
+ * `complete` requires every work order closed. The others require *something* —
  * a first delivery earns a delivery payment, and waiting for the last carton
  * is how a dealer finances a manufacturer's back-order out of their own
  * working capital.
@@ -56,14 +57,14 @@ export function isMilestoneReached(
   progress: ProgressSnapshot
 ): boolean {
   switch (milestone) {
-    case 'order_placed':
-      return progress.qty_ordered > 0;
+    case 'signed':
+      return true;
     case 'delivered':
       return progress.qty_received > 0;
     case 'installed':
       return progress.qty_installed > 0;
     case 'complete':
-      return progress.qty_total > 0 && progress.qty_installed >= progress.qty_total;
+      return progress.complete;
     default:
       return false;
   }
@@ -186,10 +187,10 @@ export function unbilledValue(
 }
 
 /**
- * A billing schedule for a furniture job, as most dealers actually run one.
+ * A billing schedule for a job, as most dealers actually run one.
  *
  * Milestone-triggered rather than date-triggered on purpose: a deposit is
- * earned when the order is placed, not on the 15th.
+ * earned when the contract is signed, not on the 15th.
  */
 export const DEFAULT_MILESTONE_SCHEDULE: {
   name: string;
@@ -198,10 +199,10 @@ export const DEFAULT_MILESTONE_SCHEDULE: {
   trigger_milestone_key: BillingMilestone;
 }[] = [
   {
-    name: 'Deposit on order',
+    name: 'Deposit on signing',
     amount_type: 'percent',
     amount_value: 50,
-    trigger_milestone_key: 'order_placed',
+    trigger_milestone_key: 'signed',
   },
   {
     name: 'On delivery',

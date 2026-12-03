@@ -1,7 +1,7 @@
 /**
  * Import Specification Dialog
  *
- * A designer's export becomes a sales order.
+ * A designer's export becomes priced lines on a quote.
  *
  * The mapping step is deliberate, not a fallback. SIF is a family of formats
  * rather than one, and a dealer's first import is also how they find out their

@@ -1,12 +1,8 @@
 /**
  * Work Order Dialog
  *
- * Crews a day of site work against the lines that need it.
- *
- * Only self-performed and subcontracted lines appear — purchased product is
- * bought, not crewed — and the quantities offered subtract what is already
- * installed *and* what other work orders already cover, so scheduling a job in
- * stages cannot book the same chairs onto two different days.
+ * Crews a day of site work. Lines (what this visit installs) are free text
+ * and optional: a punch or service visit may have none.
  *
  * Site access is a required-feeling field rather than a footnote. Dock hours,
  * elevator reservations, and certificate-of-insurance requirements are what
@@ -18,7 +14,7 @@
  * showing a constraint name.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Warning, Users } from '@phosphor-icons/react';
 import {
   Dialog,
@@ -41,13 +37,14 @@ import {
 } from '@/components/ui/select';
 import {
   useCrews,
-  useSchedulableLines,
   useCreateWorkOrder,
   type WorkType,
 } from '@/hooks/queries/useWorkOrders';
 import { cn } from '@/lib/utils';
 import { CrewDoubleBookedError } from '@/services/workOrdersService';
 import { InlineError } from '@/components/common/InlineError';
+import { LineEntries, blankLine } from '@/components/features/delivery/LineEntries';
+import { cleanLines, type LineEntry } from '@/lib/tracking';
 
 /**
  * Typed as WorkType so the compiler holds this list against the database's
@@ -71,7 +68,6 @@ interface WorkOrderDialogProps {
   onOpenChange: (open: boolean) => void;
   organizationId: string;
   projectId: string;
-  salesOrderId?: string | null;
   /** Prefills the site block, so a PM is not retyping the delivery address. */
   defaultSite?: {
     name?: string | null;
@@ -88,13 +84,11 @@ export function WorkOrderDialog({
   onOpenChange,
   organizationId,
   projectId,
-  salesOrderId,
   defaultSite,
   defaultDate,
   defaultWorkType = 'Installation',
 }: WorkOrderDialogProps) {
   const { data: crews = [] } = useCrews(organizationId);
-  const { data: schedulable = [] } = useSchedulableLines(salesOrderId ?? undefined);
   const createWorkOrder = useCreateWorkOrder();
   const isDoubleBooked = createWorkOrder.error instanceof CrewDoubleBookedError;
 
@@ -109,12 +103,7 @@ export function WorkOrderDialog({
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [accessNotes, setAccessNotes] = useState('');
-  const [quantities, setQuantities] = useState<Record<string, string>>({});
-
-  const outstanding = useMemo(
-    () => schedulable.filter(line => line.remaining > 0),
-    [schedulable]
-  );
+  const [entries, setEntries] = useState<LineEntry[]>([blankLine()]);
 
   useEffect(() => {
     if (!open) return;
@@ -130,42 +119,20 @@ export function WorkOrderDialog({
     setContactName('');
     setContactPhone('');
     setAccessNotes('');
-    setQuantities({});
+    setEntries([blankLine()]);
   }, [open, defaultSite?.name, defaultSite?.city, defaultSite?.state, defaultDate, defaultWorkType]);
-
-  // Seed remaining quantities as the lines load, filling only missing keys so a
-  // refetch cannot wipe out what has been typed.
-  useEffect(() => {
-    if (!open) return;
-    setQuantities(prev => {
-      let added = false;
-      const next = { ...prev };
-      for (const line of outstanding) {
-        if (next[line.orderLineId]) continue;
-        next[line.orderLineId] = String(line.remaining);
-        added = true;
-      }
-      return added ? next : prev;
-    });
-  }, [open, outstanding]);
 
   const isSubcontract = performer === SUBCONTRACT;
   const scheduling = start.trim() !== '' || end.trim() !== '';
 
-  const lines = outstanding
-    .map(line => ({
-      order_line_id: line.orderLineId,
-      quantity: Number(quantities[line.orderLineId]) || 0,
-    }))
-    .filter(l => l.quantity > 0);
+  const lines = cleanLines(entries).map(({ description, quantity }) => ({ description, quantity }));
 
   // The database requires a scheduled work order to name a performer and both
   // ends of the window; say so here rather than letting it reject the save.
   const missingForSchedule =
     scheduling && (!start || !end || (!performer || (isSubcontract && !subName.trim())));
 
-  const canSave =
-    lines.length > 0 && !missingForSchedule && !createWorkOrder.isPending;
+  const canSave = !missingForSchedule && !createWorkOrder.isPending;
 
   const handleSave = async () => {
     try {
@@ -173,7 +140,6 @@ export function WorkOrderDialog({
         workOrder: {
           organization_id: organizationId,
           project_id: projectId,
-          sales_order_id: salesOrderId ?? null,
           work_type: workType,
           status: scheduling ? ('Scheduled' as never) : ('Draft' as never),
           crew_id: isSubcontract || !performer ? null : performer,
@@ -201,8 +167,8 @@ export function WorkOrderDialog({
         <DialogHeader>
           <DialogTitle>Schedule site work</DialogTitle>
           <DialogDescription>
-            Only self-performed and subcontracted lines can be crewed. Quantities
-            already installed or already on another work order are excluded.
+            Who is going, when, and what they are installing. Leave the dates
+            blank to save a draft.
           </DialogDescription>
         </DialogHeader>
 
@@ -326,68 +292,13 @@ export function WorkOrderDialog({
           </div>
 
           {/* Lines */}
-          {outstanding.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-gray-300 dark:border-gray-700 py-8 text-center text-sm text-gray-500">
-              Nothing on this order needs crewing. Only self-performed and
-              subcontracted lines can be scheduled.
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium">
+              What this visit installs
+              <span className="ml-1.5 font-normal text-gray-400">optional</span>
             </p>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-800/50 text-left text-xs uppercase tracking-wide text-gray-500">
-                  <tr>
-                    <th className="px-3 py-2.5 w-10">#</th>
-                    <th className="px-3 py-2.5">Work</th>
-                    <th className="px-3 py-2.5 text-right">Installed</th>
-                    <th className="px-3 py-2.5 text-right">Already booked</th>
-                    <th className="px-3 py-2.5 w-28">This visit</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {outstanding.map(line => (
-                    <tr
-                      key={line.orderLineId}
-                      className="border-t border-gray-100 dark:border-gray-700/50"
-                    >
-                      <td className="px-3 py-2 text-xs text-gray-400 tabular-nums">
-                        {line.lineNumber}
-                      </td>
-                      <td className="px-3 py-2 text-gray-900 dark:text-gray-100">
-                        {line.description}
-                        <span className="ml-2 text-xs text-gray-500">
-                          {line.fulfillmentType === 'subcontract'
-                            ? 'Subcontracted'
-                            : 'Self-performed'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-gray-500">
-                        {line.installed}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-gray-500">
-                        {line.scheduled}
-                      </td>
-                      <td className="px-2 py-2">
-                        <Input
-                          type="number"
-                          min={0}
-                          max={line.remaining}
-                          value={quantities[line.orderLineId] ?? ''}
-                          onChange={e =>
-                            setQuantities(prev => ({
-                              ...prev,
-                              [line.orderLineId]: e.target.value,
-                            }))
-                          }
-                          aria-label={`Quantity for line ${line.lineNumber}`}
-                          className="h-8 tabular-nums"
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+            <LineEntries lines={entries} onChange={setEntries} quantityLabel="Quantity" />
+          </div>
 
           {missingForSchedule && (
             <div className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">

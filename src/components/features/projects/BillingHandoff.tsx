@@ -1,7 +1,7 @@
 /**
  * Billing Handoff
  *
- * The last link in the chain: a job that has been sold, ordered, delivered and
+ * The last link in the chain: a job that has been signed, delivered and
  * installed becomes money owed.
  *
  * Creating the billing schedule is **prompted, never automatic**. The project's
@@ -10,8 +10,7 @@
  * moment because a quantity was corrected must not quietly produce an invoice
  * schedule somebody then has to unpick.
  *
- * Once it exists, which phases are billable is derived, from the same events
- * everything else uses. "Delivered" means product was received, not that a date
+ * Once it exists, which phases are billable is derived from project_progress. "Delivered" means product was received, not that a date
  * passed — which is the difference between invoicing on time and invoicing for
  * something that has not happened.
  */
@@ -33,14 +32,15 @@ import {
   useProjectPayments,
   useProjectPaymentMutations,
 } from '@/hooks/queries/useProjectPayments';
-import { cn } from '@/lib/utils';
 
 interface BillingHandoffProps {
   organizationId: string;
   projectId: string;
+  /** Default contract value for a new schedule (the won proposal's total). */
+  contractDefault: number;
 }
 
-export function BillingHandoff({ organizationId, projectId }: BillingHandoffProps) {
+export function BillingHandoff({ organizationId, projectId, contractDefault }: BillingHandoffProps) {
   const { data: progress } = useProjectProgress(projectId);
   const { data: jobs = [], isLoading } = useProjectPayments(projectId);
   const { createJob, createPhase } = useProjectPaymentMutations(projectId);
@@ -48,10 +48,9 @@ export function BillingHandoff({ organizationId, projectId }: BillingHandoffProp
 
   const snapshot = useMemo(
     () => ({
-      qty_total: Number(progress?.qty_total ?? 0),
-      qty_ordered: Number(progress?.qty_ordered ?? 0),
       qty_received: Number(progress?.qty_received ?? 0),
       qty_installed: Number(progress?.qty_installed ?? 0),
+      complete: progress?.stage === 'Ready to bill',
     }),
     [progress]
   );
@@ -67,7 +66,7 @@ export function BillingHandoff({ organizationId, projectId }: BillingHandoffProp
     () => billablePhases(phases, snapshot),
     [phases, snapshot]
   );
-  const sellTotal = Number(progress?.sell_total ?? 0);
+  const sellTotal = contractDefault;
   const hasJob = jobs.length > 0;
   // The contract the schedule bills against, which a change order can move.
   const contractTotal = Number(jobs[0]?.contract_total ?? sellTotal);
@@ -87,8 +86,8 @@ export function BillingHandoff({ organizationId, projectId }: BillingHandoffProp
         contract_total: sellTotal,
       });
 
-      // Milestone-triggered rather than dated: a deposit is earned when the
-      // order is placed, not on the 15th.
+      // Milestone-triggered rather than dated: a deposit is earned on signing,
+      // not on the 15th.
       for (const [index, tpl] of DEFAULT_MILESTONE_SCHEDULE.entries()) {
         await createPhase.mutateAsync({
           organization_id: organizationId,
@@ -112,52 +111,26 @@ export function BillingHandoff({ organizationId, projectId }: BillingHandoffProp
 
   // Nothing billed yet — offer the handoff, sized from what was actually sold.
   if (!hasJob) {
-    const ready = snapshot.qty_ordered > 0;
+    // A job exists only once a proposal is won, so the deposit is already earned.
     return (
       <div
-        className={cn(
-          'rounded-xl border p-4',
-          ready
-            ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20'
-            : 'border-dashed border-gray-300 dark:border-gray-700'
-        )}
+        className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-900/20"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-2">
-            <Receipt
-              className={cn(
-                'mt-0.5 h-5 w-5 shrink-0',
-                ready ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400'
-              )}
-            />
+            <Receipt className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <div>
-              <p
-                className={cn(
-                  'text-sm font-medium',
-                  ready
-                    ? 'text-emerald-900 dark:text-emerald-200'
-                    : 'text-gray-900 dark:text-gray-100'
-                )}
-              >
-                {ready ? 'This job is ready to bill' : 'No billing schedule yet'}
+              <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
+                This job is ready to bill
               </p>
-              <p
-                className={cn(
-                  'mt-0.5 text-sm',
-                  ready
-                    ? 'text-emerald-800 dark:text-emerald-300'
-                    : 'text-gray-500'
-                )}
-              >
-                {ready
-                  ? `A deposit is earned once product is on order. Contract value ${formatCurrency(sellTotal)}.`
-                  : 'A schedule can be created once something has been ordered.'}
+              <p className="mt-0.5 text-sm text-emerald-800 dark:text-emerald-300">
+                A deposit is earned on signing. Contract value {formatCurrency(sellTotal)}.
               </p>
             </div>
           </div>
           <Button
             onClick={handleCreate}
-            disabled={!ready || creating || sellTotal <= 0}
+            disabled={creating || sellTotal <= 0}
             size="sm"
           >
             {creating ? 'Creating…' : 'Create billing schedule'}
@@ -165,27 +138,25 @@ export function BillingHandoff({ organizationId, projectId }: BillingHandoffProp
           </Button>
         </div>
 
-        {ready && (
-          <ul className="mt-3 space-y-1 border-t border-emerald-200/60 dark:border-emerald-800/60 pt-3">
-            {DEFAULT_MILESTONE_SCHEDULE.map(tpl => (
-              <li
-                key={tpl.name}
-                className="flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300"
-              >
-                <span>
-                  {tpl.name}{' '}
-                  <span className="text-emerald-700/70 dark:text-emerald-400/70">
-                    — on {MILESTONE_LABELS[tpl.trigger_milestone_key].toLowerCase()}
-                  </span>
+        <ul className="mt-3 space-y-1 border-t border-emerald-200/60 dark:border-emerald-800/60 pt-3">
+          {DEFAULT_MILESTONE_SCHEDULE.map(tpl => (
+            <li
+              key={tpl.name}
+              className="flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300"
+            >
+              <span>
+                {tpl.name}{' '}
+                <span className="text-emerald-700/70 dark:text-emerald-400/70">
+                  — on {MILESTONE_LABELS[tpl.trigger_milestone_key].toLowerCase()}
                 </span>
-                <span className="tabular-nums font-medium">
-                  {tpl.amount_value}% ·{' '}
-                  {formatCurrency((sellTotal * tpl.amount_value) / 100)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+              </span>
+              <span className="tabular-nums font-medium">
+                {tpl.amount_value}% ·{' '}
+                {formatCurrency((sellTotal * tpl.amount_value) / 100)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
