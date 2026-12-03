@@ -74,6 +74,11 @@ export function sortProposalsByVersion(proposals: Proposal[]): Proposal[] {
   });
 }
 
+/** A bid is its own group: its variations are not versions, and its number may equal a legacy one. */
+export function groupKey(p: Proposal): string {
+  return p.source === 'bid' ? `bid:${p.id}` : getBaseProposalNumber(p.proposal_number || '');
+}
+
 /**
  * Group proposals by their base proposal number
  */
@@ -82,8 +87,7 @@ export function groupProposalsByVersion(proposals: Proposal[]): ProposalVersionG
   const grouped = new Map<string, Proposal[]>();
 
   proposals.forEach(proposal => {
-    // Bid rows are never versions of one another.
-    const baseNumber = proposal.source === 'bid' ? proposal.proposal_number : getBaseProposalNumber(proposal.proposal_number || '');
+    const baseNumber = groupKey(proposal);
     if (!grouped.has(baseNumber)) {
       grouped.set(baseNumber, []);
     }

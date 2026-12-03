@@ -12,6 +12,7 @@ import { fetchUserProfile } from '@/auth/services/profileService';
 import {
   getNextProposalNumber as getNextFromConfig,
   incrementLastNumber,
+  allocateDocumentNumber,
   type NumberingConfig,
 } from './numberingConfigService';
 
@@ -43,6 +44,8 @@ export type Proposal = ProposalRow & {
   google_doc_id?: string; // Selected Google Docs template ID
   /** Set on rows that are really bids (bid-quoting proposals); they open the workspace, not the legacy editor. */
   source?: 'bid';
+  /** Bid rows with 2+ variations only: the numbered sub-rows (1001.1, 1001.2). */
+  variations?: { id: string; number: string; name: string; totalValue: number | null }[];
 };
 
 export interface CreateProposalData {
@@ -152,6 +155,10 @@ export async function generateNextProposalNumber(
   if (configResult) {
     return configResult.number;
   }
+
+  // No config: bids allocate from the atomic counter in the default format, so legacy
+  // Proposals must too, or the two series collide and differ in format.
+  if (docType === 'Proposal') return (await allocateDocumentNumber(organizationId, docType)).number;
 
   // Fallback: use default prefix and scan existing proposals
   const prefix = getDocumentTypePrefix(documentType);

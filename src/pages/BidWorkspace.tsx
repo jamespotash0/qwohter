@@ -21,7 +21,7 @@ export default function BidWorkspacePage() {
   const { bidId } = useParams();
   const [searchParams] = useSearchParams();
   const { data, error } = useBid(bidId);
-  const [picked, setPicked] = useState<string>();
+  const [picked, setPicked] = useState<string | undefined>(searchParams.get('variation') ?? undefined);
 
   const variations = (data?.variations ?? []).filter(v => v.status !== 'archived');
   const current = variations.find(v => v.id === picked) ?? variations[0];

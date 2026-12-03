@@ -148,8 +148,10 @@ export default function Proposals() {
   }, [activeProposals]);
 
   // Handlers
-  const handleEditProposal = (proposal: Proposal) => {
-    navigate(proposal.source === 'bid' ? `/bids/${proposal.id}` : `/proposals/${proposal.id}/edit`);
+  const handleEditProposal = (proposal: Proposal, variationId?: string) => {
+    navigate(proposal.source === 'bid'
+      ? `/bids/${proposal.id}${variationId ? `?variation=${variationId}` : ''}`
+      : `/proposals/${proposal.id}/edit`);
   };
 
   // Delete a single proposal (no versions)
@@ -257,6 +259,7 @@ export default function Proposals() {
   };
 
   const handleCreateVersion = async (id: string) => {
+    if (bids.some(b => b.id === id)) return; // bids version inside their workspace
     try {
       const newVersion = await createVersionMutation.mutateAsync(id);
       navigate(`/proposals/${newVersion.id}/edit`);
@@ -271,11 +274,7 @@ export default function Proposals() {
     });
   };
 
-  // Bid rows have no checkbox, but select-all can still sweep them in.
-  const withoutBids = (ids: string[]) => ids.filter(id => !bids.some(b => b.id === id));
-
-  const handleBulkDelete = async (all: string[]) => {
-    const ids = withoutBids(all);
+  const handleBulkDelete = async (ids: string[]) => {
     try {
       await Promise.all(ids.map(id => deleteMutation.mutateAsync(id)));
     } catch {
@@ -283,9 +282,7 @@ export default function Proposals() {
     }
   };
 
-  const handleBulkStatusChange = async (all: string[], status: string) => {
-    const ids = withoutBids(all);
-    if (!ids.length) return;
+  const handleBulkStatusChange = async (ids: string[], status: string) => {
     // Check if this is a Member trying to change to "Submitted" and approval is required
     if (status === 'Submitted' && role === 'Member' && organization?.id && user?.id) {
       const approvalRequired = await checkApprovalRequired(organization.id);

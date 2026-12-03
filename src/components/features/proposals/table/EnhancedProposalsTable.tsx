@@ -40,8 +40,9 @@ import { toast } from '@/components/ui/sonner';
 import { invalidateQueries } from "@/lib/queryClient";
 import { ProposalsTableToolbar } from './components/ProposalsTableToolbar';
 import { ProposalStatusMenu } from './components/ProposalStatusMenu';
+import { BidVariationRows } from './BidVariationRows';
 import { StatusChip } from '@/components/common/backoffice';
-import { groupProposalsByVersion, getBaseProposalNumber, type ProposalVersionGroup } from '@/utils/proposalVersionGrouping';
+import { groupProposalsByVersion, groupKey, getBaseProposalNumber, type ProposalVersionGroup } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
 import useEnhancedProposalSearch from '@/hooks/useEnhancedProposalSearch';
 import { usePagePreferences } from '@/stores';
@@ -63,7 +64,7 @@ export interface DeleteInfo {
 
 interface EnhancedProposalsTableProps {
   proposals: Proposal[];
-  onEditProposal: (proposal: Proposal) => void;
+  onEditProposal: (proposal: Proposal, variationId?: string) => void;
   onDeleteProposal: (id: string) => void;
   onDeleteVersionGroup?: (baseNumber: string) => void;
   onDeleteVersion?: (id: string) => void;
@@ -395,8 +396,9 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const proposal = row.original;
         const versionGroup = proposalToGroupMap.get(proposal.id);
         const proposalNumber = getValue() || '—';
-        const baseNumber = getBaseProposalNumber(proposalNumber);
+        const baseNumber = groupKey(proposal);
         const isExpanded = expanded[baseNumber] === true;
+        const bidVariations = proposal.variations?.length ?? 0;
         const hasMultipleVersions = versionGroup && versionGroup.hasMultipleVersions;
         const displayNumber = hasMultipleVersions ? baseNumber : proposalNumber;
         const isComplete = proposal.is_complete ?? false;
@@ -448,6 +450,16 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               </div>
               {!proposal.source && <div className="text-[11px] leading-tight text-[var(--content-muted-text)]">Legacy</div>}
             </div>
+            {bidVariations > 0 && (
+              <button
+                onClick={(e) => { e.stopPropagation(); toggleExpandedRow(baseNumber); }}
+                className="flex items-center gap-0.5 text-xs text-gray-400 hover:text-[var(--brand-coral-ink)] transition-colors"
+                title={isExpanded ? 'Collapse variations' : `Show ${bidVariations} variations`}
+              >
+                <ChevronRight className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
+                <span className="hover:underline">{bidVariations} variations</span>
+              </button>
+            )}
             {hasMultipleVersions && versionGroup && (
               <button
                 onClick={(e) => {
@@ -520,6 +532,15 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           return (
             <div className="text-right tabular-nums text-[13.5px] text-[var(--content-header-text)] truncate">
               {totals.length === 0 ? '—' : lo === hi ? formatCurrency(lo) : `${formatCurrency(lo)} – ${formatCurrency(hi)}`}
+            </div>
+          );
+        }
+        const bidTotals = proposal.variations?.map(v => v.totalValue).filter((v): v is number => v != null) ?? [];
+        if (bidTotals.length > 1) {
+          const lo = Math.min(...bidTotals), hi = Math.max(...bidTotals);
+          return (
+            <div className="text-right tabular-nums text-[13.5px] text-[var(--content-header-text)] truncate">
+              {lo === hi ? formatCurrency(lo) : `${formatCurrency(lo)} – ${formatCurrency(hi)}`}
             </div>
           );
         }
@@ -727,7 +748,8 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    enableRowSelection: true,
+    // Bids change in their workspace; keeping them unselectable keeps bulk legacy mutations off bid ids.
+    enableRowSelection: row => row.original.source !== 'bid',
     enableColumnResizing: true,
     columnResizeMode,
   });
@@ -921,7 +943,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 ) : table.getRowModel().rows.map(row => {
                   const proposal = row.original;
                   const versionGroup = proposalToGroupMap.get(proposal.id);
-                  const baseNumber = getBaseProposalNumber(proposal.proposal_number || '');
+                  const baseNumber = groupKey(proposal);
                   const isExpanded = expanded[baseNumber];
 
                   return (
@@ -942,6 +964,10 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                           );
                         })}
                       </tr>
+
+                      {isExpanded && proposal.variations && (
+                        <BidVariationRows bid={proposal} table={table} onOpen={(vid) => onEditProposal(proposal, vid)} />
+                      )}
 
                       {/* Expanded Version Rows - use same column widths as main table */}
                       {isExpanded && versionGroup && versionGroup.hasMultipleVersions && (
