@@ -19,7 +19,7 @@ The workspace prices in the browser too: `price(snapshotFrom(variations, lines),
 
 ## Dashboard assistant
 
-The dashboard (`/dashboard`) leads with one box: "Ask anything, or drop a manufacturer quote…". Dropping or pasting files runs the new-bid flow (`useBidUpload`: create, upload, ingest) and opens the bid. A question goes to the `ask` function; the conversation lives only in the page. Every action the assistant proposes shows as a card and runs only on **Confirm**, from the browser: `create_bid` (`createBid`), `create_task` (`createProjectTask`), `set_bid_status` (`setBidStatus`, won or lost), `draft_email` (Copy or Open in mail; never sent), `open_bid_chat` (opens `/bids/:id?ask=…`, which prefills the chat input without sending). Below the box: **Needs you** (unsent bids with `bidBlockers`, legacy proposals pending approval), **Open proposals** (draft, sent and change-order bids; pipeline is the sum of each bid's current-version sell range), **Jobs in flight** (board jobs; late = target completion date passed), then the back-office Needs attention strip. The UI says "proposal" for bids.
+The dashboard (`/dashboard`) is only the assistant, laid out like claude.ai: with no messages, a greeting, the composer ("Ask anything, or drop a manufacturer quote…") and three suggestion chips, centred; once a conversation starts, messages scroll in their own container above a composer fixed at the bottom, with **New chat** to clear it. Replies render light markdown through `AskMarkdown` (paragraphs, lists, bold, inline code, and in-app links only, via `isAppHref`; React elements, never HTML). A failed question shows its error under it with **Retry**. Dropping or pasting files runs the new-bid flow (`useBidUpload`: create, upload, ingest) and opens the bid. A question goes to the `ask` function; the conversation lives only in the page. Every action the assistant proposes shows as a card and runs only on **Confirm**, from the browser: `create_bid` (`createBid`), `create_task` (`createProjectTask`), `set_bid_status` (`setBidStatus`, won or lost), `draft_email` (Copy or Open in mail; never sent), `open_bid_chat` (opens `/bids/:id?ask=…`, which prefills the chat input without sending). The UI says "proposal" for bids.
 
 ## Tables
 
@@ -44,6 +44,6 @@ Members read everything under RLS. Members can't insert `bid_versions` or `bid_m
 | `supabase/functions/bid-chat/` | `message` / `apply` / `reject` |
 | `src/services/bidsService.ts`, `src/hooks/queries/useBids.ts` | Reads, line edits, `sendChat`, `applyProposal`, `rejectProposal` |
 | `src/pages/BidWorkspace.tsx`, `src/components/features/bids/` | Workspace UI: `FilesPanel`, `LinesPanel`, `FlagsBar`, `ChatPanel`, `PricingSummary`, `VersionMenu` |
-| `src/pages/Dashboard.tsx`, `src/components/features/dashboard/`, `src/services/askService.ts` | Dashboard assistant: `AskBox`, `AskThread`, `ActionCard`, `NeedsYou`; `ask` and `runAction` |
+| `src/pages/Dashboard.tsx`, `src/components/features/dashboard/`, `src/services/askService.ts` | Dashboard assistant: `AskBox`, `AskThread`, `AskMarkdown`, `ActionCard`; `ask` and `runAction` |
 
 Every AI call logs to `proposal_ai_usage` with `bid_id` and `call` (`classify`, `extract`, `map`, `chat`).

@@ -1,4 +1,4 @@
-/** Drop quote files to start a bid, or to add files to an existing one. */
+/** Drop quote files to start a proposal, or to add files to an existing one. */
 
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -79,7 +79,7 @@ export function NewBidDropzone({ orgId, bid, variationId, variationName }: Props
       {error && <p className="text-sm text-red-600">{error}</p>}
       {created && !bid && !results.some(r => r.ok) && (
         <p className="text-sm text-red-600">
-          Bid {created.bid_number} was created, but none of the files could be read.
+          Proposal {created.bid_number} was created, but none of the files could be read.
         </p>
       )}
 
@@ -97,7 +97,7 @@ export function NewBidDropzone({ orgId, bid, variationId, variationName }: Props
                 {r.error && <span className="ml-2 text-red-600">{r.error}</span>}
                 {r.duplicates?.map(d => (
                   <span key={d} className="ml-2 text-amber-600">
-                    {d}: already on this bid.
+                    {d}: already on this proposal.
                   </span>
                 ))}
               </span>
@@ -108,7 +108,7 @@ export function NewBidDropzone({ orgId, bid, variationId, variationName }: Props
 
       {created && (
         <Button variant="outline" onClick={() => navigate(`/bids/${created.id}`)}>
-          Open the bid
+          Open the proposal
         </Button>
       )}
     </div>

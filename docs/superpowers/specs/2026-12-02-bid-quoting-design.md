@@ -409,3 +409,17 @@ The dashboard leads with one box: **"Ask anything, or drop a manufacturer quote.
 ## 17. One list: Proposals (James, 2026-12-03)
 
 Bids and proposals are one thing to the dealer. The UI shows a single **Proposals** list (the bids list, with legacy proposals merged in and tagged), one sidebar item, and the word Proposal everywhere. Underneath, `bids` stays the working job and each `proposals` row is one sent document (a version, to a recipient, signed or not), shown inside the proposal as its Sent history. New bids use the dealer's own proposal numbering. Sprint 3 (send and sign) comes right after the dashboard assistant.
+
+## 18. Create proposal is a chat (James, 2026-12-03)
+
+- **Create proposal** creates an empty proposal immediately and opens its workspace. No file is required first.
+- **Layout:** the AI chat on the left (~55%), a right sidebar with tabs **Files · Lines · Proposal** that updates live as the chat works (Claude with an artifact panel).
+- In the chat the dealer attaches files (paperclip, drop, paste) and says what they want. Uploads go through bid-ingest; the chat then reports what it read (lines, totals check, flags) and asks what's next. The same chat prices (Apply cards), names the proposal, sets the client, project and due date (confirm cards), and starts variations ("add a glass option" → asks for that quote).
+- **Proposals table:** a new proposal shows like a legacy version group: the parent row is the proposal number; its **variations** are numbered sub-rows (1001.1 Fabric, 1001.2 Glass), each with its own total and status. Price revisions (v1→v2) stay inside a variation as history, not table rows.
+
+## 19. Back office scope for Division 10 quoting (James, 2026-12-03)
+
+- **Remove ordering:** sales orders, order lines and order_line_events, vendor POs and PO lines, acknowledgments / price variance, observed vendor discounts, spec-revision import — tables, screens, sidebar entries, services and hooks.
+- **Keep:** companies, attachments, project hub (notes, activity), change orders, document numbering, crews; **delivery** (shipments, tracking, receiving) and **install** (work orders, Schedule).
+- **Re-plumb** what's kept off ordering: shipments, receipts and work orders attach to the project (job); their lines reference the won proposal's `bid_lines`; received / installed quantities are summed from receipt and work-order lines (no event log); change orders reference the bid version they produced instead of a resulting sales order.
+- Done together with "signed proposal → job" (Sprint 6), since kept features need the won lines. Because none of these tables exist on production yet, the back-office migration is rewritten (core + delivery + install on the new shape) rather than amended; until then it is not applied to production.

@@ -1,4 +1,4 @@
-/** Upload files to a bid, creating one first when none is given; opens a new bid once every file is read. */
+/** Upload files to a proposal, creating one first when none is given; opens a new bid once every file is read. */
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -34,8 +34,8 @@ export function useBidUpload(orgId: string | undefined, bid?: Pick<Bid, 'id' | '
         else setCreated(newBid);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start the bid.');
-      // The bid exists even though the upload threw; say so rather than leave it unseen.
+      setError(e instanceof Error ? e.message : 'Could not start the proposal.');
+      // The proposal exists even though the upload threw; say so rather than leave it unseen.
       if (newBid) setCreated(newBid);
     } finally {
       setBusy(false);

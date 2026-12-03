@@ -1,19 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { PageContent } from "@/components/common/layout";
-
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { useProposals } from "@/hooks/queries/useProposals";
 import { useUser, useProfile } from "@/auth";
 import { groupProposalsByVersion } from "@/utils/proposalVersionGrouping";
 import { TrialExpiryModal } from "@/components/trial/TrialExpiryModal";
 import { supabase } from "@/integrations/supabase/client";
-import { NeedsAttention } from "@/components/features/today/NeedsAttention";
 import { AskThread } from "@/components/features/dashboard/AskThread";
-import { NeedsYou } from "@/components/features/dashboard/NeedsYou";
 
 /**
- * Dashboard: the assistant first, then what needs the dealer.
+ * Dashboard: the assistant, and nothing else.
  */
 const Dashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -145,11 +141,22 @@ const Dashboard = () => {
   }, [proposals]);
 
   const firstName = ([effectiveProfile?.full_name, user?.email?.split('@')[0]].find(Boolean) ?? '').split(' ')[0];
-  const hour = new Date().getHours();
+  const now = new Date();
+  const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const subline = [
+    "Working the weekend? I've got you.",
+    'New week. What are we quoting first?',
+    'What are we quoting today?',
+    'What are we quoting today?',
+    'What are we quoting today?',
+    "Let's get a few quotes out before the weekend.",
+    "Working the weekend? I've got you.",
+  ][now.getDay()] ?? 'What are we quoting today?';
 
+  // The shell scrolls the page; the chat must not, so fill exactly the content area (top bar 3.5rem + shell padding 3rem).
   return (
-    <PageContent>
+    <div className="flex h-[calc(100dvh-6.5rem)] flex-col">
       {/* Welcome Overlay for New Users */}
       {showWelcomeOverlay && (
         <div
@@ -175,18 +182,7 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="space-y-12">
-        <div className="mx-auto max-w-3xl space-y-4 pt-4">
-          <h1 className="text-2xl font-semibold text-[var(--content-header-text)]">
-            {greeting}{firstName ? `, ${firstName}` : ''}
-          </h1>
-          <AskThread orgId={organizationId ?? undefined} />
-        </div>
-
-        <NeedsYou orgId={organizationId ?? undefined} proposals={proposals} />
-
-        <NeedsAttention organizationId={organizationId ?? undefined} />
-      </div>
+      <AskThread orgId={organizationId ?? undefined} greeting={`${greeting}${firstName ? `, ${firstName}` : ''}`} subline={subline} />
 
       {/* Trial Expiry Modal - 3-day warning */}
       {trialStatus && (
@@ -201,7 +197,7 @@ const Dashboard = () => {
           }}
         />
       )}
-    </PageContent>
+    </div>
   );
 };
 

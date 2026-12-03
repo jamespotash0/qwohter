@@ -41,6 +41,8 @@ export type Proposal = ProposalRow & {
   completed_at?: string; // Timestamp when proposal was first marked complete
   documents_count?: number;
   google_doc_id?: string; // Selected Google Docs template ID
+  /** Set on rows that are really bids (bid-quoting proposals); they open the workspace, not the legacy editor. */
+  source?: 'bid';
 };
 
 export interface CreateProposalData {

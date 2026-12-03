@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import type { CheckResult, LineStatus, Priced } from '@shared/bid/types.ts';
 import { bidBlockers } from '@shared/bid/flags.ts';
+import { allocateDocumentNumber } from '@/services/numberingConfigService';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
 
 type Tables = Database['public']['Tables'];
@@ -20,6 +21,7 @@ export interface BidListRow extends Bid {
   minSellCents: number | null;
   maxSellCents: number | null;
   flagCount: number;
+  clientName: string | null;
 }
 
 export interface BidDetail {
@@ -59,13 +61,14 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
     .select('*')
     .eq('organization_id', orgId)
     .order('created_at', { ascending: false });
-  if (error) return fail('Loading bids', error);
+  if (error) return fail('Loading proposals', error);
   if (!bids?.length) return [];
 
   const ids = bids.map(b => b.id);
   const versionIds = bids.map(b => b.current_version_id).filter((v): v is string => !!v);
 
-  const [vars, versions, flagged] = await Promise.all([
+  const companyIds = [...new Set(bids.map(b => b.company_id).filter((v): v is string => !!v))];
+  const [vars, versions, flagged, companies] = await Promise.all([
     supabase.from('bid_variations').select('bid_id').in('bid_id', ids).neq('status', 'archived'),
     versionIds.length
       ? supabase.from('bid_versions').select('id, totals').in('id', versionIds)
@@ -76,8 +79,11 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
       .in('bid_id', ids)
       .is('removed_at', null)
       .neq('status', 'ok'),
+    companyIds.length
+      ? supabase.from('companies').select('id, name').in('id', companyIds)
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [vars, versions, flagged]) if (r.error) return fail('Loading bids', r.error);
+  for (const r of [vars, versions, flagged, companies]) if (r.error) return fail('Loading proposals', r.error);
 
   const count = (rows: { bid_id: string }[] | null) => {
     const m = new Map<string, number>();
@@ -86,6 +92,7 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
   };
   const varCount = count(vars.data);
   const flagCount = count(flagged.data);
+  const clientById = new Map((companies.data ?? []).map(c => [c.id, c.name]));
   const totalsById = new Map((versions.data ?? []).map(v => [v.id, v.totals]));
 
   return bids.map(b => {
@@ -96,6 +103,7 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
       minSellCents: sells.length ? Math.min(...sells) : null,
       maxSellCents: sells.length ? Math.max(...sells) : null,
       flagCount: flagCount.get(b.id) ?? 0,
+      clientName: b.company_id ? clientById.get(b.company_id) ?? null : null,
     };
   });
 }
@@ -110,13 +118,13 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     supabase.from('bid_messages').select('*').eq('bid_id', bidId).order('created_at'),
   ]);
   for (const r of [bid, variations, documents, lines, versions, messages]) {
-    if (r.error) return fail('Loading the bid', r.error);
+    if (r.error) return fail('Loading the proposal', r.error);
   }
   const attachmentIds = [...new Set((documents.data ?? []).map(d => d.attachment_id).filter((a): a is string => !!a))];
   const names = attachmentIds.length
     ? await supabase.from('attachments').select('id, file_name').in('id', attachmentIds)
     : { data: [], error: null };
-  if (names.error) return fail('Loading the bid', names.error);
+  if (names.error) return fail('Loading the proposal', names.error);
   return {
     bid: bid.data!,
     variations: variations.data ?? [],
@@ -129,18 +137,15 @@ export async function getBid(bidId: string): Promise<BidDetail> {
 }
 
 export async function createBid(orgId: string, name: string): Promise<Bid> {
-  const { data: n, error: numErr } = await supabase.rpc('allocate_document_number', {
-    p_organization_id: orgId,
-    p_document_type: 'bid',
-  });
-  if (numErr) return fail('Numbering the bid', numErr);
+  // The dealer's own proposal numbering (prefix/format from Settings), not a separate B- series.
+  const { number } = await allocateDocumentNumber(orgId, 'Proposal');
 
   const { data, error } = await supabase
     .from('bids')
-    .insert({ organization_id: orgId, bid_number: `B-${n}`, name })
+    .insert({ organization_id: orgId, bid_number: number, name })
     .select()
     .single();
-  if (error) return fail('Creating the bid', error);
+  if (error) return fail('Creating the proposal', error);
   return data;
 }
 
@@ -253,7 +258,7 @@ export const docName = (d: BidDocument, names: Record<string, string>) => names[
 
 export async function setBidStatus(bidId: string, status: 'won' | 'lost'): Promise<void> {
   const { data, error } = await supabase.from('bids').update({ status }).eq('id', bidId).select('id');
-  if (error) fail('Updating the bid', error);
+  if (error) fail('Updating the proposal', error);
   // RLS hides rows it won't update, so no row back means nothing changed.
   if (!data?.length) throw new Error('That proposal was not found.');
 }
@@ -265,14 +270,14 @@ export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blocke
     .select('*')
     .eq('organization_id', orgId)
     .in('status', ['draft', 'change_order']);
-  if (error) return fail('Loading bids', error);
+  if (error) return fail('Loading proposals', error);
   if (!bids?.length) return [];
   const ids = bids.map(b => b.id);
   const [docs, lines] = await Promise.all([
     supabase.from('bid_documents').select('bid_id, kind, check_result').in('bid_id', ids).not('check_result', 'is', null),
     supabase.from('bid_lines').select('bid_id, status').in('bid_id', ids).is('removed_at', null).neq('status', 'ok'),
   ]);
-  for (const r of [docs, lines]) if (r.error) return fail('Loading bids', r.error);
+  for (const r of [docs, lines]) if (r.error) return fail('Loading proposals', r.error);
   return bids
     .map(bid => ({
       bid,

@@ -82,7 +82,8 @@ export function groupProposalsByVersion(proposals: Proposal[]): ProposalVersionG
   const grouped = new Map<string, Proposal[]>();
 
   proposals.forEach(proposal => {
-    const baseNumber = getBaseProposalNumber(proposal.proposal_number || '');
+    // Bid rows are never versions of one another.
+    const baseNumber = proposal.source === 'bid' ? proposal.proposal_number : getBaseProposalNumber(proposal.proposal_number || '');
     if (!grouped.has(baseNumber)) {
       grouped.set(baseNumber, []);
     }

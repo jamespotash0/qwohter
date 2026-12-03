@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams, useLocation } from "react-router-dom";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 // Keeps old /today?q=… links landing on the same queue.
 function TodayRedirect() {
@@ -173,7 +174,6 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 
 // Proposals pages (NEW - form-builder system)
 const Proposals = lazy(() => import("@/pages/Proposals"));
-const Bids = lazy(() => import("@/pages/Bids"));
 const BidWorkspace = lazy(() => import("@/pages/BidWorkspace"));
 
 // Form Builder pages
@@ -232,11 +232,18 @@ const PageLoader = () => (
  * - Error boundaries for proposal-related operations
  * - SEO-friendly URLs that match business logic
  */
+// Dev only. Its floating button covers the dashboard composer's Send on phones.
+const QueryDevtools = () => {
+  const { pathname } = useLocation();
+  return import.meta.env.DEV && pathname !== "/dashboard" ? <ReactQueryDevtools initialIsOpen={false} position="bottom" /> : null;
+};
+
 export const AppRouter = () => (
   <ErrorBoundary>
     <BrowserRouter>
       {/* Scroll to top on route change */}
       <ScrollToTop />
+      <QueryDevtools />
 
       {/* Keep <link rel="canonical"> in sync with the route */}
       <Canonical />
@@ -360,7 +367,7 @@ export const AppRouter = () => (
 
                 {/* Proposals - NEW form-builder based system */}
                 <Route path="/proposals" element={<Proposals />} />
-                <Route path="/bids" element={<Bids />} />
+                <Route path="/bids" element={<Navigate to="/proposals" replace />} />
                 <Route path="/bids/:bidId" element={<BidWorkspace />} />
 
                 <Route path="/forms" element={<Forms />} />

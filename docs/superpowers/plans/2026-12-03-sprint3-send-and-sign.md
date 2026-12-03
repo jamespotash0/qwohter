@@ -32,7 +32,7 @@
 
 ## Order (James, 2026-12-03)
 
-Run Task 6a, then Task 7, then Tasks 1–5, then Task 6b.
+Run 6a → dashboard-as-chat (done separately) → 6c → 8 → 7 → 1–5 → 6b.
 - **6a**: the one Proposals list, with **New proposal** starting the upload → chat flow (no Send yet).
 - **6b**: the Send dialog and the Sent panel, after Task 5.
 
@@ -111,3 +111,17 @@ Run Task 6a, then Task 7, then Tasks 1–5, then Task 6b.
 - [ ] TDD: tool definitions (every action requires summary); a fake-model run where samples lead to a `save_rules` proposal and nothing is written before confirm.
 - [ ] Browser check on :8092 as the demo user: drop a sample PDF, get a drafted-rules card, confirm it, reload and see it saved.
 - [ ] Commit "Set up proposal style by talking to an assistant".
+
+## Task 6c: Variations as numbered rows, and the 6a review fixes
+
+- Bid rows group like legacy versions: the parent row is the proposal (number, name, client, price range, overall status); each variation is a sub-row numbered `{number}.{n}` in variation sort order ("1001.1 Fabric"), with its own sell total from the current version and status. Group key `bid:${id}` so a bid never merges with a legacy group.
+- 6a review fixes: bid rows (parent and variation sub-rows) are not selectable (`enableRowSelection`), so no bulk legacy mutation can receive a bid id; numbering can't collide (legacy allocator and createBid share one counter; orgs with no Proposal config get the same prefix both ways); tests for the row mapping, grouping and selection guard.
+- Commit "Show proposal variations as numbered rows".
+
+## Task 8: Create proposal opens a chat workspace (design §18)
+
+**Files:** `src/pages/BidWorkspace.tsx` (new layout: chat left ~55%, right sidebar tabs Files · Lines · Proposal; Proposal tab shows "Preview arrives with Sprint 3 Task 4" until then), `src/components/features/bids/ChatPanel.tsx` (becomes the main chat: attach/drop/paste → `uploadBidFiles` on this bid → posts the ingest result into the thread as a system message the model sees; Claude-style thread reusing the dashboard's chat components), `supabase/functions/bid-chat/index.ts` + `_shared/bid/chat.ts` (new reply kind `update` with confirm-gated fields: proposal name, client contact/company (by search), project/site address, due date; "start a variation" asks for its quote and the next upload goes to a new variation), `src/components/features/proposals/table/ProposalsTableToolbar.tsx` + `src/pages/Proposals.tsx` (Create proposal → `createBid` with a placeholder name → navigate to the workspace; no drop dialog).
+- The first assistant message in a new proposal: "Drop the manufacturer quote and tell me how you'd like it priced — or tell me about the job first."
+- Every change still needs a click (Apply / Confirm). Ingest results are facts from code (line count, totals check, flags), not model text.
+- Browser check on :8092: Create proposal → empty workspace with chat → attach a .sif → thread shows what was read and Lines tab fills → "30% on product, 5 installers 3 days at $200" → ask → answer → Apply → Lines tab shows sell; screenshot.
+- Commit "Create proposal opens a chat workspace".
