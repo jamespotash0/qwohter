@@ -4,7 +4,6 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 // Keeps old /today?q=… links landing on the same queue.
 function TodayRedirect() {
   const q = useSearchParams()[0].get("q");
-  if (q === "drift") return <Navigate to="/analytics?tab=drift" replace />;
   return <Navigate to={q ? `/dashboard?q=${q}` : "/dashboard"} replace />;
 }
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";

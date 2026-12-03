@@ -36,8 +36,8 @@ All functions use `SECURITY DEFINER` and `STABLE` modifiers for RLS policy compa
 
 ### Cost & Margin Visibility
 
-**There is none, deliberately.** Cost columns live on `order_lines` and are
-readable by any active member.
+**There is none, deliberately.** Cost (e.g. `bid_lines` net cost, crew
+`hourly_cost` reads) is readable by any active member.
 
 This was originally gated behind a `can_view_cost()` predicate, written in
 anticipation of back-office roles (PM, warehouse, installer, AP) and a field app
@@ -46,8 +46,7 @@ system — so the function was removed rather than left dormant.
 
 The reasoning is worth keeping: **at a dealer, everyone in the office needs
 cost.** The AE quotes the job. The designer sees list and discount in the
-specification tool before it ever reaches here. The PM reconciles
-acknowledgments against cost, which is the entire variance queue. The one group
+specification tool before it ever reaches here. The one group
 that should not see it is field crews, and they have no login.
 
 A dormant predicate was worse than none, because its own comment claimed to be

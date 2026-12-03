@@ -225,16 +225,17 @@ data and tracking quarterly price books across dozens of manufacturers.
 `products` is what remains: a flat, org-scoped list a dealer curates for what no
 spec tool provides — labor, freight, delivery, install, and ancillary items.
 
-### Back Office (Companies, Attachments)
+### Back Office (Companies, Attachments, Delivery, Install)
+
+Migration `20260819100000_dealer_back_office.sql`, rewritten 2026-12-03 without
+ordering (design §19). Feature guide: [BACK_OFFICE.md](../features/BACK_OFFICE.md).
 
 Foundation tables for dealer back-office operations. `contacts` model people;
 `companies` is the account a dealer sells to, because an invoice cannot be
 addressed to a person's name alone.
 
-There is deliberately **no matching table for who you buy from**. Dealers place
-orders in each manufacturer's own portal, so this system never composes a
-document that needs an address — an address book would be pure setup cost.
-Manufacturers travel as text on the order line.
+There is deliberately **no matching table for who you buy from**, and no
+ordering at all: dealers place orders in each manufacturer's own portal.
 
 ```
 companies                          (who you sell to)
@@ -253,37 +254,50 @@ companies                          (who you sell to)
 attachments                        (polymorphic file attachments)
 ├── id (uuid, PK)
 ├── organization_id (FK)
-├── entity_type ('vendor_po' | 'receipt' | 'work_order' | 'order_line' | ...)
+├── entity_type ('project' | 'proposal' | 'company' | 'receipt' | 'work_order' | 'punch_item' | 'bid')
 ├── entity_id (uuid, NO foreign key - polymorphic)
-├── document_type ('acknowledgment' | 'packing_slip' | 'damage_photo' | ...)
+├── document_type ('packing_slip' | 'bill_of_lading' | 'damage_photo' | ...)
 ├── file_name, file_path, file_size, file_type
 ├── description
 └── uploaded_by, created_at, updated_at
 ```
 
-**No catalog references.** Manufacturer and series are text throughout. Spec
-tools resolve part numbers and list price upstream, so the name on the line *is* the
-manufacturer identity.
+```
+receipts / receipt_lines           (what was counted onto the job)
+├── receipts: project_id (FK, NOT NULL), shipment_id (FK, nullable), received_date, carrier, BOL
+└── receipt_lines: description, quantity (usable), quantity_damaged, damage_notes, bid_line_id
 
-**Discount rates are observed from acknowledgments, not entered.** A dealer's
-discount is not one number and is not reference data anyone should type in — it
-is negotiated per job, and a standing schedule is stale within a quarter. The
-`observed_vendor_discounts` view infers it from `po_lines.acked_unit_cost`
-against `list_price`, grouped by manufacturer / series / contract.
+work_orders / work_order_lines     (install and site visits)
+├── work_orders: project_id (FK, NOT NULL), work_type, status, crew_id XOR subcontractor_name,
+│                scheduled_start/end, site_*, access_notes
+│   EXCLUDE (crew_id, tstzrange) — a crew cannot be double-booked
+└── work_order_lines: description, quantity, completed_quantity, bid_line_id
 
-Deliberately **not** from `order_lines.unit_cost`: that value is materialized
-from the proposal, which was priced by the specification tool applying the
-dealer's own multiplier — inferring from it would read the assumption back as an
-observation. The view exposes both, so drift between what the quote assumes and
-what factories actually charge is one subtraction (`drift_percent`, positive =
-optimistic). Interpretation lives in `src/lib/pricing/observed.ts`. A line with
-no list price yields `null`, distinct from a genuine 0% discount and never
-coerced to it.
+crews                              (name, crew_type, size, hourly_cost; admin-only writes)
 
-**Cost visibility.** Buy-side numbers on `order_lines` are readable by any
-active member, deliberately — everyone in a dealer's office needs cost. The
-`can_view_cost()` predicate that once gated this was removed because nothing
-called it. See [SECURITY.md](SECURITY.md#cost--margin-visibility).
+change_orders                      (events on a won proposal, design §20)
+├── bid_id (composite FK to bids), from_version_id, to_version_id (FKs to bid_versions)
+├── status ('open' | 'sent' | 'signed' | 'declined'), responded_at required once answered
+├── cost_delta_cents, sell_delta_cents (bigint)
+└── project_id, sell_delta, cost_delta (nullable; project-only change orders)
+
+project_notes                      (pinned notes for the next person)
+```
+
+All `*_lines.bid_line_id` are nullable FKs to `bid_lines` (ON DELETE SET NULL),
+added by the bids migration because `bid_lines` is created later. Lines are free
+text: `description text NOT NULL`, `quantity numeric NOT NULL`.
+
+Views (all `security_invoker`): `shipment_progress` (manifest vs counted,
+`awaiting_receipt`), `work_order_schedule`, `project_activity` (notes,
+shipments, deliveries, change orders, finished work orders), `project_progress`
+(shipped / received / damaged / installed summed from the lines, open change
+orders, open tasks by the `done` slug, and `stage`: Won → Awaiting delivery →
+Receiving → Installing → Ready to bill).
+
+Functions: `create_shipment_with_lines`, `create_receipt_with_lines`,
+`create_work_order_with_lines`, `complete_work_order` (SECURITY INVOKER),
+`allocate_document_number` (SECURITY DEFINER, membership-checked).
 
 **Attachment caveat.** `entity_id` carries no foreign key — that is the cost of
 a polymorphic table. Deleting a parent row must clean up here explicitly via
@@ -295,13 +309,13 @@ paths; no files moved.
 
 ### Shipments & Carrier Tracking
 
-Between "the factory acknowledged it" and "it is on our dock". Recorded from a
-vendor's ship notice, then watched by a tracking provider.
+Between "it shipped" and "it is on site". Recorded from a vendor's ship notice,
+then watched by a tracking provider.
 
 ```
 shipments                          (freight in motion)
 ├── id (uuid, PK)
-├── organization_id (FK), sales_order_id (FK), vendor_po_id (FK, nullable)
+├── organization_id (FK), project_id (FK, NOT NULL)
 │
 │   -- entered by a human
 ├── carrier_code (normalized slug), carrier_name (as the paperwork names them)
@@ -321,9 +335,8 @@ shipments                          (freight in motion)
 └── created_by, created_at, updated_at
 
 shipment_lines                     (what the vendor SAYS is on the truck)
-├── shipment_id (FK), order_line_id (FK, RESTRICT)
-├── quantity_shipped (> 0)
-└── UNIQUE (shipment_id, order_line_id)
+├── shipment_id (FK), description, quantity (> 0)
+└── bid_line_id (FK bid_lines, nullable)
 
 shipment_tracking_events           (carrier scans, append-only)
 ├── shipment_id (FK), occurred_at, status, message, location
@@ -364,10 +377,9 @@ a field somebody has to remember to keep current, and the attention rules read a
 stale status as fact — delivery is one terminal assertion, made once, by the
 person who already knows.
 
-**`delivered` writes no `received` events.** The carrier saying "Delivered"
-means the truck stopped; it does not mean anyone counted what came off it. The
-`shipment_progress` view exposes `awaiting_receipt` instead and waits for a
-human. Same rule, same reason, as damaged product not counting as received.
+**`delivered` is not received.** The carrier saying "Delivered" means the truck
+stopped; it does not mean anyone counted what came off it. The
+`shipment_progress` view exposes `awaiting_receipt` and waits for a receipt.
 
 **Idempotency.** Providers replay their entire checkpoint history on every poll
 and retry webhooks, so `apply_tracking_update` is safe to run twice with the
@@ -441,7 +453,7 @@ Migration `20261202000000_bids.sql`. Money is bigint cents. Every table has `org
 
 | Table | Purpose |
 |-------|---------|
-| `bids` | One job. `bid_number` unique per org; status `draft/sent/won/lost/archived/change_order`; `current_version_id`, `won_variation_id`, `project_id` links |
+| `bids` | One job. `bid_number` unique per org; status `draft/sent/won/lost/archived` (change orders are rows in `change_orders`, not a status); `current_version_id`, `won_variation_id`, `project_id` links |
 | `bid_documents` | Parse result for an uploaded file (file itself is in `attachments`, entity_type `bid`). `sha256` unique per bid; `usage` holds AI call costs |
 | `bid_variations` | Alternatives within a bid (e.g. fabric vs glass) |
 | `bid_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs |
@@ -452,7 +464,7 @@ Migration `20261202000000_bids.sql`. Money is bigint cents. Every table has `org
 
 Tenant guards (`20261202000001`): children use composite FKs `(bid_id, organization_id)` to `bids` (and `(variation_id, organization_id)` to `bid_variations`) so a row can't reference another org's bid; a trigger on `bids` rejects contact/company/project from another org.
 
-Also: `attachments` entity_type + `bid`, document_type + `sif`, `spreadsheet`, `request`; `proposal_ai_usage` + `bid_id`, `call`.
+Also: `attachments` entity_type + `bid`, document_type + `sif`, `spreadsheet`, `request`; `proposal_ai_usage` + `bid_id`, `call`; back-office FKs `shipment_lines` / `receipt_lines` / `work_order_lines.bid_line_id` → `bid_lines` and `change_orders.from_version_id` / `to_version_id` → `bid_versions` (the composite `change_orders (bid_id, organization_id)` → `bids` FK is in the tenant-guards migration).
 
 RLS: `bids`, `bid_variations`, `bid_lines`, `manufacturer_profiles` - members select/insert/update, Owner/Admin delete. `bid_documents` - members select only (inserts via service role); edits go through SECURITY DEFINER RPCs `accept_bid_document_difference(doc, reason)` and `set_bid_document_kind(doc, kind)`, which check membership. `bid_versions`, `bid_messages` - members select only (written by functions). `product_type_packs` - select when system or own org; Owner/Admin manage own-org rows.
 
