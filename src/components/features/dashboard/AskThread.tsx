@@ -131,7 +131,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
 
       {/* Only this scrolls; short conversations sit just above the composer, as in claude.ai. */}
       <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-end space-y-6 pb-8 pt-2">
+        <div className="mx-auto flex w-full max-w-3xl flex-col space-y-6 pb-8 pt-2">
           {turns.map(t =>
             t.role === 'user' ? (
               <div key={t.id} className="ask-enter flex flex-col items-end gap-1">

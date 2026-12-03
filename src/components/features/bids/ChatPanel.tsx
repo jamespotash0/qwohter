@@ -24,7 +24,11 @@ export function ChatPanel({ bidId, messages, versions, initialText }: Props) {
   const end = useRef<HTMLDivElement>(null);
   const busy = send.isPending || apply.isPending || reject.isPending;
 
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages.length, send.isPending]);
+  // Scroll the message window, not the page, to the newest message.
+  useEffect(() => {
+    const box = end.current?.parentElement;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [messages.length, send.isPending]);
 
   async function run(fn: () => Promise<unknown>) {
     setError(null);
@@ -55,8 +59,8 @@ export function ChatPanel({ bidId, messages, versions, initialText }: Props) {
   const versionNumber = (id: string | null) => versions.find(v => v.id === id)?.number;
 
   return (
-    <div className="flex min-h-[420px] flex-col rounded-lg border">
-      <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm">
+    <div className="flex h-[calc(100dvh-14rem)] min-h-[420px] flex-col rounded-lg border">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm">
         {!messages.length && (
           <p className="text-gray-500">Tell me how to price this proposal, e.g. "30% markup on product, 5 installers at $200 a day".</p>
         )}
