@@ -302,7 +302,7 @@ export function normalizeEnumValue<T extends string>(
 /**
  * Normalize proposal status for database insertion
  * @param status - User input (e.g., "draft", "DRAFT", "Draft")
- * @returns Board column slug or null if invalid
+ * @returns Properly capitalized status or null if invalid
  *
  * @example
  * normalizeProposalStatus('draft')     // 'Draft'
@@ -316,7 +316,7 @@ export function normalizeProposalStatus(status: string | null | undefined): Prop
 /**
  * Normalize membership status for database insertion
  * @param status - User input (e.g., "active", "ACTIVE", "Active")
- * @returns Board column slug or null if invalid
+ * @returns Properly capitalized status or null if invalid
  */
 export function normalizeMembershipStatus(status: string | null | undefined): MembershipStatus | null {
   return normalizeEnumValue(status, MEMBERSHIP_STATUSES);
@@ -406,7 +406,7 @@ export function normalizeAIMessageRole(role: string | null | undefined): AIMessa
 /**
  * Normalize AI suggestion status for database insertion
  * @param status - User input (e.g., "pending", "PENDING", "Pending")
- * @returns Board column slug or null if invalid
+ * @returns Properly capitalized status or null if invalid
  */
 export function normalizeAISuggestionStatus(
   status: string | null | undefined
@@ -427,7 +427,7 @@ export type ProposalApprovalStatus = (typeof PROPOSAL_APPROVAL_STATUSES)[number]
 /**
  * Normalize proposal approval status for database insertion
  * @param status - User input (e.g., "approved", "APPROVED", "Approved")
- * @returns Board column slug or null if invalid
+ * @returns Properly capitalized status or null if invalid
  */
 export function normalizeProposalApprovalStatus(
   status: string | null | undefined
@@ -486,7 +486,7 @@ export function normalizeSigningEventType(
 /**
  * Normalize signing token status for database insertion
  * @param status - User input (e.g., "pending", "PENDING", "Pending")
- * @returns Board column slug or null if invalid
+ * @returns Properly capitalized status or null if invalid
  */
 export function normalizeSigningTokenStatus(
   status: string | null | undefined

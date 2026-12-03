@@ -61,7 +61,7 @@ export function normalizeTaskPriority(
 
 /**
  * Normalize task status for database insertion
- * Accepts variations: "todo", "to do", "TO DO" -> "To Do"
+ * Accepts variations: "todo", "to do", "TO DO" -> "todo"
  */
 export function normalizeTaskStatus(
   status: string | null | undefined,

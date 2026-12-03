@@ -229,7 +229,7 @@ function normalizeTaskPriority(
 
 /**
  * Normalize task status for database insertion
- * Accepts variations: "todo", "to do", "TO DO" -> "To Do"
+ * Accepts variations: "todo", "to do", "TO DO" -> "todo"
  */
 function normalizeTaskStatus(
   status: string | null | undefined,

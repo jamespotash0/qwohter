@@ -138,7 +138,7 @@ export const updateTaskTool: RegisteredTool = createTool({
           status: {
             type: ['string', 'null'],
             enum: ['todo', 'in_progress', 'done', null as unknown as string],
-            description: 'New status (To Do, In Progress, or Done)',
+            description: 'New status (todo, in_progress, or done)',
           },
           priority: {
             type: ['string', 'null'],

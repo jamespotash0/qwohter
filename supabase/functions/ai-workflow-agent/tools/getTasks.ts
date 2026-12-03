@@ -35,7 +35,7 @@ export const getTasksTool: RegisteredTool = createTool({
     function: {
       name: 'get_tasks',
       description:
-        'Search and list tasks. Use this when user asks about tasks, wants to see their to-do list, or asks about work items. Can filter by status (To Do, In Progress, Done), priority, or search by title.',
+        'Search and list tasks. Use this when user asks about tasks, wants to see their to-do list, or asks about work items. Can filter by status (todo, in_progress, done), priority, or search by title.',
       parameters: {
         type: 'object',
         properties: {
