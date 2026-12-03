@@ -241,7 +241,7 @@ Rules, in order:
 - [ ] **Step 4: Run, expect PASS.**
 - [ ] **Step 5: Commit** "Add the bid file ingest pipeline".
 
-### Task 6 (bench): Test bench on sample quotes
+### Task 6: Test bench on sample quotes
 
 **Files:**
 - Create: `scripts/bench-quotes.ts`, `scripts/bench/score.ts`, `scripts/bench/deps.ts` (Node implementations of `IngestDeps`)
