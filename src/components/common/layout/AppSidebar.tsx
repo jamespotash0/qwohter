@@ -6,6 +6,7 @@ import {
   AddressBook,
   CheckSquare,
   CalendarBlankIcon,
+  Calculator,
 } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -63,6 +64,7 @@ const menuGroups: MenuGroup[] = [
   {
     label: "Pipeline",
     items: [
+      { title: "Bids", icon: Calculator, path: "/bids", roles: ALL_ROLES },
       { title: "Proposals", icon: FileText, path: "/proposals", roles: ALL_ROLES },
       // A won quote becomes a job: orders, freight, crews and billing hang off it.
       { title: "Jobs", icon: Kanban, path: "/project-board", roles: ALL_ROLES },

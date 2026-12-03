@@ -392,3 +392,16 @@ A change order is a **logged status on the bid, not a separate document flow**.
 1. Sample quotes: which files does James have (formats, manufacturers, how many), and does he have the proposals the company actually sent for the same jobs?
 2. Do dealers say "variation", or something else?
 3. Spec §11.1: do variations ever share lines (same track and labor, different panels)? Current design: no, each has its own lines.
+
+## 16. Dashboard assistant (James, 2026-12-03)
+
+The dashboard leads with one box: **"Ask anything, or drop a manufacturer quote."** James chose answers **and** actions on day one.
+
+- **Drop a file** → the existing new-bid flow (create bid, upload, ingest), then open the bid.
+- **Ask** → edge function `ask`: Sonnet 5.5 with tool use. Read tools run with the caller's RLS client and return rows; the reply links every record it used.
+  - Read tools: `search_records(query)` across bids, proposals, projects, contacts, companies; `list_bids({status?, due_before?})`; `get_bid(id)` (variations, lines, current version totals); `list_jobs({late?})`; `list_orders({late?, unacknowledged?})`; `get_schedule({from, to})`.
+- **Act** → action tools never execute inside the function. They return a proposed action (type, one-line summary, params) that the dashboard shows as a card with **Confirm** / **Cancel**; only Confirm runs it, from the browser, through existing services:
+  - `create_bid(name)`, `create_task(title, due?, project_id?)`, `set_bid_status(bid_id, won|lost)`, `draft_email(to, subject, body)` (copy / open mail client; never sends), `open_bid_chat(bid_id, instruction)` (opens the bid workspace with the instruction in its chat — prices still change only through the bid chat's Apply).
+- Conversation lives in the page session (not stored) for day one; usage logs to `proposal_ai_usage` with `call: 'ask'`.
+- Below the box: **Needs you** (bids with blockers, proposals pending approval, back-office attention items), **Open bids** (count and pipeline, counted once per bid), **Jobs in flight**. The $0 metric cards go.
+- Brand: white page, cream accent surfaces, coral primary, charcoal text (PRODUCT.md).

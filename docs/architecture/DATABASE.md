@@ -447,9 +447,11 @@ Migration `20261202000000_bids.sql`. Money is bigint cents. Every table has `org
 | `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
 | `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
 
+Tenant guards (`20261202000001`): children use composite FKs `(bid_id, organization_id)` to `bids` (and `(variation_id, organization_id)` to `bid_variations`) so a row can't reference another org's bid; a trigger on `bids` rejects contact/company/project from another org.
+
 Also: `attachments` entity_type + `bid`, document_type + `sif`, `spreadsheet`, `request`; `proposal_ai_usage` + `bid_id`, `call`.
 
-RLS: `bids`, `bid_variations`, `bid_lines`, `manufacturer_profiles` - members select/insert/update, Owner/Admin delete. `bid_documents` - members select/update (inserts via service role). `bid_versions`, `bid_messages` - members select only (written by functions). `product_type_packs` - select when system or own org; Owner/Admin manage own-org rows.
+RLS: `bids`, `bid_variations`, `bid_lines`, `manufacturer_profiles` - members select/insert/update, Owner/Admin delete. `bid_documents` - members select only (inserts via service role); edits go through SECURITY DEFINER RPCs `accept_bid_document_difference(doc, reason)` and `set_bid_document_kind(doc, kind)`, which check membership. `bid_versions`, `bid_messages` - members select only (written by functions). `product_type_packs` - select when system or own org; Owner/Admin manage own-org rows.
 
 ## Key Database Triggers
 

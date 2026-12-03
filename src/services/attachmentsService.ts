@@ -29,7 +29,8 @@ export type AttachmentEntityType =
   | 'acknowledgment'
   | 'receipt'
   | 'work_order'
-  | 'punch_item';
+  | 'punch_item'
+  | 'bid';
 
 /** What the file is, independent of what it is attached to. */
 export type AttachmentDocumentType =
@@ -45,6 +46,9 @@ export type AttachmentDocumentType =
   | 'spec_file'
   | 'photo'
   | 'contract'
+  | 'sif'
+  | 'spreadsheet'
+  | 'request'
   | 'other';
 
 export interface Attachment {

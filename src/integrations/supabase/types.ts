@@ -631,11 +631,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "bid_documents_bid_id_fkey"
-            columns: ["bid_id"]
+            foreignKeyName: "bid_documents_bid_org_fkey"
+            columns: ["bid_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bids"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "bid_documents_manufacturer_profile_id_fkey"
@@ -652,11 +652,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "bid_documents_variation_id_fkey"
-            columns: ["variation_id"]
+            foreignKeyName: "bid_documents_variation_org_fkey"
+            columns: ["variation_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bid_variations"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -753,11 +753,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "bid_lines_bid_id_fkey"
-            columns: ["bid_id"]
+            foreignKeyName: "bid_lines_bid_org_fkey"
+            columns: ["bid_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bids"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "bid_lines_organization_id_fkey"
@@ -781,11 +781,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "bid_lines_variation_id_fkey"
-            columns: ["variation_id"]
+            foreignKeyName: "bid_lines_variation_org_fkey"
+            columns: ["variation_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bid_variations"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -840,11 +840,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "bid_messages_bid_id_fkey"
-            columns: ["bid_id"]
+            foreignKeyName: "bid_messages_bid_org_fkey"
+            columns: ["bid_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bids"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "bid_messages_organization_id_fkey"
@@ -892,11 +892,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "bid_variations_bid_id_fkey"
-            columns: ["bid_id"]
+            foreignKeyName: "bid_variations_bid_org_fkey"
+            columns: ["bid_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bids"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "bid_variations_organization_id_fkey"
@@ -955,11 +955,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "bid_versions_bid_id_fkey"
-            columns: ["bid_id"]
+            foreignKeyName: "bid_versions_bid_org_fkey"
+            columns: ["bid_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bids"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "bid_versions_message_id_fkey"
@@ -6344,6 +6344,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_bid_document_difference: {
+        Args: { p_document_id: string; p_reason: string }
+        Returns: undefined
+      }
       allocate_document_number: {
         Args: { p_document_type: string; p_organization_id: string }
         Returns: number
@@ -6684,6 +6688,10 @@ export type Database = {
         Returns: string
       }
       secure_rpc: { Args: { p_action: string; p_params?: Json }; Returns: Json }
+      set_bid_document_kind: {
+        Args: { p_document_id: string; p_kind: string }
+        Returns: undefined
+      }
       shipments_due_for_tracking: {
         Args: { p_limit?: number }
         Returns: {
