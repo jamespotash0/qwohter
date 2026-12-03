@@ -228,24 +228,31 @@ export const ContactsTable = ({
         <SearchBox value={searchQuery} onChange={changeSearch} placeholder="Search by name, email, or company..." />
 
         {selectedContacts.size > 0 ? (
-          <>
-            <span className="text-[13.5px] font-medium text-[var(--content-header-text)] whitespace-nowrap">
+          <div className="flex h-9 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--accent-cream)] pl-3 pr-1">
+            <span className="mr-2 text-[13.5px] font-medium text-[var(--content-header-text)] whitespace-nowrap">
               {selectedContacts.size} selected
             </span>
-            <Button variant="ghost" size="sm" onClick={clearSelection} className="h-9 px-2 text-xs">
+            <Button variant="ghost" size="sm" onClick={clearSelection} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--brand-coral-ink)]">
               <X className="w-3 h-3 mr-1" />
               Clear
             </Button>
-            <Button variant="outline" size="sm" onClick={handleExportSelected} className={iconButtonClass} title="Export selected">
-              <Download className="w-4 h-4" />
+            <Button variant="ghost" size="sm" onClick={handleExportSelected} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-white/60 hover:text-[var(--content-header-text)]" title="Export selected">
+              <Download className="w-4 h-4 mr-1.5" />
+              Export
             </Button>
             {onBulkDelete && (
-              <Button variant="destructive" size="sm" onClick={handleBulkDelete} disabled={isDeletingBulk} className="h-9">
-                <Trash2 className="w-4 h-4 mr-2" />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBulkDelete}
+                disabled={isDeletingBulk}
+                className="h-7 px-2 text-[13px] border-red-300 text-red-700 hover:bg-red-50 hover:text-red-700"
+              >
+                <Trash2 className="w-4 h-4 mr-1.5" />
                 {isDeletingBulk ? 'Deleting...' : 'Delete'}
               </Button>
             )}
-          </>
+          </div>
         ) : (
           <>
             <Select value={filterType} onValueChange={changeFilter}>

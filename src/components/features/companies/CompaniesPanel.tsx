@@ -65,7 +65,7 @@ export function CompaniesPanel({ organizationId }: { organizationId?: string }) 
             variant="outline"
             size="sm"
             onClick={() => setShowInactive(!showInactive)}
-            className={`${iconButtonClass} ${showInactive ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : ''}`}
+            className={`${iconButtonClass} ${showInactive ? 'bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] border-[var(--brand-coral)] hover:bg-[var(--accent-cream)]' : ''}`}
             title={showInactive ? 'Hide inactive companies' : 'Show inactive companies'}
           >
             <Archive className="w-4 h-4" weight={showInactive ? 'fill' : 'regular'} />
