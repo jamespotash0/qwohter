@@ -24,6 +24,7 @@ export const shapeBid = (b: R, totals?: Priced | null) => ({
   href: hrefFor('bid', String(b.id)), ...(totals !== undefined ? { current_version_totals: bidTotals(totals) } : {}),
 });
 
+// total_value is the legacy dollar column, not cents.
 export const shapeProposal = (p: R) => ({
   id: p.id, name: p.project_name || p.proposal_number, proposal_number: p.proposal_number, client: p.client_name ?? null,
   status: p.status ?? null,

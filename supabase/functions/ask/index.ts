@@ -54,6 +54,7 @@ function readTools(db: Client, org: string) {
     async search_records(i) {
       if (typeof i.query !== 'string' || !i.query.trim()) throw new Error('query is required');
       const p = likePattern(i.query);
+      if (p === '%%') return { error: 'Say what to search for.' };
       const n = 8;
       const [bids, props, cons, cos] = await Promise.all([
         db.from('bids').select('id, name, bid_number, status, due_date').eq('organization_id', org)
@@ -114,7 +115,7 @@ function readTools(db: Client, org: string) {
         .eq('organization_id', org).not('status', 'in', `(${DONE_ORDER.join(',')})`);
       if (i.late === true) q = q.lt('requested_delivery_date', today());
       if (i.unacknowledged === true) {
-        const pos = rows(await db.from('vendor_po_progress').select('sales_order_id').eq('organization_id', org).eq('derived_status', 'Placed'));
+        const pos = rows(await db.from('vendor_po_progress').select('sales_order_id').eq('organization_id', org).eq('derived_status', 'Placed').limit(25)); // the view has no timestamp to order by
         const ids = [...new Set(pos.map((p) => p.sales_order_id))];
         if (!ids.length) return [];
         q = q.in('id', ids);
@@ -138,6 +139,7 @@ function readTools(db: Client, org: string) {
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   const usage: Usage[] = [];
   let org: string | undefined;
@@ -167,7 +169,7 @@ serve(async (req: Request) => {
       return json({ error: `message must be 1 to ${MAX_MESSAGE} characters` }, 400);
     }
     const history = (Array.isArray(body?.history) ? body!.history as { role?: unknown; content?: unknown }[] : [])
-      .filter((h) => (h?.role === 'user' || h?.role === 'assistant') && typeof h.content === 'string' && h.content)
+      .filter((h) => (h?.role === 'user' || h?.role === 'assistant') && typeof h.content === 'string' && h.content && h.content.length <= MAX_MESSAGE)
       .slice(-HISTORY) as { role: 'user' | 'assistant'; content: string }[];
     // The model's turns must follow a user turn.
     while (history[0]?.role === 'assistant') history.shift();

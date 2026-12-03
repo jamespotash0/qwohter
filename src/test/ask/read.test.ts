@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ROWS, bidTotals, cap, hrefFor, likePattern, shapeBid, shapeContact, shapeProject, shapeProposal } from '@shared/ask/read.ts';
+import { shapeCompany, shapeOrder, shapeWork, MAX_ROWS, bidTotals, cap, hrefFor, likePattern, shapeBid, shapeContact, shapeProject, shapeProposal } from '@shared/ask/read.ts';
 
 describe('ask read shaping', () => {
   it('links each record type', () => {
@@ -25,5 +25,11 @@ describe('ask read shaping', () => {
   });
   it('strips filter-breaking characters from search text', () => {
     expect(likePattern('a,b)%_')).toBe('%a b%');
+  });
+  it('shapes orders, work orders and companies', () => {
+    expect(shapeOrder({ id: 'o', order_number: 'SO-1', status: 'Released', project_id: 'j' })).toMatchObject({ name: 'SO-1', href: '/projects/j' });
+    expect(shapeOrder({ id: 'o', status: 'Released', project_id: 'j', projects: { proposals: { project_name: 'Tower' } } }).name).toBe('Tower');
+    expect(shapeWork({ work_order_id: 'w', project_id: 'j', work_type: 'Installation', crew_name: 'A' })).toMatchObject({ id: 'w', name: 'Installation', crew: 'A', href: '/projects/j' });
+    expect(shapeCompany({ id: 'c', name: 'Acme' })).toMatchObject({ name: 'Acme', href: '/contacts' });
   });
 });
