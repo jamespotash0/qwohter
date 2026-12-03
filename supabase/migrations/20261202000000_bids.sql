@@ -274,18 +274,22 @@ ALTER TABLE public.attachments ADD CONSTRAINT attachments_document_type_check
     'photo','contract','other','sif','spreadsheet','request'));
 
 -- Back-office links to proposals (those tables run first, so the FKs land here).
+-- Composite keys keep a line on its own organization's bid line, and a change
+-- order's versions on its own bid.
+ALTER TABLE public.bid_lines ADD CONSTRAINT bid_lines_id_org_key UNIQUE (id, organization_id);
+ALTER TABLE public.bid_versions ADD CONSTRAINT bid_versions_id_bid_key UNIQUE (id, bid_id);
 DO $$ DECLARE t text; BEGIN
   FOREACH t IN ARRAY ARRAY['shipment_lines','receipt_lines','work_order_lines'] LOOP
-    EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT IF EXISTS %1$s_bid_line_id_fkey', t);
-    EXECUTE format('ALTER TABLE public.%1$s ADD CONSTRAINT %1$s_bid_line_id_fkey FOREIGN KEY (bid_line_id) REFERENCES public.bid_lines(id) ON DELETE SET NULL', t);
+    EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT IF EXISTS %1$s_bid_line_fkey', t);
+    EXECUTE format('ALTER TABLE public.%1$s ADD CONSTRAINT %1$s_bid_line_fkey FOREIGN KEY (bid_line_id, organization_id) REFERENCES public.bid_lines(id, organization_id) ON DELETE SET NULL (bid_line_id)', t);
   END LOOP;
 END $$;
-ALTER TABLE public.change_orders DROP CONSTRAINT IF EXISTS change_orders_from_version_id_fkey;
-ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_from_version_id_fkey
-  FOREIGN KEY (from_version_id) REFERENCES public.bid_versions(id) ON DELETE SET NULL;
-ALTER TABLE public.change_orders DROP CONSTRAINT IF EXISTS change_orders_to_version_id_fkey;
-ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_to_version_id_fkey
-  FOREIGN KEY (to_version_id) REFERENCES public.bid_versions(id) ON DELETE SET NULL;
+ALTER TABLE public.change_orders DROP CONSTRAINT IF EXISTS change_orders_from_version_fkey;
+ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_from_version_fkey
+  FOREIGN KEY (from_version_id, bid_id) REFERENCES public.bid_versions(id, bid_id) ON DELETE SET NULL (from_version_id);
+ALTER TABLE public.change_orders DROP CONSTRAINT IF EXISTS change_orders_to_version_fkey;
+ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_to_version_fkey
+  FOREIGN KEY (to_version_id, bid_id) REFERENCES public.bid_versions(id, bid_id) ON DELETE SET NULL (to_version_id);
 
 -- One usage log for all AI calls
 ALTER TABLE public.proposal_ai_usage

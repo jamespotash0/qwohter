@@ -288,11 +288,24 @@ All `*_lines.bid_line_id` are nullable FKs to `bid_lines` (ON DELETE SET NULL),
 added by the bids migration because `bid_lines` is created later. Lines are free
 text: `description text NOT NULL`, `quantity numeric NOT NULL`.
 
+**Same-organization guards.** Every back-office reference is a composite FK on
+`(id, organization_id)` (`projects_id_org_key`, `crews_id_org_key`,
+`shipments_id_org_key`, `receipts_id_org_key`, `work_orders_id_org_key`,
+`bid_lines_id_org_key`), so a row cannot point at another organization's job,
+crew, shipment, receipt, work order or bid line even through the SECURITY
+INVOKER RPCs (FK checks ignore RLS). `receipts (shipment_id, project_id)` →
+`shipments (id, project_id)` keeps a receipt on the same job as its shipment.
+`change_orders (from_version_id | to_version_id, bid_id)` → `bid_versions (id,
+bid_id)` keeps versions on the change order's own bid, and a CHECK requires
+`bid_id` whenever a version is set. The crew double-booking exclusion is keyed
+on `(organization_id, crew_id)`.
+
 Views (all `security_invoker`): `shipment_progress` (manifest vs counted,
 `awaiting_receipt`), `work_order_schedule`, `project_activity` (notes,
 shipments, deliveries, change orders, finished work orders), `project_progress`
 (shipped / received / damaged / installed summed from the lines, open change
-orders, open tasks by the `done` slug, and `stage`: Won → Awaiting delivery →
+orders, open tasks by the `done` slug, `shipments_open` (neither delivered nor
+received), `work_orders_open`, and `stage`: Won → Awaiting delivery →
 Receiving → Installing → Ready to bill).
 
 Functions: `create_shipment_with_lines`, `create_receipt_with_lines`,

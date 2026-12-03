@@ -1295,11 +1295,11 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "change_orders_from_version_id_fkey"
-            columns: ["from_version_id"]
+            foreignKeyName: "change_orders_from_version_fkey"
+            columns: ["from_version_id", "bid_id"]
             isOneToOne: false
             referencedRelation: "bid_versions"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "bid_id"]
           },
           {
             foreignKeyName: "change_orders_organization_id_fkey"
@@ -1309,25 +1309,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "change_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "change_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "change_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "change_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "change_orders_to_version_id_fkey"
-            columns: ["to_version_id"]
+            foreignKeyName: "change_orders_to_version_fkey"
+            columns: ["to_version_id", "bid_id"]
             isOneToOne: false
             referencedRelation: "bid_versions"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "bid_id"]
           },
         ]
       }
@@ -2666,18 +2666,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_notes_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "project_notes_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "project_notes_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "project_notes_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4126,11 +4126,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "receipt_lines_bid_line_id_fkey"
-            columns: ["bid_line_id"]
+            foreignKeyName: "receipt_lines_bid_line_fkey"
+            columns: ["bid_line_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bid_lines"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "receipt_lines_organization_id_fkey"
@@ -4140,11 +4140,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "receipt_lines_receipt_id_fkey"
-            columns: ["receipt_id"]
+            foreignKeyName: "receipt_lines_receipt_id_organization_id_fkey"
+            columns: ["receipt_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "receipts"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4200,32 +4200,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "receipts_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "receipts_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "receipts_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "receipts_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "receipts_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "receipts_shipment_id_project_id_fkey"
+            columns: ["shipment_id", "project_id"]
             isOneToOne: false
             referencedRelation: "shipment_progress"
-            referencedColumns: ["shipment_id"]
+            referencedColumns: ["shipment_id", "project_id"]
           },
           {
-            foreignKeyName: "receipts_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "receipts_shipment_id_project_id_fkey"
+            columns: ["shipment_id", "project_id"]
             isOneToOne: false
             referencedRelation: "shipments"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "project_id"]
           },
         ]
       }
@@ -4372,11 +4372,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "shipment_lines_bid_line_id_fkey"
-            columns: ["bid_line_id"]
+            foreignKeyName: "shipment_lines_bid_line_fkey"
+            columns: ["bid_line_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bid_lines"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "shipment_lines_organization_id_fkey"
@@ -4386,18 +4386,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipment_lines_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_lines_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipment_progress"
-            referencedColumns: ["shipment_id"]
+            referencedColumns: ["shipment_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipment_lines_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_lines_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipments"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4447,18 +4447,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipment_tracking_events_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_tracking_events_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipment_progress"
-            referencedColumns: ["shipment_id"]
+            referencedColumns: ["shipment_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipment_tracking_events_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_tracking_events_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipments"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4559,18 +4559,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipments_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipments_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5120,11 +5120,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "work_order_lines_bid_line_id_fkey"
-            columns: ["bid_line_id"]
+            foreignKeyName: "work_order_lines_bid_line_fkey"
+            columns: ["bid_line_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "bid_lines"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "work_order_lines_organization_id_fkey"
@@ -5134,18 +5134,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "work_order_lines_work_order_id_fkey"
-            columns: ["work_order_id"]
+            foreignKeyName: "work_order_lines_work_order_id_organization_id_fkey"
+            columns: ["work_order_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "work_order_schedule"
-            referencedColumns: ["work_order_id"]
+            referencedColumns: ["work_order_id", "organization_id"]
           },
           {
-            foreignKeyName: "work_order_lines_work_order_id_fkey"
-            columns: ["work_order_id"]
+            foreignKeyName: "work_order_lines_work_order_id_organization_id_fkey"
+            columns: ["work_order_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "work_orders"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5233,11 +5233,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "work_orders_crew_id_fkey"
-            columns: ["crew_id"]
+            foreignKeyName: "work_orders_crew_id_organization_id_fkey"
+            columns: ["crew_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "crews"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "work_orders_organization_id_fkey"
@@ -5247,18 +5247,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5315,9 +5315,11 @@ export type Database = {
           qty_shipped: number | null
           receipt_count: number | null
           shipment_count: number | null
+          shipments_open: number | null
           signed_change_cents: number | null
           stage: string | null
           work_order_count: number | null
+          work_orders_open: number | null
           workflow_status: string | null
         }
         Relationships: [
@@ -5447,18 +5449,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipments_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipments_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5533,11 +5535,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "work_orders_crew_id_fkey"
-            columns: ["crew_id"]
+            foreignKeyName: "work_orders_crew_id_organization_id_fkey"
+            columns: ["crew_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "crews"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "work_orders_organization_id_fkey"
@@ -5547,18 +5549,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }

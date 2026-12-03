@@ -14,6 +14,17 @@
 -- which runs later. Quantities are summed from these lines, never stored.
 
 -- ============================================================================
+-- Same-organization keys
+-- ============================================================================
+-- Back-office rows reference their parents by (id, organization_id), so a row
+-- can never point at another organization's job. Same pattern as the bids.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'projects_id_org_key') THEN
+    ALTER TABLE public.projects ADD CONSTRAINT projects_id_org_key UNIQUE (id, organization_id);
+  END IF;
+END $$;
+
+-- ============================================================================
 -- companies  (the customer account you sell to)
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.companies (
@@ -138,18 +149,19 @@ CREATE TABLE IF NOT EXISTS public.attachments (
 );
 
 -- Stated apart from the table: databases built from supabase/scripts already
--- have attachments with the ordering-era values, which are cleared first.
+-- have attachments with the ordering-era values, which are cleared first. The
+-- lists include the bid values so re-running after the bids migration is safe.
 DELETE FROM public.attachments
  WHERE entity_type IN ('vendor', 'sales_order', 'order_line', 'vendor_po', 'acknowledgment');
 UPDATE public.attachments SET document_type = 'other' WHERE document_type = 'acknowledgment';
 ALTER TABLE public.attachments DROP CONSTRAINT IF EXISTS attachments_entity_type_check;
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_entity_type_check
-  CHECK (entity_type IN ('project', 'proposal', 'company', 'receipt', 'work_order', 'punch_item'));
+  CHECK (entity_type IN ('project', 'proposal', 'company', 'receipt', 'work_order', 'punch_item', 'bid'));
 ALTER TABLE public.attachments DROP CONSTRAINT IF EXISTS attachments_document_type_check;
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_document_type_check
   CHECK (document_type IN ('packing_slip', 'bill_of_lading', 'damage_photo', 'vendor_invoice',
     'customer_invoice', 'quote', 'proposal', 'drawing', 'specification', 'spec_file',
-    'photo', 'contract', 'other'));
+    'photo', 'contract', 'other', 'sif', 'spreadsheet', 'request'));
 
 -- The dominant read: everything attached to one thing, newest first.
 CREATE INDEX IF NOT EXISTS idx_attachments_entity
@@ -348,7 +360,9 @@ CREATE TABLE IF NOT EXISTS public.crews (
   notes text,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+
+  CONSTRAINT crews_id_org_key UNIQUE (id, organization_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_crews_org_active
@@ -458,7 +472,7 @@ GRANT EXECUTE ON FUNCTION public.allocate_document_number(uuid, text) TO service
 CREATE TABLE IF NOT EXISTS public.project_notes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  project_id uuid NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
+  project_id uuid NOT NULL,
 
   body text NOT NULL CHECK (btrim(body) <> ''),
   -- Pinned notes lead the feed regardless of age. Site access and access codes
@@ -467,7 +481,9 @@ CREATE TABLE IF NOT EXISTS public.project_notes (
 
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+
+  FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_project_notes_project
@@ -523,7 +539,7 @@ CREATE TRIGGER set_project_notes_updated_at
 CREATE TABLE IF NOT EXISTS public.shipments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  project_id uuid NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
+  project_id uuid NOT NULL,
 
   -- ------------------------------------------------------------------
   -- Freight identity
@@ -604,7 +620,12 @@ CREATE TABLE IF NOT EXISTS public.shipments (
   CONSTRAINT shipments_identifiable CHECK (
     tracking_provider = 'manual'
     OR COALESCE(NULLIF(btrim(tracking_number), ''), NULLIF(btrim(pro_number), '')) IS NOT NULL
-  )
+  ),
+
+  -- Same-organization guards: the job must be ours, and children key off these.
+  FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE,
+  CONSTRAINT shipments_id_org_key UNIQUE (id, organization_id),
+  CONSTRAINT shipments_id_project_key UNIQUE (id, project_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_shipments_project
@@ -662,12 +683,14 @@ CREATE TRIGGER set_shipments_updated_at
 CREATE TABLE IF NOT EXISTS public.shipment_lines (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  shipment_id uuid NOT NULL REFERENCES public.shipments(id) ON DELETE CASCADE,
+  shipment_id uuid NOT NULL,
   description text NOT NULL CHECK (btrim(description) <> ''),
   quantity numeric NOT NULL CHECK (quantity > 0),
   bid_line_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+
+  FOREIGN KEY (shipment_id, organization_id) REFERENCES public.shipments(id, organization_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_shipment_lines_shipment
@@ -716,7 +739,7 @@ CREATE TRIGGER set_shipment_lines_updated_at
 CREATE TABLE IF NOT EXISTS public.shipment_tracking_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  shipment_id uuid NOT NULL REFERENCES public.shipments(id) ON DELETE CASCADE,
+  shipment_id uuid NOT NULL,
 
   occurred_at timestamptz NOT NULL,
   status text,
@@ -730,7 +753,8 @@ CREATE TABLE IF NOT EXISTS public.shipment_tracking_events (
   raw jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
 
-  CONSTRAINT shipment_tracking_events_unique UNIQUE (shipment_id, checkpoint_key)
+  CONSTRAINT shipment_tracking_events_unique UNIQUE (shipment_id, checkpoint_key),
+  FOREIGN KEY (shipment_id, organization_id) REFERENCES public.shipments(id, organization_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_shipment_tracking_events_shipment
@@ -753,10 +777,10 @@ CREATE POLICY "Members can view tracking events"
 CREATE TABLE IF NOT EXISTS public.receipts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  project_id uuid NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
+  project_id uuid NOT NULL,
   -- The shipment being counted, so "carrier says delivered" and "we counted
   -- it" can be compared.
-  shipment_id uuid REFERENCES public.shipments(id) ON DELETE SET NULL,
+  shipment_id uuid,
 
   received_date date NOT NULL DEFAULT CURRENT_DATE,
 
@@ -768,7 +792,12 @@ CREATE TABLE IF NOT EXISTS public.receipts (
   notes text,
   received_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+
+  FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE,
+  -- The shipment must be on the same job (and so the same organization).
+  FOREIGN KEY (shipment_id, project_id) REFERENCES public.shipments(id, project_id) ON DELETE SET NULL (shipment_id),
+  CONSTRAINT receipts_id_org_key UNIQUE (id, organization_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_receipts_project
@@ -815,7 +844,7 @@ CREATE TRIGGER set_receipts_updated_at
 CREATE TABLE IF NOT EXISTS public.receipt_lines (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  receipt_id uuid NOT NULL REFERENCES public.receipts(id) ON DELETE CASCADE,
+  receipt_id uuid NOT NULL,
   description text NOT NULL CHECK (btrim(description) <> ''),
   quantity numeric NOT NULL DEFAULT 0 CHECK (quantity >= 0),
   quantity_damaged numeric NOT NULL DEFAULT 0 CHECK (quantity_damaged >= 0),
@@ -825,7 +854,8 @@ CREATE TABLE IF NOT EXISTS public.receipt_lines (
   updated_at timestamptz NOT NULL DEFAULT now(),
 
   CONSTRAINT receipt_lines_something_happened
-    CHECK (quantity > 0 OR quantity_damaged > 0)
+    CHECK (quantity > 0 OR quantity_damaged > 0),
+  FOREIGN KEY (receipt_id, organization_id) REFERENCES public.receipts(id, organization_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_receipt_lines_receipt
@@ -869,7 +899,7 @@ CREATE TRIGGER set_receipt_lines_updated_at
 CREATE TABLE IF NOT EXISTS public.work_orders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  project_id uuid NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
+  project_id uuid NOT NULL,
 
   work_order_number text,
 
@@ -887,7 +917,7 @@ CREATE TABLE IF NOT EXISTS public.work_orders (
     CHECK (status IN ('Draft', 'Scheduled', 'In Progress', 'Complete', 'Cancelled')),
 
   -- Exactly one of these performs the work.
-  crew_id uuid REFERENCES public.crews(id) ON DELETE SET NULL,
+  crew_id uuid,
   -- Text, not a reference. There is no vendor account to maintain: a
   -- subcontractor is a name on the work order the crew lead reads.
   subcontractor_name text,
@@ -932,7 +962,11 @@ CREATE TABLE IF NOT EXISTS public.work_orders (
       OR (scheduled_start IS NOT NULL
           AND scheduled_end IS NOT NULL
           AND (crew_id IS NOT NULL OR subcontractor_name IS NOT NULL))
-    )
+    ),
+
+  FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE,
+  FOREIGN KEY (crew_id, organization_id) REFERENCES public.crews(id, organization_id) ON DELETE SET NULL (crew_id),
+  CONSTRAINT work_orders_id_org_key UNIQUE (id, organization_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_work_orders_project
@@ -959,6 +993,7 @@ ALTER TABLE public.work_orders
 ALTER TABLE public.work_orders
   ADD CONSTRAINT work_orders_no_crew_double_booking
   EXCLUDE USING gist (
+    organization_id WITH =,
     crew_id WITH =,
     tstzrange(scheduled_start, scheduled_end) WITH &&
   )
@@ -1005,14 +1040,16 @@ CREATE TRIGGER set_work_orders_updated_at
 CREATE TABLE IF NOT EXISTS public.work_order_lines (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  work_order_id uuid NOT NULL REFERENCES public.work_orders(id) ON DELETE CASCADE,
+  work_order_id uuid NOT NULL,
   description text NOT NULL CHECK (btrim(description) <> ''),
   quantity numeric NOT NULL CHECK (quantity > 0),
   -- Set when the crew reports back, which may be less than planned.
   completed_quantity numeric CHECK (completed_quantity IS NULL OR completed_quantity >= 0),
   bid_line_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+
+  FOREIGN KEY (work_order_id, organization_id) REFERENCES public.work_orders(id, organization_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_work_order_lines_work_order
@@ -1736,7 +1773,7 @@ GRANT EXECUTE ON FUNCTION public.mark_manual_delivery(uuid, timestamptz) TO auth
 CREATE TABLE IF NOT EXISTS public.change_orders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  project_id uuid REFERENCES public.projects(id) ON DELETE CASCADE,
+  project_id uuid,
   bid_id uuid,
   from_version_id uuid,
   to_version_id uuid,
@@ -1766,7 +1803,11 @@ CREATE TABLE IF NOT EXISTS public.change_orders (
   CONSTRAINT change_orders_has_subject
     CHECK (project_id IS NOT NULL OR bid_id IS NOT NULL),
   CONSTRAINT change_orders_answered_has_date
-    CHECK (status NOT IN ('signed', 'declined') OR responded_at IS NOT NULL)
+    CHECK (status NOT IN ('signed', 'declined') OR responded_at IS NOT NULL),
+  -- Versions only make sense on a bid; the bids migration ties them to it.
+  CONSTRAINT change_orders_versions_need_bid
+    CHECK ((from_version_id IS NULL AND to_version_id IS NULL) OR bid_id IS NOT NULL),
+  FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_change_orders_project
@@ -1894,6 +1935,11 @@ WITH (security_invoker = true) AS
 WITH shipped AS (
   SELECT s.project_id,
          count(DISTINCT s.id)      AS shipment_count,
+         -- Neither delivered by the carrier nor counted on a receipt.
+         count(DISTINCT s.id) FILTER (
+           WHERE s.tracking_status <> 'delivered'
+             AND NOT EXISTS (SELECT 1 FROM public.receipts r WHERE r.shipment_id = s.id)
+         )                         AS shipments_open,
          sum(sl.quantity)          AS qty_shipped
   FROM public.shipments s
   LEFT JOIN public.shipment_lines sl ON sl.shipment_id = s.id
@@ -1912,7 +1958,8 @@ work AS (
   SELECT project_id,
          count(*) FILTER (WHERE status <> 'Cancelled')                 AS work_order_count,
          count(*) FILTER (WHERE status = 'Complete')                   AS work_orders_complete,
-         count(*) FILTER (WHERE status IN ('Scheduled', 'In Progress')) AS work_orders_active
+         count(*) FILTER (WHERE status IN ('Scheduled', 'In Progress')) AS work_orders_active,
+         count(*) FILTER (WHERE status NOT IN ('Complete', 'Cancelled')) AS work_orders_open
   FROM public.work_orders
   GROUP BY project_id
 ),
@@ -1952,6 +1999,8 @@ SELECT
   COALESCE(c.open_change_orders, 0)    AS open_change_orders,
   c.signed_change_cents,
   COALESCE(t.open_tasks, 0)            AS open_tasks,
+  COALESCE(sh.shipments_open, 0)       AS shipments_open,
+  COALESCE(w.work_orders_open, 0)      AS work_orders_open,
 
   CASE
     WHEN COALESCE(w.work_order_count, 0) > 0
