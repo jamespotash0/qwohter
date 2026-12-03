@@ -1,7 +1,7 @@
 // Integer-cents money helpers; floats never leave this file.
 
 // Half away from zero; the epsilon stops 1.005-style float error rounding down.
-const roundHalfAway = (n: number) => Math.sign(n) * Math.round(Math.abs(n) * (1 + Number.EPSILON));
+export const roundHalfAway = (n: number) => Math.sign(n) * Math.round(Math.abs(n) * (1 + Number.EPSILON));
 
 export function toCents(v: number | string | null | undefined): number | null {
   if (v == null) return null;
