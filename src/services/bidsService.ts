@@ -2,6 +2,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import type { CheckResult } from '@shared/bid/types.ts';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
 
 type Tables = Database['public']['Tables'];
@@ -27,6 +28,8 @@ export interface BidDetail {
   lines: BidLine[];
   versions: BidVersion[];
   messages: BidMessage[];
+  /** attachment id -> file name; documents don't store one (zip members share their zip's). */
+  fileNames: Record<string, string>;
 }
 
 export interface UploadResult {
@@ -114,6 +117,11 @@ export async function getBid(bidId: string): Promise<BidDetail> {
   for (const r of [bid, variations, documents, lines, versions, messages]) {
     if (r.error) return fail('Loading the bid', r.error);
   }
+  const attachmentIds = [...new Set((documents.data ?? []).map(d => d.attachment_id).filter((a): a is string => !!a))];
+  const names = attachmentIds.length
+    ? await supabase.from('attachments').select('id, file_name').in('id', attachmentIds)
+    : { data: [], error: null };
+  if (names.error) return fail('Loading the bid', names.error);
   return {
     bid: bid.data!,
     variations: variations.data ?? [],
@@ -121,6 +129,7 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     lines: lines.data ?? [],
     versions: versions.data ?? [],
     messages: messages.data ?? [],
+    fileNames: Object.fromEntries((names.data ?? []).map(a => [a.id, a.file_name])),
   };
 }
 
@@ -223,3 +232,7 @@ export async function setDocumentKind(id: string, kind: BidDocument['kind']): Pr
   const { error } = await supabase.rpc('set_bid_document_kind', { p_document_id: id, p_kind: kind });
   if (error) fail('Changing the file type', error);
 }
+
+export type DocCheck = CheckResult & { accepted_by?: string | null };
+export const checkOf = (d: BidDocument) => d.check_result as DocCheck | null;
+export const docName = (d: BidDocument, names: Record<string, string>) => names[d.attachment_id ?? ''] ?? d.kind;

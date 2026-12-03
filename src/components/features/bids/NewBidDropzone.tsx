@@ -14,9 +14,11 @@ interface Props {
   /** Add to this bid instead of creating one. */
   bid?: Pick<Bid, 'id' | 'organization_id'>;
   variationId?: string;
+  /** Set when the current variation already has lines: asks where dropped files go. */
+  variationName?: string;
 }
 
-export function NewBidDropzone({ orgId, bid, variationId }: Props) {
+export function NewBidDropzone({ orgId, bid, variationId, variationName }: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
@@ -25,10 +27,14 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
   const [results, setResults] = useState<UploadResult[]>([]);
   const [created, setCreated] = useState<Bid | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<File[]>([]);
 
-  async function handle(list: FileList | File[]) {
+  // Omitting variationId makes bid-ingest open a new variation.
+  async function handle(list: FileList | File[], choice?: 'current' | 'new') {
     const files = Array.from(list);
     if (!files.length || busy) return;
+    if (bid && variationName && !choice) return setPending(files);
+    setPending([]);
     setBusy(true);
     setError(null);
     setResults([]);
@@ -37,7 +43,7 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
     try {
       if (!bid) newBid = await createBid(orgId, (files[0]?.name ?? 'New bid').replace(/\.[^.]+$/, ''));
       const target = bid ?? newBid!;
-      const res = await uploadBidFiles(target, files, variationId);
+      const res = await uploadBidFiles(target, files, choice === 'new' ? undefined : variationId);
       setResults(res);
       qc.invalidateQueries({ queryKey: bidKeys.all });
       // Stay put when a file failed so its message can be read.
@@ -90,6 +96,14 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
         />
       </div>
 
+      {pending.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>New variation or add to {variationName}?</span>
+          <Button size="sm" onClick={() => handle(pending, 'new')}>New variation</Button>
+          <Button size="sm" variant="outline" onClick={() => handle(pending, 'current')}>Add to {variationName}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setPending([])}>Cancel</Button>
+        </div>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {created && !bid && !results.some(r => r.ok) && (
         <p className="text-sm text-red-600">
