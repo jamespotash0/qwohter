@@ -27,3 +27,4 @@ export const ACTION_TOOLS: ToolDef[] = [
 
 const ACTION_NAMES = new Set(ACTION_TOOLS.map((t) => t.name));
 export const isActionTool = (name: string): boolean => ACTION_NAMES.has(name);
+export const READ_NAMES = new Set(READ_TOOLS.map((t) => t.name));

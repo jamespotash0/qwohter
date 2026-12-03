@@ -1,7 +1,7 @@
 // Tool-use loop for the dashboard assistant. Action tools are recorded, never run.
 import { costUsd } from '../proposal-engine/generate.ts';
 import type { Usage } from '../bid/ingest.ts';
-import { ACTION_TOOLS, READ_TOOLS, isActionTool } from './tools.ts';
+import { ACTION_TOOLS, READ_NAMES, READ_TOOLS, isActionTool } from './tools.ts';
 
 type Block = { type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: unknown };
 export interface AskDeps {
@@ -32,27 +32,31 @@ export async function runAsk(history: { role: 'user' | 'assistant'; content: str
     const res = await deps.callModel({ system: SYSTEM, messages, tools });
     turn.usage.push({ call: 'ask', model: ASK_MODEL, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, costUsd: costUsd(ASK_MODEL, res.usage) });
     const uses = res.content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
-    if (res.stop_reason === 'end_turn' || !uses.length) {
+    if (!uses.length) {
       turn.reply = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim();
       return turn;
     }
     const results: unknown[] = [];
     for (const u of uses) {
       let out: unknown;
+      let isError = false;
       if (isActionTool(u.name)) {
         const { summary, ...params } = (u.input ?? {}) as Record<string, unknown>;
-        turn.actions.push({ id: u.id, type: u.name, summary: String(summary ?? ''), params });
+        turn.actions.push({ id: u.id, type: u.name, summary: typeof summary === 'string' && summary.trim() ? summary.trim() : u.name.replace(/_/g, ' '), params });
         out = 'Proposed to the user for confirmation.';
+      } else if (!READ_NAMES.has(u.name)) {
+        out = { error: 'Unknown tool' };
+        isError = true;
       } else {
         try {
           out = await deps.runReadTool(u.name, u.input);
           for (const r of rowsOf(out)) {
             const row = r as { href?: unknown; name?: unknown; title?: unknown };
-            if (typeof row?.href === 'string') turn.links.push({ label: String(row.name ?? row.title ?? row.href), href: row.href });
+            if (typeof row?.href === 'string' && !turn.links.some((l) => l.href === row.href)) turn.links.push({ label: String(row.name ?? row.title ?? row.href), href: row.href });
           }
-        } catch (e) { out = { error: e instanceof Error ? e.message : 'Tool failed' }; }
+        } catch (e) { out = { error: e instanceof Error ? e.message : 'Tool failed' }; isError = true; }
       }
-      results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(out) });
+      results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(out ?? null), ...(isError ? { is_error: true } : {}) });
     }
     messages.push({ role: 'assistant', content: res.content }, { role: 'user', content: results });
   }

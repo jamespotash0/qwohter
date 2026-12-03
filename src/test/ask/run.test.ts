@@ -48,4 +48,31 @@ describe('runAsk', () => {
     expect(turn.usage[0]).toMatchObject({ call: 'ask', model: 'claude-sonnet-5-5', inputTokens: 1000, outputTokens: 100 });
     expect(turn.usage[0].costUsd).toBeCloseTo(0.003);
   });
+
+  const resultsOf = (deps: { calls: unknown[][] }) => (deps.calls[1].at(-1) as { content: { tool_use_id: string; content: string; is_error?: boolean }[] }).content;
+
+  it('rejects unknown tools without running them', async () => {
+    const run = vi.fn(async () => []);
+    const deps = fake([toolUse('t1', 'drop_tables', {}), text('no')], run);
+    await runAsk([], 'x', deps);
+    expect(run).not.toHaveBeenCalled();
+    expect(resultsOf(deps)[0]).toMatchObject({ tool_use_id: 't1', is_error: true, content: '{"error":"Unknown tool"}' });
+  });
+
+  it('handles read and action in one turn, and keeps actions even on end_turn', async () => {
+    const two = { content: [{ type: 'tool_use' as const, id: 'a', name: 'list_jobs', input: {} }, { type: 'tool_use' as const, id: 'b', name: 'create_task', input: { title: 'T' } }], usage, stop_reason: 'end_turn' };
+    const deps = fake([two, text('done')]);
+    const turn = await runAsk([], 'x', deps);
+    expect(resultsOf(deps).map((r) => r.tool_use_id)).toEqual(['a', 'b']);
+    expect(turn.actions).toEqual([{ id: 'b', type: 'create_task', summary: 'create task', params: { title: 'T' } }]);
+  });
+
+  it('feeds a throwing read tool back as an error and dedupes links', async () => {
+    const run = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue([{ name: 'A', href: '/a' }, { name: 'A2', href: '/a' }]);
+    const deps = fake([toolUse('t1', 'list_jobs', {}), toolUse('t2', 'list_jobs', {}), text('ok')], run);
+    const turn = await runAsk([], 'x', deps);
+    expect(JSON.parse(resultsOf(deps)[0].content)).toEqual({ error: 'boom' });
+    expect(resultsOf(deps)[0].is_error).toBe(true);
+    expect(turn.links).toEqual([{ label: 'A', href: '/a' }]);
+  });
 });
