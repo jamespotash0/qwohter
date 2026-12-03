@@ -12,10 +12,10 @@ import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 // ============================================================================
 
 export type TaskPriority = 'Low' | 'Medium' | 'High';
-export type TaskStatus = 'To Do' | 'In Progress' | 'Done';
+export type TaskStatus = 'todo' | 'in_progress' | 'done';
 
 const TASK_PRIORITIES: TaskPriority[] = ['Low', 'Medium', 'High'];
-const TASK_STATUSES: TaskStatus[] = ['To Do', 'In Progress', 'Done'];
+const TASK_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'done'];
 
 // ============================================================================
 // Normalization Functions
@@ -61,29 +61,29 @@ export function normalizeTaskPriority(
 
 /**
  * Normalize task status for database insertion
- * Accepts variations: "todo", "to do", "TO DO" -> "To Do"
+ * Accepts variations: "todo", "to do", "TO DO" -> "todo"
  */
 export function normalizeTaskStatus(
   status: string | null | undefined,
-  defaultStatus: TaskStatus = 'To Do'
+  defaultStatus: TaskStatus = 'todo'
 ): TaskStatus {
   if (!status) return defaultStatus;
 
   const normalized = status.trim().toLowerCase().replace(/[-_]/g, ' ');
 
   const statusMap: Record<string, TaskStatus> = {
-    'to do': 'To Do',
-    'todo': 'To Do',
-    'pending': 'To Do',
-    'not started': 'To Do',
-    'in progress': 'In Progress',
-    'inprogress': 'In Progress',
-    'working': 'In Progress',
-    'active': 'In Progress',
-    'done': 'Done',
-    'complete': 'Done',
-    'completed': 'Done',
-    'finished': 'Done',
+    'to do': 'todo',
+    'todo': 'todo',
+    'pending': 'todo',
+    'not started': 'todo',
+    'in progress': 'in_progress',
+    'inprogress': 'in_progress',
+    'working': 'in_progress',
+    'active': 'in_progress',
+    'done': 'done',
+    'complete': 'done',
+    'completed': 'done',
+    'finished': 'done',
   };
 
   return statusMap[normalized] || defaultStatus;

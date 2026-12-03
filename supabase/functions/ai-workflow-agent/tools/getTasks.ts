@@ -8,7 +8,7 @@ import { createTool } from './toolRegistry.ts';
 import type { RegisteredTool, ToolContext, ToolResult } from './types.ts';
 
 interface GetTasksParams {
-  status?: 'To Do' | 'In Progress' | 'Done';
+  status?: 'todo' | 'in_progress' | 'done';
   priority?: 'Low' | 'Medium' | 'High';
   assigned_to?: string;
   search_term?: string;
@@ -21,7 +21,7 @@ type TaskRow = {
   reference: string | null;
   title: string;
   description: string | null;
-  status: 'To Do' | 'In Progress' | 'Done';
+  status: 'todo' | 'in_progress' | 'done';
   priority: 'Low' | 'Medium' | 'High' | null;
   due_date: string | null;
   assigned_to: string | null;
@@ -35,13 +35,13 @@ export const getTasksTool: RegisteredTool = createTool({
     function: {
       name: 'get_tasks',
       description:
-        'Search and list tasks. Use this when user asks about tasks, wants to see their to-do list, or asks about work items. Can filter by status (To Do, In Progress, Done), priority, or search by title.',
+        'Search and list tasks. Use this when user asks about tasks, wants to see their to-do list, or asks about work items. Can filter by status (todo, in_progress, done), priority, or search by title.',
       parameters: {
         type: 'object',
         properties: {
           status: {
             type: ['string', 'null'],
-            enum: ['To Do', 'In Progress', 'Done', null as unknown as string],
+            enum: ['todo', 'in_progress', 'done', null as unknown as string],
             description: 'Filter by task status',
           },
           priority: {
@@ -114,7 +114,7 @@ export const getTasksTool: RegisteredTool = createTool({
 
     if (searchParams.include_overdue) {
       const today = new Date().toISOString().split('T')[0];
-      query = query.lt('due_date', today).neq('status', 'Done');
+      query = query.lt('due_date', today).neq('status', 'done');
     }
 
     const { data: tasks, error } = await query;
@@ -133,7 +133,7 @@ export const getTasksTool: RegisteredTool = createTool({
     // Format results
     const formattedTasks = typedTasks.map(t => {
       const dueDate = t.due_date ? new Date(t.due_date) : null;
-      const isOverdue = dueDate && dueDate < today && t.status !== 'Done';
+      const isOverdue = dueDate && dueDate < today && t.status !== 'done';
 
       return {
         id: t.id,
@@ -148,9 +148,9 @@ export const getTasksTool: RegisteredTool = createTool({
     });
 
     // Count by status
-    const todoCount = formattedTasks.filter(t => t.status === 'To Do').length;
-    const inProgressCount = formattedTasks.filter(t => t.status === 'In Progress').length;
-    const doneCount = formattedTasks.filter(t => t.status === 'Done').length;
+    const todoCount = formattedTasks.filter(t => t.status === 'todo').length;
+    const inProgressCount = formattedTasks.filter(t => t.status === 'in_progress').length;
+    const doneCount = formattedTasks.filter(t => t.status === 'done').length;
     const overdueCount = formattedTasks.filter(t => t.isOverdue).length;
 
     // Build summary

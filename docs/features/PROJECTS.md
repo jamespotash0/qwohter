@@ -49,7 +49,7 @@ interface ProjectTask {
   organization_id: string;
   title: string;
   description: string | null;
-  status: string;                    // Dynamic from task_board_columns
+  status: string;                    // Board column slug (todo, in_progress, done, pending, or custom); never the words 'To Do'/'Done'
   priority: TaskPriority;            // Low | Medium | High
   due_date: string | null;
   reference: string;                 // Auto-generated (e.g., "CW-1", "TES-2")

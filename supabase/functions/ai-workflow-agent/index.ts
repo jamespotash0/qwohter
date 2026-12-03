@@ -191,7 +191,7 @@ const TASK_PRIORITIES = ['Low', 'Medium', 'High'] as const;
 type TaskPriority = typeof TASK_PRIORITIES[number];
 
 /** Valid task statuses that match database constraints */
-const TASK_STATUSES = ['To Do', 'In Progress', 'Done'] as const;
+const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
 type TaskStatus = typeof TASK_STATUSES[number];
 
 /**
@@ -229,29 +229,29 @@ function normalizeTaskPriority(
 
 /**
  * Normalize task status for database insertion
- * Accepts variations: "todo", "to do", "TO DO" -> "To Do"
+ * Accepts variations: "todo", "to do", "TO DO" -> "todo"
  */
 function normalizeTaskStatus(
   status: string | null | undefined,
-  defaultStatus: TaskStatus = 'To Do'
+  defaultStatus: TaskStatus = 'todo'
 ): TaskStatus {
   if (!status) return defaultStatus;
 
   const normalized = status.trim().toLowerCase().replace(/[-_]/g, ' ');
 
   const statusMap: Record<string, TaskStatus> = {
-    'to do': 'To Do',
-    'todo': 'To Do',
-    'pending': 'To Do',
-    'not started': 'To Do',
-    'in progress': 'In Progress',
-    'inprogress': 'In Progress',
-    'working': 'In Progress',
-    'started': 'In Progress',
-    'done': 'Done',
-    'completed': 'Done',
-    'complete': 'Done',
-    'finished': 'Done',
+    'to do': 'todo',
+    'todo': 'todo',
+    'pending': 'todo',
+    'not started': 'todo',
+    'in progress': 'in_progress',
+    'inprogress': 'in_progress',
+    'working': 'in_progress',
+    'started': 'in_progress',
+    'done': 'done',
+    'completed': 'done',
+    'complete': 'done',
+    'finished': 'done',
   };
 
   return statusMap[normalized] ?? defaultStatus;

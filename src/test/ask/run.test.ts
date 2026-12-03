@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runAsk } from '@shared/ask/run.ts';
 import type { AskDeps } from '@shared/ask/run.ts';
-import { isActionTool } from '@shared/ask/tools.ts';
+import { isActionTool, isAppHref } from '@shared/ask/tools.ts';
 
 const usage = { input_tokens: 1000, output_tokens: 100 };
 const toolUse = (id: string, name: string, input: unknown) => ({ content: [{ type: 'tool_use' as const, id, name, input }], usage, stop_reason: 'tool_use' });
@@ -93,5 +93,14 @@ describe('runAsk links', () => {
     ]);
     const turn = await runAsk([], 'x', fake([toolUse('t1', 'list_bids', {}), text('ok')], run));
     expect(turn.links).toEqual([{ label: 'B-1009 smoke', href: '/bids/b1' }]);
+  });
+});
+
+describe('isAppHref', () => {
+  it('accepts only same-origin paths', () => {
+    expect(isAppHref('/bids/abc')).toBe(true);
+    for (const bad of ['/\\evil.test/x', '/\t/evil.test', '//evil.test', 'javascript:alert(1)', 'https://evil.test', 'bids/abc', null]) {
+      expect(isAppHref(bad)).toBe(false);
+    }
   });
 });

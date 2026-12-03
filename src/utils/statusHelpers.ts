@@ -277,7 +277,7 @@ export const TASK_PRIORITIES = ['Low', 'Medium', 'High'] as const;
 /**
  * Valid task statuses that match database constraints
  */
-export const TASK_STATUSES = ['To Do', 'In Progress', 'Done'] as const;
+export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
 
 /**
  * Generic normalizer that converts user input to a valid DB enum value
@@ -347,12 +347,12 @@ export function normalizeTaskPriority(
 /**
  * Normalize task status for database insertion
  * @param status - User input (e.g., "to do", "TO DO", "To Do", "todo")
- * @param defaultStatus - Default if invalid (default: 'To Do')
- * @returns Properly capitalized status
+ * @param defaultStatus - Default if invalid (default: 'todo')
+ * @returns Board column slug
  */
 export function normalizeTaskStatus(
   status: string | null | undefined,
-  defaultStatus: typeof TASK_STATUSES[number] = 'To Do'
+  defaultStatus: typeof TASK_STATUSES[number] = 'todo'
 ): typeof TASK_STATUSES[number] {
   if (!status) return defaultStatus;
 
@@ -361,18 +361,18 @@ export function normalizeTaskStatus(
 
   // Map common variations to standard values
   const statusMap: Record<string, typeof TASK_STATUSES[number]> = {
-    'to do': 'To Do',
-    'todo': 'To Do',
-    'pending': 'To Do',
-    'not started': 'To Do',
-    'in progress': 'In Progress',
-    'inprogress': 'In Progress',
-    'working': 'In Progress',
-    'started': 'In Progress',
-    'done': 'Done',
-    'completed': 'Done',
-    'complete': 'Done',
-    'finished': 'Done',
+    'to do': 'todo',
+    'todo': 'todo',
+    'pending': 'todo',
+    'not started': 'todo',
+    'in progress': 'in_progress',
+    'inprogress': 'in_progress',
+    'working': 'in_progress',
+    'started': 'in_progress',
+    'done': 'done',
+    'completed': 'done',
+    'complete': 'done',
+    'finished': 'done',
   };
 
   return statusMap[normalized] ?? defaultStatus;

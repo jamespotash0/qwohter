@@ -33,15 +33,17 @@ import {
   useUpdateTaskPriority,
   useAssignTask,
 } from '@/hooks/useProjectTasks';
+import { useTaskBoardColumns } from '@/hooks/useTaskBoardColumns';
 import { useOrganizationMembers } from '@/hooks/queries/useOrganization';
 import { useUser } from '@/auth';
 import type {
   ProjectTask,
-  TaskStatus,
   TaskPriority,
 } from '@/lib/types/projectTasks';
 import {
-  TASK_STATUS_LABELS,
+  taskStatusLabel,
+  isTaskDone,
+  toggledTaskStatus,
   TASK_STATUS_COLORS,
   TASK_PRIORITY_LABELS,
   TASK_PRIORITY_COLORS,
@@ -77,6 +79,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
   const user = useUser();
   const { data: members = [] } = useOrganizationMembers(organizationId);
   const { data: tasks = [], isLoading } = useProjectTasks(projectId);
+  const { data: columns = [] } = useTaskBoardColumns(organizationId);
+  const label = (slug: string) => taskStatusLabel(slug, columns);
   const createTask = useCreateProjectTask(organizationId, projectId);
   const deleteTask = useDeleteProjectTask(organizationId, projectId);
   const updateStatus = useUpdateTaskStatus(organizationId, projectId);
@@ -105,8 +109,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
   };
 
   const handleToggleComplete = (task: ProjectTask) => {
-    const newStatus: TaskStatus = task.status === 'Done' ? 'To Do' : 'Done';
-    updateStatus.mutate({ taskId: task.id, status: newStatus });
+    updateStatus.mutate({ taskId: task.id, status: toggledTaskStatus(task.status) });
   };
 
   const getInitials = (name?: string) => {
@@ -120,9 +123,10 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
   };
 
   // Group tasks by status
-  const todoTasks = tasks.filter((t: ProjectTask) => t.status === 'To Do');
-  const inProgressTasks = tasks.filter((t: ProjectTask) => t.status === 'In Progress');
-  const doneTasks = tasks.filter((t: ProjectTask) => t.status === 'Done');
+  // Open tasks in any other column (pending, custom) sit with To-Do.
+  const doneTasks = tasks.filter((t: ProjectTask) => isTaskDone(t.status));
+  const inProgressTasks = tasks.filter((t: ProjectTask) => t.status === 'in_progress');
+  const todoTasks = tasks.filter((t: ProjectTask) => !isTaskDone(t.status) && t.status !== 'in_progress');
 
   if (isLoading) {
     return (
@@ -135,11 +139,11 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
   const TaskItem = ({ task }: { task: ProjectTask }) => (
     <div
       className={`flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-gray-50 group ${
-        task.status === 'Done' ? 'opacity-60' : ''
+        isTaskDone(task.status) ? 'opacity-60' : ''
       }`}
     >
       <Checkbox
-        checked={task.status === 'Done'}
+        checked={isTaskDone(task.status)}
         onCheckedChange={() => handleToggleComplete(task)}
         className="mt-0.5"
       />
@@ -147,7 +151,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         <div className="flex items-center gap-2 flex-wrap">
           <span
             className={`text-sm ${
-              task.status === 'Done' ? 'line-through text-gray-500' : 'text-gray-900'
+              isTaskDone(task.status) ? 'line-through text-gray-500' : 'text-gray-900'
             }`}
           >
             {task.title}
@@ -187,22 +191,22 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
-            onClick={() => updateStatus.mutate({ taskId: task.id, status: 'To Do' })}
-            disabled={task.status === 'To Do'}
+            onClick={() => updateStatus.mutate({ taskId: task.id, status: 'todo' })}
+            disabled={task.status === 'todo'}
           >
-            Move to To Do
+            Move to {label('todo')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={() => updateStatus.mutate({ taskId: task.id, status: 'In Progress' })}
-            disabled={task.status === 'In Progress'}
+            onClick={() => updateStatus.mutate({ taskId: task.id, status: 'in_progress' })}
+            disabled={task.status === 'in_progress'}
           >
-            Move to In Progress
+            Move to {label('in_progress')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onClick={() => updateStatus.mutate({ taskId: task.id, status: 'Done' })}
-            disabled={task.status === 'Done'}
+            onClick={() => updateStatus.mutate({ taskId: task.id, status: 'done' })}
+            disabled={isTaskDone(task.status)}
           >
-            Move to Done
+            Move to {label('done')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => setDeleteTaskDialog({ open: true, task })}
@@ -323,8 +327,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           {todoTasks.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant="outline" className={TASK_STATUS_COLORS['To Do']}>
-                  {TASK_STATUS_LABELS['To Do']}
+                <Badge variant="outline" className={TASK_STATUS_COLORS['todo']}>
+                  {label('todo')}
                 </Badge>
                 <span className="text-xs text-gray-500">{todoTasks.length}</span>
               </div>
@@ -340,8 +344,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           {inProgressTasks.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant="outline" className={TASK_STATUS_COLORS['In Progress']}>
-                  {TASK_STATUS_LABELS['In Progress']}
+                <Badge variant="outline" className={TASK_STATUS_COLORS['in_progress']}>
+                  {label('in_progress')}
                 </Badge>
                 <span className="text-xs text-gray-500">{inProgressTasks.length}</span>
               </div>
@@ -357,8 +361,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           {doneTasks.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant="outline" className={TASK_STATUS_COLORS['Done']}>
-                  {TASK_STATUS_LABELS['Done']}
+                <Badge variant="outline" className={TASK_STATUS_COLORS['done']}>
+                  {label('done')}
                 </Badge>
                 <span className="text-xs text-gray-500">{doneTasks.length}</span>
               </div>
