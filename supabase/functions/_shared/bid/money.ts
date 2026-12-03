@@ -24,6 +24,6 @@ export function fmtCents(c: number): string {
   return `${c < 0 ? '−' : ''}$${s}`;
 }
 
-export const extCents = (qty: number, unitCents: number): number => Math.round(qty * unitCents);
+export const extCents = (qty: number, unitCents: number): number => roundHalfAway(qty * unitCents) || 0;
 
 export const pct1 = (n: number): string => `${(n * 100).toFixed(1)}%`;

@@ -6,7 +6,7 @@ export interface LineRow {
   id: string; variation_id: string | null; manufacturer: string | null; part_number: string | null; description: string;
   options: string[] | null; tag: string | null; product_type: string | null; spec_section: string | null;
   quantity: number | string; unit: string | null; net_unit_cents: number | null; net_ext_cents: number | null;
-  category: string; status: string; removed_at: string | null; created_at: string;
+  category: string; status: string; removed_at: string | null; created_at: string; line_no?: number | null;
 }
 
 export function snapshotFrom(variations: VariationRow[], lines: LineRow[]): Snapshot {
@@ -14,7 +14,9 @@ export function snapshotFrom(variations: VariationRow[], lines: LineRow[]): Snap
     variations: [...variations].sort((a, b) => a.sort - b.sort).map(v => ({ id: v.id, name: v.name, sort: v.sort })),
     lines: lines
       .filter(l => !l.removed_at && l.variation_id)
-      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      // One insert shares created_at, so line_no keeps the quote's order.
+      .sort((a, b) => a.created_at.localeCompare(b.created_at)
+        || (a.line_no ?? Infinity) - (b.line_no ?? Infinity) || a.id.localeCompare(b.id))
       .map(l => ({
         id: l.id, variationId: l.variation_id!, manufacturer: l.manufacturer, partNumber: l.part_number, description: l.description,
         options: l.options ?? [], tag: l.tag, productType: l.product_type, specSection: l.spec_section,

@@ -12,6 +12,6 @@ export function toLineRows(
     source_ref: l.source, manufacturer: l.manufacturer, part_number: l.partNumber, description: l.description,
     options: l.options, tag: l.tag, quantity: l.quantity, unit: l.unit,
     list_unit_cents: l.listUnitCents, discount_pct: l.discountPct, net_unit_cents: l.netUnitCents, net_ext_cents: l.netExtCents,
-    category: l.category, confidence: l.confidence, status: flagged.has(i) ? 'needs_review' : 'ok',
+    category: l.category, confidence: l.confidence, status: flagged.has(i) ? 'needs_review' : 'ok', line_no: i + 1,
   }));
 }

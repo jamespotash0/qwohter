@@ -17,6 +17,14 @@ describe('sheetToDrafts', () => {
     expect(r.drafts[0].netExtCents).toBe(200000);
     expect(r.missing).toEqual(['manufacturer_name']);
   });
+  it('rounds list times discount half away from zero', () => {
+    const r = sheetToDrafts([['Description', 'List Price', 'Discount %'], ['Credit', '-10.01', '50']]);
+    expect(r.drafts[0]?.netUnitCents).toBe(-501);
+  });
+  it('gives a described row with no cost confidence 0 so it is flagged', () => {
+    const r = sheetToDrafts([['Qty', 'Description', 'Unit Cost'], ['2', 'Track', ''], ['1', 'Seal', '5']]);
+    expect(r.drafts.map(d => d.confidence)).toEqual([0, 1]);
+  });
   it('skips blank rows', () => {
     expect(sheetToDrafts([['Qty', 'Description', 'Unit Cost'], ['2', 'Track', '5'], ['', '', '']]).drafts).toHaveLength(1);
   });

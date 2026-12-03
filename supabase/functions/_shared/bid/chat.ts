@@ -110,6 +110,6 @@ export async function runChatTurn(input: ChatInput, deps: { callModel(call: Mode
   if (parsed.kind !== 'propose') return { ...parsed, usage };
   const priced = price(input.snapshot, parsed.ops);
   const prev = input.version != null ? { priced: input.priced, number: input.version } : null;
-  const math = describeMath(input.snapshot, parsed.ops, priced, prev);
+  const math = describeMath(input.snapshot, priced, prev);
   return { kind: 'propose', message: parsed.message ? `${parsed.message}\n\n${math}` : math, ops: parsed.ops, priced, math, usage };
 }

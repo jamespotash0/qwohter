@@ -68,6 +68,7 @@ describe('ingestFile', () => {
     expect(r).toHaveLength(1);
     expect(r[0].error).toBe('network down');
     expect(r[0].usage).toHaveLength(1);
+    expect(r[0]?.kind).toBe('quote');
   });
   it('reads a SIF without the model; no totals flag', async () => {
     const { deps, callModel } = mk([]);

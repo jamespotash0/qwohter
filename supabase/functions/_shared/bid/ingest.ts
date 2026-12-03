@@ -6,7 +6,7 @@ import { parseSpecFile } from '../sif/parse.ts';
 import { checkExtraction } from './check.ts';
 import type { FileInput, FileKind } from './extract.ts';
 import { classifyCall, extractCall, parseClassification, parseExtraction, retryCall } from './extract.ts';
-import { parseSifRecords, rowsToDrafts, sheetToDrafts, sifMapping } from './sheet.ts';
+import { sheetToDrafts, sifToDrafts } from './sheet.ts';
 import type { CheckResult, Extraction, LineDraft } from './types.ts';
 
 export interface IngestDeps {
@@ -54,16 +54,18 @@ const fromDrafts = (lines: LineDraft[], manufacturer: string | null): Extraction
 });
 
 // Never throws: a failure keeps the usage of calls already made, since every AI call is billed.
+// A throw after classifying keeps the kind, so a quote that failed to extract still reads as a quote.
 async function ingestOne(file: { name: string; bytes: Uint8Array }, deps: IngestDeps, hints: Hints): Promise<IngestResult[]> {
   const usage: Usage[] = [];
+  const seen: { kind: FileKind } = { kind: 'other' };
   try {
-    return await run(file, deps, hints, usage);
+    return await run(file, deps, hints, usage, seen);
   } catch (e) {
-    return [finish({ name: file.name, usage, extraction: null, parser: 'none', kind: 'other', error: e instanceof Error ? e.message : 'Could not read this file.' })];
+    return [finish({ name: file.name, usage, extraction: null, parser: 'none', kind: seen.kind, error: e instanceof Error ? e.message : 'Could not read this file.' })];
   }
 }
 
-async function run(file: { name: string; bytes: Uint8Array }, deps: IngestDeps, hints: Hints, usage: Usage[]): Promise<IngestResult[]> {
+async function run(file: { name: string; bytes: Uint8Array }, deps: IngestDeps, hints: Hints, usage: Usage[], seen: { kind: FileKind }): Promise<IngestResult[]> {
   const { name } = file;
   const ext = extOf(name);
   const base = { name, usage, extraction: null, parser: 'none' as const };
@@ -79,9 +81,7 @@ async function run(file: { name: string; bytes: Uint8Array }, deps: IngestDeps, 
   }
 
   if (ext === 'sif') {
-    const { headers, rows } = parseSifRecords(decode(file.bytes));
-    const lines = rowsToDrafts(rows, sifMapping(headers), 'record');
-    return [finish({ ...base, kind: 'quote', parser: 'sif', extraction: fromDrafts(lines, null) })];
+    return [finish({ ...base, kind: 'quote', parser: 'sif', extraction: fromDrafts(sifToDrafts(decode(file.bytes)), null) })];
   }
 
   let input: FileInput | null = null;
@@ -103,6 +103,7 @@ async function run(file: { name: string; bytes: Uint8Array }, deps: IngestDeps, 
 
   const cls = await callParsed(deps, classifyCall(input), 'classify', usage, parseClassification);
   if ('error' in cls) return [finish({ ...base, kind: 'other', error: cls.error })];
+  seen.kind = cls.kind;
   const common = { ...base, kind: cls.kind };
   if (cls.kind !== 'quote') return [finish(common)];
 

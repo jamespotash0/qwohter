@@ -17,4 +17,9 @@ describe('money', () => {
     expect(extCents(2.5, 1234.56)).toBe(3086);
     expect(pct1(0.22264)).toBe('22.3%');
   });
+  it('rounds extended cents half away from zero', () => {
+    expect(extCents(0.5, -1001)).toBe(-501);
+    expect(extCents(0.5, 1001)).toBe(501);
+    expect(Object.is(extCents(0, -5), 0)).toBe(true);
+  });
 });

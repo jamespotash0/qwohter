@@ -24,13 +24,13 @@ const SPEC_LINES = [
 
 describe('describeMath', () => {
   it('reads back the spec example', () => {
-    expect(describeMath(spec(), ops30, price(spec(), ops30), null)).toBe(SPEC_LINES.join('\n'));
+    expect(describeMath(spec(), price(spec(), ops30), null)).toBe(SPEC_LINES.join('\n'));
   });
 
   it('adds the change from the previous version', () => {
     const prev = { priced: price(spec(), ops30), number: 2 };
     const ops: PricingOp[] = [...ops30, { type: 'target_total', totalCents: 5426900, adjust: { kind: 'all_product' } }];
-    const out = describeMath(spec(), ops, price(spec(), ops), prev).split('\n');
+    const out = describeMath(spec(), price(spec(), ops), prev).split('\n');
     expect(out.at(-1)).toBe('Change from v2: −$3,120.00, margin 22.3% → 17.8%');
   });
 
@@ -39,7 +39,7 @@ describe('describeMath', () => {
       variations: [{ id: 'A', name: 'Base', sort: 0 }, { id: 'B', name: 'Alt', sort: 1 }],
       lines: [line('p', 10000), line('t', 800, { category: 'tax' }), line('q', 5000, { variationId: 'B' })],
     };
-    const out = describeMath(s, [markup(10)], price(s, [markup(10)]), null).split('\n');
+    const out = describeMath(s, price(s, [markup(10)]), null).split('\n');
     expect(out).toContain('Base');
     expect(out).toContain('Tax (from quote): cost $8.00, sell $8.00');
     expect(out).toContain('Alt');

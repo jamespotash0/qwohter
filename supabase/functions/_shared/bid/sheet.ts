@@ -2,7 +2,7 @@
 import { cell, guessMapping, missingRequired, parseNumber } from '../sif/columns.ts';
 import type { ColumnMapping, MappableField } from '../sif/columns.ts';
 import { looksLikeHeader } from '../sif/parse.ts';
-import { extCents, toCents } from './money.ts';
+import { extCents, roundHalfAway, toCents } from './money.ts';
 import type { LineDraft } from './types.ts';
 
 // Classic SIF: CODE=VALUE per line, a new record at each PN=.
@@ -48,7 +48,7 @@ export function rowsToDrafts(rows: string[][], mapping: ColumnMapping, sourceKey
     const discountPct = parseNumber(cell(row, mapping.dealer_discount_percent));
     // Net beats list: take the stated cost, else derive it from list and discount.
     let unit = toCents(cell(row, mapping.unit_cost));
-    if (unit === null && listUnitCents !== null) unit = Math.round(listUnitCents * (1 - (discountPct ?? 0) / 100));
+    if (unit === null && listUnitCents !== null) unit = roundHalfAway(listUnitCents * (1 - (discountPct ?? 0) / 100)) || 0;
     if (!description && unit === null) return;
     const option = cell(row, mapping.option_string);
     const quantity = parseNumber(cell(row, mapping.quantity)) ?? 1;
@@ -56,7 +56,8 @@ export function rowsToDrafts(rows: string[][], mapping: ColumnMapping, sourceKey
       manufacturer: cell(row, mapping.manufacturer_name), partNumber: cell(row, mapping.model_number),
       description, options: option ? [option] : [], tag: cell(row, mapping.area), quantity, unit: null,
       listUnitCents, discountPct, netUnitCents: unit ?? 0, netExtCents: extCents(quantity, unit ?? 0),
-      category: 'product', confidence: 1, source: { [sourceKey]: i + 1 },
+      // No cost: confidence 0 flags it rather than letting a $0 line pass.
+      category: 'product', confidence: unit === null ? 0 : 1, source: { [sourceKey]: i + 1 },
     });
   });
   return drafts;

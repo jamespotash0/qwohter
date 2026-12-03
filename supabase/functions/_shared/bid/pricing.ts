@@ -30,7 +30,7 @@ const sum = (ls: Line[], f: (l: Line) => number) => ls.reduce((a, l) => a + f(l)
 
 function priceVariation(variationId: string, snapLines: SnapLine[], all: Indexed[]): PricedVariation {
   const ops = <T extends PricingOp['type']>(t: T) => all.filter(x => x.op.type === t) as { op: OpOf<T>; i: number }[];
-  let lines: Line[] = snapLines.map(s => ({
+  const lines: Line[] = snapLines.map(s => ({
     key: s.id, lineId: s.id, label: s.description, category: s.category,
     costCents: s.netExtCents, sellCents: s.netExtCents, opIndex: null, snap: s,
   }));
@@ -50,7 +50,8 @@ function priceVariation(variationId: string, snapLines: SnapLine[], all: Indexed
   // 2. Freight: one op total sits on the first freight line so several lines don't multiply it.
   for (const { op, i } of ops('freight')) {
     const freight = lines.filter(l => l.category === 'freight');
-    if (op.remove) { lines = lines.filter(l => l.category !== 'freight'); continue; }
+    // The carrier still bills us: keep the cost, charge nothing.
+    if (op.remove) { freight.forEach(l => set(l, 0, i)); continue; }
     const sellCents = op.sellCents ?? op.costCents;
     if (!freight.length) { added(i, 'Freight', 'freight', op.costCents ?? 0, sellCents ?? 0); continue; }
     freight.forEach((l, n) => {
@@ -128,4 +129,18 @@ export function price(snap: Snapshot, ops: PricingOp[]): Priced {
       indexed.filter(x => !x.op.variationId || x.op.variationId === v.id),
     )),
   };
+}
+
+// Same money line for line; compares fields, not JSON, since jsonb reorders keys.
+export function samePriced(a: Priced, b: Priced): boolean {
+  const vb = b.variations ?? [];
+  return a.variations.length === vb.length && a.variations.every((v, i) => {
+    const w = vb[i];
+    return !!w && v.variationId === w.variationId && v.costCents === w.costCents && v.sellCents === w.sellCents
+      && v.taxCents === w.taxCents && v.lines.length === w.lines?.length
+      && v.lines.every((l, j) => {
+        const m = w.lines[j];
+        return !!m && l.key === m.key && l.costCents === m.costCents && l.sellCents === m.sellCents;
+      });
+  });
 }

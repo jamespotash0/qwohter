@@ -33,7 +33,7 @@ function variationMath(v: PricedVariation, prev: { v?: PricedVariation; number: 
 
 const byId = (p: Priced, id: string) => p.variations.find(x => x.variationId === id);
 
-export function describeMath(snap: Snapshot, _ops: PricingOp[], next: Priced, prev: { priced: Priced; number: number } | null): string {
+export function describeMath(snap: Snapshot, next: Priced, prev: { priced: Priced; number: number } | null): string {
   const many = snap.variations.length > 1;
   return snap.variations.flatMap(sv => {
     const v = byId(next, sv.id);
