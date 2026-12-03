@@ -82,3 +82,7 @@ playwright/.auth/
 
 # Customer proposal used as a prototype sample; contains real client names
 prototypes/proposal-engine/samples/*.pdf
+
+# Local tool cache and prototype scratch data
+.impeccable/
+prototypes/proposal-engine/data/
