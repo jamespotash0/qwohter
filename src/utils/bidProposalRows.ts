@@ -5,6 +5,9 @@ import type { BidListRow } from '@/services/bidsService';
 
 const STATUS: Record<string, string> = { sent: 'Submitted', won: 'Won', lost: 'Rejected' };
 
+/** Bids change in their workspace; unselectable keeps bulk legacy mutations off bid ids. */
+export const canSelectProposalRow = (p: Proposal) => p.source !== 'bid';
+
 export function bidToProposalRow(b: BidListRow): Proposal {
   return {
     id: b.id,
@@ -16,6 +19,15 @@ export function bidToProposalRow(b: BidListRow): Proposal {
     job_location: b.site_address,
     // Dollars for the table; the highest variation is the figure a dealer scans for.
     total_value: b.maxSellCents === null ? null : b.maxSellCents / 100,
+    // One variation is just the proposal; numbering .1 appears only with two or more.
+    variations: b.variations.length > 1
+      ? b.variations.map((v, i) => ({
+          id: v.id,
+          number: `${b.bid_number}.${i + 1}`,
+          name: v.name,
+          totalValue: v.sellCents === null ? null : v.sellCents / 100,
+        }))
+      : undefined,
     status: STATUS[b.status] ?? 'Draft',
     archived: b.status === 'archived',
     is_complete: true,

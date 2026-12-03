@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import type { CheckResult, LineStatus, Priced } from '@shared/bid/types.ts';
 import { bidBlockers } from '@shared/bid/flags.ts';
-import { allocateDocumentNumber } from '@/services/numberingConfigService';
+import { allocateProposalNumber } from '@/services/numberingConfigService';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
 
 type Tables = Database['public']['Tables'];
@@ -18,6 +18,8 @@ export type BidLinePatch = Tables['bid_lines']['Update'];
 
 export interface BidListRow extends Bid {
   variationCount: number;
+  /** Live variations in sort order, each with its sell from the current version. */
+  variations: { id: string; name: string; sellCents: number | null }[];
   minSellCents: number | null;
   maxSellCents: number | null;
   flagCount: number;
@@ -69,7 +71,7 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
 
   const companyIds = [...new Set(bids.map(b => b.company_id).filter((v): v is string => !!v))];
   const [vars, versions, flagged, companies] = await Promise.all([
-    supabase.from('bid_variations').select('bid_id').in('bid_id', ids).neq('status', 'archived'),
+    supabase.from('bid_variations').select('id, bid_id, name').in('bid_id', ids).neq('status', 'archived').order('sort'),
     versionIds.length
       ? supabase.from('bid_versions').select('id, totals').in('id', versionIds)
       : Promise.resolve({ data: [], error: null }),
@@ -90,16 +92,23 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
     for (const r of rows ?? []) m.set(r.bid_id, (m.get(r.bid_id) ?? 0) + 1);
     return m;
   };
-  const varCount = count(vars.data);
+  const varsByBid = new Map<string, { id: string; name: string }[]>();
+  for (const v of vars.data ?? []) varsByBid.set(v.bid_id, [...(varsByBid.get(v.bid_id) ?? []), v]);
   const flagCount = count(flagged.data);
   const clientById = new Map((companies.data ?? []).map(c => [c.id, c.name]));
   const totalsById = new Map((versions.data ?? []).map(v => [v.id, v.totals]));
 
   return bids.map(b => {
-    const sells = sellsOf(b.current_version_id ? totalsById.get(b.current_version_id) : null);
+    const totals = b.current_version_id ? totalsById.get(b.current_version_id) : null;
+    const sells = sellsOf(totals);
+    const sellOf = new Map(
+      ((totals as Partial<Priced> | null)?.variations ?? []).map(v => [v.variationId, v.sellCents])
+    );
+    const variations = (varsByBid.get(b.id) ?? []).map(v => ({ ...v, sellCents: sellOf.get(v.id) ?? null }));
     return {
       ...b,
-      variationCount: varCount.get(b.id) ?? 0,
+      variationCount: variations.length,
+      variations,
       minSellCents: sells.length ? Math.min(...sells) : null,
       maxSellCents: sells.length ? Math.max(...sells) : null,
       flagCount: flagCount.get(b.id) ?? 0,
@@ -137,8 +146,8 @@ export async function getBid(bidId: string): Promise<BidDetail> {
 }
 
 export async function createBid(orgId: string, name: string): Promise<Bid> {
-  // The dealer's own proposal numbering (prefix/format from Settings), not a separate B- series.
-  const { number } = await allocateDocumentNumber(orgId, 'Proposal');
+  // Same series and counter as legacy proposals; no separate B- series.
+  const { number } = await allocateProposalNumber(orgId);
 
   const { data, error } = await supabase
     .from('bids')

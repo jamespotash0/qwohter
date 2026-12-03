@@ -12,6 +12,8 @@ import { fetchUserProfile } from '@/auth/services/profileService';
 import {
   getNextProposalNumber as getNextFromConfig,
   incrementLastNumber,
+  allocateProposalNumber,
+  previewProposalNumber,
   type NumberingConfig,
 } from './numberingConfigService';
 
@@ -43,6 +45,8 @@ export type Proposal = ProposalRow & {
   google_doc_id?: string; // Selected Google Docs template ID
   /** Set on rows that are really bids (bid-quoting proposals); they open the workspace, not the legacy editor. */
   source?: 'bid';
+  /** Bid rows with 2+ variations only: the numbered sub-rows (1001.1, 1001.2). */
+  variations?: { id: string; number: string; name: string; totalValue: number | null }[];
 };
 
 export interface CreateProposalData {
@@ -153,6 +157,9 @@ export async function generateNextProposalNumber(
     return configResult.number;
   }
 
+  // No config: share the bids' counter (seeded from existing numbers) so the series never collide.
+  if (docType === 'Proposal') return (await allocateProposalNumber(organizationId)).number;
+
   // Fallback: use default prefix and scan existing proposals
   const prefix = getDocumentTypePrefix(documentType);
   const prefixEscaped = prefix.replace(/[-]/g, '\\-');
@@ -204,6 +211,11 @@ export async function getNextProposalNumberPreview(
       config: configResult.config,
       isConfigured: true,
     };
+  }
+
+  if (docType === 'Proposal') {
+    const p = await previewProposalNumber(organizationId);
+    return { number: p.number, nextNumeric: p.nextNumeric, config: p.config, isConfigured: false };
   }
 
   // No config - return fallback preview
