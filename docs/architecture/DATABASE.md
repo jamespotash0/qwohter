@@ -432,6 +432,25 @@ notification_retry_queue
 └── created_at
 ```
 
+## Bids
+
+Migration `20261202000000_bids.sql`. Money is bigint cents. Every table has `organization_id` (cascade); child rows cascade on bid delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoting-design.md` section 9.
+
+| Table | Purpose |
+|-------|---------|
+| `bids` | One job. `bid_number` unique per org; status `draft/sent/won/lost/archived/change_order`; `current_version_id`, `won_variation_id`, `project_id` links |
+| `bid_documents` | Parse result for an uploaded file (file itself is in `attachments`, entity_type `bid`). `sha256` unique per bid; `usage` holds AI call costs |
+| `bid_variations` | Alternatives within a bid (e.g. fabric vs glass) |
+| `bid_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs |
+| `bid_versions` | Immutable pricing history (snapshot, ops, totals); unique `(bid_id, number)` |
+| `bid_messages` | Pricing chat, with proposed ops and applied/rejected state |
+| `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
+| `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
+
+Also: `attachments` entity_type + `bid`, document_type + `sif`, `spreadsheet`, `request`; `proposal_ai_usage` + `bid_id`, `call`.
+
+RLS: `bids`, `bid_variations`, `bid_lines`, `manufacturer_profiles` - members select/insert/update, Owner/Admin delete. `bid_documents` - members select/update (inserts via service role). `bid_versions`, `bid_messages` - members select only (written by functions). `product_type_packs` - select when system or own org; Owner/Admin manage own-org rows.
+
 ## Key Database Triggers
 
 | Trigger | Table | Purpose |

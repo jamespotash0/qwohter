@@ -564,6 +564,530 @@ export type Database = {
         }
         Relationships: []
       }
+      bid_documents: {
+        Row: {
+          attachment_id: string | null
+          bid_id: string
+          check_result: Json | null
+          created_at: string
+          error: string | null
+          extraction: Json | null
+          id: string
+          kind: string
+          kind_confirmed: boolean
+          manufacturer_profile_id: string | null
+          organization_id: string
+          parser: string
+          sha256: string
+          stated_totals: Json | null
+          status: string
+          usage: Json
+          variation_id: string | null
+        }
+        Insert: {
+          attachment_id?: string | null
+          bid_id: string
+          check_result?: Json | null
+          created_at?: string
+          error?: string | null
+          extraction?: Json | null
+          id?: string
+          kind?: string
+          kind_confirmed?: boolean
+          manufacturer_profile_id?: string | null
+          organization_id: string
+          parser?: string
+          sha256: string
+          stated_totals?: Json | null
+          status?: string
+          usage?: Json
+          variation_id?: string | null
+        }
+        Update: {
+          attachment_id?: string | null
+          bid_id?: string
+          check_result?: Json | null
+          created_at?: string
+          error?: string | null
+          extraction?: Json | null
+          id?: string
+          kind?: string
+          kind_confirmed?: boolean
+          manufacturer_profile_id?: string | null
+          organization_id?: string
+          parser?: string
+          sha256?: string
+          stated_totals?: Json | null
+          status?: string
+          usage?: Json
+          variation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_documents_attachment_id_fkey"
+            columns: ["attachment_id"]
+            isOneToOne: false
+            referencedRelation: "attachments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_documents_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_documents_manufacturer_profile_id_fkey"
+            columns: ["manufacturer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "manufacturer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_documents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_documents_variation_id_fkey"
+            columns: ["variation_id"]
+            isOneToOne: false
+            referencedRelation: "bid_variations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bid_lines: {
+        Row: {
+          added_by_dealer: boolean
+          bid_id: string
+          category: string
+          confidence: number | null
+          created_at: string
+          description: string
+          discount_pct: number | null
+          id: string
+          list_unit_cents: number | null
+          manufacturer: string | null
+          manufacturer_code: string | null
+          net_ext_cents: number | null
+          net_unit_cents: number | null
+          options: string[]
+          organization_id: string
+          part_number: string | null
+          product_type: string | null
+          quantity: number
+          removed_at: string | null
+          source_document_id: string | null
+          source_ref: Json | null
+          spec_section: string | null
+          status: string
+          supersedes_line_id: string | null
+          tag: string | null
+          unit: string | null
+          updated_at: string
+          variation_id: string | null
+        }
+        Insert: {
+          added_by_dealer?: boolean
+          bid_id: string
+          category?: string
+          confidence?: number | null
+          created_at?: string
+          description?: string
+          discount_pct?: number | null
+          id?: string
+          list_unit_cents?: number | null
+          manufacturer?: string | null
+          manufacturer_code?: string | null
+          net_ext_cents?: number | null
+          net_unit_cents?: number | null
+          options?: string[]
+          organization_id: string
+          part_number?: string | null
+          product_type?: string | null
+          quantity?: number
+          removed_at?: string | null
+          source_document_id?: string | null
+          source_ref?: Json | null
+          spec_section?: string | null
+          status?: string
+          supersedes_line_id?: string | null
+          tag?: string | null
+          unit?: string | null
+          updated_at?: string
+          variation_id?: string | null
+        }
+        Update: {
+          added_by_dealer?: boolean
+          bid_id?: string
+          category?: string
+          confidence?: number | null
+          created_at?: string
+          description?: string
+          discount_pct?: number | null
+          id?: string
+          list_unit_cents?: number | null
+          manufacturer?: string | null
+          manufacturer_code?: string | null
+          net_ext_cents?: number | null
+          net_unit_cents?: number | null
+          options?: string[]
+          organization_id?: string
+          part_number?: string | null
+          product_type?: string | null
+          quantity?: number
+          removed_at?: string | null
+          source_document_id?: string | null
+          source_ref?: Json | null
+          spec_section?: string | null
+          status?: string
+          supersedes_line_id?: string | null
+          tag?: string | null
+          unit?: string | null
+          updated_at?: string
+          variation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_lines_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_lines_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_lines_source_document_id_fkey"
+            columns: ["source_document_id"]
+            isOneToOne: false
+            referencedRelation: "bid_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_lines_supersedes_line_id_fkey"
+            columns: ["supersedes_line_id"]
+            isOneToOne: false
+            referencedRelation: "bid_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_lines_variation_id_fkey"
+            columns: ["variation_id"]
+            isOneToOne: false
+            referencedRelation: "bid_variations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bid_messages: {
+        Row: {
+          bid_id: string
+          content: string
+          cost_usd: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          input_tokens: number | null
+          model: string | null
+          organization_id: string
+          output_tokens: number | null
+          proposed_ops: Json | null
+          role: string
+          state: string | null
+          version_id: string | null
+        }
+        Insert: {
+          bid_id: string
+          content?: string
+          cost_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          organization_id: string
+          output_tokens?: number | null
+          proposed_ops?: Json | null
+          role: string
+          state?: string | null
+          version_id?: string | null
+        }
+        Update: {
+          bid_id?: string
+          content?: string
+          cost_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          organization_id?: string
+          output_tokens?: number | null
+          proposed_ops?: Json | null
+          role?: string
+          state?: string | null
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_messages_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_messages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_messages_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "bid_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bid_variations: {
+        Row: {
+          bid_id: string
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          sort: number
+          status: string
+        }
+        Insert: {
+          bid_id: string
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          sort?: number
+          status?: string
+        }
+        Update: {
+          bid_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          sort?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_variations_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_variations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bid_versions: {
+        Row: {
+          bid_id: string
+          created_at: string
+          created_by: string | null
+          diff: Json | null
+          id: string
+          message_id: string | null
+          number: number
+          ops: Json
+          organization_id: string
+          parent_id: string | null
+          reason: string | null
+          snapshot: Json
+          totals: Json
+        }
+        Insert: {
+          bid_id: string
+          created_at?: string
+          created_by?: string | null
+          diff?: Json | null
+          id?: string
+          message_id?: string | null
+          number: number
+          ops?: Json
+          organization_id: string
+          parent_id?: string | null
+          reason?: string | null
+          snapshot: Json
+          totals?: Json
+        }
+        Update: {
+          bid_id?: string
+          created_at?: string
+          created_by?: string | null
+          diff?: Json | null
+          id?: string
+          message_id?: string | null
+          number?: number
+          ops?: Json
+          organization_id?: string
+          parent_id?: string | null
+          reason?: string | null
+          snapshot?: Json
+          totals?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_versions_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_versions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "bid_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_versions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_versions_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "bid_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bids: {
+        Row: {
+          bid_number: string
+          company_id: string | null
+          contact_id: string | null
+          created_at: string
+          created_by: string | null
+          current_version_id: string | null
+          due_date: string | null
+          id: string
+          name: string
+          organization_id: string
+          project_id: string | null
+          site_address: string | null
+          status: string
+          updated_at: string
+          won_variation_id: string | null
+        }
+        Insert: {
+          bid_number: string
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_version_id?: string | null
+          due_date?: string | null
+          id?: string
+          name?: string
+          organization_id: string
+          project_id?: string | null
+          site_address?: string | null
+          status?: string
+          updated_at?: string
+          won_variation_id?: string | null
+        }
+        Update: {
+          bid_number?: string
+          company_id?: string | null
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_version_id?: string | null
+          due_date?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          project_id?: string | null
+          site_address?: string | null
+          status?: string
+          updated_at?: string
+          won_variation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bids_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bids_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bids_current_version_id_fkey"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "bid_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bids_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bids_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "project_progress"
+            referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "bids_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bids_won_variation_id_fkey"
+            columns: ["won_variation_id"]
+            isOneToOne: false
+            referencedRelation: "bid_variations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_phases: {
         Row: {
           amount_type: string
@@ -1354,6 +1878,50 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "invite_tokens_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manufacturer_profiles: {
+        Row: {
+          aliases: string[]
+          created_at: string
+          extraction_notes: string | null
+          id: string
+          name: string
+          organization_id: string
+          product_types: string[]
+          sheet_mappings: Json
+          updated_at: string
+        }
+        Insert: {
+          aliases?: string[]
+          created_at?: string
+          extraction_notes?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          product_types?: string[]
+          sheet_mappings?: Json
+          updated_at?: string
+        }
+        Update: {
+          aliases?: string[]
+          created_at?: string
+          extraction_notes?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          product_types?: string[]
+          sheet_mappings?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manufacturer_profiles_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -2155,6 +2723,59 @@ export type Database = {
           },
         ]
       }
+      product_type_packs: {
+        Row: {
+          clarifications: string[]
+          created_at: string
+          csi_sections: string[]
+          exclusions: string[]
+          extraction_hints: string | null
+          id: string
+          key: string
+          keywords: string[]
+          labor_methods: Json
+          name: string
+          organization_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          clarifications?: string[]
+          created_at?: string
+          csi_sections?: string[]
+          exclusions?: string[]
+          extraction_hints?: string | null
+          id?: string
+          key: string
+          keywords?: string[]
+          labor_methods?: Json
+          name: string
+          organization_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          clarifications?: string[]
+          created_at?: string
+          csi_sections?: string[]
+          exclusions?: string[]
+          extraction_hints?: string | null
+          id?: string
+          key?: string
+          keywords?: string[]
+          labor_methods?: Json
+          name?: string
+          organization_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_type_packs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           amount: number | null
@@ -2554,6 +3175,8 @@ export type Database = {
       }
       proposal_ai_usage: {
         Row: {
+          bid_id: string | null
+          call: string | null
           cost_usd: number
           created_at: string
           id: string
@@ -2564,6 +3187,8 @@ export type Database = {
           proposal_id: string | null
         }
         Insert: {
+          bid_id?: string | null
+          call?: string | null
           cost_usd: number
           created_at?: string
           id?: string
@@ -2574,6 +3199,8 @@ export type Database = {
           proposal_id?: string | null
         }
         Update: {
+          bid_id?: string | null
+          call?: string | null
           cost_usd?: number
           created_at?: string
           id?: string
@@ -2584,6 +3211,13 @@ export type Database = {
           proposal_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "proposal_ai_usage_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "proposal_ai_usage_organization_id_fkey"
             columns: ["organization_id"]
