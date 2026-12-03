@@ -1,6 +1,6 @@
 /** The assistant's light markdown as React elements: no HTML is ever parsed, so model text cannot inject markup. */
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { isAppHref } from '@shared/ask/tools.ts';
 
@@ -23,7 +23,8 @@ function inline(text: string): ReactNode[] {
   return out.filter(n => n !== '');
 }
 
-const withBreaks = (lines: string[]) => lines.flatMap((l, i) => (i ? [<br key={`b${i}`} />, ...inline(l)] : inline(l)));
+// One fragment per line: inline keys are match offsets, which repeat from line to line.
+const withBreaks = (lines: string[]) => lines.map((l, i) => <Fragment key={i}>{i > 0 && <br />}{inline(l)}</Fragment>);
 
 type Block = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
 const BULLET = /^\s*[-*•]\s+/;

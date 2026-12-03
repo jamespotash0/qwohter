@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams, useLocation } from "react-router-dom";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 // Keeps old /today?q=… links landing on the same queue.
 function TodayRedirect() {
@@ -231,11 +232,18 @@ const PageLoader = () => (
  * - Error boundaries for proposal-related operations
  * - SEO-friendly URLs that match business logic
  */
+// Dev only. Its floating button covers the dashboard composer's Send on phones.
+const QueryDevtools = () => {
+  const { pathname } = useLocation();
+  return import.meta.env.DEV && pathname !== "/dashboard" ? <ReactQueryDevtools initialIsOpen={false} position="bottom" /> : null;
+};
+
 export const AppRouter = () => (
   <ErrorBoundary>
     <BrowserRouter>
       {/* Scroll to top on route change */}
       <ScrollToTop />
+      <QueryDevtools />
 
       {/* Keep <link rel="canonical"> in sync with the route */}
       <Canonical />

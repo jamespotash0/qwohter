@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
@@ -19,5 +21,19 @@ describe('AskMarkdown', () => {
     expect(out).not.toContain('javascript:');
     expect(out).not.toContain('href="https');
     expect(out).toContain('&lt;img src=x&gt;');
+  });
+
+  it('survives awkward input without duplicate keys', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const el = document.createElement('div');
+    const root = createRoot(el);
+    const long = 'x'.repeat(5000);
+    act(() => root.render(<MemoryRouter><AskMarkdown text={`**One** first\n**Two** second\n**unclosed bold\n${long}`} /></MemoryRouter>));
+    expect(el.querySelectorAll('strong')).toHaveLength(2);
+    expect(el.textContent).toContain('**unclosed bold');
+    expect(el.textContent).toContain(long);
+    expect(errors).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    errors.mockRestore();
   });
 });
