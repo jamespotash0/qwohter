@@ -42,6 +42,12 @@ describe('runAsk', () => {
     expect(turn.reply).toBe('That took too many steps; try asking more specifically.');
   });
 
+  it('drops proposed actions when it gives up after too many steps', async () => {
+    const turn = await runAsk([], 'loop', fake([toolUse('t', 'create_task', { title: 'T' })]));
+    expect(turn.reply).toBe('That took too many steps; try asking more specifically.');
+    expect(turn.actions).toEqual([]);
+  });
+
   it('sums usage per call', async () => {
     const turn = await runAsk([], 'hi', fake([toolUse('t', 'list_jobs', {}), text('ok')]));
     expect(turn.usage).toHaveLength(2);

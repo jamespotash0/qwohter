@@ -29,7 +29,7 @@ export async function runAsk(history: { role: 'user' | 'assistant'; content: str
   const turn: AskTurn = { reply: '', actions: [], links: [], usage: [] };
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const res = await deps.callModel({ system: SYSTEM, messages, tools });
+    const res = await deps.callModel({ system: `${SYSTEM}\nToday is ${new Date().toISOString().slice(0, 10)}.`, messages, tools });
     turn.usage.push({ call: 'ask', model: ASK_MODEL, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, costUsd: costUsd(ASK_MODEL, res.usage) });
     const uses = res.content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
     if (!uses.length) {
@@ -60,6 +60,8 @@ export async function runAsk(history: { role: 'user' | 'assistant'; content: str
     }
     messages.push({ role: 'assistant', content: res.content }, { role: 'user', content: results });
   }
+  // Their tool results were never sent, so the dealer must not see them as proposals.
+  turn.actions = [];
   turn.reply = TOO_LONG;
   return turn;
 }
