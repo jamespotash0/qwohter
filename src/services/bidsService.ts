@@ -154,6 +154,16 @@ async function ingestError(error: { message: string; context?: unknown }): Promi
   return error.message;
 }
 
+/** Delete an attachment unless a document was saved from it (the server may have committed before the response was lost). */
+async function dropIfUnreferenced(attachmentId: string): Promise<void> {
+  const { count, error } = await supabase
+    .from('bid_documents')
+    .select('id', { count: 'exact', head: true })
+    .eq('attachment_id', attachmentId);
+  // When unsure, keep the file: an orphan is recoverable, a document with no source is not.
+  if (error || count) return;
+  await deleteAttachment(attachmentId).catch(() => {});
+}
 
 export async function uploadBidFiles(
   bid: Pick<Bid, 'id' | 'organization_id'>,
@@ -176,16 +186,17 @@ export async function uploadBidFiles(
         body: { bidId: bid.id, attachmentId: attachment.id, variationId },
       });
       if (error) {
-        // Read the body before the status is lost; the file is removed below either way.
         const message = await ingestError(error);
         // A retry uploads a fresh copy, so a failed ingest must not leave this one behind.
-        await deleteAttachment(attachment.id).catch(() => {});
+        await dropIfUnreferenced(attachment.id);
         results.push({ name: file.name, ok: false, error: message });
       } else {
+        // A zip of only duplicates saves no document; nothing would reference the file.
+        if (!data?.documents?.length) await dropIfUnreferenced(attachment.id);
         results.push({ name: file.name, ok: true, duplicates: data?.duplicates });
       }
     } catch (e) {
-      if (attachmentId) await deleteAttachment(attachmentId).catch(() => {});
+      if (attachmentId) await dropIfUnreferenced(attachmentId);
       results.push({ name: file.name, ok: false, error: e instanceof Error ? e.message : 'Upload failed' });
     }
   }

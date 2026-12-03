@@ -23,7 +23,7 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<UploadResult[]>([]);
-  const [created, setCreated] = useState<Pick<Bid, 'id' | 'bid_number'> | null>(null);
+  const [created, setCreated] = useState<Bid | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handle(list: FileList | File[]) {
@@ -33,21 +33,22 @@ export function NewBidDropzone({ orgId, bid, variationId }: Props) {
     setError(null);
     setResults([]);
     setCreated(null);
-    let target = bid;
+    let newBid: Bid | undefined;
     try {
-      target = bid ?? (await createBid(orgId, (files[0]?.name ?? 'New bid').replace(/\.[^.]+$/, '')));
+      if (!bid) newBid = await createBid(orgId, (files[0]?.name ?? 'New bid').replace(/\.[^.]+$/, ''));
+      const target = bid ?? newBid!;
       const res = await uploadBidFiles(target, files, variationId);
       setResults(res);
       qc.invalidateQueries({ queryKey: bidKeys.all });
-      if (!bid) {
-        // Stay put when a file failed so its message can be read.
-        if (res.every(r => r.ok)) navigate(`/bids/${target.id}`);
-        else setCreated(target as Bid);
+      // Stay put when a file failed so its message can be read.
+      if (newBid) {
+        if (res.every(r => r.ok)) navigate(`/bids/${newBid.id}`);
+        else setCreated(newBid);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the bid.');
       // The bid exists even though the upload threw; say so rather than leave it unseen.
-      if (!bid && target) setCreated(target as Bid);
+      if (newBid) setCreated(newBid);
     } finally {
       setBusy(false);
     }
