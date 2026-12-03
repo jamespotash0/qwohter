@@ -11,9 +11,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runChatTurn } from '../_shared/bid/chat.ts';
+import { LOCKED, bidLocked } from '../_shared/bid/lock.ts';
 import { diffVersions } from '../_shared/bid/math.ts';
 import { validateOps } from '../_shared/bid/ops.ts';
-import { price } from '../_shared/bid/pricing.ts';
+import { price, samePriced } from '../_shared/bid/pricing.ts';
 import { snapshotFrom } from '../_shared/bid/snapshot.ts';
 import type { Priced, PricingOp, Snapshot } from '../_shared/bid/types.ts';
 import type { ModelCall } from '../_shared/proposal-engine/types.ts';
@@ -26,11 +27,13 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 const DONE = 'This change was already applied or rejected.';
+const STALE = 'Things changed since this suggestion — ask again.';
 const HISTORY = 20;
+const MAX_TEXT = 4000;
 
 // deno-lint-ignore no-explicit-any
 type Client = any;
-type Bid = { id: string; organization_id: string; current_version_id: string | null };
+type Bid = { id: string; organization_id: string; status: string; current_version_id: string | null };
 type VersionRow = { id: string; number: number; snapshot: Snapshot; ops: PricingOp[]; totals: Priced };
 
 // Lines and the current version, read under the caller's RLS.
@@ -78,13 +81,21 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
     if (usageError) console.error('[bid-chat] usage not recorded', usageError.message);
 
     const sum = (f: (u: typeof turn.usage[number]) => number) => turn.usage.reduce((a, u) => a + f(u), 0);
+    const proposed = turn.kind === 'propose';
     const { data: reply, error: replyError } = await admin.from('bid_messages').insert({
       organization_id: org, bid_id: bid.id, role: 'assistant', content: turn.message,
-      proposed_ops: turn.kind === 'propose' ? turn.ops : null, state: turn.kind === 'propose' ? 'proposed' : null,
+      proposed_ops: proposed ? turn.ops : null, state: proposed ? 'proposed' : null,
+      base_version_id: proposed ? bid.current_version_id : null, proposed_totals: proposed ? turn.priced : null,
       model: turn.usage[0]?.model ?? null, input_tokens: sum(u => u.inputTokens), output_tokens: sum(u => u.outputTokens),
       cost_usd: sum(u => u.costUsd),
     }).select('*').single();
     if (replyError) throw new Error(`Could not save the reply: ${replyError.message}`);
+    if (proposed) {
+      // Only the newest suggestion can be applied.
+      const { error: supersedeError } = await admin.from('bid_messages').update({ state: 'rejected' })
+        .eq('bid_id', bid.id).eq('state', 'proposed').neq('id', reply.id);
+      if (supersedeError) console.error('[bid-chat] older proposals not superseded', supersedeError.message);
+    }
     return json({ message: reply });
   } catch (e) {
     // A user message with no reply would confuse the next turn's history; the dealer just resends.
@@ -119,7 +130,7 @@ async function insertVersion(admin: Client, row: Record<string, unknown>, bidId:
 }
 
 async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, messageId: string) {
-  const { data: msg } = await supabase.from('bid_messages').select('id, proposed_ops')
+  const { data: msg } = await supabase.from('bid_messages').select('id, proposed_ops, base_version_id, proposed_totals')
     .eq('id', messageId).eq('bid_id', bid.id).eq('role', 'assistant').maybeSingle();
   if (!msg?.proposed_ops) return json({ error: 'Proposal not found.' }, 404);
 
@@ -128,6 +139,11 @@ async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, 
   // Lines can change between the proposal and Apply.
   const invalid = validateOps(ops, snapshot);
   if (invalid.length) return json({ error: `The lines changed since this proposal. ${invalid.join(' ')} Ask again.` }, 409);
+  // Applied as shown or not at all: the version or the line costs moved since the suggestion.
+  const priced = price(snapshot, ops);
+  if (bid.current_version_id !== msg.base_version_id || !msg.proposed_totals || !samePriced(priced, msg.proposed_totals)) {
+    return json({ error: STALE }, 409);
+  }
 
   // Claim the message first so two Apply clicks can't both make a version.
   const { data: claimed } = await admin.from('bid_messages').update({ state: 'applied' })
@@ -135,17 +151,20 @@ async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, 
   if (!claimed?.length) return json({ error: DONE }, 409);
 
   try {
-    const priced = price(snapshot, ops);
     const diff = current ? diffVersions({ snapshot: current.snapshot, ops: current.ops, priced: current.totals }, { snapshot, ops, priced }) : ['First version'];
     const version = await insertVersion(admin, {
       organization_id: bid.organization_id, bid_id: bid.id, parent_id: current?.id ?? null,
       snapshot, ops, totals: priced, message_id: msg.id, diff, created_by: userId,
     }, bid.id);
-    const { error: bidError } = await admin.from('bids').update({ current_version_id: version.id }).eq('id', bid.id);
-    if (bidError) {
+    // Conditional on the version we priced against, so a concurrent Apply can't be overwritten.
+    const base = admin.from('bids').update({ current_version_id: version.id }).eq('id', bid.id);
+    const { data: moved, error: bidError } = await (bid.current_version_id ? base.eq('current_version_id', bid.current_version_id) : base.is('current_version_id', null)).select('id');
+    if (bidError || !moved?.length) {
       // Unreferenced, so the next Apply would number past it.
       await admin.from('bid_versions').delete().eq('id', version.id);
-      throw new Error(`Could not save the version: ${bidError.message}`);
+      if (bidError) throw new Error(`Could not save the version: ${bidError.message}`);
+      await admin.from('bid_messages').update({ state: 'proposed' }).eq('id', msg.id);
+      return json({ error: STALE }, 409);
     }
     // The version is live now; a missing link on the message only loses its "Applied as vN" label.
     const { error: linkError } = await admin.from('bid_messages').update({ version_id: version.id }).eq('id', msg.id);
@@ -177,18 +196,20 @@ serve(async (req: Request) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) return json({ error: 'Unauthorized' }, 401);
 
-    const body = await req.json() as { bidId?: string; action?: string; text?: string; messageId?: string };
+    const body = await req.json() as { bidId?: string; action?: string; text?: unknown; messageId?: string };
     if (!body?.bidId) return json({ error: 'bidId is required' }, 400);
 
     // RLS decides whether the caller can see the bid at all; writes then use the service role.
-    const { data: bid } = await supabase.from('bids').select('id, organization_id, current_version_id').eq('id', body.bidId).maybeSingle();
+    const { data: bid } = await supabase.from('bids').select('id, organization_id, status, current_version_id').eq('id', body.bidId).maybeSingle();
     if (!bid) return json({ error: 'Bid not found.' }, 404);
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    if (await bidLocked(admin, bid)) return json({ error: LOCKED }, 409);
 
     switch (body.action) {
       case 'message': {
-        const text = body.text?.trim();
+        if (typeof body.text !== 'string' || body.text.length > MAX_TEXT) return json({ error: `text must be a string of at most ${MAX_TEXT} characters.` }, 400);
+        const text = body.text.trim();
         if (!text) return json({ error: 'Type a message first.' }, 400);
         return await message(supabase, admin, bid, user.id, text);
       }
@@ -203,6 +224,8 @@ serve(async (req: Request) => {
     }
   } catch (error) {
     console.error('[bid-chat]', error);
-    return json({ error: error instanceof Error ? error.message : 'Unknown error' }, 502);
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    if (message.includes(LOCKED)) return json({ error: LOCKED }, 409);
+    return json({ error: message }, 502);
   }
 });

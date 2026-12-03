@@ -24,4 +24,9 @@ describe('snapshotFrom', () => {
       productType: null, specSection: null, quantity: 2, unit: 'ea', netUnitCents: 500, netExtCents: 1000, category: 'product', status: 'ok',
     });
   });
+  it('orders lines of one insert by line_no, then id; missing line_no last', () => {
+    const s = snapshotFrom([{ id: 'A', name: 'Base', sort: 0 }],
+      [row('c', { line_no: null }), row('b', { line_no: 2 }), row('z', { line_no: 1 }), row('a', { line_no: null })]);
+    expect(s.lines.map(l => l.id)).toEqual(['z', 'b', 'a', 'c']);
+  });
 });

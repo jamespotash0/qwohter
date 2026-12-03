@@ -22,4 +22,7 @@ describe('toLineRows', () => {
     const rows = toLineRows(ex, { ok: true, flags: [{ code: 'no_totals', message: '', lineIndexes: [0, 1] }] }, ids);
     expect(rows.map(r => r.status)).toEqual(['ok', 'ok']);
   });
+  it('numbers lines in extraction order', () => {
+    expect(toLineRows(ex, { ok: true, flags: [] }, ids).map(r => r.line_no)).toEqual([1, 2]);
+  });
 });

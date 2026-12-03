@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { price } from '@shared/bid/pricing.ts';
+import { price, samePriced } from '@shared/bid/pricing.ts';
 import { pct1 } from '@shared/bid/money.ts';
 import type { PricingOp, SnapLine, Snapshot } from '@shared/bid/types.ts';
 
@@ -52,7 +52,11 @@ describe('price', () => {
   });
 
   it('freight remove and set', () => {
-    expect(v(spec(), [{ type: 'freight', remove: true }]).lines.some(l => l.category === 'freight')).toBe(false);
+    // Removing freight from the bid doesn't make the carrier free: cost stays, sell is 0.
+    const removed = v(spec(), [markup(30), { type: 'freight', remove: true }]);
+    expect(removed.lines.find(l => l.category === 'freight')).toMatchObject({ costCents: 102200, sellCents: 0 });
+    expect(removed.profitCents).toBe(5276700 - 4059000 - 102200);
+    expect(removed.margin).toBeCloseTo((5276700 - 4059000 - 102200) / 5276700);
     expect(sell(spec(), [{ type: 'freight', sellCents: 150000 }], 'f')).toBe(150000);
     const added = v(snap([line('p', 100)]), [{ type: 'freight', sellCents: 150000 }]).lines.find(l => l.category === 'freight');
     expect(added?.sellCents).toBe(150000);
@@ -117,5 +121,20 @@ describe('price', () => {
 
   it('rounds half away from zero on credits', () => {
     expect(sell(snap([line('c', -12345)]), [markup(30)], 'c')).toBe(-16049);
+  });
+});
+
+describe('samePriced', () => {
+  it('matches a stored copy with reordered keys and catches a changed cost', () => {
+    const ops = [markup(30)];
+    const a = price(spec(), ops);
+    // jsonb hands keys back in its own order.
+    const stored = JSON.parse(JSON.stringify(a), (_k, val) =>
+      val && typeof val === 'object' && !Array.isArray(val) ? Object.fromEntries(Object.entries(val).reverse()) : val);
+    expect(samePriced(a, stored)).toBe(true);
+    const s = spec();
+    s.lines[0]!.netExtCents += 100;
+    expect(samePriced(price(s, ops), stored)).toBe(false);
+    expect(samePriced(a, { variations: [] })).toBe(false);
   });
 });
