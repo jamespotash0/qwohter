@@ -37,13 +37,12 @@ see [BILLING.md](BILLING.md). The middle is what Phase 1 builds.
 
 ## Screens
 
-There are two, and the split is the whole navigation model: **the job** answers
-"where is this one", **Today** answers "what needs me across all of them".
+**The job** answers "where is this one". The cross-job Needs attention queue
+was removed from the Dashboard on 2026-12-03; the dashboard is now the assistant.
 
 | Screen | Where | What it does |
 |--------|-------|--------------|
 | Job | `/projects/:id` | One job from won quote to money owed. The stage rail is its navigation. |
-| Dashboard → Needs attention | `/dashboard` | Everything across every job that needs a person, worst first. `/today?q=…` redirects here. |
 | Calendar | `/calendar` | Deliveries, ship dates and site work. Book a crew from a delivery; pick a crew to see its schedule. `/schedule` redirects here. |
 
 An order has no page of its own. `/orders/:id` resolves to the job that owns
@@ -478,8 +477,7 @@ before placing.
 
 ### The variance queue
 
-**Screen:** the **Acknowledgments** and **Cost variance** segments of the Dashboard's Needs attention section
-(`/dashboard?q=acks`, `/dashboard?q=variance`). Both read one query and differ only by
+**Screen:** none since 2026-12-03, when the Dashboard's Needs attention section was removed (the dashboard is now only the assistant); `useVarianceQueue` remains. Acknowledgments and cost variance read one query and differ only by
 filter, so their counts cannot drift apart. Rows are ranked unanswered-first and
 then by size of the difference; matched lines are excluded by default because
 they are the healthy majority and showing them buries the exceptions.
@@ -1100,7 +1098,6 @@ Two behavior changes came with the consolidation:
 | Work orders | `src/services/workOrdersService.ts` |
 | Back office primitives | `src/components/common/backoffice/` (`stages.ts`, `tones.ts`, `StageRail`, `StatusChip`, `Callout`, `MoneyTiles`, `DataTable`, `EmptyState`) |
 | Job page | `src/pages/ProjectDetail.tsx`, `src/components/features/projects/job/` |
-| Needs attention queue | `src/components/features/today/NeedsAttention.tsx` (on the Dashboard) |
 | Variance UI | `src/components/features/variance/VarianceTable.tsx`, `RateDriftPanel.tsx` |
 | Spec import (quote) | `src/lib/sif/toPricing.ts`, `src/features/proposals/components/tabs/pricing/useSpecImport.ts` |
 | Spec import UI | `src/components/features/orders/ImportSpecDialog.tsx` (shared: parses, maps, previews) |
