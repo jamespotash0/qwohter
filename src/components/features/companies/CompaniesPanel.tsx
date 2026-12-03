@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { StatusChip } from '@/components/common/backoffice';
 import { ListEmptyState } from '@/components/common/ListEmptyState';
 import { useCompanies } from '@/hooks/queries/useCompanies';
-import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, mutedDash, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from '@/components/features/contacts/tableParts';
+import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, mutedDash, typeTone, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from '@/components/features/contacts/tableParts';
 import { CompanyDialog } from '@/components/features/companies/CompanyDialog';
 import type { Company } from '@/services/companiesService';
 
@@ -126,7 +126,7 @@ export function CompaniesPanel({ organizationId }: { organizationId?: string }) 
                           />
                         </td>
                         <td className={tdClass}>
-                          <StatusChip tone={company.company_type === 'Customer' ? 'info' : 'neutral'} size="sm">
+                          <StatusChip tone={typeTone(company.company_type)} size="sm" dot>
                             {company.company_type}
                           </StatusChip>
                         </td>

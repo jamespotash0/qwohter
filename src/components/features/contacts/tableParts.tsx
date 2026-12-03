@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { ArrowUpDown, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
+import type { Tone } from '@/components/common/backoffice/tones';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -14,6 +15,9 @@ export const trClass = 'group transition-colors h-11 hover:bg-[var(--content-tab
 export const tdClass = 'px-3 py-1.5 text-[13.5px] text-[var(--content-header-text)]';
 export const iconButtonClass = 'w-9 h-9 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]';
 export const primaryButtonClass = 'h-9 px-4 gap-2 bg-coral hover:bg-coral-dark text-white text-[14px] border-0 shadow-none';
+// Contact and company types share the Proposals status chip; one tone per type.
+export const typeTone = (type: string): Tone =>
+  ({ Customer: 'success', Lead: 'warn', Prospect: 'warn', Vendor: 'info', Supplier: 'info', Manufacturer: 'info', Partner: 'info' } as Record<string, Tone>)[type] ?? 'neutral';
 export const mutedDash = <span className="text-[var(--content-muted-text)]">-</span>;
 
 export function TableToolbar({ children }: { children: ReactNode }) {

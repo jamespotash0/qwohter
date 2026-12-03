@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/common/ListEmptyState';
-import { Badge } from '@/components/ui/badge';
+import { StatusChip } from '@/components/common/backoffice';
 import {
   Select,
   SelectContent,
@@ -28,7 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, mutedDash, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from './tableParts';
+import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, mutedDash, typeTone, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from './tableParts';
 import { Contact, CONTACT_TYPES } from '@/lib/types/contacts';
 import { formatPhoneNumber } from '@/lib/utils/contactUtils';
 import {
@@ -154,23 +154,6 @@ export const ContactsTable = ({
       onBulkDelete(Array.from(selectedContacts));
       clearSelection();
     }
-  };
-
-  // Helper to get badge color based on contact type
-  const getContactTypeColor = (type: string): string => {
-    const colorMap: Record<string, string> = {
-      'Lead': 'bg-blue-100 text-black border-blue-300',
-      'Customer': 'bg-green-100 text-black border-green-300',
-      'Vendor': 'bg-purple-100 text-black border-purple-300',
-      'Partner': 'bg-orange-100 text-black border-orange-300',
-      'Contractor': 'bg-cyan-100 text-black border-cyan-300',
-      'Architect': 'bg-pink-100 text-black border-pink-300',
-      'Designer': 'bg-rose-100 text-black border-rose-300',
-      'Supplier': 'bg-indigo-100 text-black border-indigo-300',
-      'Consultant': 'bg-yellow-100 text-black border-yellow-300',
-      'Other': 'bg-gray-100 text-black border-gray-300',
-    };
-    return colorMap[type] || 'bg-gray-100 text-black border-gray-300';
   };
 
   const sortedContacts = [...contacts].sort((a, b) => {
@@ -334,7 +317,7 @@ export const ContactsTable = ({
                         checked={isAllSelected}
                         onChange={e => handleSelectAll(e.target.checked)}
                         aria-label="Select all contacts"
-                        className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
+                        className="h-[18px] w-[18px] rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
                       />
                     </div>
                   </th>
@@ -357,7 +340,7 @@ export const ContactsTable = ({
                           onChange={e => handleSelectContact(contact.id, e.target.checked)}
                           onClick={e => e.stopPropagation()}
                           aria-label={`Select ${contact.full_name}`}
-                          className="rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
+                          className="h-[18px] w-[18px] rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
                         />
                       </div>
                     </td>
@@ -376,9 +359,7 @@ export const ContactsTable = ({
                     </td>
                     <td className={tdClass}>
                       {contact.contact_type ? (
-                        <Badge variant="outline" className={`${getContactTypeColor(contact.contact_type)} text-xs px-1.5 py-0`}>
-                          {contact.contact_type}
-                        </Badge>
+                        <StatusChip tone={typeTone(contact.contact_type)} size="sm" dot>{contact.contact_type}</StatusChip>
                       ) : (
                         mutedDash
                       )}
