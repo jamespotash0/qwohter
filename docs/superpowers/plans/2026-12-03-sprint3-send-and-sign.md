@@ -30,6 +30,12 @@
 
 ---
 
+## Order (James, 2026-12-03)
+
+Run Task 6a, then Task 7, then Tasks 1–5, then Task 6b.
+- **6a**: the one Proposals list, with **New proposal** starting the upload → chat flow (no Send yet).
+- **6b**: the Send dialog and the Sent panel, after Task 5.
+
 ## Task 1: Schema for sent proposals
 
 **Files:** Create `supabase/migrations/20261203000000_bid_proposals.sql`; regenerate `src/integrations/supabase/types.ts`; modify `docs/architecture/DATABASE.md`.
@@ -94,11 +100,14 @@
 - [ ] Browser check: sidebar has one Proposals item; the list shows new and legacy rows; Send is disabled with blocker text on a bid needing review; a sent proposal appears in the Sent panel.
 - [ ] Commit "One Proposals list, and send from the proposal".
 
-## Task 7: Quoting settings: proposal style and terms
+## Task 7: Quoting settings: a setup assistant (James, 2026-12-03: "just have it be an AI agent")
 
-**Files:** Create `src/components/features/settings/QuotingTab.tsx`, `supabase/functions/proposal-setup/index.ts`, `supabase/functions/_shared/proposal-setup/*.ts` (port of `draftRules`, `interview`, `applyAnswers`, `extractLocked` from `git show feature/proposal-engine:prototypes/proposal-engine/setup.mjs` into typed, tested pure code with injected model calls). Modify `src/components/features/settings/settingsTabs.tsx` (Quoting group: Proposal style, Terms & deposit).
+**Files:** Create `supabase/functions/_shared/proposal-setup/tools.ts` (tool definitions), `supabase/functions/_shared/proposal-setup/prompt.ts` (system prompt carrying the prototype's rule-drafting, interview and locked-text extraction guidance, ported from `git show feature/proposal-engine:prototypes/proposal-engine/setup.mjs`), `supabase/functions/proposal-setup/index.ts` (edge function reusing `_shared/ask/run.ts`'s loop with these tools), `src/components/features/settings/QuotingTab.tsx`. Reuse the dashboard's thread and confirm-card components (Task 16) rather than duplicating them. Modify `src/components/features/settings/settingsTabs.tsx` (Quoting group: Proposal style). Tests in `src/test/proposal-setup/`.
 
-- Proposal style: upload 1–5 past proposals → drafted rules (editable) → up to 5 questions → locked closing text (terms, acceptance, signature line with the marker) confirmed by the dealer → "Try it" renders a preview from a sample version. Saved to `proposal_kits` / `proposal_kit_samples`.
-- Terms & deposit: default deposit %, validity days, payment terms (in `proposal_kits.locked_blocks` slots).
-- [ ] Unit tests for the ported pure functions with fake model replies; browser check of the tab.
-- [ ] Commit "Set up proposal style and terms in Settings".
+- The tab is one chat. The dealer drops 1–5 past proposals (stored in `proposal_kit_samples` / its bucket; PDFs passed to the model as documents) or just types instructions.
+- Read tools: `read_kit()` (current rules, locked blocks, terms), `list_samples()`. Action tools (confirm-gated cards, never auto-saved): `save_rules(rules_md, summary)`, `save_locked_block(name, html, summary)` (must contain the `Signature: ____` marker for the acceptance block), `set_terms(depositPct?, validityDays?, paymentTerms?, summary)`, `remove_sample(id, summary)`.
+- Behaviour: after samples arrive it drafts rules, then asks at most one question at a time about cases the samples don't settle (one wall vs many, mixed STC, alternates as add-ons, missing data), then shows the closing text it found verbatim as `save_locked_block` cards. Later messages edit the kit the same way ("deposit is 40% now").
+- Admin/Owner only (proposal_kits RLS); members see the saved style read-only.
+- [ ] TDD: tool definitions (every action requires summary); a fake-model run where samples lead to a `save_rules` proposal and nothing is written before confirm.
+- [ ] Browser check on :8092 as the demo user: drop a sample PDF, get a drafted-rules card, confirm it, reload and see it saved.
+- [ ] Commit "Set up proposal style by talking to an assistant".
