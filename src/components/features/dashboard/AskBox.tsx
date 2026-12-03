@@ -1,20 +1,43 @@
 /** The dashboard's one box: type a question, or drop a manufacturer quote to start a proposal. */
 
 import { useRef, useState } from 'react';
-import { ArrowUp, Paperclip } from '@phosphor-icons/react';
+import {
+  ArrowUp,
+  CalendarBlank,
+  ClockCountdown,
+  FileText,
+  HourglassMedium,
+  Paperclip,
+  PencilSimpleLine,
+  PaperPlaneTilt,
+  Truck,
+  WarningCircle,
+} from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const CHIPS = ['What needs me today?', 'Proposals due this week', 'Which orders are late?'];
+// One per ask read tool and filter (list_bids, list_jobs, list_orders, get_schedule); nothing it can't look up.
+const SUGGESTIONS = [
+  { icon: FileText, text: 'Which proposals are due this week?' },
+  { icon: PencilSimpleLine, text: 'Which proposals are still in draft?' },
+  { icon: PaperPlaneTilt, text: 'Which proposals are out with the customer?' },
+  { icon: WarningCircle, text: 'Which jobs are running late?' },
+  { icon: Truck, text: 'Which orders are past their delivery date?' },
+  { icon: HourglassMedium, text: 'Which orders are waiting on an acknowledgement?' },
+  { icon: CalendarBlank, text: "What's on the schedule this week?" },
+  { icon: ClockCountdown, text: "Who's on site tomorrow?" },
+];
 
 interface Props {
   onAsk: (text: string) => void;
   onFiles: (files: File[]) => void;
   thinking: boolean;
   uploading: boolean;
+  /** Off once a conversation has started. */
+  showSuggestions: boolean;
 }
 
-export function AskBox({ onAsk, onFiles, thinking, uploading }: Props) {
+export function AskBox({ onAsk, onFiles, thinking, uploading, showSuggestions }: Props) {
   const [text, setText] = useState('');
   const [over, setOver] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -98,19 +121,23 @@ export function AskBox({ onAsk, onFiles, thinking, uploading }: Props) {
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {CHIPS.map(c => (
-          <button
-            key={c}
-            type="button"
-            disabled={busy}
-            onClick={() => send(c)}
-            className="rounded-full border border-[var(--line)] px-3 py-1.5 text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)] disabled:opacity-50"
-          >
-            {c}
-          </button>
-        ))}
-      </div>
+      {showSuggestions && (
+        <ul className="grid gap-1 sm:grid-cols-2">
+          {SUGGESTIONS.map(({ icon: Icon, text: q }) => (
+            <li key={q}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => send(q)}
+                className="group flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)] disabled:opacity-50"
+              >
+                <Icon className="h-4 w-4 shrink-0 text-[var(--content-muted-text)] group-hover:text-[var(--brand-coral-ink)]" />
+                {q}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

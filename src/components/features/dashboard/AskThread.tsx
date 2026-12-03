@@ -46,7 +46,7 @@ export function AskThread({ orgId }: { orgId: string | undefined }) {
 
   return (
     <div className="space-y-4">
-      <AskBox onAsk={send} onFiles={upload.upload} thinking={thinking} uploading={upload.busy} />
+      <AskBox onAsk={send} onFiles={upload.upload} thinking={thinking} uploading={upload.busy} showSuggestions={turns.length === 0} />
 
       {upload.busy && <p className="text-sm text-[var(--content-muted-text)]">Reading your files…</p>}
       {upload.error && <p className="text-sm text-red-600">{upload.error}</p>}
