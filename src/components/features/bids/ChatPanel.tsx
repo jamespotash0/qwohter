@@ -58,7 +58,7 @@ export function ChatPanel({ bidId, messages, versions, initialText }: Props) {
     <div className="flex min-h-[420px] flex-col rounded-lg border">
       <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm">
         {!messages.length && (
-          <p className="text-gray-500">Tell me how to price this bid, e.g. "30% markup on product, 5 installers at $200 a day".</p>
+          <p className="text-gray-500">Tell me how to price this proposal, e.g. "30% markup on product, 5 installers at $200 a day".</p>
         )}
         {messages.map(m => (
           <div key={m.id} className={m.role === 'user' ? 'ml-8 rounded-lg bg-gray-100 p-2 dark:bg-gray-800' : 'mr-4'}>
@@ -87,7 +87,7 @@ export function ChatPanel({ bidId, messages, versions, initialText }: Props) {
               submit();
             }
           }}
-          placeholder="Price this bid…"
+          placeholder="Price this proposal…"
           aria-label="Pricing instruction"
           rows={2}
         />

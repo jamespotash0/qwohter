@@ -303,7 +303,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
                 {onCreateProposal && (
                   <DropdownMenuItem onClick={onCreateProposal} className="cursor-pointer">
                     <Plus className="w-4 h-4 mr-2" />
-                    Create New
+                    Start from a quote
                   </DropdownMenuItem>
                 )}
                 {onImportProposal && (

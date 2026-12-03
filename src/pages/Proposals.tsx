@@ -18,14 +18,17 @@ import {
   useDeleteVersionWithPromotion,
   type Proposal,
 } from '@/hooks/queries/useProposals';
+import { useBidsList } from '@/hooks/queries/useBids';
+import { bidToProposalRow } from '@/utils/bidProposalRows';
+import { NewBidDropzone } from '@/components/features/bids/NewBidDropzone';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/sonner';
 import { PageContent } from '@/components/common/layout';
 import { EnhancedProposalsTable } from '@/components/features/proposals/table/EnhancedProposalsTable';
-import CreateProposalDialog, { type ProposalInitialData } from '@/components/features/proposals/creation/CreateProposalDialog';
 import { ImportProposalDialog } from '@/components/features/proposals/import';
 import { groupProposalsByVersion } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
-import { createProposal, sendProposalToProjectBoard } from '@/services/proposalsService';
+import { sendProposalToProjectBoard } from '@/services/proposalsService';
 import { checkApprovalRequired, requestApproval, approveProposal, getLatestApprovalRequest } from '@/services/proposalApprovalService';
 import { ApprovalRequestDialog } from '@/components/features/proposals/ApprovalRequestDialog';
 import { ManageRemindersDialog } from '@/components/features/signing/ManageRemindersDialog';
@@ -62,7 +65,11 @@ export default function Proposals() {
   const { organization, role } = useCurrentOrganization(user?.id || '', !!user?.id);
 
   // Data fetching
-  const { data: allProposals = [], isLoading } = useProposals(organization?.id);
+  const { data: legacyProposals = [], isLoading: legacyLoading } = useProposals(organization?.id);
+  const { data: bids = [], isLoading: bidsLoading } = useBidsList(organization?.id);
+  const isLoading = legacyLoading || bidsLoading;
+  const allProposals = useMemo(() => [...legacyProposals, ...bids.map(bidToProposalRow)], [legacyProposals, bids]);
+  const [newOpen, setNewOpen] = useState(false);
 
   // Mutation hooks
   const deleteMutation = useDeleteProposal();
@@ -78,7 +85,6 @@ export default function Proposals() {
 
   // Local state
   const [showArchived, setShowArchived] = useState(false);
-  const [createWizardOpen, setCreateWizardOpen] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [approvalDialog, setApprovalDialog] = useState<{
     open: boolean;
@@ -143,7 +149,7 @@ export default function Proposals() {
 
   // Handlers
   const handleEditProposal = (proposal: Proposal) => {
-    navigate(`/proposals/${proposal.id}/edit`);
+    navigate(proposal.source === 'bid' ? `/bids/${proposal.id}` : `/proposals/${proposal.id}/edit`);
   };
 
   // Delete a single proposal (no versions)
@@ -265,7 +271,11 @@ export default function Proposals() {
     });
   };
 
-  const handleBulkDelete = async (ids: string[]) => {
+  // Bid rows have no checkbox, but select-all can still sweep them in.
+  const withoutBids = (ids: string[]) => ids.filter(id => !bids.some(b => b.id === id));
+
+  const handleBulkDelete = async (all: string[]) => {
+    const ids = withoutBids(all);
     try {
       await Promise.all(ids.map(id => deleteMutation.mutateAsync(id)));
     } catch {
@@ -273,7 +283,9 @@ export default function Proposals() {
     }
   };
 
-  const handleBulkStatusChange = async (ids: string[], status: string) => {
+  const handleBulkStatusChange = async (all: string[], status: string) => {
+    const ids = withoutBids(all);
+    if (!ids.length) return;
     // Check if this is a Member trying to change to "Submitted" and approval is required
     if (status === 'Submitted' && role === 'Member' && organization?.id && user?.id) {
       const approvalRequired = await checkApprovalRequired(organization.id);
@@ -453,19 +465,6 @@ export default function Proposals() {
     }
   };
 
-  // Errors propagate so CreateProposalDialog stays open and shows them.
-  const handleCreateProposal = async (data: ProposalInitialData) => {
-    // document_type is inherited from the form automatically
-    const proposal = await createProposal({
-      form_id: data.formId,
-      project_name: data.projectName,
-      status: 'Draft',
-      proposal_number: data.proposalNumber || undefined,
-      created_at: data.proposalDate || undefined,
-    });
-    navigate(`/proposals/${proposal.id}/edit`);
-  };
-
   return (
     <PageContent
       title="Proposals"
@@ -503,7 +502,7 @@ export default function Proposals() {
             onDeleteVersion={handleDeleteVersion}
             onStatusChange={handleStatusChange}
             onCreateVersion={handleCreateVersion}
-            onCreateProposal={() => setCreateWizardOpen(true)}
+            onCreateProposal={() => setNewOpen(true)}
             onImportProposal={() => setShowImportDialog(true)}
             onArchiveProposal={showArchived ? undefined : handleArchiveProposal}
             onUnarchiveProposal={showArchived ? handleUnarchiveProposal : undefined}
@@ -525,11 +524,14 @@ export default function Proposals() {
         </>
       )}
 
-      <CreateProposalDialog
-        open={createWizardOpen}
-        onOpenChange={setCreateWizardOpen}
-        onCreateProposal={handleCreateProposal}
-      />
+      <Dialog open={newOpen} onOpenChange={setNewOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New proposal</DialogTitle>
+          </DialogHeader>
+          {organization?.id && <NewBidDropzone orgId={organization.id} />}
+        </DialogContent>
+      </Dialog>
 
       <ImportProposalDialog
         open={showImportDialog}

@@ -63,7 +63,7 @@ function NeedsYouList({ orgId, proposals }: { orgId: string | undefined; proposa
       ))}
       {items.length > SHOWN && (
         <li className={`${muted} pt-1`}>
-          And {items.length - SHOWN} more in <Link to="/bids" className="text-[var(--brand-coral-ink)] hover:underline">Proposals</Link>.
+          And {items.length - SHOWN} more in <Link to="/proposals" className="text-[var(--brand-coral-ink)] hover:underline">Proposals</Link>.
         </li>
       )}
     </ul>
@@ -80,7 +80,7 @@ function OpenProposals({ orgId }: { orgId: string | undefined }) {
   const high = open.reduce((s, b) => s + (b.maxSellCents ?? 0), 0);
   const unpriced = open.filter(b => b.minSellCents === null).length;
   return (
-    <Link to="/bids" className={rowLink}>
+    <Link to="/proposals" className={rowLink}>
       <span className="block text-2xl font-semibold tabular-nums text-[var(--content-header-text)]">{open.length}</span>
       <span className={muted}>
         {open.length === 0

@@ -1,0 +1,30 @@
+/** Bids shaped as proposal-table rows, so one table lists both. */
+
+import type { Proposal } from '@/services/proposalsService';
+import type { BidListRow } from '@/services/bidsService';
+
+const STATUS: Record<string, string> = { sent: 'Submitted', won: 'Won', lost: 'Rejected' };
+
+export function bidToProposalRow(b: BidListRow): Proposal {
+  return {
+    id: b.id,
+    source: 'bid',
+    proposal_number: b.bid_number,
+    project_name: b.name || 'Untitled proposal',
+    client_name: b.clientName,
+    client_company: null,
+    job_location: b.site_address,
+    // Dollars for the table; the highest variation is the figure a dealer scans for.
+    total_value: b.maxSellCents === null ? null : b.maxSellCents / 100,
+    status: STATUS[b.status] ?? 'Draft',
+    archived: b.status === 'archived',
+    is_complete: true,
+    is_main_version: true,
+    is_on_board: false,
+    organization_id: b.organization_id,
+    created_at: b.created_at,
+    updated_at: b.updated_at,
+    created_by: b.created_by,
+    form_data: {},
+  } as Proposal;
+}

@@ -42,8 +42,8 @@ export default function BidWorkspacePage() {
   return (
     <PageContent
       showPageHeader
-      title={data?.bid.name ?? 'Bid'}
-      subtitle={data?.bid.bid_number ?? (error ? 'Could not load this bid.' : '')}
+      title={data?.bid.name ?? 'Proposal'}
+      subtitle={data?.bid.bid_number ?? (error ? 'Could not load this proposal.' : '')}
     >
       {error && <p className="text-sm text-red-600">{error.message}</p>}
       {data && (

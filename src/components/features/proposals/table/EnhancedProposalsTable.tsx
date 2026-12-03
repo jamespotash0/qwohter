@@ -362,6 +362,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
       cell: ({ row }) => {
         const proposal = row.original;
         const versionGroup = proposalToGroupMap.get(proposal.id);
+        if (proposal.source === 'bid') return null;
         return (
           <div className="flex items-center justify-center">
             <input
@@ -441,8 +442,11 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 </Tooltip>
               </TooltipProvider>
             )}
-            <div className="tabular-nums text-[13.5px] font-medium text-[var(--content-header-text)]">
-              {displayNumber}
+            <div>
+              <div className="tabular-nums text-[13.5px] font-medium text-[var(--content-header-text)]">
+                {displayNumber}
+              </div>
+              {!proposal.source && <div className="text-[11px] leading-tight text-[var(--content-muted-text)]">Legacy</div>}
             </div>
             {hasMultipleVersions && versionGroup && (
               <button
@@ -540,6 +544,11 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         }
         const status = proposal.status || 'Draft';
 
+        // A bid's status changes in its workspace, not here.
+        if (proposal.source === 'bid') {
+          return <StatusChip tone={status === 'Won' ? 'success' : status === 'Rejected' ? 'danger' : 'neutral'} size="sm" dot>{status}</StatusChip>;
+        }
+
         // Pending Approval: Show static badge with approve button for Admin/Owner
         if (status === 'Pending Approval') {
           const canApprove = (userRole === 'Owner' || userRole === 'Admin') && onApproveProposal;
@@ -607,6 +616,23 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const groupInfo = proposalToGroupMap.get(proposal.id);
         const hasMultipleVersions = groupInfo?.hasMultipleVersions || false;
         const isArchived = proposal.archived;
+
+        if (proposal.source === 'bid') {
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="h-8 w-8 p-0 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-white dark:bg-gray-800 border shadow-lg z-50">
+                <DropdownMenuItem onClick={() => onEditProposal(proposal)}>
+                  <Edit3 className="mr-2 h-4 w-4" /> Open
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        }
 
         return (
           <DropdownMenu>
@@ -901,7 +927,10 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                   return (
                     <React.Fragment key={row.id}>
                       {/* Main Row */}
-                      <tr className={`group transition-colors ${rowHeight} hover:bg-[var(--content-table-row-hover)]`}>
+                      <tr
+                        className={`group transition-colors ${rowHeight} hover:bg-[var(--content-table-row-hover)] ${proposal.source === 'bid' ? 'cursor-pointer' : ''}`}
+                        onClick={proposal.source === 'bid' ? () => onEditProposal(proposal) : undefined}
+                      >
                         {row.getVisibleCells().map((cell) => {
                           const isSelectColumn = cell.column.id === 'select';
                           const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
