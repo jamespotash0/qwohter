@@ -21,7 +21,6 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -126,13 +125,18 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100">Crews</h2>
-        <Button size="sm" onClick={startCreate} disabled={!organizationId}>
-          <Plus className="w-4 h-4 mr-1.5" />
-          Add crew
-        </Button>
+    <div className="max-w-5xl space-y-4">
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Crews</h2>
+          {crews.length > 0 && (
+            <Button size="sm" onClick={startCreate} disabled={!organizationId}>
+              <Plus className="w-4 h-4 mr-1.5" />
+              Add crew
+            </Button>
+          )}
+        </div>
+        <div className="h-px bg-gray-200 dark:bg-gray-700 mb-4"></div>
       </div>
 
       {isLoading ? (
@@ -147,6 +151,10 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
             Add the crews that do your installs, with the burdened hourly cost of
             each.
           </p>
+          <Button size="sm" className="mt-4" onClick={startCreate} disabled={!organizationId}>
+            <Plus className="w-4 h-4 mr-1.5" />
+            Add crew
+          </Button>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
@@ -220,19 +228,15 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl p-8" aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${editing.name}` : 'Add a crew'}</DialogTitle>
-            <DialogDescription>
-              The hourly cost is burdened — wages, truck, insurance, overhead.
-              Job costing is wrong by whatever it is understated by.
-            </DialogDescription>
+            <DialogTitle className="text-xl">{editing ? `Edit ${editing.name}` : 'Add a crew'}</DialogTitle>
           </DialogHeader>
 
-          <div className="grid gap-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="crew-name" className="text-xs">Name</Label>
+          <div className="grid gap-5 py-2">
+            <div className="grid grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <Label htmlFor="crew-name" className="text-sm">Name</Label>
                 <Input
                   id="crew-name"
                   value={form.name}
@@ -241,8 +245,8 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                   autoFocus
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Type</Label>
+              <div className="space-y-2">
+                <Label className="text-sm">Type</Label>
                 <Select
                   value={form.crew_type}
                   onValueChange={v => set('crew_type', v)}
@@ -257,9 +261,9 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="crew-size" className="text-xs">
+            <div className="grid grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <Label htmlFor="crew-size" className="text-sm">
                   People
                 </Label>
                 <Input
@@ -270,8 +274,8 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                   onChange={e => set('size', e.target.value)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="crew-cost" className="text-xs">
+              <div className="space-y-2">
+                <Label htmlFor="crew-cost" className="text-sm">
                   Burdened cost per hour
                 </Label>
                 <Input
@@ -286,17 +290,17 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="crew-lead" className="text-xs">Lead</Label>
+            <div className="grid grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <Label htmlFor="crew-lead" className="text-sm">Lead</Label>
                 <Input
                   id="crew-lead"
                   value={form.lead_name}
                   onChange={e => set('lead_name', e.target.value)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="crew-phone" className="text-xs">
+              <div className="space-y-2">
+                <Label htmlFor="crew-phone" className="text-sm">
                   Lead phone
                 </Label>
                 <Input
