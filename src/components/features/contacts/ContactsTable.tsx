@@ -99,7 +99,6 @@ export const ContactsTable = ({
     setSelectedContacts(new Set());
   };
 
-
   const handleSort = (field: keyof Contact) => {
     setPage(0);
     if (sortField === field) {
@@ -400,10 +399,14 @@ export const ContactsTable = ({
             total={sortedContacts.length}
             page={safePage}
             pageSize={pageSize}
-            onPage={setPage}
+            onPage={p => {
+              setPage(p);
+              clearSelection();
+            }}
             onPageSize={n => {
               setPageSize(n);
               setPage(0);
+              clearSelection();
             }}
           />
         </>

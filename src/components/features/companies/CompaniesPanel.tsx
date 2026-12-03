@@ -64,7 +64,10 @@ export function CompaniesPanel({ organizationId }: { organizationId?: string }) 
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setShowInactive(!showInactive)}
+            onClick={() => {
+              setShowInactive(!showInactive);
+              setPage(0);
+            }}
             className={`${iconButtonClass} ${showInactive ? 'bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] border-[var(--brand-coral)] hover:bg-[var(--accent-cream)]' : ''}`}
             title={showInactive ? 'Hide inactive companies' : 'Show inactive companies'}
           >
