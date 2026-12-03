@@ -2,8 +2,8 @@
  * Job header
  *
  * Everything a person needs before they decide what to do: what the job is,
- * where it has got to, what it is worth, what is wrong with it, and the one
- * action the stage calls for.
+ * where it has got to, what has arrived and been installed, what is wrong with
+ * it, and the one action the stage calls for.
  *
  * The rail is the navigation. Beneath it sits a slim row for the things that
  * are not stages — activity, tasks, changes, files — which apply to the whole
@@ -13,14 +13,7 @@
  */
 
 import React from 'react';
-import { ArrowLeft, CaretDown } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ArrowLeft } from '@phosphor-icons/react';
 import {
   StageRail,
   MoneyTiles,
@@ -28,8 +21,7 @@ import {
   type JobStage,
 } from '@/components/common/backoffice';
 import type { ProjectProgress } from '@/hooks/queries/useProjectHub';
-import type { SalesOrder } from '@/hooks/queries/useSalesOrders';
-import { jobAttention, jobMoneyTiles, stageCounts } from './jobModel';
+import { jobAttention, jobTiles, stageCounts } from './jobModel';
 import { AUX_VIEWS, AUX_LABELS, type AuxView } from './auxViews';
 import { cn } from '@/lib/utils';
 
@@ -45,9 +37,6 @@ interface JobHeaderProps {
   onSelectAux: (view: AuxView) => void;
   progress: ProjectProgress | null | undefined;
   isLoading?: boolean;
-  orders: SalesOrder[];
-  selectedOrderId: string | null;
-  onSelectOrder: (orderId: string) => void;
   /** The stage's single call to action. */
   primaryAction?: React.ReactNode;
   onBack: () => void;
@@ -64,14 +53,10 @@ export function JobHeader({
   onSelectAux,
   progress,
   isLoading = false,
-  orders,
-  selectedOrderId,
-  onSelectOrder,
   primaryAction,
   onBack,
 }: JobHeaderProps) {
   const attention = jobAttention(progress);
-  const selectedOrder = orders.find(o => o.id === selectedOrderId);
 
   const auxCounts: Partial<Record<AuxView, number>> = {
     tasks: Number(progress?.open_tasks ?? 0),
@@ -109,28 +94,6 @@ export function JobHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {/* Most jobs have one order; a change order can add another. The
-              switcher earns its space only when there is a choice to make. */}
-          {orders.length > 1 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  {selectedOrder?.order_number ?? 'Order'}
-                  <CaretDown className="ml-1.5 h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {orders.map(order => (
-                  <DropdownMenuItem
-                    key={order.id}
-                    onClick={() => onSelectOrder(order.id)}
-                  >
-                    {order.order_number ?? 'Draft order'}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
           {primaryAction}
         </div>
       </div>
@@ -169,7 +132,7 @@ export function JobHeader({
         })}
       </div>
 
-      <MoneyTiles tiles={jobMoneyTiles(progress)} isLoading={isLoading} />
+      <MoneyTiles tiles={jobTiles(progress)} isLoading={isLoading} />
 
       {attention.length > 0 && (
         <Callout tone="warn">{attention.join(' · ')}</Callout>

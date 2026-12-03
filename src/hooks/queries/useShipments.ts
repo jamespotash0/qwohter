@@ -1,15 +1,9 @@
 /**
  * React Query hooks for shipments and carrier tracking.
  *
- * Recording a shipment writes `shipped` events, so it invalidates the sales
- * order namespace wholesale — fulfillment quantities and both derived statuses
- * are summed from those events.
- *
- * A tracking refresh does not: it changes only observed carrier state, which no
- * fulfillment number is derived from. Keeping that invalidation narrow matters
- * because a shipments panel refreshes on an interval, and re-fetching every
- * order line each time is how a tracking screen makes the rest of the app feel
- * broken.
+ * Recording a shipment moves the job's progress, so it invalidates the project
+ * hub. A tracking refresh changes only carrier state, so it stays narrow: the
+ * shipments panel refreshes on an interval.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -30,7 +24,7 @@ import {
   type Shipment,
   type ShipmentProgress,
 } from '@/services/shipmentsService';
-import { salesOrderKeys } from './useSalesOrders';
+import { projectHubKeys } from './useProjectHub';
 import { receiptKeys } from './useReceipts';
 
 export type {
@@ -42,21 +36,21 @@ export type {
 
 export const shipmentKeys = {
   all: ['shipments'] as const,
-  forOrder: (salesOrderId: string) => [...shipmentKeys.all, 'order', salesOrderId] as const,
+  forProject: (projectId: string) => [...shipmentKeys.all, 'project', projectId] as const,
   lines: (shipmentId: string) => [...shipmentKeys.all, 'lines', shipmentId] as const,
   events: (shipmentId: string) => [...shipmentKeys.all, 'events', shipmentId] as const,
-  progress: (salesOrderId: string) => [...shipmentKeys.all, 'progress', salesOrderId] as const,
+  progress: (projectId: string) => [...shipmentKeys.all, 'progress', projectId] as const,
   open: (organizationId: string) => [...shipmentKeys.all, 'open', organizationId] as const,
 };
 
-export function useShipments(salesOrderId?: string) {
+export function useShipments(projectId?: string) {
   return useQuery({
-    queryKey: shipmentKeys.forOrder(salesOrderId ?? '__pending__'),
-    enabled: !!salesOrderId,
+    queryKey: shipmentKeys.forProject(projectId ?? '__pending__'),
+    enabled: !!projectId,
     staleTime: 30 * 1000,
     queryFn: async (): Promise<Shipment[]> => {
-      if (!salesOrderId) return [];
-      return getShipments(salesOrderId);
+      if (!projectId) return [];
+      return getShipments(projectId);
     },
   });
 }
@@ -87,14 +81,14 @@ export function useTrackingEvents(shipmentId?: string) {
 }
 
 /** What each shipment claims to carry against what has been counted off it. */
-export function useShipmentProgress(salesOrderId?: string) {
+export function useShipmentProgress(projectId?: string) {
   return useQuery({
-    queryKey: shipmentKeys.progress(salesOrderId ?? '__pending__'),
-    enabled: !!salesOrderId,
+    queryKey: shipmentKeys.progress(projectId ?? '__pending__'),
+    enabled: !!projectId,
     staleTime: 30 * 1000,
     queryFn: async (): Promise<Record<string, ShipmentProgress>> => {
-      if (!salesOrderId) return {};
-      return getShipmentProgress(salesOrderId);
+      if (!projectId) return {};
+      return getShipmentProgress(projectId);
     },
   });
 }
@@ -152,8 +146,7 @@ export function useCreateShipment() {
     }) => createShipment(shipment, lines ?? []),
     onSuccess: async (shipmentId, variables) => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.all });
-      // `shipped` events change fulfillment quantities and derived status.
-      queryClient.invalidateQueries({ queryKey: salesOrderKeys.all });
+      queryClient.invalidateQueries({ queryKey: projectHubKeys.all });
 
       // Registering is a network round trip to the provider and is allowed to
       // fail: the shipment is already recorded, the hourly poller will pick it

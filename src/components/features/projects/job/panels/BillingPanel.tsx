@@ -1,7 +1,7 @@
 /**
  * Billing panel
  *
- * The last link: a job that has been sold, ordered, delivered and installed
+ * The last link: a job that has been signed, delivered and installed
  * becomes money owed.
  *
  * Two components rather than one because they answer different questions.
@@ -28,7 +28,11 @@ export function BillingPanel({
 }: BillingPanelProps) {
   return (
     <div className="space-y-5">
-      <BillingHandoff organizationId={organizationId} projectId={projectId} />
+      <BillingHandoff
+        organizationId={organizationId}
+        projectId={projectId}
+        contractDefault={contractDefault}
+      />
       <ProjectPaymentsSection
         projectId={projectId}
         organizationId={organizationId}

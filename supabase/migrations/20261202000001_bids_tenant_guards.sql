@@ -11,6 +11,10 @@ DO $$ DECLARE t text; BEGIN
   END LOOP;
 END $$;
 
+-- A change order belongs to its bid's organization (design §20).
+ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_bid_org_fkey
+  FOREIGN KEY (bid_id, organization_id) REFERENCES public.bids(id, organization_id) ON DELETE CASCADE;
+
 ALTER TABLE public.bid_lines DROP CONSTRAINT bid_lines_variation_id_fkey;
 ALTER TABLE public.bid_lines ADD CONSTRAINT bid_lines_variation_org_fkey
   FOREIGN KEY (variation_id, organization_id) REFERENCES public.bid_variations(id, organization_id) ON DELETE CASCADE;

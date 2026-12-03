@@ -10,9 +10,7 @@
  * Everything stays editable: crews routinely finish part of a run and leave the
  * rest for a punch visit, and a completion screen that cannot express that
  * forces someone to lie to it.
- *
- * Completing writes `installed` events, so installed quantities stay derived.
- * Nothing here updates a counter.
+
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -32,7 +30,6 @@ import {
   useCompleteWorkOrder,
   type WorkOrder,
 } from '@/hooks/queries/useWorkOrders';
-import { useOrderLines } from '@/hooks/queries/useSalesOrders';
 import { cn } from '@/lib/utils';
 import { InlineError } from '@/components/common/InlineError';
 
@@ -40,25 +37,17 @@ interface CompleteWorkOrderDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   workOrder: WorkOrder | null;
-  salesOrderId?: string | null;
 }
 
 export function CompleteWorkOrderDialog({
   open,
   onOpenChange,
   workOrder,
-  salesOrderId,
 }: CompleteWorkOrderDialogProps) {
   const { data: lines = [] } = useWorkOrderLines(workOrder?.id);
-  const { data: orderLines = [] } = useOrderLines(salesOrderId ?? undefined);
   const complete = useCompleteWorkOrder();
 
   const [done, setDone] = useState<Record<string, string>>({});
-
-  const describe = useMemo(
-    () => Object.fromEntries(orderLines.map(l => [l.id, l.description])),
-    [orderLines]
-  );
 
   useEffect(() => {
     if (!open) return;
@@ -147,7 +136,7 @@ export function CompleteWorkOrderDialog({
                       className="border-t border-gray-100 dark:border-gray-700/50"
                     >
                       <td className="px-3 py-2 text-gray-900 dark:text-gray-100">
-                        {describe[line.order_line_id] ?? 'Line'}
+                        {line.description}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums text-gray-500">
                         {planned}
@@ -160,7 +149,7 @@ export function CompleteWorkOrderDialog({
                           onChange={e =>
                             setDone(prev => ({ ...prev, [line.id]: e.target.value }))
                           }
-                          aria-label={`Completed quantity for ${describe[line.order_line_id] ?? 'line'}`}
+                          aria-label={`Completed quantity for ${line.description}`}
                           className={cn(
                             'h-8 tabular-nums',
                             short && 'border-amber-400 dark:border-amber-600'

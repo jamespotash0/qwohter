@@ -1218,63 +1218,89 @@ export type Database = {
       }
       change_orders: {
         Row: {
+          bid_id: string | null
           change_order_number: string | null
           cost_delta: number | null
+          cost_delta_cents: number | null
           created_at: string
           created_by: string | null
           description: string | null
+          from_version_id: string | null
           id: string
           notes: string | null
           organization_id: string
-          project_id: string
+          project_id: string | null
           requested_at: string
           requested_by_name: string | null
           responded_at: string | null
-          resulting_sales_order_id: string | null
           sell_delta: number | null
+          sell_delta_cents: number | null
           status: string
           title: string
+          to_version_id: string | null
           updated_at: string
         }
         Insert: {
+          bid_id?: string | null
           change_order_number?: string | null
           cost_delta?: number | null
+          cost_delta_cents?: number | null
           created_at?: string
           created_by?: string | null
           description?: string | null
+          from_version_id?: string | null
           id?: string
           notes?: string | null
           organization_id: string
-          project_id: string
+          project_id?: string | null
           requested_at?: string
           requested_by_name?: string | null
           responded_at?: string | null
-          resulting_sales_order_id?: string | null
           sell_delta?: number | null
+          sell_delta_cents?: number | null
           status?: string
           title: string
+          to_version_id?: string | null
           updated_at?: string
         }
         Update: {
+          bid_id?: string | null
           change_order_number?: string | null
           cost_delta?: number | null
+          cost_delta_cents?: number | null
           created_at?: string
           created_by?: string | null
           description?: string | null
+          from_version_id?: string | null
           id?: string
           notes?: string | null
           organization_id?: string
-          project_id?: string
+          project_id?: string | null
           requested_at?: string
           requested_by_name?: string | null
           responded_at?: string | null
-          resulting_sales_order_id?: string | null
           sell_delta?: number | null
+          sell_delta_cents?: number | null
           status?: string
           title?: string
+          to_version_id?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "change_orders_bid_org_fkey"
+            columns: ["bid_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "change_orders_from_version_fkey"
+            columns: ["from_version_id", "bid_id"]
+            isOneToOne: false
+            referencedRelation: "bid_versions"
+            referencedColumns: ["id", "bid_id"]
+          },
           {
             foreignKeyName: "change_orders_organization_id_fkey"
             columns: ["organization_id"]
@@ -1283,32 +1309,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "change_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "change_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "change_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "change_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "change_orders_resulting_sales_order_id_fkey"
-            columns: ["resulting_sales_order_id"]
+            foreignKeyName: "change_orders_to_version_fkey"
+            columns: ["to_version_id", "bid_id"]
             isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "change_orders_resulting_sales_order_id_fkey"
-            columns: ["resulting_sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
+            referencedRelation: "bid_versions"
+            referencedColumns: ["id", "bid_id"]
           },
         ]
       }
@@ -2240,191 +2259,6 @@ export type Database = {
           },
         ]
       }
-      order_line_events: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          event_type: string
-          id: string
-          notes: string | null
-          occurred_at: string
-          order_line_id: string
-          organization_id: string
-          quantity: number
-          reference_id: string | null
-          reference_type: string | null
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          event_type: string
-          id?: string
-          notes?: string | null
-          occurred_at?: string
-          order_line_id: string
-          organization_id: string
-          quantity: number
-          reference_id?: string | null
-          reference_type?: string | null
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          event_type?: string
-          id?: string
-          notes?: string | null
-          occurred_at?: string
-          order_line_id?: string
-          organization_id?: string
-          quantity?: number
-          reference_id?: string | null
-          reference_type?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "order_line_events_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_line_fulfillment"
-            referencedColumns: ["order_line_id"]
-          },
-          {
-            foreignKeyName: "order_line_events_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_lines"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_line_events_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      order_lines: {
-        Row: {
-          area: string | null
-          created_at: string
-          dealer_discount_percent: number | null
-          description: string
-          discount_type: string | null
-          discount_value: number | null
-          fulfillment_type: string | null
-          id: string
-          is_taxable: boolean
-          line_number: number
-          list_price: number | null
-          manufacturer_name: string | null
-          markup_type: string
-          markup_value: number
-          model_number: string | null
-          notes: string | null
-          option_string: string | null
-          organization_id: string
-          pricing_mode: string
-          quantity: number
-          sales_order_id: string
-          sell_price: number
-          sell_rule: string | null
-          series_name: string | null
-          source_line_number: number | null
-          source_proposal_line_id: string | null
-          spec_phase: string | null
-          status: string
-          unit_cost: number
-          updated_at: string
-        }
-        Insert: {
-          area?: string | null
-          created_at?: string
-          dealer_discount_percent?: number | null
-          description: string
-          discount_type?: string | null
-          discount_value?: number | null
-          fulfillment_type?: string | null
-          id?: string
-          is_taxable?: boolean
-          line_number: number
-          list_price?: number | null
-          manufacturer_name?: string | null
-          markup_type?: string
-          markup_value?: number
-          model_number?: string | null
-          notes?: string | null
-          option_string?: string | null
-          organization_id: string
-          pricing_mode?: string
-          quantity?: number
-          sales_order_id: string
-          sell_price?: number
-          sell_rule?: string | null
-          series_name?: string | null
-          source_line_number?: number | null
-          source_proposal_line_id?: string | null
-          spec_phase?: string | null
-          status?: string
-          unit_cost?: number
-          updated_at?: string
-        }
-        Update: {
-          area?: string | null
-          created_at?: string
-          dealer_discount_percent?: number | null
-          description?: string
-          discount_type?: string | null
-          discount_value?: number | null
-          fulfillment_type?: string | null
-          id?: string
-          is_taxable?: boolean
-          line_number?: number
-          list_price?: number | null
-          manufacturer_name?: string | null
-          markup_type?: string
-          markup_value?: number
-          model_number?: string | null
-          notes?: string | null
-          option_string?: string | null
-          organization_id?: string
-          pricing_mode?: string
-          quantity?: number
-          sales_order_id?: string
-          sell_price?: number
-          sell_rule?: string | null
-          series_name?: string | null
-          source_line_number?: number | null
-          source_proposal_line_id?: string | null
-          spec_phase?: string | null
-          status?: string
-          unit_cost?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "order_lines_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_lines_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "order_lines_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       organization_creation_log: {
         Row: {
           error_message: string | null
@@ -2623,102 +2457,6 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      po_lines: {
-        Row: {
-          acked_quantity: number | null
-          acked_ship_date: string | null
-          acked_unit_cost: number | null
-          acknowledged_at: string | null
-          cost_variance: number | null
-          created_at: string
-          dealer_discount_percent: number | null
-          id: string
-          line_number: number
-          list_price: number | null
-          notes: string | null
-          order_line_id: string
-          organization_id: string
-          quantity: number
-          unit_cost: number
-          updated_at: string
-          vendor_po_id: string
-        }
-        Insert: {
-          acked_quantity?: number | null
-          acked_ship_date?: string | null
-          acked_unit_cost?: number | null
-          acknowledged_at?: string | null
-          cost_variance?: number | null
-          created_at?: string
-          dealer_discount_percent?: number | null
-          id?: string
-          line_number: number
-          list_price?: number | null
-          notes?: string | null
-          order_line_id: string
-          organization_id: string
-          quantity: number
-          unit_cost: number
-          updated_at?: string
-          vendor_po_id: string
-        }
-        Update: {
-          acked_quantity?: number | null
-          acked_ship_date?: string | null
-          acked_unit_cost?: number | null
-          acknowledged_at?: string | null
-          cost_variance?: number | null
-          created_at?: string
-          dealer_discount_percent?: number | null
-          id?: string
-          line_number?: number
-          list_price?: number | null
-          notes?: string | null
-          order_line_id?: string
-          organization_id?: string
-          quantity?: number
-          unit_cost?: number
-          updated_at?: string
-          vendor_po_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "po_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_line_fulfillment"
-            referencedColumns: ["order_line_id"]
-          },
-          {
-            foreignKeyName: "po_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_lines"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "po_lines_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "po_lines_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_po_progress"
-            referencedColumns: ["vendor_po_id"]
-          },
-          {
-            foreignKeyName: "po_lines_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_pos"
             referencedColumns: ["id"]
           },
         ]
@@ -2928,18 +2666,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_notes_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "project_notes_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "project_notes_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "project_notes_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4351,55 +4089,48 @@ export type Database = {
       }
       receipt_lines: {
         Row: {
+          bid_line_id: string | null
           created_at: string
           damage_notes: string | null
+          description: string
           id: string
-          notes: string | null
-          order_line_id: string
           organization_id: string
+          quantity: number
           quantity_damaged: number
-          quantity_received: number
           receipt_id: string
           updated_at: string
         }
         Insert: {
+          bid_line_id?: string | null
           created_at?: string
           damage_notes?: string | null
+          description: string
           id?: string
-          notes?: string | null
-          order_line_id: string
           organization_id: string
+          quantity?: number
           quantity_damaged?: number
-          quantity_received?: number
           receipt_id: string
           updated_at?: string
         }
         Update: {
+          bid_line_id?: string | null
           created_at?: string
           damage_notes?: string | null
+          description?: string
           id?: string
-          notes?: string | null
-          order_line_id?: string
           organization_id?: string
+          quantity?: number
           quantity_damaged?: number
-          quantity_received?: number
           receipt_id?: string
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "receipt_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
+            foreignKeyName: "receipt_lines_bid_line_fkey"
+            columns: ["bid_line_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "order_line_fulfillment"
-            referencedColumns: ["order_line_id"]
-          },
-          {
-            foreignKeyName: "receipt_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_lines"
-            referencedColumns: ["id"]
+            referencedRelation: "bid_lines"
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "receipt_lines_organization_id_fkey"
@@ -4409,11 +4140,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "receipt_lines_receipt_id_fkey"
-            columns: ["receipt_id"]
+            foreignKeyName: "receipt_lines_receipt_id_organization_id_fkey"
+            columns: ["receipt_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "receipts"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4425,13 +4156,12 @@ export type Database = {
           id: string
           notes: string | null
           organization_id: string
+          project_id: string
           received_by: string | null
           received_date: string
-          sales_order_id: string
           shipment_id: string | null
           tracking_number: string | null
           updated_at: string
-          vendor_po_id: string | null
         }
         Insert: {
           bill_of_lading?: string | null
@@ -4440,13 +4170,12 @@ export type Database = {
           id?: string
           notes?: string | null
           organization_id: string
+          project_id: string
           received_by?: string | null
           received_date?: string
-          sales_order_id: string
           shipment_id?: string | null
           tracking_number?: string | null
           updated_at?: string
-          vendor_po_id?: string | null
         }
         Update: {
           bill_of_lading?: string | null
@@ -4455,13 +4184,12 @@ export type Database = {
           id?: string
           notes?: string | null
           organization_id?: string
+          project_id?: string
           received_by?: string | null
           received_date?: string
-          sales_order_id?: string
           shipment_id?: string | null
           tracking_number?: string | null
           updated_at?: string
-          vendor_po_id?: string | null
         }
         Relationships: [
           {
@@ -4472,161 +4200,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "receipts_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "receipts_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "receipts_shipment_id_fkey"
-            columns: ["shipment_id"]
-            isOneToOne: false
-            referencedRelation: "shipment_progress"
-            referencedColumns: ["shipment_id"]
-          },
-          {
-            foreignKeyName: "receipts_shipment_id_fkey"
-            columns: ["shipment_id"]
-            isOneToOne: false
-            referencedRelation: "shipments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "receipts_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_po_progress"
-            referencedColumns: ["vendor_po_id"]
-          },
-          {
-            foreignKeyName: "receipts_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_pos"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      sales_orders: {
-        Row: {
-          company_id: string | null
-          contract_vehicle: string | null
-          created_at: string
-          created_by: string | null
-          customer_po_number: string | null
-          id: string
-          notes: string | null
-          order_number: string | null
-          organization_id: string
-          project_id: string
-          proposal_id: string | null
-          requested_delivery_date: string | null
-          ship_to_address_line1: string | null
-          ship_to_address_line2: string | null
-          ship_to_city: string | null
-          ship_to_country: string | null
-          ship_to_name: string | null
-          ship_to_postal_code: string | null
-          ship_to_state: string | null
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          company_id?: string | null
-          contract_vehicle?: string | null
-          created_at?: string
-          created_by?: string | null
-          customer_po_number?: string | null
-          id?: string
-          notes?: string | null
-          order_number?: string | null
-          organization_id: string
-          project_id: string
-          proposal_id?: string | null
-          requested_delivery_date?: string | null
-          ship_to_address_line1?: string | null
-          ship_to_address_line2?: string | null
-          ship_to_city?: string | null
-          ship_to_country?: string | null
-          ship_to_name?: string | null
-          ship_to_postal_code?: string | null
-          ship_to_state?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          company_id?: string | null
-          contract_vehicle?: string | null
-          created_at?: string
-          created_by?: string | null
-          customer_po_number?: string | null
-          id?: string
-          notes?: string | null
-          order_number?: string | null
-          organization_id?: string
-          project_id?: string
-          proposal_id?: string | null
-          requested_delivery_date?: string | null
-          ship_to_address_line1?: string | null
-          ship_to_address_line2?: string | null
-          ship_to_city?: string | null
-          ship_to_country?: string | null
-          ship_to_name?: string | null
-          ship_to_postal_code?: string | null
-          ship_to_state?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "sales_orders_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "sales_orders_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "sales_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "receipts_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "sales_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "receipts_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "sales_orders_proposal_id_fkey"
-            columns: ["proposal_id"]
+            foreignKeyName: "receipts_shipment_id_project_id_fkey"
+            columns: ["shipment_id", "project_id"]
             isOneToOne: false
-            referencedRelation: "proposals"
-            referencedColumns: ["id"]
+            referencedRelation: "shipment_progress"
+            referencedColumns: ["shipment_id", "project_id"]
           },
           {
-            foreignKeyName: "sales_orders_proposal_id_fkey"
-            columns: ["proposal_id"]
+            foreignKeyName: "receipts_shipment_id_project_id_fkey"
+            columns: ["shipment_id", "project_id"]
             isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
+            referencedRelation: "shipments"
+            referencedColumns: ["id", "project_id"]
           },
         ]
       }
@@ -4742,49 +4341,42 @@ export type Database = {
       }
       shipment_lines: {
         Row: {
+          bid_line_id: string | null
           created_at: string
+          description: string
           id: string
-          notes: string | null
-          order_line_id: string
           organization_id: string
-          quantity_shipped: number
+          quantity: number
           shipment_id: string
           updated_at: string
         }
         Insert: {
+          bid_line_id?: string | null
           created_at?: string
+          description: string
           id?: string
-          notes?: string | null
-          order_line_id: string
           organization_id: string
-          quantity_shipped: number
+          quantity: number
           shipment_id: string
           updated_at?: string
         }
         Update: {
+          bid_line_id?: string | null
           created_at?: string
+          description?: string
           id?: string
-          notes?: string | null
-          order_line_id?: string
           organization_id?: string
-          quantity_shipped?: number
+          quantity?: number
           shipment_id?: string
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "shipment_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
+            foreignKeyName: "shipment_lines_bid_line_fkey"
+            columns: ["bid_line_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "order_line_fulfillment"
-            referencedColumns: ["order_line_id"]
-          },
-          {
-            foreignKeyName: "shipment_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_lines"
-            referencedColumns: ["id"]
+            referencedRelation: "bid_lines"
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "shipment_lines_organization_id_fkey"
@@ -4794,18 +4386,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipment_lines_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_lines_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipment_progress"
-            referencedColumns: ["shipment_id"]
+            referencedColumns: ["shipment_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipment_lines_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_lines_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipments"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4855,18 +4447,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipment_tracking_events_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_tracking_events_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipment_progress"
-            referencedColumns: ["shipment_id"]
+            referencedColumns: ["shipment_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipment_tracking_events_shipment_id_fkey"
-            columns: ["shipment_id"]
+            foreignKeyName: "shipment_tracking_events_shipment_id_organization_id_fkey"
+            columns: ["shipment_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "shipments"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -4886,8 +4478,8 @@ export type Database = {
           organization_id: string
           piece_count: number | null
           pro_number: string | null
+          project_id: string
           provider_tracking_id: string | null
-          sales_order_id: string
           service_level: string | null
           ship_date: string | null
           tracking_active: boolean
@@ -4898,7 +4490,6 @@ export type Database = {
           tracking_status: string
           tracking_status_detail: string | null
           updated_at: string
-          vendor_po_id: string | null
           weight_lbs: number | null
         }
         Insert: {
@@ -4916,8 +4507,8 @@ export type Database = {
           organization_id: string
           piece_count?: number | null
           pro_number?: string | null
+          project_id: string
           provider_tracking_id?: string | null
-          sales_order_id: string
           service_level?: string | null
           ship_date?: string | null
           tracking_active?: boolean
@@ -4928,7 +4519,6 @@ export type Database = {
           tracking_status?: string
           tracking_status_detail?: string | null
           updated_at?: string
-          vendor_po_id?: string | null
           weight_lbs?: number | null
         }
         Update: {
@@ -4946,8 +4536,8 @@ export type Database = {
           organization_id?: string
           piece_count?: number | null
           pro_number?: string | null
+          project_id?: string
           provider_tracking_id?: string | null
-          sales_order_id?: string
           service_level?: string | null
           ship_date?: string | null
           tracking_active?: boolean
@@ -4958,7 +4548,6 @@ export type Database = {
           tracking_status?: string
           tracking_status_detail?: string | null
           updated_at?: string
-          vendor_po_id?: string | null
           weight_lbs?: number | null
         }
         Relationships: [
@@ -4970,32 +4559,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipments_sales_order_id_fkey"
-            columns: ["sales_order_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
+            referencedRelation: "project_progress"
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipments_sales_order_id_fkey"
-            columns: ["sales_order_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "shipments_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_po_progress"
-            referencedColumns: ["vendor_po_id"]
-          },
-          {
-            foreignKeyName: "shipments_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_pos"
-            referencedColumns: ["id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5509,138 +5084,35 @@ export type Database = {
         }
         Relationships: []
       }
-      vendor_pos: {
-        Row: {
-          acknowledged_at: string | null
-          acknowledged_ship_date: string | null
-          created_at: string
-          created_by: string | null
-          freight_terms: string | null
-          id: string
-          manufacturer_name: string
-          notes: string | null
-          organization_id: string
-          payment_terms: string | null
-          placed_at: string | null
-          po_number: string | null
-          requested_ship_date: string | null
-          sales_order_id: string
-          ship_to_address_line1: string | null
-          ship_to_address_line2: string | null
-          ship_to_city: string | null
-          ship_to_country: string | null
-          ship_to_name: string | null
-          ship_to_postal_code: string | null
-          ship_to_state: string | null
-          status: string
-          updated_at: string
-          vendor_ack_number: string | null
-        }
-        Insert: {
-          acknowledged_at?: string | null
-          acknowledged_ship_date?: string | null
-          created_at?: string
-          created_by?: string | null
-          freight_terms?: string | null
-          id?: string
-          manufacturer_name: string
-          notes?: string | null
-          organization_id: string
-          payment_terms?: string | null
-          placed_at?: string | null
-          po_number?: string | null
-          requested_ship_date?: string | null
-          sales_order_id: string
-          ship_to_address_line1?: string | null
-          ship_to_address_line2?: string | null
-          ship_to_city?: string | null
-          ship_to_country?: string | null
-          ship_to_name?: string | null
-          ship_to_postal_code?: string | null
-          ship_to_state?: string | null
-          status?: string
-          updated_at?: string
-          vendor_ack_number?: string | null
-        }
-        Update: {
-          acknowledged_at?: string | null
-          acknowledged_ship_date?: string | null
-          created_at?: string
-          created_by?: string | null
-          freight_terms?: string | null
-          id?: string
-          manufacturer_name?: string
-          notes?: string | null
-          organization_id?: string
-          payment_terms?: string | null
-          placed_at?: string | null
-          po_number?: string | null
-          requested_ship_date?: string | null
-          sales_order_id?: string
-          ship_to_address_line1?: string | null
-          ship_to_address_line2?: string | null
-          ship_to_city?: string | null
-          ship_to_country?: string | null
-          ship_to_name?: string | null
-          ship_to_postal_code?: string | null
-          ship_to_state?: string | null
-          status?: string
-          updated_at?: string
-          vendor_ack_number?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vendor_pos_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "vendor_pos_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "vendor_pos_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       work_order_lines: {
         Row: {
+          bid_line_id: string | null
           completed_quantity: number | null
           created_at: string
+          description: string
           id: string
-          notes: string | null
-          order_line_id: string
           organization_id: string
           quantity: number
           updated_at: string
           work_order_id: string
         }
         Insert: {
+          bid_line_id?: string | null
           completed_quantity?: number | null
           created_at?: string
+          description: string
           id?: string
-          notes?: string | null
-          order_line_id: string
           organization_id: string
           quantity: number
           updated_at?: string
           work_order_id: string
         }
         Update: {
+          bid_line_id?: string | null
           completed_quantity?: number | null
           created_at?: string
+          description?: string
           id?: string
-          notes?: string | null
-          order_line_id?: string
           organization_id?: string
           quantity?: number
           updated_at?: string
@@ -5648,18 +5120,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "work_order_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
+            foreignKeyName: "work_order_lines_bid_line_fkey"
+            columns: ["bid_line_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "order_line_fulfillment"
-            referencedColumns: ["order_line_id"]
-          },
-          {
-            foreignKeyName: "work_order_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_lines"
-            referencedColumns: ["id"]
+            referencedRelation: "bid_lines"
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "work_order_lines_organization_id_fkey"
@@ -5669,18 +5134,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "work_order_lines_work_order_id_fkey"
-            columns: ["work_order_id"]
+            foreignKeyName: "work_order_lines_work_order_id_organization_id_fkey"
+            columns: ["work_order_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "work_order_schedule"
-            referencedColumns: ["work_order_id"]
+            referencedColumns: ["work_order_id", "organization_id"]
           },
           {
-            foreignKeyName: "work_order_lines_work_order_id_fkey"
-            columns: ["work_order_id"]
+            foreignKeyName: "work_order_lines_work_order_id_organization_id_fkey"
+            columns: ["work_order_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "work_orders"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5696,7 +5161,6 @@ export type Database = {
           notes: string | null
           organization_id: string
           project_id: string
-          sales_order_id: string | null
           scheduled_end: string | null
           scheduled_start: string | null
           site_address_line1: string | null
@@ -5724,7 +5188,6 @@ export type Database = {
           notes?: string | null
           organization_id: string
           project_id: string
-          sales_order_id?: string | null
           scheduled_end?: string | null
           scheduled_start?: string | null
           site_address_line1?: string | null
@@ -5752,7 +5215,6 @@ export type Database = {
           notes?: string | null
           organization_id?: string
           project_id?: string
-          sales_order_id?: string | null
           scheduled_end?: string | null
           scheduled_start?: string | null
           site_address_line1?: string | null
@@ -5771,11 +5233,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "work_orders_crew_id_fkey"
-            columns: ["crew_id"]
+            foreignKeyName: "work_orders_crew_id_organization_id_fkey"
+            columns: ["crew_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "crews"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "work_orders_organization_id_fkey"
@@ -5785,32 +5247,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "work_orders_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "work_orders_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5840,145 +5288,6 @@ export type Database = {
           },
         ]
       }
-      observed_vendor_discounts: {
-        Row: {
-          assumed_discount_percent: number | null
-          contract_vehicle: string | null
-          discount_percent: number | null
-          drift_percent: number | null
-          last_seen_at: string | null
-          line_count: number | null
-          manufacturer_name: string | null
-          max_discount_percent: number | null
-          min_discount_percent: number | null
-          organization_id: string | null
-          series_name: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "po_lines_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      order_line_fulfillment: {
-        Row: {
-          order_line_id: string | null
-          organization_id: string | null
-          qty_acknowledged: number | null
-          qty_installed: number | null
-          qty_invoiced: number | null
-          qty_ordered: number | null
-          qty_received: number | null
-          qty_shipped: number | null
-          qty_to_order: number | null
-          qty_to_receive: number | null
-          quantity_ordered_total: number | null
-          sales_order_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "order_lines_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_lines_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "order_lines_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      po_line_variance: {
-        Row: {
-          acked_quantity: number | null
-          acked_ship_date: string | null
-          acked_unit_cost: number | null
-          acknowledged_at: string | null
-          cost_variance: number | null
-          description: string | null
-          manufacturer_name: string | null
-          model_number: string | null
-          order_line_id: string | null
-          ordered_quantity: number | null
-          ordered_unit_cost: number | null
-          organization_id: string | null
-          po_line_id: string | null
-          po_number: string | null
-          quoted_cost_variance: number | null
-          quoted_unit_cost: number | null
-          requested_ship_date: string | null
-          sales_order_id: string | null
-          ship_date_slip_days: number | null
-          variance_status: string | null
-          vendor_po_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "po_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_line_fulfillment"
-            referencedColumns: ["order_line_id"]
-          },
-          {
-            foreignKeyName: "po_lines_order_line_id_fkey"
-            columns: ["order_line_id"]
-            isOneToOne: false
-            referencedRelation: "order_lines"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "po_lines_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "po_lines_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_po_progress"
-            referencedColumns: ["vendor_po_id"]
-          },
-          {
-            foreignKeyName: "po_lines_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_pos"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "vendor_pos_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "vendor_pos_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       project_activity: {
         Row: {
           actor_id: string | null
@@ -5996,22 +5305,21 @@ export type Database = {
       }
       project_progress: {
         Row: {
-          acknowledged_cost_variance: number | null
-          approved_change_value: number | null
-          lines_awaiting_ack: number | null
           open_change_orders: number | null
           open_tasks: number | null
-          order_count: number | null
           organization_id: string | null
           project_id: string | null
           qty_damaged: number | null
           qty_installed: number | null
-          qty_ordered: number | null
           qty_received: number | null
-          qty_total: number | null
-          quoted_cost_total: number | null
-          sell_total: number | null
+          qty_shipped: number | null
+          receipt_count: number | null
+          shipment_count: number | null
+          shipments_open: number | null
+          signed_change_cents: number | null
           stage: string | null
+          work_order_count: number | null
+          work_orders_open: number | null
           workflow_status: string | null
         }
         Relationships: [
@@ -6106,29 +5414,6 @@ export type Database = {
         }
         Relationships: []
       }
-      sales_order_progress: {
-        Row: {
-          derived_status: string | null
-          line_count: number | null
-          organization_id: string | null
-          qty_installed: number | null
-          qty_ordered: number | null
-          qty_purchasable: number | null
-          qty_received: number | null
-          qty_total: number | null
-          sales_order_id: string | null
-          stored_status: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "sales_orders_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       security_query_stats: {
         Row: {
           calls: number | null
@@ -6146,15 +5431,14 @@ export type Database = {
           estimated_delivery_date: string | null
           line_count: number | null
           organization_id: string | null
+          project_id: string | null
           qty_damaged: number | null
           qty_received: number | null
           qty_shipped: number | null
           qty_uncounted: number | null
           receipt_count: number | null
-          sales_order_id: string | null
           shipment_id: string | null
           tracking_status: string | null
-          vendor_po_id: string | null
         }
         Relationships: [
           {
@@ -6165,32 +5449,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "shipments_sales_order_id_fkey"
-            columns: ["sales_order_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
+            referencedRelation: "project_progress"
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "shipments_sales_order_id_fkey"
-            columns: ["sales_order_id"]
+            foreignKeyName: "shipments_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "shipments_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_po_progress"
-            referencedColumns: ["vendor_po_id"]
-          },
-          {
-            foreignKeyName: "shipments_vendor_po_id_fkey"
-            columns: ["vendor_po_id"]
-            isOneToOne: false
-            referencedRelation: "vendor_pos"
-            referencedColumns: ["id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -6241,42 +5511,6 @@ export type Database = {
         }
         Relationships: []
       }
-      vendor_po_progress: {
-        Row: {
-          derived_status: string | null
-          line_count: number | null
-          lines_acknowledged: number | null
-          organization_id: string | null
-          qty_ordered: number | null
-          qty_received: number | null
-          sales_order_id: string | null
-          stored_status: string | null
-          vendor_po_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vendor_pos_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "vendor_pos_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "vendor_pos_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       work_order_schedule: {
         Row: {
           access_notes: string | null
@@ -6287,7 +5521,6 @@ export type Database = {
           line_count: number | null
           organization_id: string | null
           project_id: string | null
-          sales_order_id: string | null
           scheduled_end: string | null
           scheduled_hours: number | null
           scheduled_start: string | null
@@ -6302,11 +5535,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "work_orders_crew_id_fkey"
-            columns: ["crew_id"]
+            foreignKeyName: "work_orders_crew_id_organization_id_fkey"
+            columns: ["crew_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "crews"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "work_orders_organization_id_fkey"
@@ -6316,32 +5549,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
+            referencedColumns: ["project_id", "organization_id"]
           },
           {
-            foreignKeyName: "work_orders_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "work_orders_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "work_orders_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_order_progress"
-            referencedColumns: ["sales_order_id"]
-          },
-          {
-            foreignKeyName: "work_orders_sales_order_id_fkey"
-            columns: ["sales_order_id"]
-            isOneToOne: false
-            referencedRelation: "sales_orders"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -6354,15 +5573,6 @@ export type Database = {
       allocate_document_number: {
         Args: { p_document_type: string; p_organization_id: string }
         Returns: number
-      }
-      apply_spec_revision: {
-        Args: {
-          p_additions?: Json
-          p_removals?: Json
-          p_sales_order_id: string
-          p_updates?: Json
-        }
-        Returns: Json
       }
       apply_tracking_update: {
         Args: { p_checkpoints?: Json; p_shipment_id: string; p_update: Json }
@@ -6501,20 +5711,12 @@ export type Database = {
         Args: { p_lines: Json; p_receipt: Json }
         Returns: string
       }
-      create_sales_order_with_lines: {
-        Args: { p_lines: Json; p_order: Json }
-        Returns: string
-      }
       create_shipment_with_lines: {
         Args: { p_lines?: Json; p_shipment: Json }
         Returns: string
       }
-      create_vendor_po_with_lines: {
-        Args: { p_lines: Json; p_po: Json }
-        Returns: string
-      }
       create_work_order_with_lines: {
-        Args: { p_lines: Json; p_work_order: Json }
+        Args: { p_lines?: Json; p_work_order: Json }
         Returns: string
       }
       email_is_registered: { Args: { p_email: string }; Returns: boolean }
@@ -6609,6 +5811,10 @@ export type Database = {
         Returns: boolean
       }
       is_org_folder_admin: {
+        Args: { check_user_id: string; folder_name: string }
+        Returns: boolean
+      }
+      is_org_folder_member: {
         Args: { check_user_id: string; folder_name: string }
         Returns: boolean
       }

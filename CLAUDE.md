@@ -68,7 +68,7 @@ npm run docs:preview           # Preview built docs
 | [CONTACTS.md](docs/features/CONTACTS.md) | Contact management, phone validation |
 | [FORMS.md](docs/features/FORMS.md) | Form builder, templates, JSONB structure |
 | [BIDS.md](docs/features/BIDS.md) | Bid quoting: quote files in, lines extracted and checked, pricing by chat, Apply creates versions |
-| [BACK_OFFICE.md](docs/features/BACK_OFFICE.md) | Dealer back office: companies, vendors, discount resolution, list-down pricing, attachments |
+| [BACK_OFFICE.md](docs/features/BACK_OFFICE.md) | After the win: shipments and tracking, receiving, work orders and scheduling, change orders, billing handoff, companies, attachments |
 | [NOTIFICATIONS.md](docs/features/NOTIFICATIONS.md) | Email/in-app notifications, retry logic, preferences |
 | [SETTINGS.md](docs/features/SETTINGS.md) | All settings tabs, workflow settings |
 | [BILLING.md](docs/features/BILLING.md) | Stripe subscriptions, webhooks, seat management |
@@ -86,6 +86,7 @@ npm run docs:preview           # Preview built docs
 | [RESEND_SMTP_SETUP.md](docs/guides/RESEND_SMTP_SETUP.md) | Email SMTP configuration |
 | [LOCAL_DEV.md](docs/guides/LOCAL_DEV.md) | Local development setup, env files, running services |
 | [NEW_PROJECT_SETUP.md](docs/guides/NEW_PROJECT_SETUP.md) | Standing up a new Supabase project: schema scripts, auth config, edge function deploy |
+| [DEPLOY_BID_QUOTING.md](docs/guides/DEPLOY_BID_QUOTING.md) | Production deploy of bid quoting: backup, catalog export, migration order, functions |
 | [VARIABLES.md](docs/guides/VARIABLES.md) | Template variable syntax, BLOCK system, product fields |
 
 ### Reference

@@ -1,21 +1,19 @@
 /**
  * Attachments Service
  *
- * Polymorphic file attachments for back-office entities — acknowledgments on a
- * purchase order, packing slips and damage photos on a receipt, signed delivery
- * tickets on a work order.
+ * Polymorphic file attachments — packing slips and damage photos on a receipt,
+ * signed delivery tickets on a work order, files on a project or proposal.
  *
  * Files live in the private `projects-attachments` bucket and are read through
- * short-lived signed URLs, matching projectAttachmentsService. Nothing here
- * stores a public URL, because the bucket is not public.
+ * short-lived signed URLs. Nothing here stores a public URL, because the
+ * bucket is not public.
  */
 
 import { supabase } from '@/integrations/supabase/client';
 
 const BUCKET_NAME = 'projects-attachments';
 const SIGNED_URL_TTL_SECONDS = 60 * 60; // 1 hour
-// Matches the projects-attachments bucket cap and the limit project_attachments
-// enforced before the two tables were consolidated.
+// Matches the projects-attachments bucket cap.
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB
 
 /** What an attachment hangs off. Mirrors the entity_type CHECK constraint. */
@@ -23,10 +21,6 @@ export type AttachmentEntityType =
   | 'project'
   | 'proposal'
   | 'company'
-  | 'sales_order'
-  | 'order_line'
-  | 'vendor_po'
-  | 'acknowledgment'
   | 'receipt'
   | 'work_order'
   | 'punch_item'
@@ -34,7 +28,6 @@ export type AttachmentEntityType =
 
 /** What the file is, independent of what it is attached to. */
 export type AttachmentDocumentType =
-  | 'acknowledgment'
   | 'packing_slip'
   | 'bill_of_lading'
   | 'damage_photo'
@@ -190,7 +183,7 @@ export async function getAttachments(
 }
 
 /**
- * Attachments of one kind across an organization — "every acknowledgment
+ * Attachments of one kind across an organization — "every damage photo
  * uploaded this week", for the review queue.
  */
 export async function getAttachmentsByDocumentType(

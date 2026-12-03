@@ -423,3 +423,18 @@ Bids and proposals are one thing to the dealer. The UI shows a single **Proposal
 - **Keep:** companies, attachments, project hub (notes, activity), change orders, document numbering, crews; **delivery** (shipments, tracking, receiving) and **install** (work orders, Schedule).
 - **Re-plumb** what's kept off ordering: shipments, receipts and work orders attach to the project (job); their lines reference the won proposal's `bid_lines`; received / installed quantities are summed from receipt and work-order lines (no event log); change orders reference the bid version they produced instead of a resulting sales order.
 - Done together with "signed proposal → job" (Sprint 6), since kept features need the won lines. Because none of these tables exist on production yet, the back-office migration is rewritten (core + delivery + install on the new shape) rather than amended; until then it is not applied to production.
+
+## 20. Change orders are events, not a status (James, 2026-12-03; replaces §12b's status)
+
+- A won proposal stays `won`. There is no `change_order` bid status.
+- **Create change order** on a won proposal logs it (title, requested by, when) and starts a new version from the current signed version; the dealer revises it as usual (upload the new manufacturer quote or tell the chat).
+- `change_orders` links `bid_id`, `from_version_id` (the signed version) and `to_version_id` (the revision), with `cost_delta_cents` / `sell_delta_cents` computed from the two versions, and its own small lifecycle: `open` (being revised) → `sent` → `signed` | `declined`.
+- The revision is sent and signed like any version; when signed it becomes the current contract version and the change order is `signed`. The earlier signed version stays in history.
+
+## 21. Proposal lifecycle and locking (James, 2026-12-03)
+
+- Statuses (UI words): **Draft → Submitted → Won | Rejected** (stored as draft / sent / won / lost; archived stays as a hidden state).
+- Everything starts in **Draft** (editable). From Draft the dealer can **Send for submission** (→ Submitted, via the Send flow) — and on a won proposal, **Create change order** (§20).
+- **Won and Rejected are set from the Proposals table** Status dropdown on the row (same control as legacy proposals; bulk status too), not inside the workspace. Draft → Submitted is not set from the table (it happens by sending).
+- **Won or Rejected locks the proposal:** no uploads, no line edits, no chat Apply, no variation changes; the chat shows history read-only with a banner ("Won on {date} — locked. Start a change order to revise." / "Rejected — locked."). Enforced in the database too (bid_lines / bid_documents / bid_versions writes refused for won/lost bids), not only in the UI.
+- The only way to revise a won proposal is a change order, which creates a new version on top of the signed one.

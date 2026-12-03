@@ -9,9 +9,8 @@
  * unanswered, and an unpriced change order says so rather than showing a
  * confident zero.
  *
- * Approving one does not edit the signed order. It becomes its own scope —
- * which is what sales_orders was built for — because rewriting the original
- * destroys the record of what the customer actually agreed to.
+ * A signed change order never edits what was signed before; on a proposal it
+ * is a new version (design §20), so the earlier contract stays in history.
  */
 
 import { useState } from 'react';
@@ -52,14 +51,13 @@ import {
 import { cn } from '@/lib/utils';
 import { InlineError } from '@/components/common/InlineError';
 
-const STATUSES: ChangeOrderStatus[] = [
-  'Requested',
-  'Pricing',
-  'Submitted',
-  'Approved',
-  'Rejected',
-  'Withdrawn',
-];
+const STATUSES: ChangeOrderStatus[] = ['open', 'sent', 'signed', 'declined'];
+const STATUS_LABELS: Record<ChangeOrderStatus, string> = {
+  open: 'Open',
+  sent: 'Sent',
+  signed: 'Signed',
+  declined: 'Declined',
+};
 
 interface ChangeOrdersPanelProps {
   organizationId: string;
@@ -301,13 +299,13 @@ function ChangeOrderRow({
         </div>
 
         <Select
-          value={co.status ?? 'Requested'}
+          value={co.status ?? 'open'}
           onValueChange={v => onStatusChange(v as ChangeOrderStatus)}
         >
           <SelectTrigger
             className={cn(
               'h-7 w-[130px] border-0 text-xs font-medium',
-              tonePillClass(toneFor(CHANGE_ORDER_STATUS_TONES, co.status ?? 'Requested'))
+              tonePillClass(toneFor(CHANGE_ORDER_STATUS_TONES, co.status ?? 'open'))
             )}
           >
             <SelectValue />
@@ -315,7 +313,7 @@ function ChangeOrderRow({
           <SelectContent>
             {STATUSES.map(s => (
               <SelectItem key={s} value={s}>
-                {s}
+                {STATUS_LABELS[s]}
               </SelectItem>
             ))}
           </SelectContent>

@@ -58,7 +58,7 @@ export function useAttachments(
 
 /**
  * Files of one kind across an organization — the backing query for review
- * queues such as "acknowledgments awaiting reconciliation".
+ * queues such as "damage photos awaiting a claim".
  */
 export function useAttachmentsByDocumentType(
   organizationId?: string,

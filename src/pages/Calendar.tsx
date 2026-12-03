@@ -388,7 +388,6 @@ const Calendar = () => {
           onOpenChange={open => !open && setBookingFor(null)}
           organizationId={organization.id}
           projectId={bookingFor.projectId}
-          salesOrderId={bookingFor.salesOrderId}
           defaultSite={bookingFor.site}
           defaultDate={bookingFor.date.slice(0, 10)}
           defaultWorkType="Delivery"

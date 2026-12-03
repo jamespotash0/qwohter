@@ -43,12 +43,6 @@ const ALL_ROLES = ['Owner', 'Admin', 'Member'];
  * Grouped, because eleven flat items was a list you read rather than a place
  * you navigate.
  *
- * Two of those eleven are gone rather than moved. Orders and Acknowledgments
- * were stages of a job, not places — an order belongs to the job that sold it,
- * and an unanswered acknowledgment belongs in the cross-job queue with every
- * other thing waiting on a person. Both are still reachable: /orders/:id
- * resolves to its job, and /acknowledgments lands on the Dashboard queue.
- *
  * What is left divides cleanly. Dashboard is where you start;
  * Pipeline is the money moving through; Work is time and people; Reference is
  * what you look things up in.
@@ -64,7 +58,7 @@ const menuGroups: MenuGroup[] = [
     label: "Pipeline",
     items: [
       { title: "Proposals", icon: FileText, path: "/proposals", roles: ALL_ROLES },
-      // A won quote becomes a job: orders, freight, crews and billing hang off it.
+      // A won proposal becomes a job: freight, crews and billing hang off it.
       { title: "Projects", icon: Kanban, path: "/project-board", roles: ALL_ROLES },
     ],
   },

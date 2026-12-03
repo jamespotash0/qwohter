@@ -108,7 +108,7 @@ export function ProjectBoardOverlay({
             </div>
             <div className="flex items-center gap-1.5">
               {/* The overlay is for quick edits; the full page is where the job
-                  actually lives — orders, acknowledgments, changes, activity. */}
+                  actually lives — deliveries, crews, changes, activity. */}
               <a
                 href={`/projects/${project.id}`}
                 className="rounded-md px-2 py-1 text-xs font-medium text-[#ee6c4d] hover:bg-orange-50 transition-colors"

@@ -40,8 +40,7 @@ interface StageRailProps {
   selected?: JobStage;
   onSelect?: (stage: JobStage) => void;
   /**
-   * Attention counts, keyed by stage — lines awaiting acknowledgment on
-   * Ordering, damaged cartons on Receiving. Zero and undefined both render
+   * Attention counts, keyed by stage — damaged cartons on Receiving. Zero and undefined both render
    * nothing, so callers can pass a raw rollup without filtering it.
    */
   counts?: Partial<Record<JobStage, number>>;

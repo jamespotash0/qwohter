@@ -22,10 +22,13 @@ import {
 } from '@/lib/billing/milestones';
 
 const progress = (over: Partial<ProgressSnapshot> = {}): ProgressSnapshot => ({
-  qty_total: 100,
-  qty_ordered: 0,
   qty_received: 0,
   qty_installed: 0,
+  signed: true,
+  work_order_count: 0,
+  work_orders_open: 0,
+  shipment_count: 0,
+  shipments_open: 0,
   ...over,
 });
 
@@ -35,7 +38,7 @@ const phase = (over: Partial<PhaseLike> = {}): PhaseLike => ({
   sequence: 0,
   status: 'Draft',
   trigger_type: 'milestone',
-  trigger_milestone_key: 'order_placed',
+  trigger_milestone_key: 'signed',
   due_date: null,
   amount_type: 'percent',
   amount_value: 10,
@@ -44,9 +47,9 @@ const phase = (over: Partial<PhaseLike> = {}): PhaseLike => ({
 });
 
 describe('isMilestoneReached', () => {
-  it('earns the deposit once anything is ordered', () => {
-    expect(isMilestoneReached('order_placed', progress({ qty_ordered: 1 }))).toBe(true);
-    expect(isMilestoneReached('order_placed', progress())).toBe(false);
+  it('earns the deposit only once the contract is signed', () => {
+    expect(isMilestoneReached('signed', progress())).toBe(true);
+    expect(isMilestoneReached('signed', progress({ signed: false }))).toBe(false);
   });
 
   it('earns the delivery payment on the FIRST delivery', () => {
@@ -55,14 +58,20 @@ describe('isMilestoneReached', () => {
     expect(isMilestoneReached('delivered', progress({ qty_received: 1 }))).toBe(true);
   });
 
-  it('requires everything installed before the job is complete', () => {
-    expect(isMilestoneReached('complete', progress({ qty_installed: 99 }))).toBe(false);
-    expect(isMilestoneReached('complete', progress({ qty_installed: 100 }))).toBe(true);
+  it('is complete when every work order is closed', () => {
+    expect(isMilestoneReached('complete', progress({ work_order_count: 2, work_orders_open: 1 }))).toBe(false);
+    expect(isMilestoneReached('complete', progress({ work_order_count: 2, work_orders_open: 0 }))).toBe(true);
   });
 
-  it('is not complete when there is nothing on the job', () => {
-    // An empty order must not read as finished.
-    expect(isMilestoneReached('complete', progress({ qty_total: 0 }))).toBe(false);
+  it('without work orders, is complete when every shipment is delivered or received', () => {
+    // Open shipments decide only when there is no install to wait for.
+    expect(isMilestoneReached('complete', progress({ shipment_count: 2, shipments_open: 1 }))).toBe(false);
+    expect(isMilestoneReached('complete', progress({ shipment_count: 2, shipments_open: 0 }))).toBe(true);
+    expect(isMilestoneReached('complete', progress({ work_order_count: 1, work_orders_open: 1, shipment_count: 1 }))).toBe(false);
+  });
+
+  it('is not complete when nothing has shipped or been scheduled', () => {
+    expect(isMilestoneReached('complete', progress())).toBe(false);
   });
 });
 
@@ -83,13 +92,13 @@ describe('billablePhases', () => {
 
   it('never bills the same phase twice', () => {
     for (const status of ['Invoiced', 'Sent', 'Paid', 'Void']) {
-      const out = billablePhases([phase({ status })], progress({ qty_ordered: 1 }));
+      const out = billablePhases([phase({ status })], progress());
       expect(out).toHaveLength(0);
     }
   });
 
   it('still offers an overdue phase, because it is still owed', () => {
-    const out = billablePhases([phase({ status: 'Overdue' })], progress({ qty_ordered: 1 }));
+    const out = billablePhases([phase({ status: 'Overdue' })], progress());
     expect(out).toHaveLength(1);
   });
 
@@ -97,7 +106,7 @@ describe('billablePhases', () => {
     // Guessing invoices a customer for something that may not have happened.
     const out = billablePhases(
       [phase({ trigger_milestone_key: 'shipped_maybe' })],
-      progress({ qty_ordered: 1, qty_received: 1, qty_installed: 1 })
+      progress({ qty_received: 1, qty_installed: 1, work_order_count: 1 })
     );
     expect(out).toHaveLength(0);
   });
@@ -105,7 +114,7 @@ describe('billablePhases', () => {
   it('refuses a milestone phase with no key at all', () => {
     const out = billablePhases(
       [phase({ trigger_milestone_key: null })],
-      progress({ qty_ordered: 1 })
+      progress()
     );
     expect(out).toHaveLength(0);
   });
@@ -199,22 +208,18 @@ describe('DEFAULT_MILESTONE_SCHEDULE', () => {
   });
 
   it('is triggered by milestones, not dates', () => {
-    // A deposit is earned when the order is placed, not on the 15th.
+    // A deposit is earned when the contract is signed, not on the 15th.
     expect(DEFAULT_MILESTONE_SCHEDULE.every(p => !!p.trigger_milestone_key)).toBe(true);
   });
 
-  it('releases nothing before the order is placed', () => {
+  it('releases nothing before signing', () => {
     const phases = DEFAULT_MILESTONE_SCHEDULE.map((p, i) =>
-      phase({
-        id: String(i),
-        sequence: i,
-        trigger_milestone_key: p.trigger_milestone_key,
-      })
+      phase({ id: String(i), sequence: i, trigger_milestone_key: p.trigger_milestone_key })
     );
-    expect(billablePhases(phases, progress())).toHaveLength(0);
+    expect(billablePhases(phases, progress({ signed: false }))).toHaveLength(0);
   });
 
-  it('releases the deposit and nothing else once ordered', () => {
+  it('releases the deposit and nothing else once signed', () => {
     const phases = DEFAULT_MILESTONE_SCHEDULE.map((p, i) =>
       phase({
         id: String(i),
@@ -222,7 +227,7 @@ describe('DEFAULT_MILESTONE_SCHEDULE', () => {
         trigger_milestone_key: p.trigger_milestone_key,
       })
     );
-    const out = billablePhases(phases, progress({ qty_ordered: 100 }));
+    const out = billablePhases(phases, progress());
     expect(out).toHaveLength(1);
     expect(out[0]!.phase.sequence).toBe(0);
   });
@@ -237,7 +242,7 @@ describe('DEFAULT_MILESTONE_SCHEDULE', () => {
     );
     const out = billablePhases(
       phases,
-      progress({ qty_ordered: 100, qty_received: 100, qty_installed: 100 })
+      progress({ qty_received: 100, qty_installed: 100, work_order_count: 1 })
     );
     expect(out).toHaveLength(3);
   });

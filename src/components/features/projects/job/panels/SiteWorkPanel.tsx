@@ -4,8 +4,8 @@
  * The labour half of the job: who is going, when, and whether the building
  * will let them in.
  *
- * Closing a work order out is what writes the 'installed' events, which is
- * what eventually moves the job to 'Ready to bill'. A job that can be
+ * Closing out the last open work order is what moves the job to 'Ready to
+ * bill'. A job that can be
  * scheduled but never finished is a job that never gets invoiced, so the
  * close-out button stays visible on every open work order rather than hiding
  * behind a row menu.
@@ -29,12 +29,10 @@ import type { JobActions } from '../jobModel';
 
 interface SiteWorkPanelProps {
   projectId: string;
-  /** False when the job has no order, so there is nothing crewable. */
-  hasOrders: boolean;
   actions: Pick<JobActions, 'onScheduleWork' | 'onCompleteWorkOrder'>;
 }
 
-export function SiteWorkPanel({ projectId, hasOrders, actions }: SiteWorkPanelProps) {
+export function SiteWorkPanel({ projectId, actions }: SiteWorkPanelProps) {
   const { data: workOrders = [] } = useWorkOrdersForProject(projectId);
 
   return (
@@ -45,10 +43,10 @@ export function SiteWorkPanel({ projectId, hasOrders, actions }: SiteWorkPanelPr
             Site work
           </h3>
           <p className="text-xs text-gray-500">
-            Self-performed and subcontracted lines, crewed onto days.
+            Install and site visits, crewed onto days.
           </p>
         </div>
-        <Button size="sm" onClick={actions.onScheduleWork} disabled={!hasOrders}>
+        <Button size="sm" onClick={actions.onScheduleWork}>
           <Plus className="mr-1.5 h-4 w-4" />
           Schedule work
         </Button>
@@ -58,12 +56,8 @@ export function SiteWorkPanel({ projectId, hasOrders, actions }: SiteWorkPanelPr
         <EmptyState
           icon={Wrench}
           size="sm"
-          title={hasOrders ? 'No site work scheduled' : 'Nothing to crew yet'}
-          description={
-            hasOrders
-              ? 'Only self-performed and subcontracted lines can be crewed onto a day.'
-              : 'Nothing sold on this job needs crewing until it has been ordered.'
-          }
+          title="No site work scheduled"
+          description="Schedule a crew or subcontractor for install, punch or service."
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">

@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public.bids (
   site_address text,
   due_date date,
   status text NOT NULL DEFAULT 'draft'
-    CHECK (status IN ('draft','sent','won','lost','archived','change_order')),
+    CHECK (status IN ('draft','sent','won','lost','archived')),
   current_version_id uuid,
   won_variation_id uuid,
   project_id uuid REFERENCES public.projects(id) ON DELETE SET NULL,
@@ -266,13 +266,30 @@ ON CONFLICT DO NOTHING;
 -- attachments: allow bid files
 ALTER TABLE public.attachments DROP CONSTRAINT IF EXISTS attachments_entity_type_check;
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_entity_type_check
-  CHECK (entity_type IN ('project','proposal','company','sales_order','order_line','vendor_po',
-    'acknowledgment','receipt','work_order','punch_item','bid'));
+  CHECK (entity_type IN ('project','proposal','company','receipt','work_order','punch_item','bid'));
 ALTER TABLE public.attachments DROP CONSTRAINT IF EXISTS attachments_document_type_check;
 ALTER TABLE public.attachments ADD CONSTRAINT attachments_document_type_check
-  CHECK (document_type IN ('acknowledgment','packing_slip','bill_of_lading','damage_photo',
+  CHECK (document_type IN ('packing_slip','bill_of_lading','damage_photo',
     'vendor_invoice','customer_invoice','quote','proposal','drawing','specification','spec_file',
     'photo','contract','other','sif','spreadsheet','request'));
+
+-- Back-office links to proposals (those tables run first, so the FKs land here).
+-- Composite keys keep a line on its own organization's bid line, and a change
+-- order's versions on its own bid.
+ALTER TABLE public.bid_lines ADD CONSTRAINT bid_lines_id_org_key UNIQUE (id, organization_id);
+ALTER TABLE public.bid_versions ADD CONSTRAINT bid_versions_id_bid_key UNIQUE (id, bid_id);
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['shipment_lines','receipt_lines','work_order_lines'] LOOP
+    EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT IF EXISTS %1$s_bid_line_fkey', t);
+    EXECUTE format('ALTER TABLE public.%1$s ADD CONSTRAINT %1$s_bid_line_fkey FOREIGN KEY (bid_line_id, organization_id) REFERENCES public.bid_lines(id, organization_id) ON DELETE SET NULL (bid_line_id)', t);
+  END LOOP;
+END $$;
+ALTER TABLE public.change_orders DROP CONSTRAINT IF EXISTS change_orders_from_version_fkey;
+ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_from_version_fkey
+  FOREIGN KEY (from_version_id, bid_id) REFERENCES public.bid_versions(id, bid_id) ON DELETE SET NULL (from_version_id);
+ALTER TABLE public.change_orders DROP CONSTRAINT IF EXISTS change_orders_to_version_fkey;
+ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_to_version_fkey
+  FOREIGN KEY (to_version_id, bid_id) REFERENCES public.bid_versions(id, bid_id) ON DELETE SET NULL (to_version_id);
 
 -- One usage log for all AI calls
 ALTER TABLE public.proposal_ai_usage

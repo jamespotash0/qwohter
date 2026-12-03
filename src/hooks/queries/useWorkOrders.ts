@@ -1,10 +1,8 @@
 /**
  * React Query hooks for crews and work orders.
  *
- * Completing a work order writes `installed` events, so it invalidates the
- * sales order and project namespaces as well as its own — fulfillment
- * quantities, order status, project stage, and the activity feed are all
- * derived from those events and every one of them changes.
+ * Creating or completing a work order moves the job's stage and activity, so it
+ * invalidates the project hub as well as its own namespace.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +11,6 @@ import {
   getCrews,
   createCrew,
   updateCrew,
-  planSchedulableLines,
   createWorkOrder,
   getWorkOrdersForProject,
   getWorkOrderLines,
@@ -21,12 +18,10 @@ import {
   type Crew,
   type WorkOrder,
   type WorkOrderLine,
-  type SchedulableLine,
   type CreateWorkOrderInput,
   type WorkOrderLineInput,
   type LineCompletion,
 } from '@/services/workOrdersService';
-import { salesOrderKeys } from './useSalesOrders';
 import { projectHubKeys } from './useProjectHub';
 import { calendarQueryKeys } from './useCalendarEvents';
 
@@ -34,7 +29,6 @@ export type {
   Crew,
   WorkOrder,
   WorkOrderLine,
-  SchedulableLine,
   WorkType,
   WorkOrderStatus,
 } from '@/services/workOrdersService';
@@ -43,8 +37,6 @@ export const workOrderKeys = {
   all: ['work-orders'] as const,
   crews: (organizationId: string, includeInactive: boolean) =>
     [...workOrderKeys.all, 'crews', organizationId, includeInactive] as const,
-  schedulable: (salesOrderId: string) =>
-    [...workOrderKeys.all, 'schedulable', salesOrderId] as const,
   forProject: (projectId: string) =>
     [...workOrderKeys.all, 'project', projectId] as const,
   lines: (workOrderId: string) => [...workOrderKeys.all, 'lines', workOrderId] as const,
@@ -104,19 +96,6 @@ export function useUpdateCrew() {
 // Work orders
 // ============================================================================
 
-/** Lines this order still needs crewing — self-performed and subcontracted. */
-export function useSchedulableLines(salesOrderId?: string) {
-  return useQuery({
-    queryKey: workOrderKeys.schedulable(salesOrderId ?? '__pending__'),
-    enabled: !!salesOrderId,
-    staleTime: 30 * 1000,
-    queryFn: async (): Promise<SchedulableLine[]> => {
-      if (!salesOrderId) return [];
-      return planSchedulableLines(salesOrderId);
-    },
-  });
-}
-
 export function useWorkOrdersForProject(projectId?: string) {
   return useQuery({
     queryKey: workOrderKeys.forProject(projectId ?? '__pending__'),
@@ -160,14 +139,12 @@ export function useCreateWorkOrder() {
     }) => createWorkOrder(workOrder, lines),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all });
-      queryClient.invalidateQueries({ queryKey: salesOrderKeys.all });
       queryClient.invalidateQueries({ queryKey: projectHubKeys.all });
       queryClient.invalidateQueries({ queryKey: calendarQueryKeys.all });
     },
   });
 }
 
-/** Completing writes `installed` events, so everything derived from them moves. */
 export function useCompleteWorkOrder() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -180,7 +157,6 @@ export function useCompleteWorkOrder() {
     }) => completeWorkOrder(workOrderId, lines),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all });
-      queryClient.invalidateQueries({ queryKey: salesOrderKeys.all });
       queryClient.invalidateQueries({ queryKey: projectHubKeys.all });
     },
   });

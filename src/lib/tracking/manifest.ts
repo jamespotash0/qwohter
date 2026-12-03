@@ -1,16 +1,14 @@
 /**
- * Shipment manifest.
+ * Free-text delivery and install lines, from what someone typed.
  *
- * What the vendor says is on the truck, from what someone typed. Pure and
- * separate for the same reason receiving's totals are: the visible rows narrow
- * as the order's lines load, while the entry map only ever grows, and a footer
- * that sums the map reports quantities for lines nobody can see.
- *
- * `visibleLineIds` is the authority, everywhere.
+ * Shared by shipments, receipts and work orders: a description and a quantity
+ * (receipts add damage). Blank or zero rows are dropped, never saved.
  */
 
-export interface ShipmentEntry {
-  shipped: string;
+export interface LineEntry {
+  description: string;
+  quantity: string;
+  damaged?: string;
 }
 
 const qty = (value: string | undefined): number => {
@@ -18,48 +16,36 @@ const qty = (value: string | undefined): number => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
-export interface ShipmentTotals {
-  shipped: number;
+export interface CleanLine {
+  description: string;
+  quantity: number;
+  quantity_damaged: number;
+}
+
+export const cleanLines = (entries: LineEntry[]): CleanLine[] =>
+  entries
+    .map(e => ({
+      description: e.description.trim(),
+      quantity: qty(e.quantity),
+      quantity_damaged: qty(e.damaged),
+    }))
+    .filter(l => l.description && (l.quantity > 0 || l.quantity_damaged > 0));
+
+export interface LineTotals {
+  quantity: number;
+  damaged: number;
   lineCount: number;
 }
 
-export const summarizeShipment = (
-  entries: Record<string, ShipmentEntry | undefined>,
-  visibleLineIds: string[]
-): ShipmentTotals => {
-  let shipped = 0;
-  let lineCount = 0;
-
-  for (const id of visibleLineIds) {
-    const n = qty(entries[id]?.shipped);
-    if (n > 0) {
-      shipped += n;
-      lineCount += 1;
-    }
-  }
-
-  return { shipped, lineCount };
-};
-
-export interface ShipmentLinePayload {
-  order_line_id: string;
-  quantity_shipped: number;
-}
-
-export const buildShipmentLines = (
-  entries: Record<string, ShipmentEntry | undefined>,
-  visibleLineIds: string[]
-): ShipmentLinePayload[] => {
-  const payload: ShipmentLinePayload[] = [];
-
-  for (const id of visibleLineIds) {
-    const quantity_shipped = qty(entries[id]?.shipped);
-    if (quantity_shipped === 0) continue;
-    payload.push({ order_line_id: id, quantity_shipped });
-  }
-
-  return payload;
-};
+export const sumLines = (entries: LineEntry[]): LineTotals =>
+  cleanLines(entries).reduce(
+    (t, l) => ({
+      quantity: t.quantity + l.quantity,
+      damaged: t.damaged + l.quantity_damaged,
+      lineCount: t.lineCount + 1,
+    }),
+    { quantity: 0, damaged: 0, lineCount: 0 }
+  );
 
 /**
  * Whether a shipment can be saved at all.

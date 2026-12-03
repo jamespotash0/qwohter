@@ -578,24 +578,20 @@ in "Installing" with nothing received is a job somebody has stopped looking at.
 (`project_workflow_columns`), so it cannot carry a fixed lifecycle — which is
 exactly why the derived stage sits beside it rather than replacing it.
 
-Stages run Quoted → Released → Ordering → Awaiting delivery → Receiving →
-Installing → Ready to bill, and are chosen by what has happened **latest**, not
-by what is still incomplete. A job with product arriving and a crew on site
-reads `Installing`, because that is what a PM needs to know.
+Stages run Won → Awaiting delivery → Receiving → Installing → Ready to bill
+(every live work order complete), and are chosen by what has happened
+**latest**, not by what is still incomplete. A job with product arriving and a
+crew on site reads `Installing`, because that is what a PM needs to know. See
+[BACK_OFFICE.md](BACK_OFFICE.md).
 
 ### Activity is derived, not logged
 
 `project_activity` UNIONs `project_notes` with events read from the tables that
-already hold those facts — sales orders, manufacturer orders, acknowledgments,
-receipts, change orders, work orders.
+already hold those facts — shipments, receipts, change orders, work orders.
 
 A written activity log would be a second copy of those facts, and the copy is
 what goes stale, drifts, or silently stops being written when a code path
 changes. Deriving costs a little on read and cannot lie.
-
-It pays off immediately: an acknowledgment appears in the feed as *"Costs
-15,336.00 more than quoted"* without anything having to remember to write it
-there.
 
 **Pinned notes lead regardless of age.** Dock hours, elevator bookings, and
 COI requirements stay true for months; burying them under a week of status
@@ -608,17 +604,15 @@ the system is the gap between *requested* and *priced* — that is where a deale
 does work nobody has agreed to pay for, so the panel warns on unpriced ones and
 `sell_delta` stays `NULL` rather than showing a confident zero.
 
-An approved change order becomes **its own sales order** rather than editing the
-original, which is what `sales_orders` was built for. Rewriting the signed order
-in place would destroy the record of what the customer actually agreed to.
+Statuses are `open → sent → signed | declined` (design §20); on a won proposal a
+change order starts a new version rather than editing the signed one, so the
+record of what the customer agreed to survives. `signed` and `declined`
+require a `responded_at`, enforced by a CHECK.
 
-`Approved` and `Rejected` require a `responded_at`, enforced by a CHECK.
+### Header counts
 
-### Margin, twice
-
-The header shows quoted margin and margin after acknowledgments. The second is
-the honest one — it is quoted margin less the acknowledged cost variance rolled
-up across every order on the job, and it is usually smaller.
+The header shows shipped / received / damaged / installed, summed from the
+shipment, receipt and work-order lines.
 
 ### Key files
 
@@ -628,7 +622,7 @@ up across every order on the job, and it is usually smaller.
 | Activity feed | `src/components/features/projects/ProjectActivityFeed.tsx` |
 | Change orders | `src/components/features/projects/ChangeOrdersPanel.tsx` |
 | Service / hooks | `src/services/projectHubService.ts`, `src/hooks/queries/useProjectHub.ts` |
-| Migration | `supabase/migrations/20260824110000_project_hub.sql` |
+| Migration | `supabase/migrations/20260819100000_dealer_back_office.sql` |
 
 ---
 
@@ -636,8 +630,8 @@ up across every order on the job, and it is usually smaller.
 
 **Where:** the project's **Billing** tab. `src/lib/billing/milestones.ts`
 
-The last link in the chain the project hub describes: a job that has been sold,
-ordered, delivered, and installed becomes money owed.
+The last link in the chain the project hub describes: a job that has been
+signed, delivered, and installed becomes money owed.
 
 ### Prompted, never automatic
 
@@ -650,20 +644,19 @@ person accepts.
 ### Phases release on events, not dates
 
 The default schedule is **milestone-triggered**, because a deposit is earned
-when the order is placed, not on the 15th:
+when the contract is signed, not on the 15th:
 
 | Phase | Releases on | Reads |
 |-------|-------------|-------|
-| Deposit on order | 50% | anything ordered |
+| Deposit on signing | 50% | a signature, a won bid, or (legacy) a Won proposal — labelled "Won / signed" |
 | On delivery | 40% | anything received |
-| Final on completion | 10% | everything installed |
+| Final on completion | 10% | every work order complete, or (no work orders) every shipment delivered or received |
 
 `delivered` fires on the **first** delivery, not the last. Holding a delivery
 payment until the final carton arrives finances the manufacturer's back-order
 out of the dealer's own working capital.
 
-`complete` is the only one that requires the whole quantity — and an empty order
-never reads as complete.
+A job with neither work orders nor shipments never reads as complete.
 
 An **unrecognised milestone key never qualifies**. Guessing would invoice a
 customer for something that may not have happened, which is the one mistake in

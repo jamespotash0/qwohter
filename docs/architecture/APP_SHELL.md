@@ -90,17 +90,13 @@ rather than sub-items of a "Board" parent.
 
 ### What is deliberately absent
 
-Two former entries — **Orders** and **Acknowledgments** — were stages of a job
-rather than places. An order belongs to the job that sold it, and an
-unanswered acknowledgment belongs in the cross-job queue with everything else
-waiting on a person. Neither is unreachable:
+Ordering (sales orders, acknowledgments, rate drift) was removed with the
+Division 10 back-office rewrite; `/orders`, `/orders/:id` and
+`/acknowledgments` no longer exist.
 
 | Old route | Now |
 |-----------|-----|
-| `/orders` | Redirects to `/project-board` |
-| `/orders/:id` | Resolves to the job that owns the order (`OrderRedirect`) |
-| `/acknowledgments` | Redirects to `/dashboard?q=acks` |
-| `/today` | Redirects to `/dashboard` (keeps `?q=`); `?q=drift` goes to `/analytics?tab=drift` |
+| `/today` | Redirects to `/dashboard` (keeps `?q=`) |
 
 Creating an order happens on the job page, where the proposal and project it
 needs are already in hand. Importing a specification happens earlier still — on

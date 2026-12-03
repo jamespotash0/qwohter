@@ -13,7 +13,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runAsk, ASK_MODEL } from '../_shared/ask/run.ts';
 import type { AskDeps } from '../_shared/ask/run.ts';
 import { READ_NAMES } from '../_shared/ask/tools.ts';
-import { bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeOrder, shapeProject, shapeProposal, shapeWork } from '../_shared/ask/read.ts';
+import { bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeProject, shapeProposal, shapeWork } from '../_shared/ask/read.ts';
 import { costUsd } from '../_shared/proposal-engine/generate.ts';
 import type { Usage } from '../_shared/bid/ingest.ts';
 
@@ -26,7 +26,6 @@ const json = (body: unknown, status = 200) =>
 
 const HISTORY = 20;
 const MAX_MESSAGE = 4000;
-const DONE_ORDER = ['Complete', 'Cancelled'];
 
 // deno-lint-ignore no-explicit-any
 type Client = any;
@@ -46,9 +45,7 @@ async function currentTotals(db: Client, bids: In[]) {
   return new Map(found.map((v) => [v.id, v.totals]));
 }
 
-// "Late" rules (also stated in the docs): job = target completion date passed and the proposal not complete;
-// order = requested delivery date passed and not Complete/Cancelled. Unacknowledged = a manufacturer PO placed
-// with the portal and not yet acknowledged (vendor_po_progress.derived_status = 'Placed').
+// "Late" rule (also stated in the docs): job = target completion date passed and the proposal not complete.
 function readTools(db: Client, org: string) {
   const run: Record<string, (i: In) => Promise<unknown>> = {
     async search_records(i) {
@@ -108,19 +105,6 @@ function readTools(db: Client, org: string) {
         .eq('organization_id', org).eq('proposals.is_complete', false);
       if (i.late === true) q = q.lt('completion_date', today());
       return cap(rows(await q.order('completion_date', { ascending: true, nullsFirst: false }).limit(25))).map(shapeProject);
-    },
-
-    async list_orders(i) {
-      let q = db.from('sales_orders').select('id, order_number, status, requested_delivery_date, project_id, projects(proposals(project_name))')
-        .eq('organization_id', org).not('status', 'in', `(${DONE_ORDER.join(',')})`);
-      if (i.late === true) q = q.lt('requested_delivery_date', today());
-      if (i.unacknowledged === true) {
-        const pos = rows(await db.from('vendor_po_progress').select('sales_order_id').eq('organization_id', org).eq('derived_status', 'Placed').limit(25)); // the view has no timestamp to order by
-        const ids = [...new Set(pos.map((p) => p.sales_order_id))];
-        if (!ids.length) return [];
-        q = q.in('id', ids);
-      }
-      return cap(rows(await q.order('requested_delivery_date', { ascending: true, nullsFirst: false }).limit(25))).map(shapeOrder);
     },
 
     async get_schedule(i) {

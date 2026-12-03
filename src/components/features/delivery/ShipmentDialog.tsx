@@ -16,7 +16,7 @@
  *     quantities is exactly how tracking numbers end up in a spreadsheet.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Truck, MagicWand } from '@phosphor-icons/react';
 import {
   Dialog,
@@ -40,26 +40,22 @@ import {
 } from '@/components/ui/select';
 import { useCreateShipment, useDetectCarrier } from '@/hooks/queries/useShipments';
 import { InlineError } from '@/components/common/InlineError';
-import { useOrderLines, useOrderFulfillment } from '@/hooks/queries/useSalesOrders';
-import { usePOLines } from '@/hooks/queries/useVarianceQueue';
 import {
   CARRIER_OPTIONS,
   isManualCarrierCode,
   carrierName,
-  summarizeShipment,
-  buildShipmentLines,
+  cleanLines,
+  sumLines,
   canSaveShipment,
-  type ShipmentEntry,
+  type LineEntry,
 } from '@/lib/tracking';
+import { LineEntries, blankLine } from './LineEntries';
 
 interface ShipmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   organizationId: string;
-  salesOrderId: string;
-  vendorPOId?: string | null;
-  poNumber?: string | null;
-  manufacturerName?: string | null;
+  projectId: string;
 }
 
 const GROUPS: Array<'Parcel' | 'Freight' | 'Direct'> = ['Freight', 'Parcel', 'Direct'];
@@ -68,14 +64,8 @@ export function ShipmentDialog({
   open,
   onOpenChange,
   organizationId,
-  salesOrderId,
-  vendorPOId,
-  poNumber,
-  manufacturerName,
+  projectId,
 }: ShipmentDialogProps) {
-  const { data: allLines = [] } = useOrderLines(salesOrderId);
-  const { data: fulfillment = {} } = useOrderFulfillment(salesOrderId);
-  const { data: poLines = [] } = usePOLines(vendorPOId ?? undefined);
   const createShipment = useCreateShipment();
   const detect = useDetectCarrier();
 
@@ -86,7 +76,7 @@ export function ShipmentDialog({
   const [billOfLading, setBillOfLading] = useState('');
   const [shipDate, setShipDate] = useState('');
   const [pieceCount, setPieceCount] = useState('');
-  const [entries, setEntries] = useState<Record<string, ShipmentEntry>>({});
+  const [entries, setEntries] = useState<LineEntry[]>([blankLine()]);
 
   const isManual = isManualCarrierCode(carrierCode) || carrierCode === '__other__';
   const isFreight =
@@ -101,24 +91,11 @@ export function ShipmentDialog({
     setBillOfLading('');
     setShipDate(new Date().toISOString().slice(0, 10));
     setPieceCount('');
-    setEntries({});
+    setEntries([blankLine()]);
     createShipment.reset();
   }, [open]);
 
-  // Scoped to the manufacturer order when there is one — same reasoning as the
-  // receiving dialog: a Steelcase line recorded as shipped on a Haworth truck
-  // saves cleanly, reads as progress, and is wrong.
-  const lines = useMemo(() => {
-    const allowed =
-      vendorPOId && poLines.length > 0
-        ? new Set(poLines.map(l => l.order_line_id))
-        : null;
-    const scoped = allowed ? allLines.filter(l => allowed.has(l.id)) : allLines;
-    return scoped.filter(l => Number(fulfillment[l.id]?.qty_to_receive ?? 0) > 0);
-  }, [allLines, poLines, vendorPOId, fulfillment]);
-
-  const visibleIds = useMemo(() => lines.map(l => l.id), [lines]);
-  const totals = useMemo(() => summarizeShipment(entries, visibleIds), [entries, visibleIds]);
+  const totals = sumLines(entries);
 
   /**
    * Carrier detection, on leaving the number field.
@@ -149,8 +126,7 @@ export function ShipmentDialog({
       await createShipment.mutateAsync({
         shipment: {
           organization_id: organizationId,
-          sales_order_id: salesOrderId,
-          vendor_po_id: vendorPOId ?? null,
+          project_id: projectId,
           carrier_code: resolvedCode,
           carrier_name:
             carrierCode === '__other__'
@@ -165,7 +141,7 @@ export function ShipmentDialog({
           // never spends a lookup on it and the UI never shows it as stale.
           tracking_provider: isManual ? 'manual' : undefined,
         },
-        lines: buildShipmentLines(entries, visibleIds),
+        lines: cleanLines(entries).map(({ description, quantity }) => ({ description, quantity })),
       });
       onOpenChange(false);
     } catch {
@@ -177,12 +153,8 @@ export function ShipmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            Record shipment
-            {manufacturerName ? ` — ${manufacturerName}` : ''}
-          </DialogTitle>
+          <DialogTitle>Record shipment</DialogTitle>
           <DialogDescription>
-            {poNumber ? `Against order ${poNumber}. ` : ''}
             Status, ETA, and scans come from the carrier once this is saved — there
             is nothing to type for those.
           </DialogDescription>
@@ -225,7 +197,7 @@ export function ShipmentDialog({
                   id="shp-other"
                   value={otherCarrier}
                   onChange={e => setOtherCarrier(e.target.value)}
-                  placeholder="As the acknowledgment names them"
+                  placeholder="As the paperwork names them"
                   className="h-9"
                 />
               </div>
@@ -247,7 +219,7 @@ export function ShipmentDialog({
             <p className="rounded-lg border border-dashed border-gray-300 dark:border-gray-700 px-3 py-2.5 text-xs text-gray-500">
               This carrier has no tracking service to ask, so its status is
               yours to move by hand. Recording it here still puts the delivery on
-              the order, the schedule, and the receiving screen.
+              the job, the schedule, and the receiving screen.
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -323,71 +295,15 @@ export function ShipmentDialog({
           )}
 
           {/* The manifest. Optional throughout. */}
-          {lines.length > 0 && (
-            <div className="space-y-1.5">
-              <Label className="text-xs">
-                What the vendor says is on it
-                <span className="ml-1.5 font-normal text-gray-400">
-                  optional — receiving counts it again anyway
-                </span>
-              </Label>
-              <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 max-h-72 overflow-y-auto">
-                <table className="w-full min-w-[520px] text-sm">
-                  <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 text-left text-xs uppercase tracking-wide text-gray-500">
-                    <tr>
-                      <th className="px-3 py-2.5 w-10">#</th>
-                      <th className="px-3 py-2.5">Item</th>
-                      <th className="px-3 py-2.5 text-right w-20">Owed</th>
-                      <th className="px-3 py-2.5 w-28">Shipped</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map(line => {
-                      const owed = Number(fulfillment[line.id]?.qty_to_receive ?? 0);
-                      return (
-                        <tr
-                          key={line.id}
-                          className="border-t border-gray-100 dark:border-gray-700/50"
-                        >
-                          <td className="px-3 py-2 text-xs text-gray-400 tabular-nums">
-                            {line.line_number}
-                          </td>
-                          <td className="px-3 py-2">
-                            <p className="text-gray-900 dark:text-gray-100">
-                              {line.description}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {[line.manufacturer_name, line.model_number]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </p>
-                          </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-gray-500">
-                            {owed}
-                          </td>
-                          <td className="px-2 py-2">
-                            <Input
-                              type="number"
-                              min={0}
-                              value={entries[line.id]?.shipped ?? ''}
-                              onChange={e =>
-                                setEntries(prev => ({
-                                  ...prev,
-                                  [line.id]: { shipped: e.target.value },
-                                }))
-                              }
-                              aria-label={`Quantity shipped for line ${line.line_number}`}
-                              className="h-8 tabular-nums"
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium">
+              What the vendor says is on it
+              <span className="ml-1.5 font-normal text-gray-400">
+                optional — receiving counts it again anyway
+              </span>
+            </p>
+            <LineEntries lines={entries} onChange={setEntries} quantityLabel="Shipped" />
+          </div>
         </div>
 
         <InlineError message={createShipment.error?.message} />
@@ -395,10 +311,10 @@ export function ShipmentDialog({
         <DialogFooter className="items-center gap-3 sm:justify-between">
           <span className="text-sm text-gray-500">
             <Truck className="inline w-4 h-4 mr-1.5 -mt-0.5" />
-            {totals.shipped > 0 ? (
+            {totals.quantity > 0 ? (
               <>
                 <span className="tabular-nums font-medium text-gray-900 dark:text-gray-100">
-                  {totals.shipped}
+                  {totals.quantity}
                 </span>{' '}
                 across {totals.lineCount} line{totals.lineCount === 1 ? '' : 's'}
               </>
