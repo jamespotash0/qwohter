@@ -1,7 +1,7 @@
 // Tool-use loop for the dashboard assistant. Action tools are recorded, never run.
 import { costUsd } from '../proposal-engine/generate.ts';
 import type { Usage } from '../bid/ingest.ts';
-import { ACTION_TOOLS, READ_NAMES, READ_TOOLS, isActionTool } from './tools.ts';
+import { ACTION_TOOLS, READ_NAMES, READ_TOOLS, isActionTool, isAppHref } from './tools.ts';
 
 type Block = { type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: unknown };
 export interface AskDeps {
@@ -16,6 +16,8 @@ const MAX_ROUNDS = 6;
 const TOO_LONG = 'That took too many steps; try asking more specifically.';
 
 const SYSTEM = `You are the dealer's assistant on their dashboard. Be warm and brief, and use plain trade words.
+The dealer calls bids "proposals"; the tools and records say bid, but always say proposal to the dealer.
+When you name a record, give its number and name (e.g. "B-1009 chat smoke") so records with the same name stay distinguishable.
 Answer only from tool results. Never state a number that is not in a tool result; if you lack the data, say so or call a tool.
 To change a price, use open_bid_chat; you cannot change prices yourself.
 Action tools only propose; the dealer confirms before anything happens. Fill summary with one plain line.
@@ -51,8 +53,9 @@ export async function runAsk(history: { role: 'user' | 'assistant'; content: str
         try {
           out = await deps.runReadTool(u.name, u.input);
           for (const r of rowsOf(out)) {
-            const row = r as { href?: unknown; name?: unknown; title?: unknown };
-            if (typeof row?.href === 'string' && !turn.links.some((l) => l.href === row.href)) turn.links.push({ label: String(row.name ?? row.title ?? row.href), href: row.href });
+            const row = r as { href?: unknown; label?: unknown; name?: unknown; title?: unknown };
+            const href = row?.href;
+            if (isAppHref(href) && !turn.links.some((l) => l.href === href)) turn.links.push({ label: String(row.label ?? row.name ?? row.title ?? href), href });
           }
         } catch (e) { out = { error: e instanceof Error ? e.message : 'Tool failed' }; isError = true; }
       }

@@ -33,3 +33,11 @@ describe('ask read shaping', () => {
     expect(shapeCompany({ id: 'c', name: 'Acme' })).toMatchObject({ name: 'Acme', href: '/contacts' });
   });
 });
+
+describe('ask link labels', () => {
+  it('puts the record number before the name', () => {
+    expect(shapeBid({ id: 'b', name: 'chat smoke', bid_number: 'B-1009' }).label).toBe('B-1009 chat smoke');
+    expect(shapeBid({ id: 'b', name: '', bid_number: 'B-1' }).label).toBe('B-1');
+    expect(shapeProposal({ id: 'p', proposal_number: 'P-7', project_name: 'Tower' }).label).toBe('P-7 Tower');
+  });
+});

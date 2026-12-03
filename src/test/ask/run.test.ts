@@ -82,3 +82,16 @@ describe('runAsk', () => {
     expect(turn.links).toEqual([{ label: 'A', href: '/a' }]);
   });
 });
+
+describe('runAsk links', () => {
+  it('keeps only in-app paths and prefers a record label', async () => {
+    const run = vi.fn(async () => [
+      { name: 'smoke', label: 'B-1009 smoke', href: '/bids/b1' },
+      { name: 'js', href: 'javascript:alert(1)' },
+      { name: 'ext', href: '//evil.test/x' },
+      { name: 'abs', href: 'https://evil.test' },
+    ]);
+    const turn = await runAsk([], 'x', fake([toolUse('t1', 'list_bids', {}), text('ok')], run));
+    expect(turn.links).toEqual([{ label: 'B-1009 smoke', href: '/bids/b1' }]);
+  });
+});

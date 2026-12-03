@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ask, type AskMessage, type AskTurn } from '@/services/askService';
 import { useBidUpload } from '@/components/features/bids/useBidUpload';
+import { isAppHref } from '@shared/ask/tools.ts';
 import { AskBox } from './AskBox';
 import { ActionCard } from './ActionCard';
 
@@ -28,7 +29,9 @@ export function AskThread({ orgId }: { orgId: string | undefined }) {
       const turn = await ask(history, message);
       setTurns(t => [
         ...t,
-        { role: 'assistant', content: turn.reply || 'Here is what I found.', actions: turn.actions ?? [], links: turn.links ?? [] },
+        { role: 'assistant', content: turn.reply || 'Here is what I found.', actions: turn.actions ?? [],
+          // Model-supplied: an external or javascript: href must never become a link.
+          links: (turn.links ?? []).filter(l => isAppHref(l.href)) },
       ]);
     } catch (e) {
       // Drop the unanswered question so the next ask's history stays user/assistant pairs.
@@ -85,8 +88,8 @@ export function AskThread({ orgId }: { orgId: string | undefined }) {
                     ))}
                   </div>
                 )}
-                {t.actions.map(a => (
-                  <ActionCard key={a.id} action={a} orgId={orgId} />
+                {t.actions.map((a, n) => (
+                  <ActionCard key={`${a.id}-${n}`} action={a} orgId={orgId} />
                 ))}
               </div>
             )

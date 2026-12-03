@@ -28,3 +28,6 @@ export const ACTION_TOOLS: ToolDef[] = [
 const ACTION_NAMES = new Set(ACTION_TOOLS.map((t) => t.name));
 export const isActionTool = (name: string): boolean => ACTION_NAMES.has(name);
 export const READ_NAMES = new Set(READ_TOOLS.map((t) => t.name));
+
+// Links render in the app; only same-origin paths, never a scheme or a protocol-relative //host.
+export const isAppHref = (href: unknown): href is string => typeof href === 'string' && /^\/(?!\/)/.test(href);
