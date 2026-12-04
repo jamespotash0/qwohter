@@ -23,6 +23,7 @@ import { InlineError } from "@/components/common/InlineError";
 import { validateInviteTokenDetailed, validateSignupInviteToken } from "@/utils/inviteTokens";
 import { checkInviteRateLimit, logInviteAttempt, getUserIpAddress } from "@/utils/rateLimiting";
 import { tempSignupService } from "@/services/tempSignupService";
+import { onboardingStateHelpers } from "@/services/onboardingStateService";
 import { supabase } from "@/integrations/supabase/client";
 import * as authService from "@/auth/services/authService";
 import { stripeService } from "@/services/stripeService";
@@ -398,8 +399,11 @@ const Auth = () => {
 
       if (savedState) {
         const session = await authService.getSession();
+        // getSession only reads the browser; getUser asks the server whether that user still exists.
+        const { data: { user: liveUser } } = session ? await supabase.auth.getUser() : { data: { user: null } };
+        if (session && !liveUser) await supabase.auth.signOut().catch(() => {});
 
-        if (!session || (savedState.userId && session.user.id !== savedState.userId)) {
+        if (!session || !liveUser || (savedState.userId && session.user.id !== savedState.userId)) {
           clearAuthState();
           // Also clear temp signup data to prevent OTP state from being restored
           tempSignupService.clear();
@@ -411,7 +415,14 @@ const Auth = () => {
           if (savedState.organizationId) authFlow.setOrganizationId(savedState.organizationId);
 
           if (savedState.step && savedState.step !== 'auth') {
-            authFlow.setStep(savedState.step as any);
+            // The saved step can be stale (finished elsewhere, data changed); ask the server what's left.
+            const next = await onboardingStateHelpers.determineOnboardingStep(session.user.id);
+            if (!next) {
+              clearAuthState();
+              navigate('/dashboard', { replace: true });
+              return;
+            }
+            authFlow.setStep(next as any);
           }
           return;
         }
@@ -1030,10 +1041,10 @@ const Auth = () => {
                   <button
                     type="button"
                     onClick={handleSwitchAccount}
-                    className="text-xs text-[#171717]/40 hover:text-[#171717]/60 transition-colors"
+                    className="text-sm font-medium text-[#171717]/70 underline-offset-4 hover:text-[#171717] hover:underline transition-colors"
                     style={{ fontFamily: 'Urbanist, sans-serif' }}
                   >
-                    Use a different account
+                    Sign out and use a different account
                   </button>
                 </div>
               )}

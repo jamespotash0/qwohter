@@ -47,7 +47,7 @@ export function LineRow({ line, bidId, sell, locked }: { line: BidLine; bidId: s
       <TableRow className="group">
         {editing ? (
           <>
-            <TableCell className={`whitespace-nowrap text-xs ${muted}`}>{line.part_number}</TableCell>
+            <TableCell className={`whitespace-nowrap font-mono text-xs ${muted}`}>{line.part_number}</TableCell>
             <TableCell><Input className="h-8" value={desc} onChange={e => setDesc(e.target.value)} aria-label="Description" /></TableCell>
             <TableCell><Input className="ml-auto h-8 w-16 text-right" value={qty} onChange={e => setQty(e.target.value)} aria-label="Quantity" /></TableCell>
             <TableCell>
@@ -61,7 +61,7 @@ export function LineRow({ line, bidId, sell, locked }: { line: BidLine; bidId: s
           </>
         ) : (
           <>
-            <TableCell className={`${pointer} whitespace-nowrap text-xs ${muted}`} onClick={edit}>{line.part_number ?? '—'}</TableCell>
+            <TableCell className={`${pointer} whitespace-nowrap font-mono text-xs ${muted}`} onClick={edit}>{line.part_number ?? '—'}</TableCell>
             <TableCell className={`max-w-0 ${pointer}`} onClick={edit}>
               <span className="flex items-center gap-2" title={[line.description, ...line.options].join('\n')}>
                 {(review || reprice) && (

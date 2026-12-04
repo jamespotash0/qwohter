@@ -53,8 +53,11 @@ else user = must(await admin.auth.admin.createUser({ email, password, email_conf
 must(await admin.from('profiles').upsert({ id: user.id, email, full_name: 'Engine Dev' }, { onConflict: 'id' }), 'profile');
 
 // Org insert triggers create the default task and workflow columns.
+// Phone and address are set so sign-in skips the "Company details" onboarding step.
+const details = { phone_number: '(813) 555-0142', company_address: '4100 W Kennedy Blvd, Tampa, FL 33609' };
 let org = must(await admin.from('organizations').select('id').eq('name', orgName).limit(1), 'find org')[0];
-org ??= must(await admin.from('organizations').insert({ name: orgName, org_prefix: 'EWS' }).select('id').single(), 'create org');
+if (org) must(await admin.from('organizations').update(details).eq('id', org.id), 'update org');
+else org = must(await admin.from('organizations').insert({ name: orgName, org_prefix: 'EWS', ...details }).select('id').single(), 'create org');
 
 const member = must(await admin.from('memberships').select('id').eq('user_id', user.id).eq('organization_id', org.id), 'find membership')[0];
 if (member) must(await admin.from('memberships').update({ role: 'Owner', status: 'Active' }).eq('id', member.id), 'update membership');
