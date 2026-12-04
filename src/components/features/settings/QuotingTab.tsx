@@ -108,7 +108,7 @@ export function QuotingTab({ organizationId, canEdit }: { organizationId: string
 
   const greeting: Turn = { id: -1, role: 'assistant', content: kitGreeting(data.kit, samples), actions: [] };
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-[480px] flex-col">
+    <div className="flex h-[calc(100dvh-var(--shell-top)-5.5rem)] min-h-[480px] flex-col">
       {header}
       {greeting.content !== EMPTY_GREETING && (
         <details className="mb-3 text-sm">

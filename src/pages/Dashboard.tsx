@@ -156,7 +156,7 @@ const Dashboard = () => {
 
   // The shell scrolls the page; the chat must not, so fill exactly the content area (top bar 3.5rem + shell padding 3rem).
   return (
-    <div className="flex h-[calc(100dvh-6.5rem)] flex-col">
+    <div className="flex h-[calc(100dvh-var(--shell-top)-3rem)] flex-col">
       {/* Welcome Overlay for New Users */}
       {showWelcomeOverlay && (
         <div

@@ -20,8 +20,11 @@ import {
 } from "@/components/ui/sidebar";
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { useUser } from "@/auth";
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useRef } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { SidebarBrand } from "./SidebarBrand";
+import { SidebarAccount } from "./SidebarAccount";
+import { SLIDE } from "./sidebarMotion";
 
 interface MenuItem {
   title: string;
@@ -79,14 +82,7 @@ const menuGroups: MenuGroup[] = [
   },
 ];
 
-/**
- * Shared easing/duration for everything that moves when the sidebar opens.
- * Keeping the panel width, the labels and the header on one curve is what
- * makes the slide read as a single motion rather than several.
- */
-const SLIDE = "transition-[opacity,transform] duration-[180ms] ease-[cubic-bezier(0.32,0.72,0,1)]";
-
-export function AppSidebar() {
+export function AppSidebar({ onLogout }: { onLogout: () => void }) {
   const user = useUser();
   const { role: currentUserRole } = useCurrentOrganization(user?.id || '');
 
@@ -106,6 +102,12 @@ export function AppSidebar() {
   );
 
   const { state, setIsHovered } = useSidebar();
+  // A dock menu renders outside the sidebar; moving into it must not collapse the panel under it.
+  const dockMenuOpen = useRef(false);
+  const onDockMenu = useCallback((open: boolean) => {
+    dockMenuOpen.current = open;
+    if (!open) setIsHovered(false);
+  }, [setIsHovered]);
   const isCollapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
@@ -122,9 +124,10 @@ export function AppSidebar() {
       className="bg-sidebar-bg"
       collapsible="icon"
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseLeave={() => { if (!dockMenuOpen.current) setIsHovered(false); }}
     >
-      <SidebarContent className="px-0 pt-4 pb-6 flex-1">
+      <SidebarBrand />
+      <SidebarContent className="px-0 pt-2 pb-6 flex-1">
         {visibleGroups.map((group) => (
         <SidebarGroup
           key={group.label ?? "start"}
@@ -219,6 +222,7 @@ export function AppSidebar() {
         </SidebarGroup>
         ))}
       </SidebarContent>
+      <SidebarAccount onLogout={onLogout} onMenuOpenChange={onDockMenu} />
     </Sidebar>
   );
 }

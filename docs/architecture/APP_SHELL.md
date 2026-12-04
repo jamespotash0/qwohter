@@ -1,36 +1,43 @@
-# App Shell (Sidebar, Top Bar, Content)
+# App Shell (Sidebar, Content)
 
 > **Location:** `src/components/common/layout/`
 
-The authenticated app is framed by `MainLayout`, which composes three pieces:
+The authenticated app is framed by `MainLayout`. On desktop there is no top bar:
+the sidebar runs the full height, with the logo on top and a dock at the bottom.
 
 ```
-┌────────────────────────────────────────────────┐
-│ [logo]  [⇤] │           AppTopBar  [🔔][avatar] │
-├─────────────┼──────────────────────────────────┤
-│  AppSidebar │ ╭─ content panel (rounded top-left)
-│   (nav)     │ │  <page>                        │
+┌─────────────┬──────────────────────────────────┐
+│ [logo]      │ ╭─ content panel (rounded top-left)
+│  nav …      │ │  <page>                        │
+│             │ │                                │
+│ 🔔 Notifs   │ │                                │
+│ (ED) Name   │ │                                │
 └─────────────┴─┴────────────────────────────────┘
 ```
 
-The top bar spans the **full width**, above both the sidebar and the content.
-Its left cluster tracks the sidebar's width on the same easing, so the logo and
-mode toggle sit over the sidebar column without being part of the sidebar.
-
 | Component | File | Responsibility |
 |-----------|------|----------------|
-| `MainLayout` | `MainLayout.tsx` | Auth/membership gating, version polling, paywall, frame |
-| `AppSidebar` | `AppSidebar.tsx` | Primary navigation |
-| `AppTopBar` | `AppTopBar.tsx` | Logo + mode toggle (left), bell + profile menu (right) |
+| `MainLayout` | `MainLayout.tsx` | Auth/membership gating, version polling, paywall, frame; sets `--shell-top` |
+| `AppSidebar` | `AppSidebar.tsx` | Brand slot, primary navigation, dock |
+| `SidebarBrand` | `SidebarBrand.tsx` | Logo; hovering it swaps in the mode toggle |
+| `SidebarAccount` | `SidebarAccount.tsx` | Dock: notifications row and account row; menus open to the right |
+| `ProfileMenu` | `ProfileMenu.tsx` | Account menu (trial status, profile, settings, sign out) and `useAccountSummary` |
+| `AppTopBar` | `AppTopBar.tsx` | Phones only (`md:hidden`): menu button, logo, bell, avatar |
 | `SidebarModeToggle` | `SidebarModeToggle.tsx` | Cycles the sidebar display mode |
+
+While a dock menu is open the sidebar stays expanded in hover mode, because the
+menu renders outside it and moving into the menu would otherwise collapse it.
+
+`--shell-top` is the space above the content panel: 3.5rem on phones (top bar),
+0.5rem on desktop. Pages that size to the viewport use
+`calc(100dvh - var(--shell-top) - <their own padding>)`, never a hard-coded bar height.
 
 The content panel is rounded on the **top-left corner only** so it meets the
 sidebar with a soft edge and runs flush against the window elsewhere.
 
 ## Sidebar display modes
 
-The sidebar has two persisted modes, toggled by `SidebarModeToggle` in the top
-bar. State lives in `SidebarProvider`
+The sidebar has two persisted modes, toggled by `SidebarModeToggle` (hover the logo). State lives in `SidebarProvider`
 (`src/components/ui/sidebar/SidebarProvider.tsx`).
 
 | Mode | Behaviour | Icon |

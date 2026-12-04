@@ -1,11 +1,11 @@
 /**
  * NotificationBell Component
  *
- * Bell icon in the app top bar with an unread badge and a dropdown of recent
- * notifications. "View all" links through to the full notifications page.
+ * Bell with an unread badge and a dropdown of recent notifications. The
+ * sidebar passes its own trigger row; the mobile top bar uses the default icon. "View all" links through to the full notifications page.
  */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { Bell, Check, X } from '@phosphor-icons/react';
@@ -29,8 +29,17 @@ import type { Notification } from '@/lib/types/notifications';
 /** How many notifications the dropdown shows before deferring to "View all" */
 const PREVIEW_COUNT = 6;
 
-export function NotificationBell() {
-  const [isOpen, setIsOpen] = useState(false);
+interface Props {
+  /** Custom trigger, given the unread count. Must forward refs (a button). */
+  trigger?: (unreadCount: number) => ReactNode;
+  side?: 'right' | 'bottom';
+  align?: 'start' | 'end';
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function NotificationBell({ trigger, side = 'bottom', align = 'end', onOpenChange }: Props = {}) {
+  const [isOpen, setOpen] = useState(false);
+  const setIsOpen = (open: boolean) => { setOpen(open); onOpenChange?.(open); };
   const navigate = useNavigate();
   const user = useUser();
   const userId = user?.id;
@@ -61,7 +70,7 @@ export function NotificationBell() {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button
+        {trigger ? trigger(unreadCount) : <Button
           variant="ghost"
           size="sm"
           className="relative h-9 w-9 p-0 rounded-full hover:bg-[var(--sidebar-nav-bg-hover)]"
@@ -73,9 +82,9 @@ export function NotificationBell() {
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
-        </Button>
+        </Button>}
       </PopoverTrigger>
-      <PopoverContent className="w-96 p-0 rounded-xl overflow-hidden" align="end">
+      <PopoverContent className="w-96 p-0 rounded-xl overflow-hidden" side={side} align={align} sideOffset={8}>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--content-card-border)]">
           <h3 className="font-semibold text-sm text-[var(--content-header-text)]">Notifications</h3>

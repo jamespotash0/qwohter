@@ -98,7 +98,7 @@ export function PresentationTab({
 
   // Google Docs mode only - extend to fill available space
   return (
-    <div className="flex h-[calc(100vh-56px)] min-h-[500px] -mx-6 -mt-6 -mb-6">
+    <div className="flex h-[calc(100vh-var(--shell-top))] min-h-[500px] -mx-6 -mt-6 -mb-6">
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
         <GoogleDocsMode
