@@ -162,7 +162,6 @@ export function ChatPanel({ bid, messages, versions, documents, lines, fileNames
           uploading={upload.busy}
           picker={picker}
           placeholder={hasFiles ? 'Tell me how to price it' : 'Drop the quote, or tell me about the job'}
-          attachLabel="Add files to this proposal"
         />
         )}
       </div>
