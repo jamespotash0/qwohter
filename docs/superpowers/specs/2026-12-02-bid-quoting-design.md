@@ -190,7 +190,7 @@ The model never sees a tool that writes a price directly. All costs come from li
 ## 9. Database
 
 > **As built (2026-12-04, James):** bids folded into proposals before the first production push. There is no
-> `bids` table: quoting-flow proposals are `proposals` rows (`proposal_source = 'quote'`, statuses
+> `bids` table: quoting-flow proposals are `proposals` rows (`flow = 'quote'`, statuses
 > `Draft/Submitted/Won/Rejected`, `archived` boolean) with new columns `contact_id`, `company_id`, `due_date`,
 > `current_version_id`, `won_variation_id`. Children are `proposal_variations`, `proposal_files` (was
 > `bid_documents`), `proposal_lines`, `proposal_versions`, `proposal_messages`; every `bid_id` is `proposal_id`

@@ -17,7 +17,7 @@ export interface Contact {
   id: string;
   organization_id: string;
   full_name: string;
-  emails: string[]; // Array of email addresses (at least one required)
+  emails: string[]; // Email addresses; may be empty (a contact can be just a name)
   phones?: PhoneNumber[]; // Array of phone objects with number and type
   /**
    * Free-text employer. Superseded by company_id; retained as the pre-migration
@@ -38,7 +38,7 @@ export interface Contact {
 
 export interface CreateContactInput {
   full_name: string;
-  emails: string[]; // At least one email required
+  emails: string[]; // May be empty
   phones?: PhoneNumber[];
   company_name?: string;
   company_id?: string | null;

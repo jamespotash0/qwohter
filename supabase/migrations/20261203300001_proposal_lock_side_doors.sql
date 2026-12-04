@@ -1,22 +1,51 @@
 -- Close the lock's side doors: rows can't move between proposals, a change order only opens a won
 -- proposal, failed uploads don't block their own replacement, and line_no is backfilled in quote order.
 
--- Rejected is always locked; Won is locked unless a change order is open.
+-- Quote-flow proposals only: Rejected is always locked; Won or Paid is locked unless a change order is open.
 CREATE OR REPLACE FUNCTION public.proposal_is_locked(p uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (SELECT 1 FROM public.proposals WHERE id = p AND (status = 'Rejected' OR (status = 'Won'
-    AND NOT EXISTS (SELECT 1 FROM public.change_orders WHERE proposal_id = p AND status = 'open'))));
+  SELECT EXISTS (SELECT 1 FROM public.proposals WHERE id = p AND flow = 'quote' AND (status = 'Rejected'
+    OR (status IN ('Won', 'Paid')
+      AND NOT EXISTS (SELECT 1 FROM public.change_orders WHERE proposal_id = p AND status = 'open'))));
 $$;
 
--- UPDATE checks both sides, so a row can't leave a locked proposal either.
+-- UPDATE checks both sides, so a row can't leave a locked proposal either. An UPDATE that only nulls a
+-- reference (an ON DELETE SET NULL from deleting a user, attachment or profile) passes, so those deletes work.
 CREATE OR REPLACE FUNCTION public.proposal_lock_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
+  IF TG_OP = 'UPDATE' AND NOT EXISTS (
+       SELECT 1 FROM jsonb_each(to_jsonb(NEW)) n JOIN jsonb_each(to_jsonb(OLD)) o USING (key)
+        WHERE n.value IS DISTINCT FROM o.value
+          AND NOT (n.value = 'null'::jsonb AND n.key IN (
+            'created_by', 'attachment_id', 'manufacturer_profile_id', 'source_document_id',
+            'supersedes_line_id', 'parent_id', 'message_id'))) THEN
+    RETURN NEW;
+  END IF;
   IF (TG_OP <> 'INSERT' AND public.proposal_is_locked(OLD.proposal_id)) OR (TG_OP <> 'DELETE' AND public.proposal_is_locked(NEW.proposal_id)) THEN
     RAISE EXCEPTION 'This proposal is locked (won/rejected).' USING ERRCODE = 'check_violation';
   END IF;
   RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
 END $$;
+
+-- A quote proposal leaves Won, Paid or Rejected only through an open change order (Won -> Paid stays locked,
+-- so it's allowed), and can't switch flow to escape that. Legacy proposals are untouched.
+CREATE OR REPLACE FUNCTION public.proposal_status_guard() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF OLD.flow = 'quote' AND NEW.flow IS DISTINCT FROM OLD.flow THEN
+    RAISE EXCEPTION 'A quote proposal cannot change flow.' USING ERRCODE = 'check_violation';
+  END IF;
+  IF OLD.flow = 'quote' AND OLD.status IN ('Won', 'Paid', 'Rejected') AND NEW.status IS DISTINCT FROM OLD.status
+     AND NOT (OLD.status = 'Won' AND NEW.status = 'Paid')
+     AND NOT EXISTS (SELECT 1 FROM public.change_orders WHERE proposal_id = OLD.id AND status = 'open') THEN
+    RAISE EXCEPTION 'This proposal is locked (won/rejected).' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS proposals_status_guard ON public.proposals;
+CREATE TRIGGER proposals_status_guard BEFORE UPDATE OF status, flow ON public.proposals
+  FOR EACH ROW EXECUTE FUNCTION public.proposal_status_guard();
 
 CREATE OR REPLACE FUNCTION public.proposal_child_keeps_proposal() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public AS $$

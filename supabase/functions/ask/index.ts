@@ -25,7 +25,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 const HISTORY = 20;
-// proposal_source on quoting-flow proposals.
+// proposals.flow on quoting-flow proposals.
 const QUOTE = 'quote';
 const QUOTE_COLS = 'id, project_name, proposal_number, client_name, client_company, status, due_date, current_version_id';
 const MAX_MESSAGE = 4000;
@@ -57,7 +57,7 @@ function readTools(db: Client, org: string) {
       if (p === '%%') return { error: 'Say what to search for.' };
       const n = 8;
       const [props, cons, cos] = await Promise.all([
-        db.from('proposals').select('id, proposal_number, project_name, client_name, client_company, status, total_value, due_date, proposal_source').eq('organization_id', org)
+        db.from('proposals').select('id, proposal_number, project_name, client_name, client_company, status, total_value, due_date, flow').eq('organization_id', org)
           .or(`project_name.ilike.${p},client_name.ilike.${p},proposal_number.ilike.${p}`).limit(n),
         db.from('contacts').select('id, full_name, company_name, emails').eq('organization_id', org)
           .or(`full_name.ilike.${p},company_name.ilike.${p}`).limit(n),
@@ -70,7 +70,7 @@ function readTools(db: Client, org: string) {
           .eq('organization_id', org).in('proposal_id', proposals.map((x) => x.id)).limit(n))
         : [];
       return cap([
-        ...proposals.map((x) => (x.proposal_source === QUOTE ? { type: 'bid', ...shapeBid(x) } : { type: 'proposal', ...shapeProposal(x) })),
+        ...proposals.map((x) => (x.flow === QUOTE ? { type: 'bid', ...shapeBid(x) } : { type: 'proposal', ...shapeProposal(x) })),
         ...projects.map((x) => ({ type: 'project', ...shapeProject(x) })),
         ...rows(cons).map((x) => ({ type: 'contact', ...shapeContact(x) })),
         ...rows(cos).map((x) => ({ type: 'company', ...shapeCompany(x) })),
@@ -78,7 +78,7 @@ function readTools(db: Client, org: string) {
     },
 
     async list_bids(i) {
-      let q = db.from('proposals').select(QUOTE_COLS).eq('organization_id', org).eq('proposal_source', QUOTE);
+      let q = db.from('proposals').select(QUOTE_COLS).eq('organization_id', org).eq('flow', QUOTE);
       if (typeof i.status === 'string') q = q.eq('status', i.status);
       if (isDate(i.due_before)) q = q.lt('due_date', i.due_before);
       const bids = cap(rows(await q.order('created_at', { ascending: false }).limit(25)));
@@ -88,7 +88,7 @@ function readTools(db: Client, org: string) {
 
     async get_bid(i) {
       const [bid] = rows(await db.from('proposals').select(QUOTE_COLS)
-        .eq('organization_id', org).eq('proposal_source', QUOTE).eq('id', String(i.id)).limit(1));
+        .eq('organization_id', org).eq('flow', QUOTE).eq('id', String(i.id)).limit(1));
       if (!bid) return { error: 'Bid not found' };
       const [vars, lines, totals] = await Promise.all([
         db.from('proposal_variations').select('id, name').eq('proposal_id', bid.id),
@@ -109,10 +109,13 @@ function readTools(db: Client, org: string) {
 
     async get_schedule(i) {
       if (!isDate(i.from) || !isDate(i.to)) throw new Error('from and to must be ISO dates');
-      return cap(rows(await db.from('site_visit_schedule')
+      const res = await db.from('site_visit_schedule')
         .select('site_visit_id, project_id, site_visit_number, work_type, status, scheduled_start, scheduled_end, crew_name, subcontractor_name, site_name')
         .eq('organization_id', org).gte('scheduled_start', i.from).lte('scheduled_start', `${i.to.slice(0, 10)}T23:59:59`)
-        .order('scheduled_start', { ascending: true }).limit(25))).map(shapeWork);
+        .order('scheduled_start', { ascending: true }).limit(25);
+      // The back office ships after the proposal flow; until then the view is missing.
+      if (res.error && (res.error.code === 'PGRST205' || res.error.code === '42P01')) return { error: "Scheduling isn't set up yet." };
+      return cap(rows(res)).map(shapeWork);
     },
   };
   return async (name: string, input: unknown) => {

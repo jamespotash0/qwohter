@@ -58,18 +58,23 @@ DROP TRIGGER IF EXISTS proposals_customer_refs ON public.proposals;
 CREATE TRIGGER proposals_customer_refs BEFORE INSERT OR UPDATE OF contact_id, company_id, organization_id ON public.proposals
   FOR EACH ROW EXECUTE FUNCTION public.proposals_customer_refs();
 
--- One way to turn a typed customer into CRM rows. Contact: by email (any of its emails, case-insensitive),
--- then by full name. Company: by name. Missing ones are created; a contact needs an email
--- (contacts_emails_not_empty), so a name alone only matches. Invoker rights: the caller's RLS applies.
-CREATE OR REPLACE FUNCTION public.find_or_create_customer(
+-- One way to turn a typed customer into CRM rows. Company: by name, else created. Contact: an email matches
+-- any of a contact's emails (case-insensitive); otherwise by full name (trimmed, case-insensitive), within the
+-- given company when there is one: exactly one match links it, none creates one, two or more create a new one
+-- and report ambiguous/matches so the caller can say "there are 2 John Smiths". Invoker rights: RLS applies.
+-- Dropped first because the OUT columns grew; the function is new in this release.
+DROP FUNCTION IF EXISTS public.find_or_create_customer(uuid, text, text, text);
+CREATE FUNCTION public.find_or_create_customer(
   p_org uuid, p_name text DEFAULT NULL, p_email text DEFAULT NULL, p_company text DEFAULT NULL,
-  OUT contact_id uuid, OUT company_id uuid)
+  OUT contact_id uuid, OUT company_id uuid, OUT ambiguous boolean, OUT matches integer)
 LANGUAGE plpgsql SET search_path = public AS $$
 DECLARE
   n text := nullif(btrim(p_name), '');
   e text := nullif(lower(btrim(p_email)), '');
   c text := nullif(btrim(p_company), '');
 BEGIN
+  ambiguous := false;
+  matches := 0;
   IF (SELECT auth.uid()) IS NOT NULL AND NOT public.is_active_member((SELECT auth.uid()), p_org) THEN
     RAISE EXCEPTION 'not allowed';
   END IF;
@@ -91,12 +96,17 @@ BEGIN
      ORDER BY ct.created_at, ct.id LIMIT 1;
   END IF;
   IF contact_id IS NULL AND n IS NOT NULL THEN
-    SELECT ct.id INTO contact_id FROM public.contacts ct
-     WHERE ct.organization_id = p_org AND lower(btrim(ct.full_name)) = lower(n) ORDER BY ct.created_at, ct.id LIMIT 1;
+    SELECT count(*)::int, min(ct.id::text)::uuid INTO matches, contact_id FROM public.contacts ct
+     WHERE ct.organization_id = p_org AND lower(btrim(ct.full_name)) = lower(n)
+       AND (find_or_create_customer.company_id IS NULL OR ct.company_id = find_or_create_customer.company_id);
+    IF matches > 1 THEN
+      ambiguous := true;
+      contact_id := NULL;
+    END IF;
   END IF;
-  IF contact_id IS NULL AND e IS NOT NULL THEN
+  IF contact_id IS NULL AND (n IS NOT NULL OR e IS NOT NULL) THEN
     INSERT INTO public.contacts (organization_id, full_name, emails, company_id, company_name, created_by)
-    VALUES (p_org, coalesce(n, e), ARRAY[e], company_id, c, (SELECT auth.uid()))
+    VALUES (p_org, coalesce(n, e), CASE WHEN e IS NULL THEN '{}'::text[] ELSE ARRAY[e] END, company_id, c, (SELECT auth.uid()))
     RETURNING id INTO contact_id;
   ELSIF contact_id IS NOT NULL AND company_id IS NOT NULL THEN
     -- Fill a missing link only; an existing contact's company is the dealer's to change.

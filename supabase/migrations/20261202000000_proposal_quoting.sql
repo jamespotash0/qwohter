@@ -7,10 +7,9 @@ ALTER TABLE public.proposals
   ADD COLUMN IF NOT EXISTS company_id uuid REFERENCES public.companies(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS due_date date,
   ADD COLUMN IF NOT EXISTS current_version_id uuid,
-  ADD COLUMN IF NOT EXISTS won_variation_id uuid;
-
-COMMENT ON COLUMN public.proposals.proposal_source IS
-  'Lead source on legacy proposals; ''quote'' marks a proposal built by the quoting flow.';
+  ADD COLUMN IF NOT EXISTS won_variation_id uuid,
+  -- Which flow owns the row. proposal_source stays the legacy lead source ("Website", "Referral").
+  ADD COLUMN IF NOT EXISTS flow text NOT NULL DEFAULT 'legacy' CHECK (flow IN ('legacy', 'quote'));
 
 CREATE TABLE IF NOT EXISTS public.manufacturer_profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -161,6 +160,7 @@ END $$;
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_proposals_company ON public.proposals (company_id) WHERE company_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_proposals_contact ON public.proposals (contact_id) WHERE contact_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_proposals_quote_flow ON public.proposals (organization_id, created_at DESC) WHERE flow = 'quote';
 CREATE INDEX IF NOT EXISTS proposal_variations_proposal_idx ON public.proposal_variations (proposal_id);
 CREATE INDEX IF NOT EXISTS proposal_variations_org_idx ON public.proposal_variations (organization_id);
 CREATE INDEX IF NOT EXISTS proposal_files_proposal_idx ON public.proposal_files (proposal_id);

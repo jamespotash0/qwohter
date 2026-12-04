@@ -205,7 +205,7 @@ serve(async (req: Request) => {
 
     // RLS decides whether the caller can see the bid at all; writes then use the service role.
     const { data: bid } = await supabase.from('proposals').select('id, organization_id, status, current_version_id')
-      .eq('id', body.bidId).eq('proposal_source', 'quote').maybeSingle();
+      .eq('id', body.bidId).eq('flow', 'quote').maybeSingle();
     if (!bid) return json({ error: 'Bid not found.' }, 404);
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);

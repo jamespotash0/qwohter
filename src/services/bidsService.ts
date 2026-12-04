@@ -7,7 +7,7 @@ import type { CheckResult, LineStatus, Priced } from '@shared/bid/types.ts';
 import { bidBlockers } from '@shared/bid/flags.ts';
 import { allocateProposalNumber } from '@/services/numberingConfigService';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
-import { QUOTE_SOURCE } from '@/utils/bidProposalRows';
+import { QUOTE_FLOW, customerAmbiguityNote } from '@/utils/bidProposalRows';
 
 type Tables = Database['public']['Tables'];
 export type Bid = Tables['proposals']['Row'];
@@ -63,7 +63,7 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
     .from('proposals')
     .select('*')
     .eq('organization_id', orgId)
-    .eq('proposal_source', QUOTE_SOURCE)
+    .eq('flow', QUOTE_FLOW)
     .order('created_at', { ascending: false });
   if (error) return fail('Loading proposals', error);
   if (!bids?.length) return [];
@@ -149,30 +149,40 @@ export async function findOrCreateCustomer(orgId: string, c: CustomerInput) {
     p_org: orgId, p_name: c.name ?? undefined, p_email: c.email ?? undefined, p_company: c.company ?? undefined,
   });
   if (error) return fail('Saving the customer', error);
-  const row = Array.isArray(data) ? data[0] : data;
-  return { contact_id: row?.contact_id ?? null, company_id: row?.company_id ?? null };
+  // OUT params come back as one untyped record.
+  type Row = { contact_id: string | null; company_id: string | null; ambiguous: boolean; matches: number };
+  const row = (Array.isArray(data) ? data[0] : data) as Row | null;
+  return {
+    refs: { contact_id: row?.contact_id ?? null, company_id: row?.company_id ?? null },
+    note: row?.ambiguous ? customerAmbiguityNote(c.name ?? '', row.matches ?? 2) : undefined,
+  };
 }
 
-export async function createBid(orgId: string, name: string, customer?: CustomerInput): Promise<Bid> {
+/** customerNote is set when the typed customer was ambiguous; show it to the dealer. */
+export type CreatedBid = Bid & { customerNote?: string };
+
+export async function createBid(orgId: string, name: string, customer?: CustomerInput): Promise<CreatedBid> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Sign in again to start a proposal.');
-  const refs = customer && (customer.name || customer.email || customer.company)
+  const found = customer && (customer.name || customer.email || customer.company)
     ? await findOrCreateCustomer(orgId, customer)
-    : {};
+    : undefined;
   // Same series and counter as legacy proposals; no separate B- series.
   const { number } = await allocateProposalNumber(orgId);
 
   const { data, error } = await supabase
     .from('proposals')
     .insert({
-      organization_id: orgId, proposal_number: number, project_name: name, proposal_source: QUOTE_SOURCE,
+      organization_id: orgId, proposal_number: number, project_name: name, flow: QUOTE_FLOW,
       // The insert policy requires created_by = the caller; is_complete keeps the legacy "unfinished" badge off.
-      created_by: user.id, status: 'Draft', is_complete: true, ...refs,
+      created_by: user.id, status: 'Draft', is_complete: true,
+      // The typed names show even if no CRM row got linked; a linked contact/company overwrites them by trigger.
+      client_name: customer?.name?.trim() || null, client_company: customer?.company?.trim() || null, ...found?.refs,
     })
     .select()
     .single();
   if (error) return fail('Creating the proposal', error);
-  return data;
+  return { ...data, customerNote: found?.note };
 }
 
 /** Delete an attachment unless a document was saved from it (the server may have committed before the response was lost). */
@@ -279,7 +289,7 @@ export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blocke
     .from('proposals')
     .select('*')
     .eq('organization_id', orgId)
-    .eq('proposal_source', QUOTE_SOURCE)
+    .eq('flow', QUOTE_FLOW)
     .eq('status', 'Draft');
   if (error) return fail('Loading proposals', error);
   if (!bids?.length) return [];

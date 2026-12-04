@@ -192,7 +192,7 @@ contacts
 ├── id (uuid, PK)
 ├── organization_id (FK)
 ├── full_name
-├── emails (text[] - array of emails)
+├── emails (text[] - array of emails; may be empty since push 1)
 ├── phones (JSONB - array of {number, type})
 ├── company_name
 ├── contact_type ('Customer' | 'Vendor' | 'Lead' | etc.)
@@ -470,7 +470,7 @@ cascade on proposal delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoti
 
 | Table | Purpose |
 |-------|---------|
-| `proposals` (new columns) | `contact_id`, `company_id` (CRM links), `due_date`, `current_version_id`, `won_variation_id`. Quoting-flow rows have `proposal_source = 'quote'` and use the existing number series, `project_name`, `job_location` and statuses `Draft/Submitted/Won/Rejected` (`archived` is the existing boolean). `client_name` / `client_company` are a display copy filled by trigger from the contact and company. A project links back through the existing `projects.proposal_id` |
+| `proposals` (new columns) | `contact_id`, `company_id` (CRM links), `due_date`, `current_version_id`, `won_variation_id`. Quoting-flow rows have `flow = 'quote'` (new column, `'legacy'` by default; `proposal_source` stays the legacy lead source) and use the existing number series, `project_name`, `job_location` and statuses `Draft/Submitted/Won/Rejected` (`archived` is the existing boolean). `client_name` / `client_company` are a display copy filled by trigger from the contact and company. A project links back through the existing `projects.proposal_id` |
 | `proposal_files` | Parse result for an uploaded quote file (the file is an `attachments` row, entity_type `proposal`). `sha256` unique per proposal for non-failed rows; `usage` holds AI call costs. Not `proposal_documents`, an older table |
 | `proposal_variations` | Alternatives within a proposal (e.g. fabric vs glass) |
 | `proposal_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs; `line_no` is the row's place in its quote (order by `created_at, line_no, id`) |
@@ -485,20 +485,26 @@ Tenant guards (`20261202000001`): `proposals_id_org_key (id, organization_id)`; 
 trigger `proposals_customer_refs` (BEFORE INSERT or UPDATE OF contact_id, company_id, organization_id) rejects a
 contact or company from another org and copies their names into `client_name` / `client_company`.
 
-`find_or_create_customer(org, name, email, company) → (contact_id, company_id)`: the one way a typed customer becomes
-CRM rows (create flow and the assistant's create action). Company by `lower(btrim(name))`; contact by any email
-(case-insensitive), then by full name; missing ones are created (a contact only with an email, since
-`contacts.emails` must be non-empty) and a contact with no company gets the company. Invoker rights plus a
+`find_or_create_customer(org, name, email, company) → (contact_id, company_id, ambiguous, matches)`: the one way a
+typed customer becomes CRM rows (create flow and the assistant's create action). Company by `lower(btrim(name))`,
+else created. Contact: an email matches any of a contact's emails (case-insensitive); otherwise the full name
+(trimmed, case-insensitive), within the given company when there is one. One name match links it; none creates a
+contact (with or without an email); two or more create a new one and return `ambiguous = true, matches = n`, which
+the caller shows ("There are 2 John Smiths. I made a new one; merge if it's the same person."). A linked contact with
+no company gets the company. Push 1 drops `contacts_emails_not_empty`, so `emails` may be empty. Invoker rights plus a
 membership check; serialized per org with an advisory lock. Tests: `supabase/scripts/verify_proposal_quoting.sql` (rolled back; local or a scratch copy only).
 
 Also: `proposal_ai_usage` + `call`; `change_orders.from_version_id` / `to_version_id` → `proposal_versions`.
 
 Lock (design §21): `proposal_lock_guard()` triggers on `proposal_lines`, `proposal_files`, `proposal_variations` and
 `proposal_versions` refuse any insert, update or delete with "This proposal is locked (won/rejected)." while
-`proposal_is_locked(p)`: status `Rejected`, or `Won` with no `open` change order. An UPDATE checks both the old and
-new proposal, and those rows can't change `proposal_id` at all. `change_orders` with a `proposal_id` can only be
-created, re-pointed or reopened on a `Won` proposal. Nothing guards `proposals` itself, so the legacy wizard's
-status changes are untouched (legacy proposals have no child rows here). Deleting a proposal still cascades.
+`proposal_is_locked(p)`: a `flow = 'quote'` proposal that is `Rejected`, or `Won` / `Paid` with no `open` change
+order. An UPDATE checks both the old and new proposal, and those rows can't change `proposal_id` at all; an UPDATE
+that only nulls a reference (`created_by`, `attachment_id`, `manufacturer_profile_id`, ...) passes, so deleting a
+user, attachment or profile still works. `change_orders` with a `proposal_id` can only be created, re-pointed or
+reopened on a `Won` proposal. `proposals_status_guard` (BEFORE UPDATE OF status, flow): a quote proposal leaves
+`Won`, `Paid` or `Rejected` only while a change order is open (Won → Paid is allowed: it stays locked) and can't
+change `flow`. Legacy proposals are not constrained. Deleting a proposal still cascades.
 
 RLS: `proposals` keeps its production policies. `proposal_variations`, `proposal_lines`, `manufacturer_profiles` -
 members select/insert/update, Owner/Admin delete. `proposal_files` - members select only (inserts via service

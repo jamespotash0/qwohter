@@ -13,7 +13,7 @@ interface Contact {
   id: string;
   organization_id: string;
   full_name: string;                      // Required
-  emails: string[];                       // At least one required
+  emails: string[];                       // May be empty: a contact can be just a name
   phones?: PhoneNumber[];                 // Optional, JSONB array
   company_name?: string;
   contact_type: ContactType;              // Required
@@ -330,7 +330,7 @@ CREATE POLICY "contacts_delete_policy" ON contacts
 id                uuid PRIMARY KEY DEFAULT gen_random_uuid()
 organization_id   uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE
 full_name         text NOT NULL
-emails            text[] NOT NULL CHECK (array_length(emails, 1) >= 1)
+emails            text[] NOT NULL  -- may be '{}' (contacts_emails_not_empty dropped in push 1)
 phones            jsonb  -- Array of {number, type}
 company_name      text
 contact_type      text NOT NULL

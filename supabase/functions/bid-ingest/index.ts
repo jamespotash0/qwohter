@@ -155,7 +155,7 @@ serve(async (req: Request) => {
     const { data: att } = await supabase.from('attachments').select('id, organization_id, entity_type, entity_id, file_name, file_path')
       .eq('id', body.attachmentId).maybeSingle();
     const { data: bid } = await supabase.from('proposals').select('id, organization_id, status')
-      .eq('id', body.bidId).eq('proposal_source', 'quote').maybeSingle();
+      .eq('id', body.bidId).eq('flow', 'quote').maybeSingle();
     if (!att || !bid || att.entity_type !== 'proposal' || att.entity_id !== bid.id || att.organization_id !== bid.organization_id) return json({ error: 'Attachment not found.' }, 404);
 
     //@ts-ignore

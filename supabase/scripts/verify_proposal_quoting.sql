@@ -36,9 +36,27 @@ BEGIN
   ASSERT r.contact_id = c1 AND r.company_id = co1, 'email wins over name; company matched case-insensitively';
   SELECT * INTO r FROM public.find_or_create_customer(o, 'pat rivera', NULL, NULL);
   ASSERT r.contact_id = c1 AND r.company_id IS NULL, 'name-only match';
-  SELECT * INTO r FROM public.find_or_create_customer(o, 'Nobody New', NULL, NULL);
-  ASSERT r.contact_id IS NULL, 'a name alone never creates a contact (emails is required)';
   ASSERT (SELECT count(*) FROM public.companies WHERE organization_id = o) = 1, 'one company';
+
+  -- Name only: 0 matches creates (no email), 1 links, 2+ creates a new one and says so.
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'Lee Park', NULL, NULL);
+  c2 := r.contact_id;
+  ASSERT c2 IS NOT NULL AND NOT r.ambiguous AND r.matches = 0, 'name-only, no match: created';
+  ASSERT (SELECT emails = '{}' FROM public.contacts WHERE id = c2), 'name-only contact has no email';
+  SELECT * INTO r FROM public.find_or_create_customer(o, ' lee park ', NULL, NULL);
+  ASSERT r.contact_id = c2 AND NOT r.ambiguous AND r.matches = 1, 'name-only, one match: linked';
+  INSERT INTO public.contacts (organization_id, full_name, emails) VALUES (o, 'Lee Park', '{}');
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'Lee Park', NULL, NULL);
+  ASSERT r.ambiguous AND r.matches = 2 AND r.contact_id <> c2, 'two matches: new contact, flagged';
+  ASSERT (SELECT count(*) FROM public.contacts WHERE organization_id = o AND full_name = 'Lee Park') = 3, 'third Lee Park made';
+  -- Same name in another org is not a match (and not visible).
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'Elsewhere', NULL, NULL);
+  ASSERT r.matches = 0 AND r.contact_id <> (SELECT v FROM t_ids WHERE k = 'elsewhere'), 'other org name not matched';
+  -- With a company, the name must match within that company.
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'Pat Rivera', NULL, 'Acme Builders');
+  ASSERT r.contact_id = c1 AND r.matches = 1, 'name + company: linked';
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'Pat Rivera', NULL, 'Other Co');
+  ASSERT r.contact_id <> c1 AND r.matches = 0, 'name in another company: created';
   BEGIN
     PERFORM public.find_or_create_customer((SELECT v FROM t_ids WHERE k = 'other_org'), 'X', 'x@y.test', NULL);
     RAISE EXCEPTION 'other org allowed';
@@ -47,7 +65,7 @@ BEGIN
   END;
 
   -- A quoting-flow proposal: display copies come from the CRM rows.
-  INSERT INTO public.proposals (organization_id, proposal_number, project_name, proposal_source, created_by, status, contact_id, company_id)
+  INSERT INTO public.proposals (organization_id, proposal_number, project_name, flow, created_by, status, contact_id, company_id)
   VALUES (o, 'GT-' || left(o::text, 8), 'Atrium', 'quote', u, 'Draft', c1, co1) RETURNING id INTO q;
   ASSERT (SELECT client_name = 'Pat Rivera' AND client_company = 'Acme Builders' FROM public.proposals WHERE id = q), 'display copies';
   BEGIN
@@ -67,7 +85,7 @@ BEGIN
   ASSERT failed, 'edit on Won refused';
 
   -- Another, unlocked proposal: a row can't move into or out of a locked one.
-  INSERT INTO public.proposals (organization_id, proposal_number, project_name, proposal_source, created_by, status)
+  INSERT INTO public.proposals (organization_id, proposal_number, project_name, flow, created_by, status)
   VALUES (o, 'GT2-' || left(o::text, 8), 'Lobby', 'quote', u, 'Draft') RETURNING id INTO legacy;
   failed := false;
   BEGIN UPDATE public.proposal_lines SET proposal_id = legacy WHERE id = line; EXCEPTION WHEN check_violation OR raise_exception THEN failed := true; END;
@@ -87,6 +105,21 @@ BEGIN
   ASSERT (SELECT quantity FROM public.proposal_lines WHERE id = line) = 2, 'open change order unlocks';
   UPDATE public.change_orders SET status = 'sent' WHERE proposal_id = q;
 
+  -- Status: a locked quote proposal can't go back to Draft or switch flow; Won -> Paid stays locked.
+  failed := false;
+  BEGIN UPDATE public.proposals SET status = 'Draft' WHERE id = q; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'Won -> Draft refused without an open change order';
+  failed := false;
+  BEGIN UPDATE public.proposals SET flow = 'legacy' WHERE id = q; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'flow switch refused';
+  UPDATE public.proposals SET status = 'Paid' WHERE id = q;
+  failed := false;
+  BEGIN UPDATE public.proposal_lines SET quantity = 3 WHERE id = line; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'Paid is locked';
+  failed := false;
+  BEGIN UPDATE public.proposals SET status = 'Won' WHERE id = q; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'Paid -> Won refused';
+
   UPDATE public.proposals SET status = 'Rejected' WHERE id = legacy;
   failed := false;
   BEGIN INSERT INTO public.change_orders (organization_id, proposal_id, title) VALUES (o, legacy, 'CO on rejected');
@@ -105,6 +138,40 @@ BEGIN
   ASSERT (SELECT status = 'Won' AND won_at IS NOT NULL AND submitted_at IS NOT NULL AND client_name = 'Typed Name'
           FROM public.proposals WHERE id = legacy), 'legacy status flow';
   ASSERT (SELECT count(*) FROM public.proposal_status_transitions WHERE proposal_id = legacy) = 3, 'transitions logged';
+  UPDATE public.proposals SET status = 'Draft' WHERE id = legacy;
+  ASSERT (SELECT status FROM public.proposals WHERE id = legacy) = 'Draft', 'legacy Won -> Draft still allowed';
+END $$;
+
+RESET ROLE;
+
+-- Deletes that null a reference on a locked proposal's rows go through: a user who made a version,
+-- and an attachment behind a quote file.
+DO $$
+DECLARE
+  u uuid := (SELECT v FROM t_ids WHERE k = 'user');
+  o uuid := (SELECT v FROM t_ids WHERE k = 'org');
+  u2 uuid := gen_random_uuid();
+  p uuid; ver uuid; att uuid; f uuid; failed boolean;
+BEGIN
+  INSERT INTO auth.users (id, email, aud, role) VALUES (u2, 'guard-test-2@example.test', 'authenticated', 'authenticated');
+  INSERT INTO public.profiles (id, email) VALUES (u2, 'guard-test-2@example.test');
+  INSERT INTO public.proposals (organization_id, proposal_number, project_name, flow, created_by, status)
+  VALUES (o, 'GT3-' || left(o::text, 8), 'Deletes', 'quote', u, 'Draft') RETURNING id INTO p;
+  INSERT INTO public.proposal_versions (organization_id, proposal_id, number, snapshot, created_by)
+  VALUES (o, p, 1, '{}', u2) RETURNING id INTO ver;
+  INSERT INTO public.attachments (organization_id, entity_type, entity_id, file_name, file_path, file_size, file_type)
+  VALUES (o, 'proposal', p, 'q.pdf', o::text || '/q.pdf', 1, 'application/pdf') RETURNING id INTO att;
+  INSERT INTO public.proposal_files (organization_id, proposal_id, attachment_id, sha256)
+  VALUES (o, p, att, 'abc') RETURNING id INTO f;
+  UPDATE public.proposals SET status = 'Won' WHERE id = p;
+
+  DELETE FROM auth.users WHERE id = u2;
+  ASSERT (SELECT created_by IS NULL FROM public.proposal_versions WHERE id = ver), 'deleting a user nulls created_by on a Won proposal';
+  DELETE FROM public.attachments WHERE id = att;
+  ASSERT (SELECT attachment_id IS NULL FROM public.proposal_files WHERE id = f), 'deleting an attachment nulls the file ref on a Won proposal';
+  failed := false;
+  BEGIN UPDATE public.proposal_versions SET reason = 'edit' WHERE id = ver; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'other edits still refused';
   RAISE NOTICE 'proposal quoting guards: all passed';
 END $$;
 

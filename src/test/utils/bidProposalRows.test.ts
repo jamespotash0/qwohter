@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { render } from '@testing-library/react';
 import { BidVariationRows } from '@/components/features/proposals/table/BidVariationRows';
-import { withQuoteDetails } from '@/utils/bidProposalRows';
+import { customerAmbiguityNote, withQuoteDetails } from '@/utils/bidProposalRows';
 import { groupProposalsByVersion, groupKey } from '@/utils/proposalVersionGrouping';
 import { createMockProposal } from '@/test/fixtures/proposals';
 import type { BidListRow } from '@/services/bidsService';
 
-const quote = (over = {}) => createMockProposal({ id: 'b1', proposal_number: '1001', project_name: 'Atrium', proposal_source: 'quote', ...over });
+const quote = (over = {}) => createMockProposal({ id: 'b1', proposal_number: '1001', project_name: 'Atrium', flow: 'quote', ...over });
 const detail = (over: Partial<BidListRow> = {}) =>
   ({
     id: 'b1', variationCount: 2, minSellCents: 5241000, maxSellCents: 6188000, flagCount: 0,
@@ -17,7 +17,7 @@ const detail = (over: Partial<BidListRow> = {}) =>
 
 describe('withQuoteDetails', () => {
   it('leaves legacy proposals alone', () => {
-    const legacy = createMockProposal({ id: 'p1', proposal_source: 'Referral' });
+    const legacy = createMockProposal({ id: 'p1', flow: 'legacy', proposal_source: 'Referral' });
     expect(withQuoteDetails(legacy, detail())).toBe(legacy);
   });
 
@@ -30,6 +30,12 @@ describe('withQuoteDetails', () => {
       { id: 'v2', number: '1001.2', name: 'Glass', totalValue: 61880 },
     ]);
     expect(withQuoteDetails(quote(), detail({ variations: [{ id: 'v1', name: 'Fabric', sellCents: 100 }] })).variations).toBeUndefined();
+  });
+});
+
+describe('customerAmbiguityNote', () => {
+  it('names the count and the person', () => {
+    expect(customerAmbiguityNote(' John Smith ', 2)).toBe("There are 2 John Smiths. I made a new one; merge if it's the same person.");
   });
 });
 

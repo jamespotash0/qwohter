@@ -27,7 +27,7 @@ export async function runAction(action: ProposedAction, orgId: string): Promise<
   switch (a.type) {
     case 'create_bid': {
       const bid = await createBid(orgId, a.name, { name: a.customer_name, email: a.customer_email, company: a.company });
-      return { message: `Created ${bid.proposal_number}.`, label: 'Open the proposal', href: `/bids/${bid.id}` };
+      return { message: [`Created ${bid.proposal_number}.`, bid.customerNote].filter(Boolean).join(' '), label: 'Open the proposal', href: `/bids/${bid.id}` };
     }
     case 'create_task': {
       const task = await createProjectTask(orgId, { title: a.title, due_date: a.due, project_id: a.project_id });

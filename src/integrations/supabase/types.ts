@@ -3565,6 +3565,7 @@ export type Database = {
           document_type: string | null
           documents_count: number | null
           due_date: string | null
+          flow: string
           form_data: Json
           form_id: string | null
           google_doc_id: string | null
@@ -3605,6 +3606,7 @@ export type Database = {
           document_type?: string | null
           documents_count?: number | null
           due_date?: string | null
+          flow?: string
           form_data?: Json
           form_id?: string | null
           google_doc_id?: string | null
@@ -3645,6 +3647,7 @@ export type Database = {
           document_type?: string | null
           documents_count?: number | null
           due_date?: string | null
+          flow?: string
           form_data?: Json
           form_id?: string | null
           google_doc_id?: string | null

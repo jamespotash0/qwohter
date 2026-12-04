@@ -23,7 +23,7 @@ export function bidTotals(totals: Priced | null | undefined) {
   }));
 }
 
-// A quoting-flow proposal (proposal_source 'quote'); it opens in the workspace.
+// A quoting-flow proposal (flow 'quote'); it opens in the workspace.
 export const shapeBid = (b: R, totals?: Priced | null) => ({
   id: b.id, name: b.project_name || b.proposal_number, label: labelOf(b.proposal_number, b.project_name), proposal_number: b.proposal_number,
   status: b.status, client: b.client_company ?? b.client_name ?? null, due_date: b.due_date ?? null,

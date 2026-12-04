@@ -28,7 +28,7 @@ notes and progress) and goes later, on its own.
 
 The quoting flow extends the existing `proposals` table (new columns
 `contact_id`, `company_id`, `due_date`, `current_version_id`, `won_variation_id`;
-new-flow rows have `proposal_source = 'quote'`). Its child tables are
+new-flow rows have `flow = 'quote'`; `proposal_source` stays the legacy lead source). Its child tables are
 `proposal_variations`, `proposal_files`, `proposal_lines`, `proposal_versions` and
 `proposal_messages`; the proposal engine's rendered documents are `proposal_renders`.
 
@@ -50,9 +50,15 @@ supabase db push --dry-run         # must list exactly the files of the push you
 
 To push only these while the back-office file is in the repo, move
 `20261204100000_back_office.sql` out of `supabase/migrations/` for the push (or
-paste the eight files into the SQL editor in order). Nothing in push 1 reads a
-back-office table, except the dashboard assistant's "schedule" tool
-(`site_visit_schedule`), which answers with an error until push 2.
+paste the eight files into the SQL editor in order). The live `main` frontend
+keeps working on push 1. The **new** frontend needs push 2 too (the project pages
+read `project_progress`, `project_activity` and `project_notes`), so the order is:
+
+**push 1 → push 2 → new frontend → cleanup.**
+
+Until push 2, the dashboard assistant's schedule tool answers "Scheduling isn't
+set up yet." Push 1 drops `contacts_emails_not_empty` (contacts may be a name
+only); that's the one removal, and it only loosens.
 
 ### Push 2: back office
 

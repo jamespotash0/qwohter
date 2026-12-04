@@ -109,6 +109,9 @@ ALTER TABLE public.contacts
 CREATE INDEX IF NOT EXISTS idx_contacts_company
   ON public.contacts (company_id) WHERE company_id IS NOT NULL;
 
+-- A contact can be just a name (a customer typed into a proposal); loosening only.
+ALTER TABLE public.contacts DROP CONSTRAINT IF EXISTS contacts_emails_not_empty;
+
 COMMENT ON COLUMN public.contacts.company_id IS
   'Optional employer. Contacts remain people; companies are the account. Supersedes the free-text contacts.company_name, which is retained as the pre-migration value and as the fallback label for contacts not yet linked to a company.';
 

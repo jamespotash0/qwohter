@@ -3,10 +3,14 @@
 import type { Proposal } from '@/services/proposalsService';
 import type { BidListRow } from '@/services/bidsService';
 
-/** proposal_source on rows the quoting flow owns (legacy rows carry a lead source there). */
-export const QUOTE_SOURCE = 'quote';
+/** proposals.flow on rows the quoting flow owns. */
+export const QUOTE_FLOW = 'quote';
 
-export const isQuoteProposal = (p: Pick<Proposal, 'proposal_source'>) => p.proposal_source === QUOTE_SOURCE;
+/** Said when a typed name matched several contacts and a new one was made. */
+export const customerAmbiguityNote = (name: string, matches: number) =>
+  `There are ${matches} ${name.trim()}s. I made a new one; merge if it's the same person.`;
+
+export const isQuoteProposal = (p: Pick<Proposal, 'flow'>) => p.flow === QUOTE_FLOW;
 
 /** Marks quote rows to open in the workspace and adds their variation sub-rows and price. */
 export function withQuoteDetails(p: Proposal, detail?: BidListRow): Proposal {
