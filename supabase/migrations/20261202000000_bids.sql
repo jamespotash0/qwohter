@@ -276,8 +276,14 @@ ALTER TABLE public.attachments ADD CONSTRAINT attachments_document_type_check
 -- Back-office links to proposals (those tables run first, so the FKs land here).
 -- Composite keys keep a line on its own organization's bid line, and a change
 -- order's versions on its own bid.
-ALTER TABLE public.bid_lines ADD CONSTRAINT bid_lines_id_org_key UNIQUE (id, organization_id);
-ALTER TABLE public.bid_versions ADD CONSTRAINT bid_versions_id_bid_key UNIQUE (id, bid_id);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bid_lines_id_org_key') THEN
+    ALTER TABLE public.bid_lines ADD CONSTRAINT bid_lines_id_org_key UNIQUE (id, organization_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bid_versions_id_bid_key') THEN
+    ALTER TABLE public.bid_versions ADD CONSTRAINT bid_versions_id_bid_key UNIQUE (id, bid_id);
+  END IF;
+END $$;
 DO $$ DECLARE t text; BEGIN
   FOREACH t IN ARRAY ARRAY['shipment_lines','receipt_lines','work_order_lines'] LOOP
     EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT IF EXISTS %1$s_bid_line_fkey', t);

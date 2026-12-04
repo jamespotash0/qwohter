@@ -215,7 +215,7 @@ CREATE TRIGGER set_attachments_updated_at
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- ============================================================================
--- Fold project_attachments in, then drop it (one transaction: a failed copy loses nothing)
+-- Copy project_attachments in. Dropping it waits for supabase/cleanup/.
 -- ============================================================================
 -- created_at/updated_at are carried across so file history is preserved rather
 -- than every legacy file appearing to have been uploaded at migration time.
@@ -276,60 +276,11 @@ BEGIN
 END
 $$;
 
-DROP TABLE IF EXISTS public.project_attachments;
-
--- The trigger function existed only to stamp updated_at on that table;
--- attachments uses the shared handle_updated_at().
-DROP FUNCTION IF EXISTS public.update_project_attachments_updated_at();
-
 COMMENT ON TABLE public.attachments IS
   'Polymorphic file attachments. Supersedes project_attachments, which was folded in on 2026-08-19. entity_id has no foreign key; parent deletes must clean up here explicitly.';
 
--- ============================================================================
--- Drop the product catalog hierarchy (the dealer keeps a flat products list)
--- ============================================================================
-DROP VIEW IF EXISTS public.v_models_by_manufacturer;
-DROP VIEW IF EXISTS public.v_manufacturers_by_domain;
-
-DROP TABLE IF EXISTS public.config_option_group_metadata CASCADE;
-DROP TABLE IF EXISTS public.config_value_sets CASCADE;
-DROP TABLE IF EXISTS public.product_models CASCADE;
-DROP TABLE IF EXISTS public.product_series CASCADE;
-DROP TABLE IF EXISTS public.product_line CASCADE;
-DROP TABLE IF EXISTS public.manufacturer_product_domains CASCADE;
-DROP TABLE IF EXISTS public.product_manufacturers CASCADE;
-DROP TABLE IF EXISTS public.product_category CASCADE;
-DROP TABLE IF EXISTS public.product_domain CASCADE;
-
--- ============================================================================
--- Functions
--- ============================================================================
--- DROP TABLE ... CASCADE removes the triggers attached to these tables but not
--- the functions themselves, so anything specific to the catalog is dropped by
--- hand. Note that the updated_at triggers all called the SHARED
--- handle_updated_at(), which many surviving tables still use -- it stays.
-
--- Validated the configuration schema JSONB on product_models. The CHECK
--- constraint that called it went with the table.
-DROP FUNCTION IF EXISTS public.is_valid_config_schema(jsonb);
-
--- Resolved a model's merged configuration (schema + option values + rules) for
--- the cascading product selector, which has been replaced by a flat picker over
--- `products`.
-DROP FUNCTION IF EXISTS public.get_model_configuration(uuid);
-
--- Read option value sets for the configuration UI. Both were only ever called
--- through that UI, which is gone.
-DROP FUNCTION IF EXISTS public.get_value_set(character varying);
-DROP FUNCTION IF EXISTS public.get_value_sets_by_slugs(character varying[]);
-
 COMMENT ON TABLE public.products IS
   'The dealer''s own product list — labor, freight, install, and ancillary items. Manufacturer, series, and model are plain text; there is deliberately no catalog hierarchy behind them, because specification tools resolve furniture part numbers and list price upstream.';
-
--- Some local databases built a vendor address book from an earlier draft of
--- this file. No-op everywhere else.
-DROP TABLE IF EXISTS public.vendor_discounts;
-DROP TABLE IF EXISTS public.vendors;
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
@@ -2023,6 +1974,4 @@ LEFT JOIN tasks     t  ON t.project_id  = pr.id;
 GRANT SELECT ON public.project_progress TO authenticated;
 GRANT SELECT ON public.project_progress TO service_role;
 
--- Never called; removed rather than left implying cost was protected.
-DROP FUNCTION IF EXISTS public.can_view_cost(uuid, uuid);
 

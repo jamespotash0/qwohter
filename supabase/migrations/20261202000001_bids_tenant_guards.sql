@@ -1,25 +1,35 @@
 -- Tenant guards for bids: composite FKs so children can't point at another org's bid/variation,
 -- a trigger for bids' contact/company/project refs, and RPCs instead of open bid_documents UPDATE.
 
-ALTER TABLE public.bids ADD CONSTRAINT bids_id_org_key UNIQUE (id, organization_id);
-ALTER TABLE public.bid_variations ADD CONSTRAINT bid_variations_id_org_key UNIQUE (id, organization_id);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bids_id_org_key') THEN
+    ALTER TABLE public.bids ADD CONSTRAINT bids_id_org_key UNIQUE (id, organization_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bid_variations_id_org_key') THEN
+    ALTER TABLE public.bid_variations ADD CONSTRAINT bid_variations_id_org_key UNIQUE (id, organization_id);
+  END IF;
+END $$;
 
 DO $$ DECLARE t text; BEGIN
   FOREACH t IN ARRAY ARRAY['bid_variations','bid_documents','bid_lines','bid_versions','bid_messages'] LOOP
-    EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT %1$s_bid_id_fkey', t);
+    EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT IF EXISTS %1$s_bid_id_fkey', t);
+    EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT IF EXISTS %1$s_bid_org_fkey', t);
     EXECUTE format('ALTER TABLE public.%1$s ADD CONSTRAINT %1$s_bid_org_fkey FOREIGN KEY (bid_id, organization_id) REFERENCES public.bids(id, organization_id) ON DELETE CASCADE', t);
   END LOOP;
 END $$;
 
 -- A change order belongs to its bid's organization (design §20).
+ALTER TABLE public.change_orders DROP CONSTRAINT IF EXISTS change_orders_bid_org_fkey;
 ALTER TABLE public.change_orders ADD CONSTRAINT change_orders_bid_org_fkey
   FOREIGN KEY (bid_id, organization_id) REFERENCES public.bids(id, organization_id) ON DELETE CASCADE;
 
-ALTER TABLE public.bid_lines DROP CONSTRAINT bid_lines_variation_id_fkey;
+ALTER TABLE public.bid_lines DROP CONSTRAINT IF EXISTS bid_lines_variation_id_fkey;
+ALTER TABLE public.bid_lines DROP CONSTRAINT IF EXISTS bid_lines_variation_org_fkey;
 ALTER TABLE public.bid_lines ADD CONSTRAINT bid_lines_variation_org_fkey
   FOREIGN KEY (variation_id, organization_id) REFERENCES public.bid_variations(id, organization_id) ON DELETE CASCADE;
 -- SET NULL on the column only: nulling organization_id would violate NOT NULL.
-ALTER TABLE public.bid_documents DROP CONSTRAINT bid_documents_variation_id_fkey;
+ALTER TABLE public.bid_documents DROP CONSTRAINT IF EXISTS bid_documents_variation_id_fkey;
+ALTER TABLE public.bid_documents DROP CONSTRAINT IF EXISTS bid_documents_variation_org_fkey;
 ALTER TABLE public.bid_documents ADD CONSTRAINT bid_documents_variation_org_fkey
   FOREIGN KEY (variation_id, organization_id) REFERENCES public.bid_variations(id, organization_id) ON DELETE SET NULL (variation_id);
 

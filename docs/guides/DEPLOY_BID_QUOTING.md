@@ -1,9 +1,10 @@
 # Deploying bid quoting to production
 
-The bid-quoting branch changes the schema under code that is live on `main`.
-Do these steps in order and in one sitting. The migrations drop tables that the
-current `main` frontend still reads, so the database and the frontend must
-change together.
+The migrations only add: new tables, columns, functions and policies. Everything
+they replace (the product catalog, `project_attachments`, `vendors`) is removed
+later by hand with `supabase/cleanup/remove_superseded_tables.sql`, once the new
+frontend is live. So the migrations can go to production ahead of the code, and
+the live `main` frontend keeps working.
 
 Below, `$DB_URL` is the production session-mode connection string (port 5432,
 see [NEW_PROJECT_SETUP.md](NEW_PROJECT_SETUP.md)). The project is linked
@@ -19,47 +20,7 @@ supabase db dump --data-only -f backup-pre-bids-data.sql  # data
 Keep both files outside the repo. They are the way back if anything below goes
 wrong.
 
-## 2. Export what the back-office migration drops
-
-`20260819100000_dealer_back_office.sql` drops the old product catalog,
-`project_attachments` (after copying its rows into `attachments`), and the
-`vendors` / `vendor_discounts` address book. James decided to drop the catalog
-after a backup, so export those tables on their own as well.
-
-CLI v2.72 has no per-table flag on `supabase db dump` (only `-x` to exclude), so
-use `pg_dump` directly. Its major version must match the server's.
-
-```bash
-pg_dump "$DB_URL" --data-only --column-inserts \
-  -t public.product_models -t public.product_series -t public.product_line \
-  -t public.product_manufacturers -t public.product_category -t public.product_domain \
-  -t public.manufacturer_product_domains -t public.config_value_sets \
-  -t public.config_option_group_metadata \
-  -f catalog-export.sql
-
-pg_dump "$DB_URL" --data-only --column-inserts \
-  -t public.project_attachments -t public.vendors -t public.vendor_discounts \
-  -f attachments-vendors-export.sql
-```
-
-A table that does not exist on production makes `pg_dump` fail with "no
-matching tables". Drop that `-t` and re-run.
-
-## 3. Ship code and schema together
-
-The live `main` frontend reads `project_attachments` and the catalog tables.
-Running the migrations before the new frontend is live breaks project files
-and the product picker for everyone in the meantime. Order:
-
-1. Merge the branch to `main`, but hold the Vercel production deploy (or
-   deploy and promote right after step 4).
-2. Run steps 4–6.
-3. Promote the frontend deploy.
-
-Keep the window short: in-app traffic during it hits a schema the old code
-doesn't know.
-
-## 4. Push the migrations
+## 2. Push the migrations
 
 ```bash
 supabase migration list            # compare local vs remote
@@ -81,23 +42,26 @@ supabase db push --include-all --dry-run   # must list exactly the seven below
 supabase db push --include-all
 ```
 
-The seven migrations, in order:
+The eight migrations, in order:
 
 1. `20260819100000_dealer_back_office.sql`
 2. `20261117000000_proposal_engine.sql`
 3. `20261202000000_bids.sql`
 4. `20261202000001_bids_tenant_guards.sql`
-5. `20261203100000_task_status_slugs.sql`
-6. `20261203200000_proposal_kit_terms.sql`
-7. `20261203200001_proposal_kit_sample_limits.sql`
+5. `20261203200000_proposal_kit_terms.sql`
+6. `20261203200001_proposal_kit_sample_limits.sql`
+7. `20261203300000_bid_lock_and_apply_guard.sql`
+8. `20261203300001_bid_lock_side_doors.sql`
 
-The back-office migration is safe on a database built from
-`supabase/scripts/new-app-*.sql`, where `companies`, `attachments`, `vendors`
-and `vendor_discounts` already exist and `project_attachments` does not. It
-deletes attachment rows on ordering-era entity types and re-labels
-`acknowledgment` documents as `other`.
+The back-office migration copies `project_attachments` rows into `attachments`
+and leaves the old table in place. It deletes attachment rows on ordering-era
+entity types (none exist on production) and re-labels `acknowledgment` documents
+as `other`.
 
-## 5. Deploy edge functions
+Without the CLI, paste each file into the SQL editor in that order. Every file
+is safe to run twice.
+
+## 3. Deploy edge functions
 
 ```bash
 supabase secrets list | grep ANTHROPIC_API_KEY   # must be set
@@ -114,7 +78,7 @@ supabase functions deploy track-shipment   # now reads shipments.project_id
 functions, because each one checks the user itself. Deploy from the repo so
 that setting goes with them.
 
-## 6. Storage
+## 4. Storage
 
 Run `supabase/scripts/new-app-storage.sql` **only if** the
 `projects-attachments` bucket or its policies are missing (bid files and job
@@ -125,7 +89,7 @@ psql "$DB_URL" -c "select id from storage.buckets where id = 'projects-attachmen
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/scripts/new-app-storage.sql   # only if missing
 ```
 
-## 7. Smoke test
+## 5. Smoke test
 
 Sign in, then check:
 
@@ -135,3 +99,28 @@ Sign in, then check:
 - **Settings › Crews** loads.
 
 Upload one small quote to a test proposal and price it once in the chat.
+
+## 6. Ship the frontend, then remove the old tables
+
+Merge to `main` and let Vercel deploy. Straight away, switch task statuses to
+the new board slugs (the new frontend reads slugs, the old one read words):
+
+```bash
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/cleanup/task_status_slugs.sql
+```
+
+Once the smoke test passes, export what the cleanup drops, then run it:
+
+```bash
+pg_dump "$DB_URL" --data-only --column-inserts \
+  -t public.product_models -t public.product_series -t public.product_line \
+  -t public.product_manufacturers -t public.product_category -t public.product_domain \
+  -t public.manufacturer_product_domains -t public.config_value_sets \
+  -t public.config_option_group_metadata -t public.project_attachments \
+  -f superseded-export.sql
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/cleanup/remove_superseded_tables.sql
+```
+
+`pg_dump` fails with "no matching tables" for a table production lacks; drop
+that `-t` and re-run. The cleanup copies `project_attachments` again before
+dropping it, so files uploaded through the old frontend in the meantime are kept.

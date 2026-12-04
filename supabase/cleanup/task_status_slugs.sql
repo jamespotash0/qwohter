@@ -1,3 +1,4 @@
+-- Held back from the migrations: the old frontend on main reads the old words. Run right after the new frontend ships.
 -- Task status uses the board's column slugs; convert legacy words where the org has that column.
 UPDATE project_tasks t
 SET status = m.slug
