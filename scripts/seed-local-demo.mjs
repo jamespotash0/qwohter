@@ -27,6 +27,15 @@ if (!key) {
   process.exit(1);
 }
 
+// After a reset PostgREST can keep a stale table list (PGRST205), so reload it before using the API.
+const dbUrl = process.env.SUPABASE_DB_URL ?? status.DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+if (!/@(127\.0\.0\.1|localhost)(:\d+)?\//.test(dbUrl)) {
+  console.error('Refusing to reload a non-local database.');
+  process.exit(1);
+}
+execSync(`psql "${dbUrl}" -qc "NOTIFY pgrst, 'reload schema'"`, { stdio: 'inherit' });
+await new Promise((r) => setTimeout(r, 1000));
+
 const admin = createClient(url, key, { auth: { persistSession: false } });
 const must = ({ data, error }, what) => { if (error) throw new Error(`${what}: ${error.message}`); return data; };
 
