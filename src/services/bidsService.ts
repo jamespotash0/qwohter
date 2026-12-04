@@ -123,7 +123,7 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     supabase.from('bids').select('*').eq('id', bidId).single(),
     supabase.from('bid_variations').select('*').eq('bid_id', bidId).order('sort'),
     supabase.from('bid_documents').select('*').eq('bid_id', bidId).order('created_at'),
-    supabase.from('bid_lines').select('*').eq('bid_id', bidId).is('removed_at', null).order('created_at'),
+    supabase.from('bid_lines').select('*').eq('bid_id', bidId).is('removed_at', null).order('created_at').order('line_no').order('id'),
     supabase.from('bid_versions').select('*').eq('bid_id', bidId).order('number', { ascending: false }),
     supabase.from('bid_messages').select('*').eq('bid_id', bidId).order('created_at'),
   ]);
@@ -243,11 +243,6 @@ export async function acceptDifference(documentId: string, reason: string): Prom
   if (error) fail('Accepting the difference', error);
 }
 
-export async function setDocumentKind(id: string, kind: BidDocument['kind']): Promise<void> {
-  const { error } = await supabase.rpc('set_bid_document_kind', { p_document_id: id, p_kind: kind });
-  if (error) fail('Changing the file type', error);
-}
-
 export type DocCheck = CheckResult & { accepted_by?: string | null };
 export const checkOf = (d: BidDocument) => d.check_result as DocCheck | null;
 export const docName = (d: BidDocument, names: Record<string, string>) => names[d.attachment_id ?? ''] ?? d.kind;
@@ -279,21 +274,22 @@ export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blocke
     .from('bids')
     .select('*')
     .eq('organization_id', orgId)
-    .in('status', ['draft', 'change_order']);
+    .eq('status', 'draft');
   if (error) return fail('Loading proposals', error);
   if (!bids?.length) return [];
   const ids = bids.map(b => b.id);
   const [docs, lines] = await Promise.all([
-    supabase.from('bid_documents').select('bid_id, kind, check_result').in('bid_id', ids).not('check_result', 'is', null),
-    supabase.from('bid_lines').select('bid_id, status').in('bid_id', ids).is('removed_at', null).neq('status', 'ok'),
+    supabase.from('bid_documents').select('id, bid_id, kind, status, check_result').in('bid_id', ids),
+    // All live lines: a quote document with none of its own couldn't be read.
+    supabase.from('bid_lines').select('bid_id, status, source_document_id').in('bid_id', ids).is('removed_at', null),
   ]);
   for (const r of [docs, lines]) if (r.error) return fail('Loading proposals', r.error);
   return bids
     .map(bid => ({
       bid,
       blockers: bidBlockers(
-        (docs.data ?? []).filter(d => d.bid_id === bid.id).map(d => ({ name: d.kind, check_result: d.check_result as unknown as DocCheck })),
-        (lines.data ?? []).filter(l => l.bid_id === bid.id) as { status: LineStatus }[]
+        (docs.data ?? []).filter(d => d.bid_id === bid.id).map(d => ({ ...d, name: d.kind, check_result: d.check_result as unknown as DocCheck | null })),
+        (lines.data ?? []).filter(l => l.bid_id === bid.id).map(l => ({ ...l, status: l.status as LineStatus }))
       ),
     }))
     .filter(r => r.blockers.length);

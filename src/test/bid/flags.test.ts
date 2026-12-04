@@ -2,21 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { bidBlockers } from '@shared/bid/flags.ts';
 
 const flag = { code: 'no_totals' as const, message: 'No totals stated.', lineIndexes: [] };
-const bad = { name: 'Q-1.pdf', check_result: { ok: false, flags: [flag] } };
+const doc = (id: string, check_result: { ok: boolean; flags: typeof flag[]; accepted_by?: string } | null, o: Record<string, string> = {}) =>
+  ({ id, name: `${id}.pdf`, status: 'parsed', kind: 'quote', check_result, ...o });
+const line = (status: 'ok' | 'needs_review' | 'needs_reprice', source_document_id: string | null = 'Q-1') => ({ status, source_document_id });
+const bad = doc('Q-1', { ok: false, flags: [flag] });
 
 describe('bidBlockers', () => {
   it('lists an unaccepted document flag with its file name', () => {
-    expect(bidBlockers([bad], [])).toEqual(['Q-1.pdf: No totals stated.']);
+    expect(bidBlockers([bad], [line('ok')])).toEqual(['Q-1.pdf: No totals stated.']);
   });
   it('skips an accepted document', () => {
-    const accepted = { ...bad, check_result: { ...bad.check_result, accepted_by: 'u1' } };
-    expect(bidBlockers([accepted], [])).toEqual([]);
+    expect(bidBlockers([doc('Q-1', { ok: false, flags: [flag], accepted_by: 'u1' })], [line('ok')])).toEqual([]);
   });
   it('counts review and reprice lines', () => {
-    const lines = [{ status: 'needs_review' as const }, { status: 'needs_review' as const }, { status: 'needs_reprice' as const }, { status: 'ok' as const }];
-    expect(bidBlockers([], lines)).toEqual(['2 lines need review.', '1 lines need a new manufacturer price.']);
+    const lines = [line('needs_review'), line('needs_review'), line('needs_reprice'), line('ok')];
+    expect(bidBlockers([], lines)).toEqual(['2 lines need review.', '1 line needs a new manufacturer price.']);
+  });
+  it('blocks a failed file and a quote that gave no lines', () => {
+    expect(bidBlockers([doc('Q-1', null, { status: 'failed' })], [])).toEqual(["Q-1.pdf: couldn't be read — re-upload or remove it."]);
   });
   it('is empty when everything is ok', () => {
-    expect(bidBlockers([{ name: 'a', check_result: { ok: true, flags: [] } }], [{ status: 'ok' }])).toEqual([]);
+    expect(bidBlockers([doc('Q-1', { ok: true, flags: [] })], [line('ok')])).toEqual([]);
   });
 });

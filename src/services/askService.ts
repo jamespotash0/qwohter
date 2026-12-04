@@ -40,3 +40,22 @@ export async function runAction(action: ProposedAction, orgId: string): Promise<
       throw new Error(`"${action.type}" is not run from here.`);
   }
 }
+
+/** The records an action points at, by name. null = the id was given but nothing visible matches it. */
+export interface ActionRecords { proposal?: string | null; project?: string | null }
+
+export async function resolveActionRecords(params: Record<string, unknown>): Promise<ActionRecords> {
+  const out: ActionRecords = {};
+  const bidId = typeof params.bid_id === 'string' && params.bid_id ? params.bid_id : null;
+  const projectId = typeof params.project_id === 'string' && params.project_id ? params.project_id : null;
+  const [bid, project] = await Promise.all([
+    bidId ? supabase.from('bids').select('bid_number, name').eq('id', bidId).maybeSingle() : null,
+    projectId ? supabase.from('projects').select('id, proposals(project_name, proposal_number)').eq('id', projectId).maybeSingle() : null,
+  ]);
+  if (bid) out.proposal = bid.data ? `${bid.data.bid_number} ${bid.data.name}` : null;
+  if (project) {
+    const p = project.data?.proposals as { project_name: string | null; proposal_number: string | null } | null | undefined;
+    out.project = project.data ? (p?.project_name ?? p?.proposal_number ?? 'Untitled project') : null;
+  }
+  return out;
+}

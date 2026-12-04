@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChatCircleDots, CheckSquare, EnvelopeSimple, FilePlus, Lightning, Trophy, type Icon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { ActionFrame } from '@/components/features/assistant/ActionFrame';
 import { bidKeys } from '@/hooks/queries/useBids';
-import { bidChatHref, runAction, type ActionOutcome, type ProposedAction } from '@/services/askService';
+import { bidChatHref, resolveActionRecords, runAction, type ActionOutcome, type ProposedAction } from '@/services/askService';
 
 const LABELS: Record<string, string> = {
   name: 'Name', title: 'Title', due: 'Due', status: 'Mark as', instruction: 'Tell the proposal chat',
@@ -18,7 +18,7 @@ const ICONS: Record<string, Icon> = {
   create_bid: FilePlus, create_task: CheckSquare, set_bid_status: Trophy, draft_email: EnvelopeSimple, open_bid_chat: ChatCircleDots,
 };
 
-// Ids mean nothing to the dealer; the summary already names the record.
+// Ids mean nothing to the dealer; the records they point at are looked up and shown by name instead.
 const shown = (params: Record<string, unknown>) =>
   Object.entries(params).filter(([k, v]) => !k.endsWith('_id') && typeof v === 'string' && v.trim());
 
@@ -32,6 +32,15 @@ export function ActionCard({ action, orgId }: { action: ProposedAction; orgId: s
   const p = action.params ?? {};
   const isEmail = action.type === 'draft_email';
   const ActionIcon = ICONS[action.type] ?? Lightning;
+  // The summary is the model's words; show what the ids really point at, and refuse an id that matches nothing.
+  const records = useQuery({
+    queryKey: ['ask-action-records', p.bid_id, p.project_id],
+    queryFn: () => resolveActionRecords(p),
+    enabled: !isEmail && (!!p.bid_id || !!p.project_id),
+    staleTime: 60 * 1000,
+  });
+  const missing = records.data && (records.data.proposal === null || records.data.project === null);
+  const resolving = records.isLoading;
 
   async function confirm() {
     setError(null);
@@ -69,6 +78,18 @@ export function ActionCard({ action, orgId }: { action: ProposedAction; orgId: s
   return (
     <ActionFrame icon={ActionIcon} summary={action.summary}>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+        {records.data?.proposal !== undefined && (
+          <div className="contents">
+            <dt className="text-[var(--content-muted-text)]">Proposal</dt>
+            <dd className={records.data.proposal ? 'text-[var(--content-header-text)]' : 'text-red-600'}>{records.data.proposal ?? 'Not found'}</dd>
+          </div>
+        )}
+        {records.data?.project !== undefined && (
+          <div className="contents">
+            <dt className="text-[var(--content-muted-text)]">Project</dt>
+            <dd className={records.data.project ? 'text-[var(--content-header-text)]' : 'text-red-600'}>{records.data.project ?? 'Not found'}</dd>
+          </div>
+        )}
         {shown(p).map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-[var(--content-muted-text)]">{LABELS[k] ?? k}</dt>
@@ -94,7 +115,7 @@ export function ActionCard({ action, orgId }: { action: ProposedAction; orgId: s
               <Button size="sm" variant="outline" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
             </>
           ) : (
-            <Button size="sm" onClick={confirm} disabled={state === 'running'}>
+            <Button size="sm" onClick={confirm} disabled={state === 'running' || resolving || !!missing || records.isError}>
               {state === 'running' ? 'Working…' : 'Confirm'}
             </Button>
           )}
@@ -104,6 +125,8 @@ export function ActionCard({ action, orgId }: { action: ProposedAction; orgId: s
         </div>
       )}
       {isEmail && <p className="mt-2 text-xs text-[var(--content-muted-text)]">I won't send anything — copy it or open it in your mail app.</p>}
+      {missing && <p className="mt-2 text-sm text-red-600">I can't find that record any more, so this can't run. Ask me again.</p>}
+      {records.isError && <p className="mt-2 text-sm text-red-600">I couldn't check which record this is. Try again in a moment.</p>}
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </ActionFrame>
   );

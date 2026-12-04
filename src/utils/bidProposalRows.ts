@@ -7,6 +7,7 @@ const STATUS: Record<string, string> = { sent: 'Submitted', won: 'Won', lost: 'R
 
 /** Table status label -> bids.status; labels with no bid equivalent (Pending Approval) map to null. */
 const BID_STATUS: Record<string, string> = { Draft: 'draft', Submitted: 'sent', Won: 'won', Rejected: 'lost' };
+export const bidStatusLabel = (status: string): string => STATUS[status] ?? 'Draft';
 export const bidStatusFor = (label: string): string | null => BID_STATUS[label] ?? null;
 
 /** Bulk selections mix both kinds; legacy mutations must never see a bid id. */
@@ -36,7 +37,7 @@ export function bidToProposalRow(b: BidListRow): Proposal {
           totalValue: v.sellCents === null ? null : v.sellCents / 100,
         }))
       : undefined,
-    status: STATUS[b.status] ?? 'Draft',
+    status: bidStatusLabel(b.status),
     archived: b.status === 'archived',
     is_complete: true,
     is_main_version: true,

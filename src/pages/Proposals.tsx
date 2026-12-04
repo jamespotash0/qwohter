@@ -21,8 +21,7 @@ import {
 import { useBidsList } from '@/hooks/queries/useBids';
 import { useBidBulkActions } from '@/hooks/useBidBulkActions';
 import { bidToProposalRow } from '@/utils/bidProposalRows';
-import { NewBidDropzone } from '@/components/features/bids/NewBidDropzone';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { createBid } from '@/services/bidsService';
 import { toast } from '@/components/ui/sonner';
 import { PageContent } from '@/components/common/layout';
 import { EnhancedProposalsTable } from '@/components/features/proposals/table/EnhancedProposalsTable';
@@ -70,7 +69,20 @@ export default function Proposals() {
   const { data: bids = [], isLoading: bidsLoading } = useBidsList(organization?.id);
   const isLoading = legacyLoading || bidsLoading;
   const allProposals = useMemo(() => [...legacyProposals, ...bids.map(bidToProposalRow)], [legacyProposals, bids]);
-  const [newOpen, setNewOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  // New proposals start empty and open straight into the chat, which asks for the quote.
+  const startProposal = async () => {
+    if (!organization?.id || creating) return;
+    setCreating(true);
+    try {
+      const bid = await createBid(organization.id, 'New proposal');
+      navigate(`/bids/${bid.id}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not start the proposal.');
+    } finally {
+      setCreating(false);
+    }
+  };
 
   // Mutation hooks
   const deleteMutation = useDeleteProposal();
@@ -511,7 +523,7 @@ export default function Proposals() {
             onDeleteVersion={handleDeleteVersion}
             onStatusChange={handleStatusChange}
             onCreateVersion={handleCreateVersion}
-            onCreateProposal={() => setNewOpen(true)}
+            onCreateProposal={startProposal}
             onImportProposal={() => setShowImportDialog(true)}
             onArchiveProposal={showArchived ? undefined : handleArchiveProposal}
             onUnarchiveProposal={showArchived ? handleUnarchiveProposal : undefined}
@@ -532,15 +544,6 @@ export default function Proposals() {
           </div>
         </>
       )}
-
-      <Dialog open={newOpen} onOpenChange={setNewOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New proposal</DialogTitle>
-          </DialogHeader>
-          {organization?.id && <NewBidDropzone orgId={organization.id} />}
-        </DialogContent>
-      </Dialog>
 
       <ImportProposalDialog
         open={showImportDialog}
