@@ -77,7 +77,8 @@ export default {
 			},
 			fontFamily: {
 				serif: ['var(--font-serif)'],
-				sans: ['Geist', 'system-ui', 'sans-serif'],
+				sans: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+				mono: ['IBM Plex Mono', 'ui-monospace', 'Menlo', 'monospace'],
 				urbanist: ['Urbanist', 'sans-serif'],
 			},
 			boxShadow: {

@@ -1,16 +1,12 @@
-/**
- * 📝 TYPOGRAPHY SYSTEM
- *
- * Font families, weights, sizes, and line heights
- */
+/* Type: IBM Plex Sans for the app, Plex Mono for codes and part numbers. Landing/auth keep their own faces. */
 
 
 @layer base {
   :root {
     /* Font Families */
-    --font-primary: 'Geist', system-ui, sans-serif;
-    --font-table: 'Geist', system-ui, sans-serif;
-    --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+    --font-primary: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-table: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
 
     /* Font Weights */
     --font-light: 300;
@@ -40,7 +36,15 @@
     font-family: var(--font-primary);
     font-size: var(--text-base);
     line-height: var(--leading-normal);
+    -webkit-font-smoothing: antialiased;
   }
+
+  /* Prices and quantities line up in columns. */
+  table, input[type='number'], .tabular { font-variant-numeric: tabular-nums; }
+
+  h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
+
+  ::selection { background: color-mix(in srgb, var(--brand-coral) 22%, transparent); }
 
   /* Typography Utility Classes */
   .font-primary { font-family: var(--font-primary); }
