@@ -399,8 +399,11 @@ const Auth = () => {
 
       if (savedState) {
         const session = await authService.getSession();
+        // getSession only reads the browser; getUser asks the server whether that user still exists.
+        const { data: { user: liveUser } } = session ? await supabase.auth.getUser() : { data: { user: null } };
+        if (session && !liveUser) await supabase.auth.signOut().catch(() => {});
 
-        if (!session || (savedState.userId && session.user.id !== savedState.userId)) {
+        if (!session || !liveUser || (savedState.userId && session.user.id !== savedState.userId)) {
           clearAuthState();
           // Also clear temp signup data to prevent OTP state from being restored
           tempSignupService.clear();
