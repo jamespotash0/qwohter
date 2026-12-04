@@ -110,7 +110,7 @@ proposal_kit_samples     (past proposals the engine imitates)
 ├── (insert trigger proposal_kit_samples_limit: at most 5 per org)
 └── filename, mime, created_at
 
-proposal_versions        (append-only; not proposal_documents, which holds attachments)
+proposal_renders         (append-only rendered documents; not proposal_documents (attachments) or proposal_versions (priced snapshots))
 ├── organization_id, proposal_id (FK)
 ├── version (unique per proposal; a racing second insert fails and the caller retries)
 ├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with)
@@ -126,8 +126,8 @@ proposal_ai_usage        (one row per model call, including failed and refused o
 proposal_ai_spend_monthly (view over proposal_ai_usage, security_invoker) → organization_id, month, cost_usd
 ```
 
-RLS: members read all four. Owner/Admin manage kits and samples and delete versions. Nobody but the
-`proposal-engine` function (service role) inserts versions or usage: a member-written version could carry
+RLS: members read all four. Owner/Admin manage kits and samples and delete renders. Nobody but the
+`proposal-engine` function (service role) inserts renders or usage: a member-written render could carry
 unvalidated HTML, and a member-written usage row could hide spend.
 
 ### Signing & Activity
@@ -227,8 +227,9 @@ spec tool provides — labor, freight, delivery, install, and ancillary items.
 
 ### Back Office (Companies, Attachments, Delivery, Install)
 
-Migration `20260819100000_dealer_back_office.sql`, rewritten 2026-12-03 without
-ordering (design §19). Feature guide: [BACK_OFFICE.md](../features/BACK_OFFICE.md).
+Companies, `contacts.company_id`, attachments and `allocate_document_number` ship with the
+proposal flow in `20261201000000_proposal_foundations.sql` (push 1); the rest is
+`20261204100000_back_office.sql` (push 2), without ordering (design §19). Feature guide: [BACK_OFFICE.md](../features/BACK_OFFICE.md).
 
 Foundation tables for dealer back-office operations. `contacts` model people;
 `companies` is the account a dealer sells to, because an invoice cannot be
@@ -254,7 +255,8 @@ companies                          (who you sell to)
 attachments                        (polymorphic file attachments)
 ├── id (uuid, PK)
 ├── organization_id (FK)
-├── entity_type ('project' | 'proposal' | 'company' | 'receipt' | 'work_order' | 'punch_item' | 'bid')
+├── entity_type ('project' | 'proposal' | 'company' | 'receipt' | 'site_visit' | 'punch_item';
+│                 production's older values stay allowed until supabase/cleanup)
 ├── entity_id (uuid, NO foreign key - polymorphic)
 ├── document_type ('packing_slip' | 'bill_of_lading' | 'damage_photo' | ...)
 ├── file_name, file_path, file_size, file_type
@@ -265,18 +267,18 @@ attachments                        (polymorphic file attachments)
 ```
 receipts / receipt_lines           (what was counted onto the job)
 ├── receipts: project_id (FK, NOT NULL), shipment_id (FK, nullable), received_date, carrier, BOL
-└── receipt_lines: description, quantity (usable), quantity_damaged, damage_notes, bid_line_id
+└── receipt_lines: description, quantity (usable), quantity_damaged, damage_notes, proposal_line_id
 
-work_orders / work_order_lines     (install and site visits)
-├── work_orders: project_id (FK, NOT NULL), work_type, status, crew_id XOR subcontractor_name,
+site_visits / site_visit_lines     (install and other visits to the site)
+├── site_visits: project_id (FK, NOT NULL), work_type, status, crew_id XOR subcontractor_name,
 │                scheduled_start/end, site_*, access_notes
 │   EXCLUDE (crew_id, tstzrange) — a crew cannot be double-booked
-└── work_order_lines: description, quantity, completed_quantity, bid_line_id
+└── site_visit_lines: description, quantity, completed_quantity, proposal_line_id
 
 crews                              (name, crew_type, size, hourly_cost; admin-only writes)
 
-change_orders                      (events on a won proposal, design §20)
-├── bid_id (composite FK to bids), from_version_id, to_version_id (FKs to bid_versions)
+change_orders                      (events on a won proposal, design §20; ships in push 1)
+├── proposal_id (composite FK to proposals), from_version_id, to_version_id (FKs to proposal_versions)
 ├── status ('open' | 'sent' | 'signed' | 'declined'), responded_at required once answered
 ├── cost_delta_cents, sell_delta_cents (bigint)
 └── project_id, sell_delta, cost_delta (nullable; project-only change orders)
@@ -284,40 +286,40 @@ change_orders                      (events on a won proposal, design §20)
 project_notes                      (pinned notes for the next person)
 ```
 
-All `*_lines.bid_line_id` are nullable FKs to `bid_lines` (ON DELETE SET NULL),
-added by the bids migration because `bid_lines` is created later. Lines are free
+All `*_lines.proposal_line_id` are nullable composite FKs to `proposal_lines` (ON DELETE SET NULL),
+added at the end of the back-office migration. Lines are free
 text: `description text NOT NULL`, `quantity numeric NOT NULL`.
 
 **Same-organization guards.** Every back-office reference is a composite FK on
 `(id, organization_id)` (`projects_id_org_key`, `crews_id_org_key`,
-`shipments_id_org_key`, `receipts_id_org_key`, `work_orders_id_org_key`,
-`bid_lines_id_org_key`), so a row cannot point at another organization's job,
-crew, shipment, receipt, work order or bid line even through the SECURITY
+`shipments_id_org_key`, `receipts_id_org_key`, `site_visits_id_org_key`,
+`proposal_lines_id_org_key`), so a row cannot point at another organization's job,
+crew, shipment, receipt, site visit or proposal line even through the SECURITY
 INVOKER RPCs (FK checks ignore RLS). `receipts (shipment_id, project_id)` →
 `shipments (id, project_id)` keeps a receipt on the same job as its shipment.
-`change_orders (from_version_id | to_version_id, bid_id)` → `bid_versions (id,
-bid_id)` keeps versions on the change order's own bid, and a CHECK requires
-`bid_id` whenever a version is set. The crew double-booking exclusion is keyed
+`change_orders (from_version_id | to_version_id, proposal_id)` → `proposal_versions (id,
+proposal_id)` keeps versions on the change order's own proposal, and a CHECK requires
+`proposal_id` whenever a version is set. The crew double-booking exclusion is keyed
 on `(organization_id, crew_id)`.
 
 Views (all `security_invoker`): `shipment_progress` (manifest vs counted,
-`awaiting_receipt`), `work_order_schedule`, `project_activity` (notes,
-shipments, deliveries, change orders, finished work orders), `project_progress`
+`awaiting_receipt`), `site_visit_schedule`, `project_activity` (notes,
+shipments, deliveries, change orders, finished site visits), `project_progress`
 (shipped / received / damaged / installed summed from the lines, open change
 orders, open tasks by the `done` slug, `shipments_open` (neither delivered nor
-received), `work_orders_open`, and `stage`: Won → Awaiting delivery →
+received), `site_visit_count`, `site_visits_open`, and `stage`: Won → Awaiting delivery →
 Receiving → Installing → Ready to bill).
 
 Functions: `create_shipment_with_lines`, `create_receipt_with_lines`,
-`create_work_order_with_lines`, `complete_work_order` (SECURITY INVOKER),
+`create_site_visit_with_lines`, `complete_site_visit` (SECURITY INVOKER),
 `allocate_document_number` (SECURITY DEFINER, membership-checked).
 
 **Attachment caveat.** `entity_id` carries no foreign key — that is the cost of
 a polymorphic table. Deleting a parent row must clean up here explicitly via
 `deleteAttachmentsForEntity()`; nothing cascades on its own.
 
-**`project_attachments` no longer exists.** It was folded into `attachments`
-(`entity_type = 'project'`) and dropped. Legacy rows keep their original storage
+**`project_attachments` is copied, not yet dropped.** Push 2 copies it into `attachments`
+(`entity_type = 'project'`); `supabase/cleanup/` drops it once the new frontend is live. Legacy rows keep their original storage
 paths; no files moved.
 
 ### Shipments & Carrier Tracking
@@ -349,7 +351,7 @@ shipments                          (freight in motion)
 
 shipment_lines                     (what the vendor SAYS is on the truck)
 ├── shipment_id (FK), description, quantity (> 0)
-└── bid_line_id (FK bid_lines, nullable)
+└── proposal_line_id (FK proposal_lines, nullable)
 
 shipment_tracking_events           (carrier scans, append-only)
 ├── shipment_id (FK), occurred_at, status, message, location
@@ -460,28 +462,55 @@ notification_retry_queue
 └── created_at
 ```
 
-## Bids
+## Proposal quoting
 
-Migration `20261202000000_bids.sql`. Money is bigint cents. Every table has `organization_id` (cascade); child rows cascade on bid delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoting-design.md` section 9.
+Migrations `20261202000000_proposal_quoting.sql` onward (push 1). The quoting flow's proposals are rows of the
+existing `proposals` table; nothing on production is renamed or dropped. Money is bigint cents. Child rows
+cascade on proposal delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoting-design.md` §9.
 
 | Table | Purpose |
 |-------|---------|
-| `bids` | One job. `bid_number` unique per org; status `draft/sent/won/lost/archived` (change orders are rows in `change_orders`, not a status); `current_version_id`, `won_variation_id`, `project_id` links |
-| `bid_documents` | Parse result for an uploaded file (file itself is in `attachments`, entity_type `bid`). `sha256` unique per bid; `usage` holds AI call costs |
-| `bid_variations` | Alternatives within a bid (e.g. fabric vs glass) |
-| `bid_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs; `line_no` is the row's place in its quote (order by `created_at, line_no, id`) |
-| `bid_versions` | Immutable pricing history (snapshot, ops, totals); unique `(bid_id, number)` |
-| `bid_messages` | Pricing chat, with proposed ops and applied/rejected state; a proposal stores `base_version_id` (FK `(base_version_id, bid_id)` → `bid_versions`) and `proposed_totals` so Apply can refuse a stale one |
+| `proposals` (new columns) | `contact_id`, `company_id` (CRM links), `due_date`, `current_version_id`, `won_variation_id`. Quoting-flow rows have `proposal_source = 'quote'` and use the existing number series, `project_name`, `job_location` and statuses `Draft/Submitted/Won/Rejected` (`archived` is the existing boolean). `client_name` / `client_company` are a display copy filled by trigger from the contact and company. A project links back through the existing `projects.proposal_id` |
+| `proposal_files` | Parse result for an uploaded quote file (the file is an `attachments` row, entity_type `proposal`). `sha256` unique per proposal for non-failed rows; `usage` holds AI call costs. Not `proposal_documents`, an older table |
+| `proposal_variations` | Alternatives within a proposal (e.g. fabric vs glass) |
+| `proposal_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs; `line_no` is the row's place in its quote (order by `created_at, line_no, id`) |
+| `proposal_versions` | Immutable pricing history (snapshot, ops, totals); unique `(proposal_id, number)`. Not the engine's `proposal_renders` |
+| `proposal_messages` | Pricing chat, with proposed ops and applied/rejected state; a suggestion stores `base_version_id` (FK `(base_version_id, proposal_id)` → `proposal_versions`) and `proposed_totals` so Apply can refuse a stale one |
+| `change_orders` | See Back Office above; ships with push 1 |
 | `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
 | `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
 
-Tenant guards (`20261202000001`): children use composite FKs `(bid_id, organization_id)` to `bids` (and `(variation_id, organization_id)` to `bid_variations`) so a row can't reference another org's bid; a trigger on `bids` rejects contact/company/project from another org.
+Tenant guards (`20261202000001`): `proposals_id_org_key (id, organization_id)`; children use composite FKs
+`(proposal_id, organization_id)` to `proposals` (and `(variation_id, organization_id)` to `proposal_variations`);
+trigger `proposals_customer_refs` (BEFORE INSERT or UPDATE OF contact_id, company_id, organization_id) rejects a
+contact or company from another org and copies their names into `client_name` / `client_company`.
 
-Also: `attachments` entity_type + `bid`, document_type + `sif`, `spreadsheet`, `request`; `proposal_ai_usage` + `bid_id`, `call`; back-office FKs `shipment_lines` / `receipt_lines` / `work_order_lines.bid_line_id` → `bid_lines` and `change_orders.from_version_id` / `to_version_id` → `bid_versions` (the composite `change_orders (bid_id, organization_id)` → `bids` FK is in the tenant-guards migration).
+`find_or_create_customer(org, name, email, company) → (contact_id, company_id)`: the one way a typed customer becomes
+CRM rows (create flow and the assistant's create action). Company by `lower(btrim(name))`; contact by any email
+(case-insensitive), then by full name; missing ones are created (a contact only with an email, since
+`contacts.emails` must be non-empty) and a contact with no company gets the company. Invoker rights plus a
+membership check; serialized per org with an advisory lock. Tests: `supabase/scripts/verify_proposal_quoting.sql` (rolled back; local or a scratch copy only).
 
-Lock (design §21): `bid_lock_guard()` triggers on `bid_lines`, `bid_documents`, `bid_variations` and `bid_versions` refuse any insert, update or delete with "This proposal is locked (won/rejected)." while `bid_is_locked(bid)`: the bid is `lost`, or `won` with no `open` change order. An UPDATE checks both the old and new bid, and those rows can't change `bid_id` at all. `change_orders` with a `bid_id` can only be created, re-pointed or reopened on a `won` bid. Deleting the bid still cascades. The lock guards against accidents, not a determined member: `bids.status` transitions are not yet guarded (members can update status). `bid_documents` is unique on `(bid_id, sha256)` only for non-failed rows, so a re-upload of a failed file lands before the failed row is removed.
+Also: `proposal_ai_usage` + `call`; `change_orders.from_version_id` / `to_version_id` → `proposal_versions`.
 
-RLS: `bids`, `bid_variations`, `bid_lines`, `manufacturer_profiles` - members select/insert/update, Owner/Admin delete. `bid_documents` - members select only (inserts via service role); edits go through SECURITY DEFINER RPCs `accept_bid_document_difference(doc, reason)` and `set_bid_document_kind(doc, kind)`, which check membership. `bid_versions`, `bid_messages` - members select only (written by functions). `product_type_packs` - select when system or own org; Owner/Admin manage own-org rows.
+Lock (design §21): `proposal_lock_guard()` triggers on `proposal_lines`, `proposal_files`, `proposal_variations` and
+`proposal_versions` refuse any insert, update or delete with "This proposal is locked (won/rejected)." while
+`proposal_is_locked(p)`: status `Rejected`, or `Won` with no `open` change order. An UPDATE checks both the old and
+new proposal, and those rows can't change `proposal_id` at all. `change_orders` with a `proposal_id` can only be
+created, re-pointed or reopened on a `Won` proposal. Nothing guards `proposals` itself, so the legacy wizard's
+status changes are untouched (legacy proposals have no child rows here). Deleting a proposal still cascades.
+
+RLS: `proposals` keeps its production policies. `proposal_variations`, `proposal_lines`, `manufacturer_profiles` -
+members select/insert/update, Owner/Admin delete. `proposal_files` - members select only (inserts via service
+role); edits go through SECURITY DEFINER RPCs `accept_proposal_file_difference(doc, reason)` and
+`set_proposal_file_kind(doc, kind)`, which check membership. `proposal_versions`, `proposal_messages` - members
+select only (written by functions). `product_type_packs` - select when system or own org; Owner/Admin manage
+own-org rows.
+
+Production triggers on `proposals` that fire for quoting-flow rows: `normalize_proposal_status` (capitalises),
+`track_proposal_initial_status` (logs the first status), `on_proposal_status_update` (logs transitions, stamps
+`submitted_at` / `won_at` / `rejected_at`), `trigger_sync_project_on_proposal_status_change` (Won → other deletes
+the project). All behave the same for both kinds of row.
 
 ## Key Database Triggers
 

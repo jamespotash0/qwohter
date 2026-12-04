@@ -494,7 +494,7 @@ export async function allocateDocumentNumber(
   return { number: formatProposalNumber(config, numeric), numeric, config };
 }
 
-/** Proposal numbers in a series: legacy "P1001" and bids' bare or prefixed "1001". */
+/** Proposal numbers in a series: "P1001", or a bare or otherwise prefixed "1001". */
 const numericPart = (n: string | null) => {
   const m = n?.match(/^[A-Za-z]*-?(\d+)(?:\.\d+)?$/);
   return m ? parseInt(m[1]!, 10) : 0;
@@ -502,7 +502,7 @@ const numericPart = (n: string | null) => {
 
 /**
  * The org's Proposal config, or, with none, the one to start from: legacy `P` format,
- * counter at the highest existing legacy or bid number so nothing renumbers or collides.
+ * counter at the highest existing proposal number so nothing renumbers or collides.
  */
 export async function proposalNumberingSeed(
   organizationId: string
@@ -510,14 +510,11 @@ export async function proposalNumberingSeed(
   const stored = await getNumberingConfig(organizationId, 'Proposal');
   if (stored) return { config: stored, configured: true };
 
-  const [proposals, bids] = await Promise.all([
-    supabase.from('proposals').select('proposal_number').eq('organization_id', organizationId).not('proposal_number', 'is', null),
-    supabase.from('bids').select('bid_number').eq('organization_id', organizationId),
-  ]);
+  const proposals = await supabase.from('proposals').select('proposal_number')
+    .eq('organization_id', organizationId).not('proposal_number', 'is', null);
   const highest = Math.max(
     DEFAULT_NUMBERING_CONFIG.lastNumber,
-    ...(proposals.data ?? []).map(p => numericPart(p.proposal_number)),
-    ...(bids.data ?? []).map(b => numericPart(b.bid_number))
+    ...(proposals.data ?? []).map(p => numericPart(p.proposal_number))
   );
   return { config: { ...DEFAULT_NUMBERING_CONFIG, prefix: 'P', lastNumber: highest }, configured: false };
 }
@@ -529,7 +526,7 @@ export async function previewProposalNumber(organizationId: string) {
   return { number: formatProposalNumber(config, nextNumeric), nextNumeric, config, configured };
 }
 
-/** One counter for legacy proposals and bids: seed an unconfigured org, then allocate atomically. */
+/** One counter for every proposal: seed an unconfigured org, then allocate atomically. */
 export async function allocateProposalNumber(organizationId: string) {
   const { config, configured } = await proposalNumberingSeed(organizationId);
   if (!configured && !(await setNumberingConfig(organizationId, 'Proposal', config))) {

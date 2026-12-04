@@ -74,7 +74,7 @@ export const TONE_SURFACE_TEXT: Record<Tone, string> = {
 
 // ============================================================================
 // The status vocabularies, each mapped onto the six tones
-/** work_orders.status */
+/** site_visits.status */
 export const WORK_ORDER_STATUS_TONES: Record<string, Tone> = {
   Draft: 'neutral',
   Scheduled: 'info',

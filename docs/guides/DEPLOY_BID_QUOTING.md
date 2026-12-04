@@ -22,44 +22,47 @@ wrong.
 
 ## 2. Push the migrations
 
+Two pushes. **Push 1** is the proposal flow, Settings › Proposals and change orders.
+**Push 2** is the back office (crews, shipments, receipts, site visits, project
+notes and progress) and goes later, on its own.
+
+The quoting flow extends the existing `proposals` table (new columns
+`contact_id`, `company_id`, `due_date`, `current_version_id`, `won_variation_id`;
+new-flow rows have `proposal_source = 'quote'`). Its child tables are
+`proposal_variations`, `proposal_files`, `proposal_lines`, `proposal_versions` and
+`proposal_messages`; the proposal engine's rendered documents are `proposal_renders`.
+
 ```bash
 supabase migration list            # compare local vs remote
+supabase db push --dry-run         # must list exactly the files of the push you're doing
 ```
 
-Production already has `20260909000000_grace_period_requires_payment_method`.
-`20260819100000` sorts *before* it, so a plain `db push` refuses (it only
-appends after the last applied version). If `migration list` shows 20260909
-without a remote entry, mark it applied first:
+### Push 1: proposal flow
 
-```bash
-supabase migration repair --status applied 20260909000000
-```
-
-Then:
-
-```bash
-supabase db push --include-all --dry-run   # must list exactly the seven below
-supabase db push --include-all
-```
-
-The eight migrations, in order:
-
-1. `20260819100000_dealer_back_office.sql`
-2. `20261117000000_proposal_engine.sql`
-3. `20261202000000_bids.sql`
-4. `20261202000001_bids_tenant_guards.sql`
+1. `20261117000000_proposal_engine.sql`
+2. `20261201000000_proposal_foundations.sql` (companies, contacts.company_id, attachments CHECKs widened, `allocate_document_number`, `projects_id_org_key`; the tables already exist on production, so this mostly adds the function and the new CHECK values)
+3. `20261202000000_proposal_quoting.sql` (proposals columns, child tables, `change_orders`)
+4. `20261202000001_proposal_quoting_tenant_guards.sql` (composite keys, customer refs + display copies, `find_or_create_customer`)
 5. `20261203200000_proposal_kit_terms.sql`
 6. `20261203200001_proposal_kit_sample_limits.sql`
-7. `20261203300000_bid_lock_and_apply_guard.sql`
-8. `20261203300001_bid_lock_side_doors.sql`
+7. `20261203300000_proposal_lock_and_apply_guard.sql`
+8. `20261203300001_proposal_lock_side_doors.sql`
 
-The back-office migration copies `project_attachments` rows into `attachments`
-and leaves the old table in place. It deletes attachment rows on ordering-era
-entity types (none exist on production) and re-labels `acknowledgment` documents
-as `other`.
+To push only these while the back-office file is in the repo, move
+`20261204100000_back_office.sql` out of `supabase/migrations/` for the push (or
+paste the eight files into the SQL editor in order). Nothing in push 1 reads a
+back-office table, except the dashboard assistant's "schedule" tool
+(`site_visit_schedule`), which answers with an error until push 2.
 
-Without the CLI, paste each file into the SQL editor in that order. Every file
-is safe to run twice.
+### Push 2: back office
+
+9. `20261204100000_back_office.sql`
+
+It copies `project_attachments` rows into `attachments` and leaves the old table
+in place, and links shipment, receipt and site-visit lines to `proposal_lines`.
+
+Every file is safe to run twice, and both pushes were applied to a copy of the
+production schema (push 1 alone, then push 2 on top) before release.
 
 ## 3. Deploy edge functions
 
@@ -96,7 +99,7 @@ Sign in, then check:
 - the proposals list loads (legacy and new);
 - a proposal opens its workspace;
 - a project page loads its stage rail;
-- **Settings › Crews** loads.
+- **Settings › Crews** loads (after push 2).
 
 Upload one small quote to a test proposal and price it once in the chat.
 

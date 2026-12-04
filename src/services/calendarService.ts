@@ -206,7 +206,7 @@ export async function fetchTaskDeadlines(
 /**
  * First value that is actually written in, else the fallback.
  *
- * A work order may carry a blank site name rather than a null one, and `??`
+ * A site visit may carry a blank site name rather than a null one, and `??`
  * keeps an empty string — which renders as an untitled bar on the calendar.
  */
 const firstNonEmpty = (
@@ -230,8 +230,8 @@ export async function fetchWorkOrderDates(
   endDate: string,
 ): Promise<UnifiedCalendarItem[]> {
   const { data, error } = await (supabase
-    .from('work_orders') as any)
-    .select('id, work_order_number, work_type, status, scheduled_start, scheduled_end, site_name, project_id, crew_id, subcontractor_name, crews(name)')
+    .from('site_visits') as any)
+    .select('id, site_visit_number, work_type, status, scheduled_start, scheduled_end, site_name, project_id, crew_id, subcontractor_name, crews(name)')
     .eq('organization_id', organizationId)
     .not('scheduled_start', 'is', null)
     .neq('status', 'Cancelled')
@@ -246,18 +246,18 @@ export async function fetchWorkOrderDates(
 
   return (data ?? []).map((w: any): UnifiedCalendarItem => ({
     id: `work-order-${w.id}`,
-    source: 'work_order',
+    source: 'site_visit',
     // Who goes first: the calendar is read as "where is each crew today".
     title: [
       firstNonEmpty([w.crews?.name, w.subcontractor_name], ''),
-      firstNonEmpty([w.site_name, w.work_order_number, w.work_type], 'Site work'),
+      firstNonEmpty([w.site_name, w.site_visit_number, w.work_type], 'Site work'),
     ].filter(Boolean).join(' · '),
     description: w.work_type ?? null,
     date: w.scheduled_start,
     endDate: w.scheduled_end ?? null,
     // Site work has real hours; a crew booked 8am-noon is not an all-day event.
     allDay: false,
-    color: CALENDAR_SOURCE_COLORS.work_order,
+    color: CALENDAR_SOURCE_COLORS.site_visit,
     status: w.status ?? 'Scheduled',
     sourceId: w.id,
     linkUrl: `/projects/${w.project_id}`,

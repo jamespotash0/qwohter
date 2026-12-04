@@ -1,7 +1,7 @@
 /** Checks the params the assistant filled for an action before anything runs. The model's output is untrusted. */
 
 export type ParsedAction =
-  | { type: 'create_bid'; name: string }
+  | { type: 'create_bid'; name: string; customer_name?: string; customer_email?: string; company?: string }
   | { type: 'create_task'; title: string; due?: string; project_id?: string }
   | { type: 'set_bid_status'; bid_id: string; status: 'won' | 'lost' }
   | { type: 'open_bid_chat'; bid_id: string; instruction: string }
@@ -27,7 +27,10 @@ export function parseAction(type: string, params: Record<string, unknown> | null
   const p = params ?? {};
   switch (type) {
     case 'create_bid':
-      return { type, name: text(p, 'name') };
+      return {
+        type, name: text(p, 'name'),
+        customer_name: optional(p, 'customer_name'), customer_email: optional(p, 'customer_email'), company: optional(p, 'company'),
+      };
     case 'create_task':
       return { type, title: text(p, 'title'), due: optional(p, 'due'), project_id: id(optional(p, 'project_id'), 'project_id') };
     case 'set_bid_status': {

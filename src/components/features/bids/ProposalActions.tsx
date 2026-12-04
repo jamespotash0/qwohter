@@ -18,14 +18,14 @@ interface Props {
 export function ProposalActions({ status, sending, onSend }: Props) {
   const [asking, setAsking] = useState(false);
 
-  if (status === 'sent') {
+  if (status === 'Submitted') {
     return <p className="text-xs text-[var(--content-muted-text)]">Waiting on the customer. Set Won or Rejected from the Proposals list.</p>;
   }
-  if (status === 'won') {
+  if (status === 'Won') {
     // ponytail: change orders need the server side (design §20); enable when it lands.
     return <Button size="sm" variant="outline" className="h-10" disabled title="Arrives with change orders">Start a Change Order</Button>;
   }
-  if (status !== 'draft') return null;
+  if (status !== 'Draft') return null;
 
   return (
     <>

@@ -560,7 +560,7 @@ UNIQUE (organization_id, slug) ON task_board_columns
 
 Once a quote is won the project stops being a card on a board. Everything a
 dealer does afterwards already carries its id — sales orders, manufacturer
-orders, receipts, work orders, tasks, attachments, payment jobs — and
+orders, receipts, site visits, tasks, attachments, payment jobs — and
 `/projects/:projectId` is where that graph is read back as one thing.
 
 The board overlay stays for quick edits and links through to it.
@@ -579,7 +579,7 @@ in "Installing" with nothing received is a job somebody has stopped looking at.
 exactly why the derived stage sits beside it rather than replacing it.
 
 Stages run Won → Awaiting delivery → Receiving → Installing → Ready to bill
-(every live work order complete), and are chosen by what has happened
+(every live site visit complete), and are chosen by what has happened
 **latest**, not by what is still incomplete. A job with product arriving and a
 crew on site reads `Installing`, because that is what a PM needs to know. See
 [BACK_OFFICE.md](BACK_OFFICE.md).
@@ -587,7 +587,7 @@ crew on site reads `Installing`, because that is what a PM needs to know. See
 ### Activity is derived, not logged
 
 `project_activity` UNIONs `project_notes` with events read from the tables that
-already hold those facts — shipments, receipts, change orders, work orders.
+already hold those facts — shipments, receipts, change orders, site visits.
 
 A written activity log would be a second copy of those facts, and the copy is
 what goes stale, drifts, or silently stops being written when a code path
@@ -622,7 +622,7 @@ shipment, receipt and work-order lines.
 | Activity feed | `src/components/features/projects/ProjectActivityFeed.tsx` |
 | Change orders | `src/components/features/projects/ChangeOrdersPanel.tsx` |
 | Service / hooks | `src/services/projectHubService.ts`, `src/hooks/queries/useProjectHub.ts` |
-| Migration | `supabase/migrations/20260819100000_dealer_back_office.sql` |
+| Migration | `supabase/migrations/20261204100000_back_office.sql` (push 2; see [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md)) |
 
 ---
 
@@ -648,15 +648,15 @@ when the contract is signed, not on the 15th:
 
 | Phase | Releases on | Reads |
 |-------|-------------|-------|
-| Deposit on signing | 50% | a signature, a won bid, or (legacy) a Won proposal — labelled "Won / signed" |
+| Deposit on signing | 50% | a signature or a Won proposal — labelled "Won / signed" |
 | On delivery | 40% | anything received |
-| Final on completion | 10% | every work order complete, or (no work orders) every shipment delivered or received |
+| Final on completion | 10% | every site visit complete, or (no site visits) every shipment delivered or received |
 
 `delivered` fires on the **first** delivery, not the last. Holding a delivery
 payment until the final carton arrives finances the manufacturer's back-order
 out of the dealer's own working capital.
 
-A job with neither work orders nor shipments never reads as complete.
+A job with neither site visits nor shipments never reads as complete.
 
 An **unrecognised milestone key never qualifies**. Guessing would invoice a
 customer for something that may not have happened, which is the one mistake in

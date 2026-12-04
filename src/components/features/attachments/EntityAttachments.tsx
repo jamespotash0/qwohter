@@ -2,7 +2,7 @@
  * Entity Attachments
  *
  * Files against anything the polymorphic `attachments` table supports — a
- * project, a receipt, a work order.
+ * project, a receipt, a site visit.
  *
  * The project board has had its own attachments panel since before that table
  * was polymorphic, and it takes its list as a prop and calls back on every
@@ -45,7 +45,7 @@ const TYPES_BY_ENTITY: Partial<
   Record<AttachmentEntityType, AttachmentDocumentType[]>
 > = {
   receipt: ['packing_slip', 'bill_of_lading', 'damage_photo', 'photo', 'other'],
-  work_order: ['drawing', 'photo', 'damage_photo', 'other'],
+  site_visit: ['drawing', 'photo', 'damage_photo', 'other'],
 };
 
 const FALLBACK_TYPES: AttachmentDocumentType[] = [

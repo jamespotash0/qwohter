@@ -39,10 +39,10 @@ type VersionRow = { id: string; number: number; snapshot: Snapshot; ops: Pricing
 // Lines and the current version, read under the caller's RLS.
 async function load(supabase: Client, bid: Bid) {
   const [vars, lines, current] = await Promise.all([
-    supabase.from('bid_variations').select('id, name, sort').eq('bid_id', bid.id),
-    supabase.from('bid_lines').select('*').eq('bid_id', bid.id).is('removed_at', null),
+    supabase.from('proposal_variations').select('id, name, sort').eq('proposal_id', bid.id),
+    supabase.from('proposal_lines').select('*').eq('proposal_id', bid.id).is('removed_at', null),
     bid.current_version_id
-      ? supabase.from('bid_versions').select('id, number, snapshot, ops, totals').eq('id', bid.current_version_id).maybeSingle()
+      ? supabase.from('proposal_versions').select('id, number, snapshot, ops, totals').eq('id', bid.current_version_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
   for (const r of [vars, lines, current]) if (r.error) throw new Error(`Could not load the bid: ${r.error.message}`);
@@ -53,7 +53,7 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
   const { snapshot, current } = await load(supabase, bid);
   const ops = current?.ops ?? [];
   const [{ data: recent, error: histError }, { data: packs }] = await Promise.all([
-    supabase.from('bid_messages').select('role, content').eq('bid_id', bid.id).in('role', ['user', 'assistant'])
+    supabase.from('proposal_messages').select('role, content').eq('proposal_id', bid.id).in('role', ['user', 'assistant'])
       .order('created_at', { ascending: false }).limit(HISTORY),
     supabase.from('product_type_packs').select('key, name, labor_methods'),
   ]);
@@ -63,8 +63,8 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
   while (history[0]?.role === 'assistant') history.shift();
 
   const org = bid.organization_id;
-  const { data: saved, error } = await admin.from('bid_messages')
-    .insert({ organization_id: org, bid_id: bid.id, role: 'user', content: text, created_by: userId }).select('id').single();
+  const { data: saved, error } = await admin.from('proposal_messages')
+    .insert({ organization_id: org, proposal_id: bid.id, role: 'user', content: text, created_by: userId }).select('id').single();
   if (error) throw new Error(`Could not save the message: ${error.message}`);
 
   try {
@@ -75,15 +75,15 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
       { callModel: (call: ModelCall) => callModel(anthropic, call) },
     );
     const { error: usageError } = await admin.from('proposal_ai_usage').insert(turn.usage.map(u => ({
-      organization_id: org, bid_id: bid.id, call: u.call, model: u.model,
+      organization_id: org, proposal_id: bid.id, call: u.call, model: u.model,
       input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
     })));
     if (usageError) console.error('[bid-chat] usage not recorded', usageError.message);
 
     const sum = (f: (u: typeof turn.usage[number]) => number) => turn.usage.reduce((a, u) => a + f(u), 0);
     const proposed = turn.kind === 'propose';
-    const { data: reply, error: replyError } = await admin.from('bid_messages').insert({
-      organization_id: org, bid_id: bid.id, role: 'assistant', content: turn.message,
+    const { data: reply, error: replyError } = await admin.from('proposal_messages').insert({
+      organization_id: org, proposal_id: bid.id, role: 'assistant', content: turn.message,
       proposed_ops: proposed ? turn.ops : null, state: proposed ? 'proposed' : null,
       base_version_id: proposed ? bid.current_version_id : null, proposed_totals: proposed ? turn.priced : null,
       model: turn.usage[0]?.model ?? null, input_tokens: sum(u => u.inputTokens), output_tokens: sum(u => u.outputTokens),
@@ -92,14 +92,14 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
     if (replyError) throw new Error(`Could not save the reply: ${replyError.message}`);
     if (proposed) {
       // Only the newest suggestion can be applied.
-      const { error: supersedeError } = await admin.from('bid_messages').update({ state: 'rejected' })
-        .eq('bid_id', bid.id).eq('state', 'proposed').neq('id', reply.id);
+      const { error: supersedeError } = await admin.from('proposal_messages').update({ state: 'rejected' })
+        .eq('proposal_id', bid.id).eq('state', 'proposed').neq('id', reply.id);
       if (supersedeError) console.error('[bid-chat] older proposals not superseded', supersedeError.message);
     }
     return json({ message: reply });
   } catch (e) {
     // A user message with no reply would confuse the next turn's history; the dealer just resends.
-    await admin.from('bid_messages').delete().eq('id', saved.id);
+    await admin.from('proposal_messages').delete().eq('id', saved.id);
     throw e;
   }
 }
@@ -119,9 +119,9 @@ async function callModel(anthropic: Anthropic, call: ModelCall) {
 
 async function insertVersion(admin: Client, row: Record<string, unknown>, bidId: string) {
   for (let attempt = 0; ; attempt++) {
-    const { data: top } = await admin.from('bid_versions').select('number').eq('bid_id', bidId)
+    const { data: top } = await admin.from('proposal_versions').select('number').eq('proposal_id', bidId)
       .order('number', { ascending: false }).limit(1).maybeSingle();
-    const { data, error } = await admin.from('bid_versions').insert({ ...row, number: (top?.number ?? 0) + 1 }).select('*').single();
+    const { data, error } = await admin.from('proposal_versions').insert({ ...row, number: (top?.number ?? 0) + 1 }).select('*').single();
     // 23505: another Apply took this number at the same moment.
     if (error?.code === '23505' && attempt === 0) continue;
     if (error) throw new Error(`Could not save the version: ${error.message}`);
@@ -130,8 +130,8 @@ async function insertVersion(admin: Client, row: Record<string, unknown>, bidId:
 }
 
 async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, messageId: string) {
-  const { data: msg } = await supabase.from('bid_messages').select('id, proposed_ops, base_version_id, proposed_totals')
-    .eq('id', messageId).eq('bid_id', bid.id).eq('role', 'assistant').maybeSingle();
+  const { data: msg } = await supabase.from('proposal_messages').select('id, proposed_ops, base_version_id, proposed_totals')
+    .eq('id', messageId).eq('proposal_id', bid.id).eq('role', 'assistant').maybeSingle();
   if (!msg?.proposed_ops) return json({ error: 'Proposal not found.' }, 404);
 
   const { snapshot, current } = await load(supabase, bid);
@@ -146,39 +146,43 @@ async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, 
   }
 
   // Claim the message first so two Apply clicks can't both make a version.
-  const { data: claimed } = await admin.from('bid_messages').update({ state: 'applied' })
+  const { data: claimed } = await admin.from('proposal_messages').update({ state: 'applied' })
     .eq('id', msg.id).eq('state', 'proposed').select('id');
   if (!claimed?.length) return json({ error: DONE }, 409);
 
   try {
     const diff = current ? diffVersions({ snapshot: current.snapshot, ops: current.ops, priced: current.totals }, { snapshot, ops, priced }) : ['First version'];
     const version = await insertVersion(admin, {
-      organization_id: bid.organization_id, bid_id: bid.id, parent_id: current?.id ?? null,
+      organization_id: bid.organization_id, proposal_id: bid.id, parent_id: current?.id ?? null,
       snapshot, ops, totals: priced, message_id: msg.id, diff, created_by: userId,
     }, bid.id);
     // Conditional on the version we priced against, so a concurrent Apply can't be overwritten.
-    const base = admin.from('bids').update({ current_version_id: version.id }).eq('id', bid.id);
+    // total_value keeps legacy lists, exports and the dashboard on the applied price (highest quote, dollars).
+    const sells = priced.variations.map(v => v.sellCents);
+    const base = admin.from('proposals')
+      .update({ current_version_id: version.id, total_value: sells.length ? Math.max(...sells) / 100 : null })
+      .eq('id', bid.id);
     const { data: moved, error: bidError } = await (bid.current_version_id ? base.eq('current_version_id', bid.current_version_id) : base.is('current_version_id', null)).select('id');
     if (bidError || !moved?.length) {
       // Unreferenced, so the next Apply would number past it.
-      await admin.from('bid_versions').delete().eq('id', version.id);
+      await admin.from('proposal_versions').delete().eq('id', version.id);
       if (bidError) throw new Error(`Could not save the version: ${bidError.message}`);
-      await admin.from('bid_messages').update({ state: 'proposed' }).eq('id', msg.id);
+      await admin.from('proposal_messages').update({ state: 'proposed' }).eq('id', msg.id);
       return json({ error: STALE }, 409);
     }
     // The version is live now; a missing link on the message only loses its "Applied as vN" label.
-    const { error: linkError } = await admin.from('bid_messages').update({ version_id: version.id }).eq('id', msg.id);
+    const { error: linkError } = await admin.from('proposal_messages').update({ version_id: version.id }).eq('id', msg.id);
     if (linkError) console.error('[bid-chat] message not linked to version', linkError.message);
     return json({ version });
   } catch (e) {
-    await admin.from('bid_messages').update({ state: 'proposed' }).eq('id', msg.id);
+    await admin.from('proposal_messages').update({ state: 'proposed' }).eq('id', msg.id);
     throw e;
   }
 }
 
 async function reject(admin: Client, bid: Bid, messageId: string) {
-  const { data } = await admin.from('bid_messages').update({ state: 'rejected' })
-    .eq('id', messageId).eq('bid_id', bid.id).eq('state', 'proposed').select('id');
+  const { data } = await admin.from('proposal_messages').update({ state: 'rejected' })
+    .eq('id', messageId).eq('proposal_id', bid.id).eq('state', 'proposed').select('id');
   return data?.length ? json({ ok: true }) : json({ error: DONE }, 409);
 }
 
@@ -200,7 +204,8 @@ serve(async (req: Request) => {
     if (!body?.bidId) return json({ error: 'bidId is required' }, 400);
 
     // RLS decides whether the caller can see the bid at all; writes then use the service role.
-    const { data: bid } = await supabase.from('bids').select('id, organization_id, status, current_version_id').eq('id', body.bidId).maybeSingle();
+    const { data: bid } = await supabase.from('proposals').select('id, organization_id, status, current_version_id')
+      .eq('id', body.bidId).eq('proposal_source', 'quote').maybeSingle();
     if (!bid) return json({ error: 'Bid not found.' }, 404);
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);

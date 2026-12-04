@@ -2,7 +2,7 @@
  * Project Hub Service
  *
  * The project is the job. Everything a dealer does after a quote is won already
- * carries a project_id — proposals, shipments, receipts, work orders, tasks,
+ * carries a project_id — proposals, shipments, receipts, site visits, tasks,
  * attachments, payment jobs — and this reads that graph back as one thing.
  *
  * Two of the four reads here are views rather than tables, on purpose:
@@ -66,8 +66,7 @@ export async function getProjectProgress(
 }
 
 /**
- * Whether the job's contract is signed: an e-signature on its proposal, a won
- * bid linked to it, or — for legacy proposals marked Won by hand — Won status.
+ * Whether the job's contract is signed: its proposal is Won, or carries an e-signature.
  */
 export async function isProjectSigned(projectId: string): Promise<boolean> {
   const { data: project, error } = await supabase
@@ -78,17 +77,12 @@ export async function isProjectSigned(projectId: string): Promise<boolean> {
   if (error) throw new Error(`Failed to load the project: ${error.message}`);
   if ((project?.proposals as { status?: string } | null)?.status === 'Won') return true;
 
-  const [signatures, bids] = await Promise.all([
-    project?.proposal_id
-      ? supabase.from('proposal_signatures').select('id', { count: 'exact', head: true })
-          .eq('proposal_id', project.proposal_id)
-      : Promise.resolve({ count: 0, error: null }),
-    supabase.from('bids').select('id', { count: 'exact', head: true })
-      .eq('project_id', projectId).eq('status', 'won'),
-  ]);
+  // A quoting-flow proposal is the project's own proposal, so the Won check above covers it.
+  if (!project?.proposal_id) return false;
+  const signatures = await supabase.from('proposal_signatures').select('id', { count: 'exact', head: true })
+    .eq('proposal_id', project.proposal_id);
   if (signatures.error) throw new Error(`Failed to load signatures: ${signatures.error.message}`);
-  if (bids.error) throw new Error(`Failed to load proposals: ${bids.error.message}`);
-  return (signatures.count ?? 0) > 0 || (bids.count ?? 0) > 0;
+  return (signatures.count ?? 0) > 0;
 }
 
 /** Progress for every project in an organization, keyed by project id. */

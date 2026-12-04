@@ -34,9 +34,9 @@ CREATE TABLE IF NOT EXISTS public.proposal_kit_samples (
 CREATE INDEX IF NOT EXISTS proposal_kit_samples_org_idx ON public.proposal_kit_samples (organization_id);
 
 -- =====================================================
--- proposal_versions: every generated version (proposal_documents is the attachments table)
+-- proposal_renders: every generated document (proposal_documents is the attachments table)
 -- =====================================================
-CREATE TABLE IF NOT EXISTS public.proposal_versions (
+CREATE TABLE IF NOT EXISTS public.proposal_renders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   proposal_id uuid NOT NULL REFERENCES public.proposals(id) ON DELETE CASCADE,
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS public.proposal_versions (
   -- Two generations racing on one proposal: the second insert fails and the caller retries.
   UNIQUE (proposal_id, version)
 );
-CREATE INDEX IF NOT EXISTS proposal_versions_org_created_idx ON public.proposal_versions (organization_id, created_at);
+CREATE INDEX IF NOT EXISTS proposal_renders_org_created_idx ON public.proposal_renders (organization_id, created_at);
 
 -- =====================================================
 -- proposal_ai_usage: one row per model call, including failed and refused calls
@@ -85,7 +85,7 @@ GROUP BY organization_id, date_trunc('month', created_at);
 -- =====================================================
 ALTER TABLE public.proposal_kits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.proposal_kit_samples ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.proposal_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.proposal_renders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.proposal_ai_usage ENABLE ROW LEVEL SECURITY;
 
 -- Read-only for members; the proposal-engine function (service role) is the only writer.
@@ -116,17 +116,17 @@ CREATE POLICY "Admin can manage proposal kit samples"
   USING (public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text]))
   WITH CHECK (public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text]));
 
-DROP POLICY IF EXISTS "Members can view proposal versions" ON public.proposal_versions;
-CREATE POLICY "Members can view proposal versions"
-  ON public.proposal_versions FOR SELECT TO authenticated
+DROP POLICY IF EXISTS "Members can view proposal renders" ON public.proposal_renders;
+CREATE POLICY "Members can view proposal renders"
+  ON public.proposal_renders FOR SELECT TO authenticated
   USING (public.is_active_member((SELECT auth.uid()), organization_id));
 
--- No INSERT or UPDATE policy: only the proposal-engine function (service role) writes versions, after
+-- No INSERT or UPDATE policy: only the proposal-engine function (service role) writes renders, after
 -- validating them. A member-writable row could carry unvalidated HTML to every viewer in the org.
 
-DROP POLICY IF EXISTS "Admin can delete proposal versions" ON public.proposal_versions;
-CREATE POLICY "Admin can delete proposal versions"
-  ON public.proposal_versions FOR DELETE TO authenticated
+DROP POLICY IF EXISTS "Admin can delete proposal renders" ON public.proposal_renders;
+CREATE POLICY "Admin can delete proposal renders"
+  ON public.proposal_renders FOR DELETE TO authenticated
   USING (public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text]));
 
 -- =====================================================

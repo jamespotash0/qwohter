@@ -10,14 +10,19 @@ export const action = (name: string, description: string, properties: Record<str
 
 export const READ_TOOLS: ToolDef[] = [
   tool('search_records', 'Search bids, proposals, projects, contacts and companies by text.', { query: str('Search text') }, ['query']),
-  tool('list_bids', 'List bids, optionally by status or due date.', { status: str('Bid status'), due_before: str('ISO date') }),
+  tool('list_bids', 'List proposals made in the quoting flow, optionally by status or due date.', {
+    status: { type: 'string', enum: ['Draft', 'Submitted', 'Won', 'Rejected'], description: 'Draft = still being priced, Submitted = out with the customer' },
+    due_before: str('ISO date'),
+  }),
   tool('get_bid', 'One bid with variations, lines and current version totals.', { id: str('Bid id') }, ['id']),
   tool('list_jobs', 'List jobs in flight.', { late: bool('Only late jobs') }),
   tool('get_schedule', 'Scheduled work between two dates.', { from: str('ISO date'), to: str('ISO date') }, ['from', 'to']),
 ];
 
 export const ACTION_TOOLS: ToolDef[] = [
-  action('create_bid', 'Propose creating a new bid.', { name: str('Bid name') }, ['name']),
+  action('create_bid', 'Propose creating a new proposal, with its customer when the dealer named one.', {
+    name: str('Proposal name'), customer_name: str('Contact full name'), customer_email: str('Contact email'), company: str('Customer company'),
+  }, ['name']),
   action('create_task', 'Propose creating a task.', { title: str('Task title'), due: str('ISO date'), project_id: str('Project id') }, ['title']),
   action('set_bid_status', 'Propose marking a bid won or lost.', { bid_id: str('Bid id'), status: { type: 'string', enum: ['won', 'lost'] } }, ['bid_id', 'status']),
   action('draft_email', 'Propose an email draft. It is never sent.', { to: str('Recipient'), subject: str('Subject'), body: str('Body') }, ['to', 'subject', 'body']),

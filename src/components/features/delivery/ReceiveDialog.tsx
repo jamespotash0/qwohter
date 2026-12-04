@@ -75,7 +75,7 @@ export function ReceiveDialog({
   const canSave = totals.lineCount > 0 && !createReceipt.isPending;
 
   const handleSave = async () => {
-    const byDescription = new Map(shipmentLines.map(l => [l.description, l.bid_line_id]));
+    const byDescription = new Map(shipmentLines.map(l => [l.description, l.proposal_line_id]));
     try {
       await createReceipt.mutateAsync({
         receipt: {
@@ -89,7 +89,7 @@ export function ReceiveDialog({
         lines: cleanLines(entries).map(l => ({
           ...l,
           damage_notes: l.quantity_damaged > 0 ? damageNotes.trim() || null : null,
-          bid_line_id: byDescription.get(l.description) ?? null,
+          proposal_line_id: byDescription.get(l.description) ?? null,
         })),
       });
       onOpenChange(false);

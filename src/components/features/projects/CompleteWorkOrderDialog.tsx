@@ -1,5 +1,5 @@
 /**
- * Complete Work Order Dialog
+ * Complete Site Visit Dialog
  *
  * Closing out a day on site. This is what moves a job from "installing" to
  * "ready to bill", so it is the last link in the chain that started at the
@@ -88,7 +88,7 @@ export function CompleteWorkOrderDialog({
       await complete.mutateAsync({
         workOrderId: workOrder.id,
         lines: lines.map(line => ({
-          work_order_line_id: line.id,
+          site_visit_line_id: line.id,
           completed_quantity: Math.max(0, Number(done[line.id]) || 0),
         })),
       });
@@ -103,7 +103,7 @@ export function CompleteWorkOrderDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            Close out{workOrder?.work_order_number ? ` ${workOrder.work_order_number}` : ''}
+            Close out{workOrder?.site_visit_number ? ` ${workOrder.site_visit_number}` : ''}
           </DialogTitle>
           <DialogDescription>
             Quantities default to what was planned. Change any the crew did not
@@ -113,7 +113,7 @@ export function CompleteWorkOrderDialog({
 
         {lines.length === 0 ? (
           <p className="rounded-lg border border-dashed border-gray-300 dark:border-gray-700 py-8 text-center text-sm text-gray-500">
-            This work order covers no lines.
+            This site visit covers no lines.
           </p>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
@@ -193,7 +193,7 @@ export function CompleteWorkOrderDialog({
               onClick={handleComplete}
               disabled={lines.length === 0 || complete.isPending}
             >
-              {complete.isPending ? 'Closing…' : 'Complete work order'}
+              {complete.isPending ? 'Closing…' : 'Complete site visit'}
             </Button>
           </div>
         </DialogFooter>

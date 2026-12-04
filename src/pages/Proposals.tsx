@@ -19,8 +19,7 @@ import {
   type Proposal,
 } from '@/hooks/queries/useProposals';
 import { useBidsList } from '@/hooks/queries/useBids';
-import { useBidBulkActions } from '@/hooks/useBidBulkActions';
-import { bidToProposalRow } from '@/utils/bidProposalRows';
+import { isQuoteProposal, withQuoteDetails } from '@/utils/bidProposalRows';
 import { createBid } from '@/services/bidsService';
 import { toast } from '@/components/ui/sonner';
 import { PageContent } from '@/components/common/layout';
@@ -65,10 +64,14 @@ export default function Proposals() {
   const { organization, role } = useCurrentOrganization(user?.id || '', !!user?.id);
 
   // Data fetching
-  const { data: legacyProposals = [], isLoading: legacyLoading } = useProposals(organization?.id);
-  const { data: bids = [], isLoading: bidsLoading } = useBidsList(organization?.id);
-  const isLoading = legacyLoading || bidsLoading;
-  const allProposals = useMemo(() => [...legacyProposals, ...bids.map(bidToProposalRow)], [legacyProposals, bids]);
+  // One table: quoting-flow rows are proposals too; their variations and price come from useBidsList.
+  const { data: proposals = [], isLoading: proposalsLoading } = useProposals(organization?.id);
+  const { data: quoteDetails = [], isLoading: detailsLoading } = useBidsList(organization?.id);
+  const isLoading = proposalsLoading || detailsLoading;
+  const allProposals = useMemo(() => {
+    const byId = new Map(quoteDetails.map(d => [d.id, d]));
+    return proposals.map(p => withQuoteDetails(p, byId.get(p.id)));
+  }, [proposals, quoteDetails]);
   const [creating, setCreating] = useState(false);
   // New proposals start empty and open straight into the chat, which asks for the quote.
   const startProposal = async () => {
@@ -272,7 +275,7 @@ export default function Proposals() {
   };
 
   const handleCreateVersion = async (id: string) => {
-    if (bids.some(b => b.id === id)) { // bids version inside their workspace
+    if (allProposals.some(p => p.id === id && isQuoteProposal(p))) { // versioned inside their workspace
       toast.info("New proposals are revised in their own chat, so they weren't duplicated.", { id: 'bid-not-duplicated' });
       return;
     }
@@ -290,12 +293,9 @@ export default function Proposals() {
     });
   };
 
-  const bidBulk = useBidBulkActions(bids.map(b => b.id));
-
   const handleBulkDelete = async (all: string[]) => {
-    const { legacy: ids, bids: bidIds } = bidBulk.split(all);
-    if (!window.confirm(`Delete ${all.length} selected proposal${all.length === 1 ? '' : 's'}${bidIds.length ? ` (${bidIds.length} new, ${ids.length} legacy)` : ''}?`)) return;
-    void bidBulk.deleteSelected(bidIds);
+    const ids = [...new Set(all)];
+    if (!window.confirm(`Delete ${ids.length} selected proposal${ids.length === 1 ? '' : 's'}?`)) return;
     try {
       await Promise.all(ids.map(id => deleteMutation.mutateAsync(id)));
     } catch {
@@ -304,8 +304,7 @@ export default function Proposals() {
   };
 
   const handleBulkStatusChange = async (all: string[], status: string) => {
-    const { legacy: ids, bids: bidIds } = bidBulk.split(all);
-    void bidBulk.setStatus(bidIds, status);
+    const ids = [...new Set(all)];
     if (!ids.length) return;
     // Check if this is a Member trying to change to "Submitted" and approval is required
     if (status === 'Submitted' && role === 'Member' && organization?.id && user?.id) {

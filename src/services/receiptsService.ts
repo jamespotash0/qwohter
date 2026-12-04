@@ -29,7 +29,7 @@ export interface CreateReceiptLineInput {
   quantity: number;
   quantity_damaged?: number;
   damage_notes?: string | null;
-  bid_line_id?: string | null;
+  proposal_line_id?: string | null;
 }
 
 /**

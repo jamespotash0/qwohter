@@ -1,4 +1,4 @@
-/** React Query hooks for bids. Every mutation refreshes the bid it touched. */
+/** React Query hooks for quoting-flow proposals. Every mutation refreshes the proposal it touched. */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -61,12 +61,12 @@ export const useAcceptDifference = (bidId: string) =>
 
 export const useSendChat = (bidId: string) => useBidMutation(bidId, (text: string) => sendChat(bidId, text));
 
-// Apply changes the list's price range too, so refresh every bids query.
+// Apply changes the list's price (and proposals.total_value), so refresh both lists.
 export function useApplyProposal(bidId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (messageId: string) => applyProposal(bidId, messageId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: bidKeys.all }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: bidKeys.all }), qc.invalidateQueries({ queryKey: ['proposals'] })]),
   });
 }
 

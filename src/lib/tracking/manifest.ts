@@ -1,7 +1,7 @@
 /**
  * Free-text delivery and install lines, from what someone typed.
  *
- * Shared by shipments, receipts and work orders: a description and a quantity
+ * Shared by shipments, receipts and site visits: a description and a quantity
  * (receipts add damage). Blank or zero rows are dropped, never saved.
  */
 

@@ -17,6 +17,10 @@ describe('parseAction', () => {
     expect(() => parseAction('open_bid_chat', { bid_id: '../x', instruction: 'hi' })).toThrow('not a valid');
     expect(() => parseAction('create_task', { title: 'x', project_id: 'nope' })).toThrow('not a valid');
   });
+  it('passes an optional customer through create_bid', () => {
+    expect(parseAction('create_bid', { name: 'Atrium', customer_email: ' pat@acme.test ', company: 'Acme' })).toEqual(
+      { type: 'create_bid', name: 'Atrium', customer_name: undefined, customer_email: 'pat@acme.test', company: 'Acme' });
+  });
   it('refuses unknown action types', () => {
     expect(() => parseAction('delete_everything', {})).toThrow("don't know");
   });

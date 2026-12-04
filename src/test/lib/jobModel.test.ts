@@ -69,7 +69,7 @@ describe('jobTiles', () => {
       qty_received: 10,
       qty_damaged: 1,
       qty_installed: 4,
-      work_order_count: 1,
+      site_visit_count: 1,
     });
     expect(tiles.map(t => [t.label, t.value])).toEqual([
       ['Shipped', 12],
@@ -78,7 +78,7 @@ describe('jobTiles', () => {
       ['Installed', 4],
     ]);
     expect(tiles[0]?.hint).toBe('2 shipments');
-    expect(tiles[3]?.hint).toBe('1 work order');
+    expect(tiles[3]?.hint).toBe('1 site visit');
   });
 
   it('reads a missing row as zeroes', () => {

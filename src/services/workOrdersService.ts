@@ -1,24 +1,24 @@
 /**
- * Work Orders Service
+ * Site Visits Service
  *
  * Installation and site visits on a job, scheduled to a crew or subcontractor.
  *
- * A work order is performed either by one of the dealer's crews or by a
+ * A site visit is performed either by one of the dealer's crews or by a
  * subcontractor. Both need a date, a site contact, and dock access — someone
  * else swinging the wrench does not remove the scheduling problem, it just
  * changes who is billed for it.
  *
  * Two rules are enforced by the database rather than here, deliberately:
  * a crew cannot be double-booked (an exclusion constraint over the scheduled
- * range), and a Scheduled work order must have a time and a performer.
+ * range), and a Scheduled site visit must have a time and a performer.
  */
 
 import { supabase } from '@/integrations/supabase/client';
 import type { Database, Json } from '@/integrations/supabase/types';
 
 type CrewRow = Database['public']['Tables']['crews']['Row'];
-type WorkOrderRow = Database['public']['Tables']['work_orders']['Row'];
-type WorkOrderLineRow = Database['public']['Tables']['work_order_lines']['Row'];
+type WorkOrderRow = Database['public']['Tables']['site_visits']['Row'];
+type WorkOrderLineRow = Database['public']['Tables']['site_visit_lines']['Row'];
 
 export type Crew = CrewRow;
 export type WorkOrder = WorkOrderRow;
@@ -28,7 +28,7 @@ export type WorkType = NonNullable<WorkOrderRow['work_type']>;
 export type WorkOrderStatus = NonNullable<WorkOrderRow['status']>;
 
 /** Postgres exclusion-constraint name for a crew booked twice at once. */
-const DOUBLE_BOOKING_CONSTRAINT = 'work_orders_no_crew_double_booking';
+const DOUBLE_BOOKING_CONSTRAINT = 'site_visits_no_crew_double_booking';
 
 // ============================================================================
 // Crews
@@ -98,7 +98,7 @@ export async function updateCrew(
 export interface CreateWorkOrderInput {
   organization_id: string;
   project_id: string;
-  work_order_number?: string | null;
+  site_visit_number?: string | null;
   work_type?: WorkType;
   status?: WorkOrderStatus;
   crew_id?: string | null;
@@ -118,11 +118,11 @@ export interface CreateWorkOrderInput {
   notes?: string | null;
 }
 
-/** Free text; bid_line_id ties it to the won proposal when known. */
+/** Free text; proposal_line_id ties it to the won proposal when known. */
 export interface WorkOrderLineInput {
   description: string;
   quantity: number;
-  bid_line_id?: string | null;
+  proposal_line_id?: string | null;
 }
 
 /** Raised when the database refuses a booking because the crew is already out. */
@@ -134,7 +134,7 @@ export class CrewDoubleBookedError extends Error {
 }
 
 /**
- * Create a work order and the lines it covers, atomically.
+ * Create a site visit and the lines it covers, atomically.
  *
  * Throws CrewDoubleBookedError when the crew is already booked over any part of
  * the window. That check lives in the database, so it holds even when two people
@@ -145,11 +145,11 @@ export async function createWorkOrder(
   lines: WorkOrderLineInput[]
 ): Promise<string> {
   if (workOrder.crew_id && workOrder.subcontractor_name) {
-    throw new Error('A work order is performed by a crew or a subcontractor, not both.');
+    throw new Error('A site visit is performed by a crew or a subcontractor, not both.');
   }
 
-  const { data, error } = await supabase.rpc('create_work_order_with_lines', {
-    p_work_order: workOrder as unknown as Json,
+  const { data, error } = await supabase.rpc('create_site_visit_with_lines', {
+    p_site_visit: workOrder as unknown as Json,
     p_lines: lines.filter(l => l.description.trim() && l.quantity > 0) as unknown as Json,
   });
 
@@ -160,20 +160,20 @@ export async function createWorkOrder(
         'That crew is already booked during this window. Pick another crew or another time.'
       );
     }
-    if (error.message.includes('work_orders_scheduled_is_complete')) {
+    if (error.message.includes('site_visits_scheduled_is_complete')) {
       throw new Error(
-        'A scheduled work order needs a start, an end, and a crew or subcontractor.'
+        'A scheduled site visit needs a start, an end, and a crew or subcontractor.'
       );
     }
     if (error.code === '23505') {
       throw new Error(
-        `Work order number "${workOrder.work_order_number}" is already in use.`
+        `Site visit number "${workOrder.site_visit_number}" is already in use.`
       );
     }
-    throw new Error(`Failed to create work order: ${error.message}`);
+    throw new Error(`Failed to create site visit: ${error.message}`);
   }
 
-  if (!data) throw new Error('Work order was not created.');
+  if (!data) throw new Error('Site visit was not created.');
 
   return data;
 }
@@ -186,14 +186,14 @@ export async function getWorkOrdersForProject(
   projectId: string
 ): Promise<WorkOrder[]> {
   const { data, error } = await supabase
-    .from('work_orders')
+    .from('site_visits')
     .select('*')
     .eq('project_id', projectId)
     .order('scheduled_start', { ascending: true, nullsFirst: false });
 
   if (error) {
     console.error('[workOrdersService] getWorkOrdersForProject failed:', error);
-    throw new Error(`Failed to load work orders: ${error.message}`);
+    throw new Error(`Failed to load site visits: ${error.message}`);
   }
 
   return data ?? [];
@@ -203,13 +203,13 @@ export async function getWorkOrderLines(
   workOrderId: string
 ): Promise<WorkOrderLine[]> {
   const { data, error } = await supabase
-    .from('work_order_lines')
+    .from('site_visit_lines')
     .select('*')
-    .eq('work_order_id', workOrderId);
+    .eq('site_visit_id', workOrderId);
 
   if (error) {
     console.error('[workOrdersService] getWorkOrderLines failed:', error);
-    throw new Error(`Failed to load work order lines: ${error.message}`);
+    throw new Error(`Failed to load site visit lines: ${error.message}`);
   }
 
   return data ?? [];
@@ -220,12 +220,12 @@ export async function getWorkOrderLines(
 // ============================================================================
 
 export interface LineCompletion {
-  work_order_line_id: string;
+  site_visit_line_id: string;
   completed_quantity: number;
 }
 
 /**
- * Close out a work order.
+ * Close out a site visit.
  *
  * Pass completions only for lines the crew did not finish as planned; anything
  * omitted completes at its planned quantity.
@@ -234,13 +234,13 @@ export async function completeWorkOrder(
   workOrderId: string,
   completions?: LineCompletion[]
 ): Promise<void> {
-  const { error } = await supabase.rpc('complete_work_order', {
-    p_work_order_id: workOrderId,
+  const { error } = await supabase.rpc('complete_site_visit', {
+    p_site_visit_id: workOrderId,
     p_completions: (completions ?? null) as unknown as Json,
   });
 
   if (error) {
     console.error('[workOrdersService] completeWorkOrder failed:', error);
-    throw new Error(`Failed to complete work order: ${error.message}`);
+    throw new Error(`Failed to complete site visit: ${error.message}`);
   }
 }

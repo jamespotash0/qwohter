@@ -14,7 +14,7 @@ export interface ProgressLike {
   qty_received?: number | string | null;
   qty_installed?: number | string | null;
   shipment_count?: number | string | null;
-  work_order_count?: number | string | null;
+  site_visit_count?: number | string | null;
   open_tasks?: number | string | null;
 }
 
@@ -59,7 +59,7 @@ export function jobTiles(progress: ProgressLike | null | undefined): MoneyTile[]
     {
       label: 'Installed',
       value: num(progress?.qty_installed),
-      hint: plural(num(progress?.work_order_count), 'work order'),
+      hint: plural(num(progress?.site_visit_count), 'site visit'),
     },
   ];
 }

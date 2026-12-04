@@ -55,7 +55,7 @@ export type UnifiedCalendarItemSource =
   | 'task_deadline'
   // Install depends on delivery; seeing both on one surface is how a crew
   // isn't booked for a week the product lands in the next one.
-  | 'work_order'
+  | 'site_visit'
   | 'shipment_eta';
 
 export interface UnifiedCalendarItem {
@@ -92,7 +92,7 @@ export const CALENDAR_SOURCE_COLORS: Record<UnifiedCalendarItemSource, string> =
   reminder: TASKS,
   task_deadline: TASKS,
   shipment_eta: FREIGHT,
-  work_order: SITE,
+  site_visit: SITE,
 };
 
 export const CALENDAR_EVENT_TYPE_COLORS: Record<CalendarEventType, string> = {
@@ -122,6 +122,6 @@ export const CALENDAR_SOURCE_LABELS: Record<UnifiedCalendarItemSource, string> =
   reminder: 'Reminder',
   proposal: 'Proposal',
   task_deadline: 'Task',
-  work_order: 'Site work',
+  site_visit: 'Site work',
   shipment_eta: 'Delivery',
 };

@@ -32,7 +32,7 @@ export type PricingMode = 'cost_up' | 'list_down';
  * - `purchase`     bought from a manufacturer. Gets a purchase order.
  * - `subcontract`  work someone else performs. Gets a PO to that subcontractor.
  * - `self_perform` the dealer's own crew or truck. NEVER gets a purchase order;
- *                  this is what becomes a work order.
+ *                  this is what becomes a site visit.
  * - `pass_through` a cost re-billed, not procured. Tariffs, permits, storage.
  */
 export type FulfillmentType =

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// In-memory org: numbering_config, proposals and bids, behind a chainable fake client.
-const db = vi.hoisted(() => ({ config: null as Record<string, unknown> | null, proposals: [] as string[], bids: [] as string[] }));
+// In-memory org: numbering_config and proposals, behind a chainable fake client.
+const db = vi.hoisted(() => ({ config: null as Record<string, unknown> | null, proposals: [] as string[] }));
 
 vi.mock('@/integrations/supabase/client', () => {
   const builder = (table: string) => {
@@ -9,8 +9,7 @@ vi.mock('@/integrations/supabase/client', () => {
     const result = () => {
       if (update) { db.config = update.numbering_config; return { data: null, error: null }; }
       if (table === 'organizations') return { data: { numbering_config: db.config }, error: null };
-      const rows = table === 'proposals' ? db.proposals.map(n => ({ proposal_number: n })) : db.bids.map(n => ({ bid_number: n }));
-      return { data: rows, error: null };
+      return { data: db.proposals.map(n => ({ proposal_number: n })), error: null };
     };
     const b: Record<string, unknown> = {};
     for (const m of ['select', 'eq', 'not']) b[m] = () => b;
@@ -38,9 +37,9 @@ import { allocateProposalNumber } from '@/services/numberingConfigService';
 const legacy = Array.from({ length: 50 }, (_, i) => `P${1001 + i}`);
 
 describe('one proposal number series', () => {
-  beforeEach(() => { db.config = null; db.proposals = [...legacy]; db.bids = []; });
+  beforeEach(() => { db.config = null; db.proposals = [...legacy]; });
 
-  it('no-config org continues legacy numbering for a bid and for a legacy proposal', async () => {
+  it('no-config org continues legacy numbering for a quote and for a legacy proposal', async () => {
     expect((await allocateProposalNumber('o')).number).toBe('P1051');
     db.config = null;
     expect(await generateNextProposalNumber('o')).toBe('P1051');
@@ -52,8 +51,8 @@ describe('one proposal number series', () => {
     expect((await allocateProposalNumber('o')).number).toBe('P1051');
   });
 
-  it('counts existing bid numbers and never hands out the same number twice', async () => {
-    db.bids = ['P1060'];
+  it('counts quote-flow numbers and never hands out the same number twice', async () => {
+    db.proposals.push('1060');
     const a = (await allocateProposalNumber('o')).number;
     const b = await generateNextProposalNumber('o');
     expect(a).toBe('P1061');
