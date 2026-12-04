@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowUp, Paperclip } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { useTypedPlaceholder } from './useTypedPlaceholder';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 const MAX_HEIGHT = 8 * 24; // 8 lines at leading-6
@@ -20,13 +21,17 @@ interface Props {
   accept?: string;
   /** Starting text; remount (key) to change it. */
   initialText?: string;
+  /** Typed into the placeholder while the box is empty and unfocused; also turns off autofocus so they can show. */
+  examples?: string[];
 }
 
 export function AskBox({
   onAsk, onFiles, thinking, uploading, picker,
-  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Attach a manufacturer quote', accept, initialText = '',
+  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Attach a manufacturer quote', accept, initialText = '', examples,
 }: Props) {
   const [text, setText] = useState(initialText);
+  const [focused, setFocused] = useState(false);
+  const typed = useTypedPlaceholder(examples, !focused && !text && !uploading);
   const [over, setOver] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const canSend = !!text.trim() && !thinking && !uploading;
@@ -58,7 +63,7 @@ export function AskBox({
         if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files));
       }}
       className={cn(
-        'rounded-3xl border bg-white px-4 pb-3 pt-4 shadow-[0_2px_12px_rgba(42,40,40,0.06)] transition-colors dark:bg-gray-900',
+        'rounded-3xl border bg-white px-4 pb-3 pt-4 shadow-[0_2px_12px_rgba(42,40,40,0.06)] transition-[border-color,background-color,box-shadow] duration-300 ease-out focus-within:shadow-[0_10px_32px_rgba(238,108,77,0.14)] dark:bg-gray-900',
         over
           ? 'border-[var(--brand-coral)] bg-[var(--accent-cream)]'
           : 'border-[var(--line)] focus-within:border-transparent focus-within:ring-2 focus-within:ring-[color:color-mix(in_srgb,var(--brand-coral)_40%,transparent)]'
@@ -68,9 +73,11 @@ export function AskBox({
         ref={area}
         value={text}
         rows={1}
-        autoFocus
+        autoFocus={!examples}
         aria-label={placeholder}
-        placeholder={uploading ? 'Reading your files…' : `${placeholder}…`}
+        placeholder={uploading ? 'Reading your files…' : typed ?? `${placeholder}…`}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -106,7 +113,7 @@ export function AskBox({
           disabled={!canSend}
           onClick={send}
           className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-full border transition-colors duration-200',
+            'ask-press flex h-8 w-8 items-center justify-center rounded-full border transition-colors duration-200',
             canSend
               ? 'border-[var(--brand-coral)] bg-[var(--brand-coral)] text-[var(--accent-cream)] hover:border-[var(--brand-coral-ink)] hover:bg-[var(--brand-coral-ink)]'
               : 'border-[var(--line)] bg-[var(--accent-cream)] text-[var(--content-muted-text)]'

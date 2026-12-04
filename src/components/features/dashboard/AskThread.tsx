@@ -1,7 +1,7 @@
 /** The dashboard chat. The conversation lives only as long as the page. */
 
 import { useRef, useState } from 'react';
-import { CalendarBlank, ClockCounterClockwise, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowRight, CalendarBlank, ClockCounterClockwise, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle, X } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ask, type AskMessage, type AskTurn } from '@/services/askService';
@@ -22,7 +22,19 @@ const ASK_CHIPS = [
   { label: "What's on the schedule this week?", Icon: CalendarBlank },
 ];
 const chipClass =
-  'flex w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)] disabled:opacity-50';
+  'ask-chip ask-press ask-rise flex w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--content-header-text)] hover:border-[color:color-mix(in_srgb,var(--brand-coral)_35%,var(--line))] hover:bg-[var(--accent-cream)] disabled:opacity-50';
+// Cascade delay for the arrival, in ms; capped so the page is settled inside half a second.
+const at = (ms: number) => ({ '--d': `${Math.min(ms, 480)}ms` }) as React.CSSProperties;
+
+// Real things the assistant can do, typed into the idle composer.
+const EXAMPLES = [
+  'Which proposals are due this week?',
+  "What's on the install schedule tomorrow?",
+  'Draft a follow-up to the GC on Harbor Point',
+  'Which projects are running late?',
+  'Mark the Atrium Lobby proposal won',
+  'Drop a manufacturer quote to start a proposal',
+];
 
 type Turn = ChatTurn<Pick<AskTurn, 'actions' | 'links'>>;
 
@@ -78,41 +90,45 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
       )}
     </div>
   );
-  const box = <AskBox onAsk={send} onFiles={upload.upload} thinking={thinking} uploading={upload.busy} picker={picker} />;
+  // Only the empty home screen types examples; once a chat is going the box keeps its plain placeholder.
+  const box = <AskBox onAsk={send} onFiles={upload.upload} thinking={thinking} uploading={upload.busy} picker={picker} examples={empty ? EXAMPLES : undefined} />;
 
   if (empty) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6">
-        <div className="ask-enter flex flex-col items-center gap-3 text-center">
-          <QwohterMark size={44} />
-          <h1 className="text-2xl font-medium tracking-tight text-[var(--content-header-text)] sm:text-[32px]">{greeting}</h1>
-          <p className="text-[15px] text-[var(--content-muted-text)]">{subline}</p>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <QwohterMark size={44} entering />
+          <h1 className="ask-rise text-2xl font-medium tracking-tight text-[var(--content-header-text)] sm:text-[32px]">{greeting}</h1>
+          <p className="ask-rise text-[15px] text-[var(--content-muted-text)]" style={at(80)}>{subline}</p>
         </div>
-        {box}
+        <div className="ask-rise" style={at(160)}>{box}</div>
         {uploadNotes}
         <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
-          {ASK_CHIPS.map(({ label, Icon }) => (
-            <button key={label} type="button" disabled={thinking || upload.busy} onClick={() => send(label)} className={chipClass}>
-              <Icon className="h-4 w-4 text-[var(--brand-coral-ink)]" aria-hidden />
+          {ASK_CHIPS.map(({ label, Icon }, i) => (
+            <button key={label} type="button" disabled={thinking || upload.busy} onClick={() => send(label)} className={chipClass} style={at(240 + i * 40)}>
+              <Icon className="ask-chip-icon h-4 w-4 text-[var(--brand-coral-ink)]" aria-hidden />
               <span className="truncate">{label}</span>
             </button>
           ))}
-          <button type="button" disabled={upload.busy} onClick={() => picker.current?.click()} className={chipClass}>
-            <FilePlus className="h-4 w-4 text-[var(--brand-coral-ink)]" aria-hidden />
+          <button type="button" disabled={upload.busy} onClick={() => picker.current?.click()} className={chipClass} style={at(240 + ASK_CHIPS.length * 40)}>
+            <FilePlus className="ask-chip-icon h-4 w-4 text-[var(--brand-coral-ink)]" aria-hidden />
             Start a proposal from a quote
           </button>
         </div>
         {recent.length > 0 && (
-          <div className="space-y-2">
-            <h2 className="flex items-center gap-2 px-2 text-xs font-medium uppercase tracking-wide text-[var(--content-muted-text)]">
-              <ClockCounterClockwise className="h-4 w-4" aria-hidden /> Recently viewed
+          <div className="ask-rise space-y-2" style={at(480)}>
+            <h2 className="flex items-center gap-2 px-2 text-xs font-medium text-[var(--content-muted-text)]">
+              <ClockCounterClockwise className="h-4 w-4" aria-hidden /> Recently Viewed
             </h2>
             <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
               {recent.map(r => (
                 <li key={r.href}>
-                  <Link to={r.href} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[var(--content-header-text)] hover:bg-[var(--accent-cream)]">
+                  <Link to={r.href} className="ask-row flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)]">
                     <span className="truncate">{r.title}</span>
-                    <span className="shrink-0 text-xs text-[var(--content-muted-text)]">{r.kind}</span>
+                    <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--content-muted-text)]">
+                      {r.kind}
+                      <ArrowRight className="ask-row-arrow h-3.5 w-3.5 text-[var(--brand-coral-ink)]" aria-hidden />
+                    </span>
                   </Link>
                 </li>
               ))}

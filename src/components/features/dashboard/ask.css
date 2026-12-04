@@ -15,3 +15,37 @@
   }
   .ask-enter { animation: ask-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
+
+/* The dashboard's one arrival: the mark's quotes write in, then the page settles out of a soft blur in a short cascade. */
+@keyframes ask-rise {
+  from { opacity: 0; transform: translateY(10px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ask-mark-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ask-quote-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.5) rotate(-14deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ask-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ask-rise { animation: ask-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--d, 0ms); }
+  .ask-mark-in { animation: ask-mark-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both; transform-box: fill-box; transform-origin: center; }
+  .ask-quote-in { animation: ask-quote-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both; transform-box: fill-box; transform-origin: center; }
+
+  /* Feedback: the hovered control stays put; its icon or arrow carries the motion. */
+  .ask-chip .ask-chip-icon { transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .ask-chip:hover:not(:disabled) .ask-chip-icon { transform: scale(1.15) rotate(-8deg); }
+  .ask-press { transition: transform 120ms ease-out, background-color 150ms, border-color 150ms; }
+  .ask-press:active:not(:disabled) { transform: scale(0.97); }
+  .ask-row .ask-row-arrow { opacity: 0; transform: translateX(-6px); transition: opacity 180ms, transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .ask-row:hover .ask-row-arrow, .ask-row:focus-visible .ask-row-arrow { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-rise { animation: ask-fade 200ms ease-out both; }
+  .ask-row .ask-row-arrow { opacity: 0; }
+  .ask-row:hover .ask-row-arrow, .ask-row:focus-visible .ask-row-arrow { opacity: 1; }
+}
