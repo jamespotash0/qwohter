@@ -34,8 +34,15 @@ BEGIN
   ASSERT (SELECT company_id FROM public.contacts WHERE id = c1) = co1, 'new contact linked to its company';
   SELECT * INTO r FROM public.find_or_create_customer(o, 'Someone Else', ' pat@acme.TEST ', ' acme builders ');
   ASSERT r.contact_id = c1 AND r.company_id = co1, 'email wins over name; company matched case-insensitively';
-  SELECT * INTO r FROM public.find_or_create_customer(o, 'pat rivera', NULL, NULL);
-  ASSERT r.contact_id = c1 AND r.company_id IS NULL, 'name-only match';
+  -- Email not found: a same-name contact with another email is someone else; one with no email gets this one.
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'Pat Rivera', 'pat.other@acme.test', NULL);
+  ASSERT r.contact_id <> c1 AND r.matches = 0, 'same name, different email: new contact';
+  INSERT INTO public.contacts (organization_id, full_name, emails) VALUES (o, 'Sam Noemail', '{}') RETURNING id INTO c3;
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'sam noemail', 'Sam@Site.test', NULL);
+  ASSERT r.contact_id = c3 AND r.matches = 1, 'same name, no email: linked';
+  ASSERT (SELECT emails = ARRAY['sam@site.test'] FROM public.contacts WHERE id = c3), 'email added to it';
+  SELECT * INTO r FROM public.find_or_create_customer(o, 'pat rivera', NULL, 'Acme Builders');
+  ASSERT r.contact_id = c1, 'name-only match within the company';
   ASSERT (SELECT count(*) FROM public.companies WHERE organization_id = o) = 1, 'one company';
 
   -- Name only: 0 matches creates (no email), 1 links, 2+ creates a new one and says so.

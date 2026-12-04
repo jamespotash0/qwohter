@@ -488,7 +488,8 @@ contact or company from another org and copies their names into `client_name` / 
 `find_or_create_customer(org, name, email, company) → (contact_id, company_id, ambiguous, matches)`: the one way a
 typed customer becomes CRM rows (create flow and the assistant's create action). Company by `lower(btrim(name))`,
 else created. Contact: an email matches any of a contact's emails (case-insensitive); otherwise the full name
-(trimmed, case-insensitive), within the given company when there is one. One name match links it; none creates a
+(trimmed, case-insensitive), within the given company when there is one; when an email was given, only contacts with no email count (the
+email is added to the one linked; a same-name contact with another email is a different person). One name match links it; none creates a
 contact (with or without an email); two or more create a new one and return `ambiguous = true, matches = n`, which
 the caller shows ("There are 2 John Smiths. I made a new one; merge if it's the same person."). A linked contact with
 no company gets the company. Push 1 drops `contacts_emails_not_empty`, so `emails` may be empty. Invoker rights plus a

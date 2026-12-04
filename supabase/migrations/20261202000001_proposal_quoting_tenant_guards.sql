@@ -60,7 +60,8 @@ CREATE TRIGGER proposals_customer_refs BEFORE INSERT OR UPDATE OF contact_id, co
 
 -- One way to turn a typed customer into CRM rows. Company: by name, else created. Contact: an email matches
 -- any of a contact's emails (case-insensitive); otherwise by full name (trimmed, case-insensitive), within the
--- given company when there is one: exactly one match links it, none creates one, two or more create a new one
+-- given company when there is one, and with an email only among contacts that have none (it's added to them;
+-- a same-name contact with another email is a different person): exactly one match links it, none creates one, two or more create a new one
 -- and report ambiguous/matches so the caller can say "there are 2 John Smiths". Invoker rights: RLS applies.
 -- Dropped first because the OUT columns grew; the function is new in this release.
 DROP FUNCTION IF EXISTS public.find_or_create_customer(uuid, text, text, text);
@@ -98,10 +99,13 @@ BEGIN
   IF contact_id IS NULL AND n IS NOT NULL THEN
     SELECT count(*)::int, min(ct.id::text)::uuid INTO matches, contact_id FROM public.contacts ct
      WHERE ct.organization_id = p_org AND lower(btrim(ct.full_name)) = lower(n)
-       AND (find_or_create_customer.company_id IS NULL OR ct.company_id = find_or_create_customer.company_id);
+       AND (find_or_create_customer.company_id IS NULL OR ct.company_id = find_or_create_customer.company_id)
+       AND (e IS NULL OR NOT EXISTS (SELECT 1 FROM unnest(ct.emails) x WHERE btrim(x) <> ''));
     IF matches > 1 THEN
       ambiguous := true;
       contact_id := NULL;
+    ELSIF contact_id IS NOT NULL AND e IS NOT NULL THEN
+      UPDATE public.contacts SET emails = ARRAY[e] WHERE id = contact_id;
     END IF;
   END IF;
   IF contact_id IS NULL AND (n IS NOT NULL OR e IS NOT NULL) THEN
