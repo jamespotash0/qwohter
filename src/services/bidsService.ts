@@ -1,4 +1,4 @@
-/** Bids: quote files in, lines out. Money is integer cents; sells come from the pricing module, not here. */
+/** Quoting-flow proposals: quote files in, lines out. Money is integer cents; sells come from the pricing module, not here. */
 
 import { supabase } from '@/integrations/supabase/client';
 import { functionError } from '@/lib/functionError';
@@ -7,15 +7,16 @@ import type { CheckResult, LineStatus, Priced } from '@shared/bid/types.ts';
 import { bidBlockers } from '@shared/bid/flags.ts';
 import { allocateProposalNumber } from '@/services/numberingConfigService';
 import { uploadAttachment, deleteAttachment } from '@/services/attachmentsService';
+import { QUOTE_FLOW, customerAmbiguityNote } from '@/utils/bidProposalRows';
 
 type Tables = Database['public']['Tables'];
-export type Bid = Tables['bids']['Row'];
-export type BidVariation = Tables['bid_variations']['Row'];
-export type BidDocument = Tables['bid_documents']['Row'];
-export type BidLine = Tables['bid_lines']['Row'];
-export type BidVersion = Tables['bid_versions']['Row'];
-export type BidMessage = Tables['bid_messages']['Row'];
-export type BidLinePatch = Tables['bid_lines']['Update'];
+export type Bid = Tables['proposals']['Row'];
+export type BidVariation = Tables['proposal_variations']['Row'];
+export type BidDocument = Tables['proposal_files']['Row'];
+export type BidLine = Tables['proposal_lines']['Row'];
+export type BidVersion = Tables['proposal_versions']['Row'];
+export type BidMessage = Tables['proposal_messages']['Row'];
+export type BidLinePatch = Tables['proposal_lines']['Update'];
 
 export interface BidListRow extends Bid {
   variationCount: number;
@@ -24,7 +25,6 @@ export interface BidListRow extends Bid {
   minSellCents: number | null;
   maxSellCents: number | null;
   flagCount: number;
-  clientName: string | null;
 }
 
 export interface BidDetail {
@@ -60,9 +60,10 @@ function sellsOf(totals: unknown): number[] {
 
 export async function listBids(orgId: string): Promise<BidListRow[]> {
   const { data: bids, error } = await supabase
-    .from('bids')
+    .from('proposals')
     .select('*')
     .eq('organization_id', orgId)
+    .eq('flow', QUOTE_FLOW)
     .order('created_at', { ascending: false });
   if (error) return fail('Loading proposals', error);
   if (!bids?.length) return [];
@@ -70,33 +71,28 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
   const ids = bids.map(b => b.id);
   const versionIds = bids.map(b => b.current_version_id).filter((v): v is string => !!v);
 
-  const companyIds = [...new Set(bids.map(b => b.company_id).filter((v): v is string => !!v))];
-  const [vars, versions, flagged, companies] = await Promise.all([
-    supabase.from('bid_variations').select('id, bid_id, name').in('bid_id', ids).neq('status', 'archived').order('sort'),
+  const [vars, versions, flagged] = await Promise.all([
+    supabase.from('proposal_variations').select('id, proposal_id, name').in('proposal_id', ids).neq('status', 'archived').order('sort'),
     versionIds.length
-      ? supabase.from('bid_versions').select('id, totals').in('id', versionIds)
+      ? supabase.from('proposal_versions').select('id, totals').in('id', versionIds)
       : Promise.resolve({ data: [], error: null }),
     supabase
-      .from('bid_lines')
-      .select('bid_id')
-      .in('bid_id', ids)
+      .from('proposal_lines')
+      .select('proposal_id')
+      .in('proposal_id', ids)
       .is('removed_at', null)
       .neq('status', 'ok'),
-    companyIds.length
-      ? supabase.from('companies').select('id, name').in('id', companyIds)
-      : Promise.resolve({ data: [], error: null }),
   ]);
-  for (const r of [vars, versions, flagged, companies]) if (r.error) return fail('Loading proposals', r.error);
+  for (const r of [vars, versions, flagged]) if (r.error) return fail('Loading proposals', r.error);
 
-  const count = (rows: { bid_id: string }[] | null) => {
+  const count = (rows: { proposal_id: string }[] | null) => {
     const m = new Map<string, number>();
-    for (const r of rows ?? []) m.set(r.bid_id, (m.get(r.bid_id) ?? 0) + 1);
+    for (const r of rows ?? []) m.set(r.proposal_id, (m.get(r.proposal_id) ?? 0) + 1);
     return m;
   };
   const varsByBid = new Map<string, { id: string; name: string }[]>();
-  for (const v of vars.data ?? []) varsByBid.set(v.bid_id, [...(varsByBid.get(v.bid_id) ?? []), v]);
+  for (const v of vars.data ?? []) varsByBid.set(v.proposal_id, [...(varsByBid.get(v.proposal_id) ?? []), v]);
   const flagCount = count(flagged.data);
-  const clientById = new Map((companies.data ?? []).map(c => [c.id, c.name]));
   const totalsById = new Map((versions.data ?? []).map(v => [v.id, v.totals]));
 
   return bids.map(b => {
@@ -113,19 +109,18 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
       minSellCents: sells.length ? Math.min(...sells) : null,
       maxSellCents: sells.length ? Math.max(...sells) : null,
       flagCount: flagCount.get(b.id) ?? 0,
-      clientName: b.company_id ? clientById.get(b.company_id) ?? null : null,
     };
   });
 }
 
 export async function getBid(bidId: string): Promise<BidDetail> {
   const [bid, variations, documents, lines, versions, messages] = await Promise.all([
-    supabase.from('bids').select('*').eq('id', bidId).single(),
-    supabase.from('bid_variations').select('*').eq('bid_id', bidId).order('sort'),
-    supabase.from('bid_documents').select('*').eq('bid_id', bidId).order('created_at'),
-    supabase.from('bid_lines').select('*').eq('bid_id', bidId).is('removed_at', null).order('created_at').order('line_no').order('id'),
-    supabase.from('bid_versions').select('*').eq('bid_id', bidId).order('number', { ascending: false }),
-    supabase.from('bid_messages').select('*').eq('bid_id', bidId).order('created_at'),
+    supabase.from('proposals').select('*').eq('id', bidId).single(),
+    supabase.from('proposal_variations').select('*').eq('proposal_id', bidId).order('sort'),
+    supabase.from('proposal_files').select('*').eq('proposal_id', bidId).order('created_at'),
+    supabase.from('proposal_lines').select('*').eq('proposal_id', bidId).is('removed_at', null).order('created_at').order('line_no').order('id'),
+    supabase.from('proposal_versions').select('*').eq('proposal_id', bidId).order('number', { ascending: false }),
+    supabase.from('proposal_messages').select('*').eq('proposal_id', bidId).order('created_at'),
   ]);
   for (const r of [bid, variations, documents, lines, versions, messages]) {
     if (r.error) return fail('Loading the proposal', r.error);
@@ -146,23 +141,54 @@ export async function getBid(bidId: string): Promise<BidDetail> {
   };
 }
 
-export async function createBid(orgId: string, name: string): Promise<Bid> {
+/** Typed customer details; find_or_create_customer turns them into CRM contact/company rows. */
+export interface CustomerInput { name?: string | null; email?: string | null; company?: string | null }
+
+export async function findOrCreateCustomer(orgId: string, c: CustomerInput) {
+  const { data, error } = await supabase.rpc('find_or_create_customer', {
+    p_org: orgId, p_name: c.name ?? undefined, p_email: c.email ?? undefined, p_company: c.company ?? undefined,
+  });
+  if (error) return fail('Saving the customer', error);
+  // OUT params come back as one untyped record.
+  type Row = { contact_id: string | null; company_id: string | null; ambiguous: boolean; matches: number };
+  const row = (Array.isArray(data) ? data[0] : data) as Row | null;
+  return {
+    refs: { contact_id: row?.contact_id ?? null, company_id: row?.company_id ?? null },
+    note: row?.ambiguous ? customerAmbiguityNote(c.name ?? '', row.matches ?? 2) : undefined,
+  };
+}
+
+/** customerNote is set when the typed customer was ambiguous; show it to the dealer. */
+export type CreatedBid = Bid & { customerNote?: string };
+
+export async function createBid(orgId: string, name: string, customer?: CustomerInput): Promise<CreatedBid> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Sign in again to start a proposal.');
+  const found = customer && (customer.name || customer.email || customer.company)
+    ? await findOrCreateCustomer(orgId, customer)
+    : undefined;
   // Same series and counter as legacy proposals; no separate B- series.
   const { number } = await allocateProposalNumber(orgId);
 
   const { data, error } = await supabase
-    .from('bids')
-    .insert({ organization_id: orgId, bid_number: number, name })
+    .from('proposals')
+    .insert({
+      organization_id: orgId, proposal_number: number, project_name: name, flow: QUOTE_FLOW,
+      // The insert policy requires created_by = the caller; is_complete keeps the legacy "unfinished" badge off.
+      created_by: user.id, status: 'Draft', is_complete: true,
+      // The typed names show even if no CRM row got linked; a linked contact/company overwrites them by trigger.
+      client_name: customer?.name?.trim() || null, client_company: customer?.company?.trim() || null, ...found?.refs,
+    })
     .select()
     .single();
   if (error) return fail('Creating the proposal', error);
-  return data;
+  return { ...data, customerNote: found?.note };
 }
 
 /** Delete an attachment unless a document was saved from it (the server may have committed before the response was lost). */
 async function dropIfUnreferenced(attachmentId: string): Promise<void> {
   const { count, error } = await supabase
-    .from('bid_documents')
+    .from('proposal_files')
     .select('id', { count: 'exact', head: true })
     .eq('attachment_id', attachmentId);
   // When unsure, keep the file: an orphan is recoverable, a document with no source is not.
@@ -176,13 +202,16 @@ export async function uploadBidFiles(
   variationId?: string
 ): Promise<UploadResult[]> {
   const results: UploadResult[] = [];
+  // proposals.organization_id is nullable for legacy rows; quoting-flow rows always have one.
+  const orgId = bid.organization_id;
+  if (!orgId) throw new Error('This proposal has no organization.');
   // One at a time: each ingest can call the model, and parallel calls would hit rate limits.
   for (const file of files) {
     let attachmentId: string | undefined;
     try {
       const attachment = await uploadAttachment({
-        organizationId: bid.organization_id,
-        entityType: 'bid',
+        organizationId: orgId,
+        entityType: 'proposal',
         entityId: bid.id,
         file,
       });
@@ -224,19 +253,19 @@ export const rejectProposal = (bidId: string, messageId: string) =>
   chat<{ ok: true }>({ bidId, action: 'reject', messageId }).then(() => undefined);
 
 export async function updateLine(id: string, patch: BidLinePatch): Promise<void> {
-  const { error } = await supabase.from('bid_lines').update(patch).eq('id', id);
+  const { error } = await supabase.from('proposal_lines').update(patch).eq('id', id);
   if (error) fail('Saving the line', error);
 }
 
 // Only needs_review: a stale screen must not clear a needs_reprice line.
 export async function confirmLine(id: string): Promise<void> {
-  const { error } = await supabase.from('bid_lines').update({ status: 'ok' }).eq('id', id).eq('status', 'needs_review');
+  const { error } = await supabase.from('proposal_lines').update({ status: 'ok' }).eq('id', id).eq('status', 'needs_review');
   if (error) fail('Confirming the line', error);
 }
 
-// Members can't UPDATE bid_documents directly; these RPCs are the only write path.
+// Members can't UPDATE proposal_files directly; these RPCs are the only write path.
 export async function acceptDifference(documentId: string, reason: string): Promise<void> {
-  const { error } = await supabase.rpc('accept_bid_document_difference', {
+  const { error } = await supabase.rpc('accept_proposal_file_difference', {
     p_document_id: documentId,
     p_reason: reason,
   });
@@ -247,49 +276,36 @@ export type DocCheck = CheckResult & { accepted_by?: string | null };
 export const checkOf = (d: BidDocument) => d.check_result as DocCheck | null;
 export const docName = (d: BidDocument, names: Record<string, string>) => names[d.attachment_id ?? ''] ?? d.kind;
 
-export async function setBidStatus(bidId: string, status: 'won' | 'lost'): Promise<void> {
-  const { data, error } = await supabase.from('bids').update({ status }).eq('id', bidId).select('id');
+export async function setBidStatus(bidId: string, status: 'Won' | 'Rejected'): Promise<void> {
+  const { data, error } = await supabase.from('proposals').update({ status }).eq('id', bidId).select('id');
   if (error) fail('Updating the proposal', error);
   // RLS hides rows it won't update, so no row back means nothing changed.
   if (!data?.length) throw new Error('That proposal was not found.');
 }
 
-export async function setBidsStatus(ids: string[], status: string): Promise<void> {
-  const { data, error } = await supabase.from('bids').update({ status }).in('id', ids).select('id');
-  if (error) fail('Updating proposals', error);
-  if ((data?.length ?? 0) < ids.length) throw new Error('Some proposals could not be updated.');
-}
-
-/** Variations, lines, documents, versions and messages go with it (ON DELETE CASCADE). */
-export async function deleteBids(ids: string[]): Promise<void> {
-  const { data, error } = await supabase.from('bids').delete().in('id', ids).select('id');
-  if (error) fail('Deleting proposals', error);
-  // RLS hides rows a non-admin may not delete: no row back means nothing was deleted.
-  if ((data?.length ?? 0) < ids.length) throw new Error('Only an Owner or Admin can delete proposals.');
-}
-
 /** Open bids that can't be sent yet, with what stops each one. */
 export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blockers: string[] }[]> {
   const { data: bids, error } = await supabase
-    .from('bids')
+    .from('proposals')
     .select('*')
     .eq('organization_id', orgId)
-    .eq('status', 'draft');
+    .eq('flow', QUOTE_FLOW)
+    .eq('status', 'Draft');
   if (error) return fail('Loading proposals', error);
   if (!bids?.length) return [];
   const ids = bids.map(b => b.id);
   const [docs, lines] = await Promise.all([
-    supabase.from('bid_documents').select('id, bid_id, kind, status, check_result').in('bid_id', ids),
+    supabase.from('proposal_files').select('id, proposal_id, kind, status, check_result').in('proposal_id', ids),
     // All live lines: a quote document with none of its own couldn't be read.
-    supabase.from('bid_lines').select('bid_id, status, source_document_id').in('bid_id', ids).is('removed_at', null),
+    supabase.from('proposal_lines').select('proposal_id, status, source_document_id').in('proposal_id', ids).is('removed_at', null),
   ]);
   for (const r of [docs, lines]) if (r.error) return fail('Loading proposals', r.error);
   return bids
     .map(bid => ({
       bid,
       blockers: bidBlockers(
-        (docs.data ?? []).filter(d => d.bid_id === bid.id).map(d => ({ ...d, name: d.kind, check_result: d.check_result as unknown as DocCheck | null })),
-        (lines.data ?? []).filter(l => l.bid_id === bid.id).map(l => ({ ...l, status: l.status as LineStatus }))
+        (docs.data ?? []).filter(d => d.proposal_id === bid.id).map(d => ({ ...d, name: d.kind, check_result: d.check_result as unknown as DocCheck | null })),
+        (lines.data ?? []).filter(l => l.proposal_id === bid.id).map(l => ({ ...l, status: l.status as LineStatus }))
       ),
     }))
     .filter(r => r.blockers.length);

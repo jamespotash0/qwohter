@@ -2,7 +2,7 @@
  * Attachments Service
  *
  * Polymorphic file attachments — packing slips and damage photos on a receipt,
- * signed delivery tickets on a work order, files on a project or proposal.
+ * signed delivery tickets on a site visit, files on a project or proposal.
  *
  * Files live in the private `projects-attachments` bucket and are read through
  * short-lived signed URLs. Nothing here stores a public URL, because the
@@ -22,9 +22,8 @@ export type AttachmentEntityType =
   | 'proposal'
   | 'company'
   | 'receipt'
-  | 'work_order'
-  | 'punch_item'
-  | 'bid';
+  | 'site_visit'
+  | 'punch_item';
 
 /** What the file is, independent of what it is attached to. */
 export type AttachmentDocumentType =

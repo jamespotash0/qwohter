@@ -1,51 +1,34 @@
-/** Bids shaped as proposal-table rows, so one table lists both. */
+/** Quoting-flow proposals are ordinary proposal rows; this adds what the table shows for them. */
 
 import type { Proposal } from '@/services/proposalsService';
 import type { BidListRow } from '@/services/bidsService';
 
-const STATUS: Record<string, string> = { sent: 'Submitted', won: 'Won', lost: 'Rejected' };
+/** proposals.flow on rows the quoting flow owns. */
+export const QUOTE_FLOW = 'quote';
 
-/** Table status label -> bids.status; labels with no bid equivalent (Pending Approval) map to null. */
-const BID_STATUS: Record<string, string> = { Draft: 'draft', Submitted: 'sent', Won: 'won', Rejected: 'lost' };
-export const bidStatusLabel = (status: string): string => STATUS[status] ?? 'Draft';
-export const bidStatusFor = (label: string): string | null => BID_STATUS[label] ?? null;
+/** Said when a typed name matched several contacts and a new one was made. */
+export const customerAmbiguityNote = (name: string, matches: number) =>
+  `There are ${matches} ${name.trim()}s. I made a new one; merge if it's the same person.`;
 
-/** Bulk selections mix both kinds; legacy mutations must never see a bid id. */
-export function splitBulkIds(ids: string[], bidIds: string[]) {
-  const isBid = new Set(bidIds);
-  const unique = [...new Set(ids)];
-  return { legacy: unique.filter(id => !isBid.has(id)), bids: unique.filter(id => isBid.has(id)) };
-}
+export const isQuoteProposal = (p: Pick<Proposal, 'flow'>) => p.flow === QUOTE_FLOW;
 
-export function bidToProposalRow(b: BidListRow): Proposal {
+/** Marks quote rows to open in the workspace and adds their variation sub-rows and price. */
+export function withQuoteDetails(p: Proposal, detail?: BidListRow): Proposal {
+  if (!isQuoteProposal(p)) return p;
   return {
-    id: b.id,
+    ...p,
     source: 'bid',
-    proposal_number: b.bid_number,
-    project_name: b.name || 'Untitled proposal',
-    client_name: b.clientName,
-    client_company: null,
-    job_location: b.site_address,
+    project_name: p.project_name || 'Untitled proposal',
     // Dollars for the table; the highest variation is the figure a dealer scans for.
-    total_value: b.maxSellCents === null ? null : b.maxSellCents / 100,
+    total_value: detail?.maxSellCents == null ? p.total_value : detail.maxSellCents / 100,
     // One variation is just the proposal; numbering .1 appears only with two or more.
-    variations: b.variations.length > 1
-      ? b.variations.map((v, i) => ({
+    variations: detail && detail.variations.length > 1
+      ? detail.variations.map((v, i) => ({
           id: v.id,
-          number: `${b.bid_number}.${i + 1}`,
+          number: `${p.proposal_number}.${i + 1}`,
           name: v.name,
           totalValue: v.sellCents === null ? null : v.sellCents / 100,
         }))
       : undefined,
-    status: bidStatusLabel(b.status),
-    archived: b.status === 'archived',
-    is_complete: true,
-    is_main_version: true,
-    is_on_board: false,
-    organization_id: b.organization_id,
-    created_at: b.created_at,
-    updated_at: b.updated_at,
-    created_by: b.created_by,
-    form_data: {},
-  } as Proposal;
+  };
 }

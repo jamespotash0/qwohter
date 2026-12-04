@@ -81,7 +81,7 @@ const Calendar = () => {
     () =>
       calendarItems.filter(item =>
         crewFilter
-          ? item.source === 'work_order' && item.crewId === crewFilter
+          ? item.source === 'site_visit' && item.crewId === crewFilter
           : !hiddenSources.has(item.source)
       ),
     [calendarItems, hiddenSources, crewFilter]

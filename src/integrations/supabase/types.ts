@@ -564,530 +564,6 @@ export type Database = {
         }
         Relationships: []
       }
-      bid_documents: {
-        Row: {
-          attachment_id: string | null
-          bid_id: string
-          check_result: Json | null
-          created_at: string
-          error: string | null
-          extraction: Json | null
-          id: string
-          kind: string
-          kind_confirmed: boolean
-          manufacturer_profile_id: string | null
-          organization_id: string
-          parser: string
-          sha256: string
-          stated_totals: Json | null
-          status: string
-          usage: Json
-          variation_id: string | null
-        }
-        Insert: {
-          attachment_id?: string | null
-          bid_id: string
-          check_result?: Json | null
-          created_at?: string
-          error?: string | null
-          extraction?: Json | null
-          id?: string
-          kind?: string
-          kind_confirmed?: boolean
-          manufacturer_profile_id?: string | null
-          organization_id: string
-          parser?: string
-          sha256: string
-          stated_totals?: Json | null
-          status?: string
-          usage?: Json
-          variation_id?: string | null
-        }
-        Update: {
-          attachment_id?: string | null
-          bid_id?: string
-          check_result?: Json | null
-          created_at?: string
-          error?: string | null
-          extraction?: Json | null
-          id?: string
-          kind?: string
-          kind_confirmed?: boolean
-          manufacturer_profile_id?: string | null
-          organization_id?: string
-          parser?: string
-          sha256?: string
-          stated_totals?: Json | null
-          status?: string
-          usage?: Json
-          variation_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bid_documents_attachment_id_fkey"
-            columns: ["attachment_id"]
-            isOneToOne: false
-            referencedRelation: "attachments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_documents_bid_org_fkey"
-            columns: ["bid_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bids"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "bid_documents_manufacturer_profile_id_fkey"
-            columns: ["manufacturer_profile_id"]
-            isOneToOne: false
-            referencedRelation: "manufacturer_profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_documents_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_documents_variation_org_fkey"
-            columns: ["variation_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bid_variations"
-            referencedColumns: ["id", "organization_id"]
-          },
-        ]
-      }
-      bid_lines: {
-        Row: {
-          added_by_dealer: boolean
-          bid_id: string
-          category: string
-          confidence: number | null
-          created_at: string
-          description: string
-          discount_pct: number | null
-          id: string
-          list_unit_cents: number | null
-          manufacturer: string | null
-          manufacturer_code: string | null
-          net_ext_cents: number | null
-          net_unit_cents: number | null
-          options: string[]
-          organization_id: string
-          part_number: string | null
-          product_type: string | null
-          quantity: number
-          removed_at: string | null
-          source_document_id: string | null
-          source_ref: Json | null
-          spec_section: string | null
-          status: string
-          supersedes_line_id: string | null
-          tag: string | null
-          unit: string | null
-          updated_at: string
-          variation_id: string | null
-        }
-        Insert: {
-          added_by_dealer?: boolean
-          bid_id: string
-          category?: string
-          confidence?: number | null
-          created_at?: string
-          description?: string
-          discount_pct?: number | null
-          id?: string
-          list_unit_cents?: number | null
-          manufacturer?: string | null
-          manufacturer_code?: string | null
-          net_ext_cents?: number | null
-          net_unit_cents?: number | null
-          options?: string[]
-          organization_id: string
-          part_number?: string | null
-          product_type?: string | null
-          quantity?: number
-          removed_at?: string | null
-          source_document_id?: string | null
-          source_ref?: Json | null
-          spec_section?: string | null
-          status?: string
-          supersedes_line_id?: string | null
-          tag?: string | null
-          unit?: string | null
-          updated_at?: string
-          variation_id?: string | null
-        }
-        Update: {
-          added_by_dealer?: boolean
-          bid_id?: string
-          category?: string
-          confidence?: number | null
-          created_at?: string
-          description?: string
-          discount_pct?: number | null
-          id?: string
-          list_unit_cents?: number | null
-          manufacturer?: string | null
-          manufacturer_code?: string | null
-          net_ext_cents?: number | null
-          net_unit_cents?: number | null
-          options?: string[]
-          organization_id?: string
-          part_number?: string | null
-          product_type?: string | null
-          quantity?: number
-          removed_at?: string | null
-          source_document_id?: string | null
-          source_ref?: Json | null
-          spec_section?: string | null
-          status?: string
-          supersedes_line_id?: string | null
-          tag?: string | null
-          unit?: string | null
-          updated_at?: string
-          variation_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bid_lines_bid_org_fkey"
-            columns: ["bid_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bids"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "bid_lines_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_lines_source_document_id_fkey"
-            columns: ["source_document_id"]
-            isOneToOne: false
-            referencedRelation: "bid_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_lines_supersedes_line_id_fkey"
-            columns: ["supersedes_line_id"]
-            isOneToOne: false
-            referencedRelation: "bid_lines"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_lines_variation_org_fkey"
-            columns: ["variation_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bid_variations"
-            referencedColumns: ["id", "organization_id"]
-          },
-        ]
-      }
-      bid_messages: {
-        Row: {
-          bid_id: string
-          content: string
-          cost_usd: number | null
-          created_at: string
-          created_by: string | null
-          id: string
-          input_tokens: number | null
-          model: string | null
-          organization_id: string
-          output_tokens: number | null
-          proposed_ops: Json | null
-          role: string
-          state: string | null
-          version_id: string | null
-        }
-        Insert: {
-          bid_id: string
-          content?: string
-          cost_usd?: number | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          input_tokens?: number | null
-          model?: string | null
-          organization_id: string
-          output_tokens?: number | null
-          proposed_ops?: Json | null
-          role: string
-          state?: string | null
-          version_id?: string | null
-        }
-        Update: {
-          bid_id?: string
-          content?: string
-          cost_usd?: number | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          input_tokens?: number | null
-          model?: string | null
-          organization_id?: string
-          output_tokens?: number | null
-          proposed_ops?: Json | null
-          role?: string
-          state?: string | null
-          version_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bid_messages_bid_org_fkey"
-            columns: ["bid_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bids"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "bid_messages_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_messages_version_id_fkey"
-            columns: ["version_id"]
-            isOneToOne: false
-            referencedRelation: "bid_versions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      bid_variations: {
-        Row: {
-          bid_id: string
-          created_at: string
-          id: string
-          name: string
-          organization_id: string
-          sort: number
-          status: string
-        }
-        Insert: {
-          bid_id: string
-          created_at?: string
-          id?: string
-          name: string
-          organization_id: string
-          sort?: number
-          status?: string
-        }
-        Update: {
-          bid_id?: string
-          created_at?: string
-          id?: string
-          name?: string
-          organization_id?: string
-          sort?: number
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bid_variations_bid_org_fkey"
-            columns: ["bid_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bids"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "bid_variations_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      bid_versions: {
-        Row: {
-          bid_id: string
-          created_at: string
-          created_by: string | null
-          diff: Json | null
-          id: string
-          message_id: string | null
-          number: number
-          ops: Json
-          organization_id: string
-          parent_id: string | null
-          reason: string | null
-          snapshot: Json
-          totals: Json
-        }
-        Insert: {
-          bid_id: string
-          created_at?: string
-          created_by?: string | null
-          diff?: Json | null
-          id?: string
-          message_id?: string | null
-          number: number
-          ops?: Json
-          organization_id: string
-          parent_id?: string | null
-          reason?: string | null
-          snapshot: Json
-          totals?: Json
-        }
-        Update: {
-          bid_id?: string
-          created_at?: string
-          created_by?: string | null
-          diff?: Json | null
-          id?: string
-          message_id?: string | null
-          number?: number
-          ops?: Json
-          organization_id?: string
-          parent_id?: string | null
-          reason?: string | null
-          snapshot?: Json
-          totals?: Json
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bid_versions_bid_org_fkey"
-            columns: ["bid_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bids"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "bid_versions_message_id_fkey"
-            columns: ["message_id"]
-            isOneToOne: false
-            referencedRelation: "bid_messages"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_versions_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bid_versions_parent_id_fkey"
-            columns: ["parent_id"]
-            isOneToOne: false
-            referencedRelation: "bid_versions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      bids: {
-        Row: {
-          bid_number: string
-          company_id: string | null
-          contact_id: string | null
-          created_at: string
-          created_by: string | null
-          current_version_id: string | null
-          due_date: string | null
-          id: string
-          name: string
-          organization_id: string
-          project_id: string | null
-          site_address: string | null
-          status: string
-          updated_at: string
-          won_variation_id: string | null
-        }
-        Insert: {
-          bid_number: string
-          company_id?: string | null
-          contact_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          current_version_id?: string | null
-          due_date?: string | null
-          id?: string
-          name?: string
-          organization_id: string
-          project_id?: string | null
-          site_address?: string | null
-          status?: string
-          updated_at?: string
-          won_variation_id?: string | null
-        }
-        Update: {
-          bid_number?: string
-          company_id?: string | null
-          contact_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          current_version_id?: string | null
-          due_date?: string | null
-          id?: string
-          name?: string
-          organization_id?: string
-          project_id?: string | null
-          site_address?: string | null
-          status?: string
-          updated_at?: string
-          won_variation_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bids_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bids_contact_id_fkey"
-            columns: ["contact_id"]
-            isOneToOne: false
-            referencedRelation: "contacts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bids_current_version_id_fkey"
-            columns: ["current_version_id"]
-            isOneToOne: false
-            referencedRelation: "bid_versions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bids_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bids_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "project_progress"
-            referencedColumns: ["project_id"]
-          },
-          {
-            foreignKeyName: "bids_project_id_fkey"
-            columns: ["project_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bids_won_variation_id_fkey"
-            columns: ["won_variation_id"]
-            isOneToOne: false
-            referencedRelation: "bid_variations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       billing_phases: {
         Row: {
           amount_type: string
@@ -1218,7 +694,6 @@ export type Database = {
       }
       change_orders: {
         Row: {
-          bid_id: string | null
           change_order_number: string | null
           cost_delta: number | null
           cost_delta_cents: number | null
@@ -1230,6 +705,7 @@ export type Database = {
           notes: string | null
           organization_id: string
           project_id: string | null
+          proposal_id: string | null
           requested_at: string
           requested_by_name: string | null
           responded_at: string | null
@@ -1241,7 +717,6 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          bid_id?: string | null
           change_order_number?: string | null
           cost_delta?: number | null
           cost_delta_cents?: number | null
@@ -1253,6 +728,7 @@ export type Database = {
           notes?: string | null
           organization_id: string
           project_id?: string | null
+          proposal_id?: string | null
           requested_at?: string
           requested_by_name?: string | null
           responded_at?: string | null
@@ -1264,7 +740,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          bid_id?: string | null
           change_order_number?: string | null
           cost_delta?: number | null
           cost_delta_cents?: number | null
@@ -1276,6 +751,7 @@ export type Database = {
           notes?: string | null
           organization_id?: string
           project_id?: string | null
+          proposal_id?: string | null
           requested_at?: string
           requested_by_name?: string | null
           responded_at?: string | null
@@ -1288,18 +764,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "change_orders_bid_org_fkey"
-            columns: ["bid_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bids"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
             foreignKeyName: "change_orders_from_version_fkey"
-            columns: ["from_version_id", "bid_id"]
+            columns: ["from_version_id", "proposal_id"]
             isOneToOne: false
-            referencedRelation: "bid_versions"
-            referencedColumns: ["id", "bid_id"]
+            referencedRelation: "proposal_versions"
+            referencedColumns: ["id", "proposal_id"]
           },
           {
             foreignKeyName: "change_orders_organization_id_fkey"
@@ -1323,11 +792,25 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "change_orders_to_version_fkey"
-            columns: ["to_version_id", "bid_id"]
+            foreignKeyName: "change_orders_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
             isOneToOne: false
-            referencedRelation: "bid_versions"
-            referencedColumns: ["id", "bid_id"]
+            referencedRelation: "proposals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "change_orders_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "change_orders_to_version_fkey"
+            columns: ["to_version_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_versions"
+            referencedColumns: ["id", "proposal_id"]
           },
         ]
       }
@@ -2913,7 +2396,6 @@ export type Database = {
       }
       proposal_ai_usage: {
         Row: {
-          bid_id: string | null
           call: string | null
           cost_usd: number
           created_at: string
@@ -2925,7 +2407,6 @@ export type Database = {
           proposal_id: string | null
         }
         Insert: {
-          bid_id?: string | null
           call?: string | null
           cost_usd: number
           created_at?: string
@@ -2937,7 +2418,6 @@ export type Database = {
           proposal_id?: string | null
         }
         Update: {
-          bid_id?: string | null
           call?: string | null
           cost_usd?: number
           created_at?: string
@@ -2949,13 +2429,6 @@ export type Database = {
           proposal_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "proposal_ai_usage_bid_id_fkey"
-            columns: ["bid_id"]
-            isOneToOne: false
-            referencedRelation: "bids"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "proposal_ai_usage_organization_id_fkey"
             columns: ["organization_id"]
@@ -3155,6 +2628,109 @@ export type Database = {
           },
         ]
       }
+      proposal_files: {
+        Row: {
+          attachment_id: string | null
+          check_result: Json | null
+          created_at: string
+          error: string | null
+          extraction: Json | null
+          id: string
+          kind: string
+          kind_confirmed: boolean
+          manufacturer_profile_id: string | null
+          organization_id: string
+          parser: string
+          proposal_id: string
+          sha256: string
+          stated_totals: Json | null
+          status: string
+          usage: Json
+          variation_id: string | null
+        }
+        Insert: {
+          attachment_id?: string | null
+          check_result?: Json | null
+          created_at?: string
+          error?: string | null
+          extraction?: Json | null
+          id?: string
+          kind?: string
+          kind_confirmed?: boolean
+          manufacturer_profile_id?: string | null
+          organization_id: string
+          parser?: string
+          proposal_id: string
+          sha256: string
+          stated_totals?: Json | null
+          status?: string
+          usage?: Json
+          variation_id?: string | null
+        }
+        Update: {
+          attachment_id?: string | null
+          check_result?: Json | null
+          created_at?: string
+          error?: string | null
+          extraction?: Json | null
+          id?: string
+          kind?: string
+          kind_confirmed?: boolean
+          manufacturer_profile_id?: string | null
+          organization_id?: string
+          parser?: string
+          proposal_id?: string
+          sha256?: string
+          stated_totals?: Json | null
+          status?: string
+          usage?: Json
+          variation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_files_attachment_id_fkey"
+            columns: ["attachment_id"]
+            isOneToOne: false
+            referencedRelation: "attachments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_files_manufacturer_profile_id_fkey"
+            columns: ["manufacturer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "manufacturer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_files_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_files_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_files_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_files_variation_org_fkey"
+            columns: ["variation_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_variations"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
       proposal_kit_samples: {
         Row: {
           created_at: string
@@ -3224,6 +2800,314 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: true
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_lines: {
+        Row: {
+          added_by_dealer: boolean
+          category: string
+          confidence: number | null
+          created_at: string
+          description: string
+          discount_pct: number | null
+          id: string
+          line_no: number | null
+          list_unit_cents: number | null
+          manufacturer: string | null
+          manufacturer_code: string | null
+          net_ext_cents: number | null
+          net_unit_cents: number | null
+          options: string[]
+          organization_id: string
+          part_number: string | null
+          product_type: string | null
+          proposal_id: string
+          quantity: number
+          removed_at: string | null
+          source_document_id: string | null
+          source_ref: Json | null
+          spec_section: string | null
+          status: string
+          supersedes_line_id: string | null
+          tag: string | null
+          unit: string | null
+          updated_at: string
+          variation_id: string | null
+        }
+        Insert: {
+          added_by_dealer?: boolean
+          category?: string
+          confidence?: number | null
+          created_at?: string
+          description?: string
+          discount_pct?: number | null
+          id?: string
+          line_no?: number | null
+          list_unit_cents?: number | null
+          manufacturer?: string | null
+          manufacturer_code?: string | null
+          net_ext_cents?: number | null
+          net_unit_cents?: number | null
+          options?: string[]
+          organization_id: string
+          part_number?: string | null
+          product_type?: string | null
+          proposal_id: string
+          quantity?: number
+          removed_at?: string | null
+          source_document_id?: string | null
+          source_ref?: Json | null
+          spec_section?: string | null
+          status?: string
+          supersedes_line_id?: string | null
+          tag?: string | null
+          unit?: string | null
+          updated_at?: string
+          variation_id?: string | null
+        }
+        Update: {
+          added_by_dealer?: boolean
+          category?: string
+          confidence?: number | null
+          created_at?: string
+          description?: string
+          discount_pct?: number | null
+          id?: string
+          line_no?: number | null
+          list_unit_cents?: number | null
+          manufacturer?: string | null
+          manufacturer_code?: string | null
+          net_ext_cents?: number | null
+          net_unit_cents?: number | null
+          options?: string[]
+          organization_id?: string
+          part_number?: string | null
+          product_type?: string | null
+          proposal_id?: string
+          quantity?: number
+          removed_at?: string | null
+          source_document_id?: string | null
+          source_ref?: Json | null
+          spec_section?: string | null
+          status?: string
+          supersedes_line_id?: string | null
+          tag?: string | null
+          unit?: string | null
+          updated_at?: string
+          variation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_lines_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_lines_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_lines_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_lines_source_document_id_fkey"
+            columns: ["source_document_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_lines_supersedes_line_id_fkey"
+            columns: ["supersedes_line_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_lines_variation_org_fkey"
+            columns: ["variation_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_variations"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      proposal_messages: {
+        Row: {
+          base_version_id: string | null
+          content: string
+          cost_usd: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          input_tokens: number | null
+          model: string | null
+          organization_id: string
+          output_tokens: number | null
+          proposal_id: string
+          proposed_ops: Json | null
+          proposed_totals: Json | null
+          role: string
+          state: string | null
+          version_id: string | null
+        }
+        Insert: {
+          base_version_id?: string | null
+          content?: string
+          cost_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          organization_id: string
+          output_tokens?: number | null
+          proposal_id: string
+          proposed_ops?: Json | null
+          proposed_totals?: Json | null
+          role: string
+          state?: string | null
+          version_id?: string | null
+        }
+        Update: {
+          base_version_id?: string | null
+          content?: string
+          cost_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          organization_id?: string
+          output_tokens?: number | null
+          proposal_id?: string
+          proposed_ops?: Json | null
+          proposed_totals?: Json | null
+          role?: string
+          state?: string | null
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_messages_base_version_fkey"
+            columns: ["base_version_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_versions"
+            referencedColumns: ["id", "proposal_id"]
+          },
+          {
+            foreignKeyName: "proposal_messages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_messages_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_messages_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_messages_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_renders: {
+        Row: {
+          cost_usd: number
+          created_at: string
+          created_by: string | null
+          id: string
+          input_tokens: number
+          instruction: string | null
+          locked_overrides: Json
+          model: string | null
+          organization_id: string
+          output_tokens: number
+          proposal_id: string
+          source: string
+          template_html: string
+          version: number
+          view_snapshot: Json
+        }
+        Insert: {
+          cost_usd?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number
+          instruction?: string | null
+          locked_overrides?: Json
+          model?: string | null
+          organization_id: string
+          output_tokens?: number
+          proposal_id: string
+          source: string
+          template_html: string
+          version: number
+          view_snapshot: Json
+        }
+        Update: {
+          cost_usd?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number
+          instruction?: string | null
+          locked_overrides?: Json
+          model?: string | null
+          organization_id?: string
+          output_tokens?: number
+          proposal_id?: string
+          source?: string
+          template_html?: string
+          version?: number
+          view_snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_renders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_renders_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_renders_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id"]
           },
         ]
@@ -3526,59 +3410,112 @@ export type Database = {
           },
         ]
       }
-      proposal_versions: {
+      proposal_variations: {
         Row: {
-          cost_usd: number
           created_at: string
-          created_by: string | null
           id: string
-          input_tokens: number
-          instruction: string | null
-          locked_overrides: Json
-          model: string | null
+          name: string
           organization_id: string
-          output_tokens: number
           proposal_id: string
-          source: string
-          template_html: string
-          version: number
-          view_snapshot: Json
+          sort: number
+          status: string
         }
         Insert: {
-          cost_usd?: number
           created_at?: string
-          created_by?: string | null
           id?: string
-          input_tokens?: number
-          instruction?: string | null
-          locked_overrides?: Json
-          model?: string | null
+          name: string
           organization_id: string
-          output_tokens?: number
           proposal_id: string
-          source: string
-          template_html: string
-          version: number
-          view_snapshot: Json
+          sort?: number
+          status?: string
         }
         Update: {
-          cost_usd?: number
           created_at?: string
-          created_by?: string | null
           id?: string
-          input_tokens?: number
-          instruction?: string | null
-          locked_overrides?: Json
-          model?: string | null
+          name?: string
           organization_id?: string
-          output_tokens?: number
           proposal_id?: string
-          source?: string
-          template_html?: string
-          version?: number
-          view_snapshot?: Json
+          sort?: number
+          status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "proposal_variations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_variations_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_variations_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals_needing_ai_attention"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      proposal_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          diff: Json | null
+          id: string
+          message_id: string | null
+          number: number
+          ops: Json
+          organization_id: string
+          parent_id: string | null
+          proposal_id: string
+          reason: string | null
+          snapshot: Json
+          totals: Json
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          diff?: Json | null
+          id?: string
+          message_id?: string | null
+          number: number
+          ops?: Json
+          organization_id: string
+          parent_id?: string | null
+          proposal_id: string
+          reason?: string | null
+          snapshot: Json
+          totals?: Json
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          diff?: Json | null
+          id?: string
+          message_id?: string | null
+          number?: number
+          ops?: Json
+          organization_id?: string
+          parent_id?: string | null
+          proposal_id?: string
+          reason?: string | null
+          snapshot?: Json
+          totals?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_versions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "proposal_versions_organization_id_fkey"
             columns: ["organization_id"]
@@ -3587,18 +3524,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "proposal_versions_proposal_id_fkey"
-            columns: ["proposal_id"]
+            foreignKeyName: "proposal_versions_parent_id_fkey"
+            columns: ["parent_id"]
             isOneToOne: false
-            referencedRelation: "proposals"
+            referencedRelation: "proposal_versions"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "proposal_versions_proposal_id_fkey"
-            columns: ["proposal_id"]
+            foreignKeyName: "proposal_versions_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_versions_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -3611,12 +3555,17 @@ export type Database = {
           client_company: string | null
           client_name: string | null
           comments: Json | null
+          company_id: string | null
           completed_at: string | null
+          contact_id: string | null
           created_at: string | null
           created_by: string | null
           created_by_name: string | null
+          current_version_id: string | null
           document_type: string | null
           documents_count: number | null
+          due_date: string | null
+          flow: string
           form_data: Json
           form_id: string | null
           google_doc_id: string | null
@@ -3637,6 +3586,7 @@ export type Database = {
           total_value: number | null
           updated_at: string | null
           won_at: string | null
+          won_variation_id: string | null
         }
         Insert: {
           ai_last_analyzed_at?: string | null
@@ -3646,12 +3596,17 @@ export type Database = {
           client_company?: string | null
           client_name?: string | null
           comments?: Json | null
+          company_id?: string | null
           completed_at?: string | null
+          contact_id?: string | null
           created_at?: string | null
           created_by?: string | null
           created_by_name?: string | null
+          current_version_id?: string | null
           document_type?: string | null
           documents_count?: number | null
+          due_date?: string | null
+          flow?: string
           form_data?: Json
           form_id?: string | null
           google_doc_id?: string | null
@@ -3672,6 +3627,7 @@ export type Database = {
           total_value?: number | null
           updated_at?: string | null
           won_at?: string | null
+          won_variation_id?: string | null
         }
         Update: {
           ai_last_analyzed_at?: string | null
@@ -3681,12 +3637,17 @@ export type Database = {
           client_company?: string | null
           client_name?: string | null
           comments?: Json | null
+          company_id?: string | null
           completed_at?: string | null
+          contact_id?: string | null
           created_at?: string | null
           created_by?: string | null
           created_by_name?: string | null
+          current_version_id?: string | null
           document_type?: string | null
           documents_count?: number | null
+          due_date?: string | null
+          flow?: string
           form_data?: Json
           form_id?: string | null
           google_doc_id?: string | null
@@ -3707,8 +3668,23 @@ export type Database = {
           total_value?: number | null
           updated_at?: string | null
           won_at?: string | null
+          won_variation_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "proposals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "proposals_created_by_fkey"
             columns: ["created_by"]
@@ -3724,6 +3700,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "proposals_current_version_id_fkey"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_versions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "proposals_form_id_fkey"
             columns: ["form_id"]
             isOneToOne: false
@@ -3735,6 +3718,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_won_variation_id_fkey"
+            columns: ["won_variation_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_variations"
             referencedColumns: ["id"]
           },
         ]
@@ -4089,36 +4079,36 @@ export type Database = {
       }
       receipt_lines: {
         Row: {
-          bid_line_id: string | null
           created_at: string
           damage_notes: string | null
           description: string
           id: string
           organization_id: string
+          proposal_line_id: string | null
           quantity: number
           quantity_damaged: number
           receipt_id: string
           updated_at: string
         }
         Insert: {
-          bid_line_id?: string | null
           created_at?: string
           damage_notes?: string | null
           description: string
           id?: string
           organization_id: string
+          proposal_line_id?: string | null
           quantity?: number
           quantity_damaged?: number
           receipt_id: string
           updated_at?: string
         }
         Update: {
-          bid_line_id?: string | null
           created_at?: string
           damage_notes?: string | null
           description?: string
           id?: string
           organization_id?: string
+          proposal_line_id?: string | null
           quantity?: number
           quantity_damaged?: number
           receipt_id?: string
@@ -4126,18 +4116,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "receipt_lines_bid_line_fkey"
-            columns: ["bid_line_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bid_lines"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
             foreignKeyName: "receipt_lines_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipt_lines_proposal_line_fkey"
+            columns: ["proposal_line_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_lines"
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "receipt_lines_receipt_id_organization_id_fkey"
@@ -4341,49 +4331,49 @@ export type Database = {
       }
       shipment_lines: {
         Row: {
-          bid_line_id: string | null
           created_at: string
           description: string
           id: string
           organization_id: string
+          proposal_line_id: string | null
           quantity: number
           shipment_id: string
           updated_at: string
         }
         Insert: {
-          bid_line_id?: string | null
           created_at?: string
           description: string
           id?: string
           organization_id: string
+          proposal_line_id?: string | null
           quantity: number
           shipment_id: string
           updated_at?: string
         }
         Update: {
-          bid_line_id?: string | null
           created_at?: string
           description?: string
           id?: string
           organization_id?: string
+          proposal_line_id?: string | null
           quantity?: number
           shipment_id?: string
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "shipment_lines_bid_line_fkey"
-            columns: ["bid_line_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bid_lines"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
             foreignKeyName: "shipment_lines_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shipment_lines_proposal_line_fkey"
+            columns: ["proposal_line_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_lines"
+            referencedColumns: ["id", "organization_id"]
           },
           {
             foreignKeyName: "shipment_lines_shipment_id_organization_id_fkey"
@@ -4624,6 +4614,184 @@ export type Database = {
           used_by_user_id?: string | null
         }
         Relationships: []
+      }
+      site_visit_lines: {
+        Row: {
+          completed_quantity: number | null
+          created_at: string
+          description: string
+          id: string
+          organization_id: string
+          proposal_line_id: string | null
+          quantity: number
+          site_visit_id: string
+          updated_at: string
+        }
+        Insert: {
+          completed_quantity?: number | null
+          created_at?: string
+          description: string
+          id?: string
+          organization_id: string
+          proposal_line_id?: string | null
+          quantity: number
+          site_visit_id: string
+          updated_at?: string
+        }
+        Update: {
+          completed_quantity?: number | null
+          created_at?: string
+          description?: string
+          id?: string
+          organization_id?: string
+          proposal_line_id?: string | null
+          quantity?: number
+          site_visit_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_visit_lines_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_visit_lines_proposal_line_fkey"
+            columns: ["proposal_line_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_lines"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "site_visit_lines_site_visit_id_organization_id_fkey"
+            columns: ["site_visit_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "site_visit_schedule"
+            referencedColumns: ["site_visit_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "site_visit_lines_site_visit_id_organization_id_fkey"
+            columns: ["site_visit_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "site_visits"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      site_visits: {
+        Row: {
+          access_notes: string | null
+          actual_end: string | null
+          actual_start: string | null
+          created_at: string
+          created_by: string | null
+          crew_id: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          project_id: string
+          scheduled_end: string | null
+          scheduled_start: string | null
+          site_address_line1: string | null
+          site_address_line2: string | null
+          site_city: string | null
+          site_contact_name: string | null
+          site_contact_phone: string | null
+          site_name: string | null
+          site_postal_code: string | null
+          site_state: string | null
+          site_visit_number: string | null
+          status: string
+          subcontractor_name: string | null
+          updated_at: string
+          work_type: string
+        }
+        Insert: {
+          access_notes?: string | null
+          actual_end?: string | null
+          actual_start?: string | null
+          created_at?: string
+          created_by?: string | null
+          crew_id?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          project_id: string
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          site_address_line1?: string | null
+          site_address_line2?: string | null
+          site_city?: string | null
+          site_contact_name?: string | null
+          site_contact_phone?: string | null
+          site_name?: string | null
+          site_postal_code?: string | null
+          site_state?: string | null
+          site_visit_number?: string | null
+          status?: string
+          subcontractor_name?: string | null
+          updated_at?: string
+          work_type?: string
+        }
+        Update: {
+          access_notes?: string | null
+          actual_end?: string | null
+          actual_start?: string | null
+          created_at?: string
+          created_by?: string | null
+          crew_id?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          project_id?: string
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          site_address_line1?: string | null
+          site_address_line2?: string | null
+          site_city?: string | null
+          site_contact_name?: string | null
+          site_contact_phone?: string | null
+          site_name?: string | null
+          site_postal_code?: string | null
+          site_state?: string | null
+          site_visit_number?: string | null
+          status?: string
+          subcontractor_name?: string | null
+          updated_at?: string
+          work_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_visits_crew_id_organization_id_fkey"
+            columns: ["crew_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "site_visits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_visits_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "project_progress"
+            referencedColumns: ["project_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "site_visits_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
       }
       stripe_webhook_events: {
         Row: {
@@ -5084,184 +5252,6 @@ export type Database = {
         }
         Relationships: []
       }
-      work_order_lines: {
-        Row: {
-          bid_line_id: string | null
-          completed_quantity: number | null
-          created_at: string
-          description: string
-          id: string
-          organization_id: string
-          quantity: number
-          updated_at: string
-          work_order_id: string
-        }
-        Insert: {
-          bid_line_id?: string | null
-          completed_quantity?: number | null
-          created_at?: string
-          description: string
-          id?: string
-          organization_id: string
-          quantity: number
-          updated_at?: string
-          work_order_id: string
-        }
-        Update: {
-          bid_line_id?: string | null
-          completed_quantity?: number | null
-          created_at?: string
-          description?: string
-          id?: string
-          organization_id?: string
-          quantity?: number
-          updated_at?: string
-          work_order_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "work_order_lines_bid_line_fkey"
-            columns: ["bid_line_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "bid_lines"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "work_order_lines_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "work_order_lines_work_order_id_organization_id_fkey"
-            columns: ["work_order_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "work_order_schedule"
-            referencedColumns: ["work_order_id", "organization_id"]
-          },
-          {
-            foreignKeyName: "work_order_lines_work_order_id_organization_id_fkey"
-            columns: ["work_order_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "work_orders"
-            referencedColumns: ["id", "organization_id"]
-          },
-        ]
-      }
-      work_orders: {
-        Row: {
-          access_notes: string | null
-          actual_end: string | null
-          actual_start: string | null
-          created_at: string
-          created_by: string | null
-          crew_id: string | null
-          id: string
-          notes: string | null
-          organization_id: string
-          project_id: string
-          scheduled_end: string | null
-          scheduled_start: string | null
-          site_address_line1: string | null
-          site_address_line2: string | null
-          site_city: string | null
-          site_contact_name: string | null
-          site_contact_phone: string | null
-          site_name: string | null
-          site_postal_code: string | null
-          site_state: string | null
-          status: string
-          subcontractor_name: string | null
-          updated_at: string
-          work_order_number: string | null
-          work_type: string
-        }
-        Insert: {
-          access_notes?: string | null
-          actual_end?: string | null
-          actual_start?: string | null
-          created_at?: string
-          created_by?: string | null
-          crew_id?: string | null
-          id?: string
-          notes?: string | null
-          organization_id: string
-          project_id: string
-          scheduled_end?: string | null
-          scheduled_start?: string | null
-          site_address_line1?: string | null
-          site_address_line2?: string | null
-          site_city?: string | null
-          site_contact_name?: string | null
-          site_contact_phone?: string | null
-          site_name?: string | null
-          site_postal_code?: string | null
-          site_state?: string | null
-          status?: string
-          subcontractor_name?: string | null
-          updated_at?: string
-          work_order_number?: string | null
-          work_type?: string
-        }
-        Update: {
-          access_notes?: string | null
-          actual_end?: string | null
-          actual_start?: string | null
-          created_at?: string
-          created_by?: string | null
-          crew_id?: string | null
-          id?: string
-          notes?: string | null
-          organization_id?: string
-          project_id?: string
-          scheduled_end?: string | null
-          scheduled_start?: string | null
-          site_address_line1?: string | null
-          site_address_line2?: string | null
-          site_city?: string | null
-          site_contact_name?: string | null
-          site_contact_phone?: string | null
-          site_name?: string | null
-          site_postal_code?: string | null
-          site_state?: string | null
-          status?: string
-          subcontractor_name?: string | null
-          updated_at?: string
-          work_order_number?: string | null
-          work_type?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "work_orders_crew_id_organization_id_fkey"
-            columns: ["crew_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "crews"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "work_orders_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "work_orders_project_id_organization_id_fkey"
-            columns: ["project_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "project_progress"
-            referencedColumns: ["project_id", "organization_id"]
-          },
-          {
-            foreignKeyName: "work_orders_project_id_organization_id_fkey"
-            columns: ["project_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id", "organization_id"]
-          },
-        ]
-      }
     }
     Views: {
       ai_feedback_analytics: {
@@ -5317,9 +5307,9 @@ export type Database = {
           shipment_count: number | null
           shipments_open: number | null
           signed_change_cents: number | null
+          site_visit_count: number | null
+          site_visits_open: number | null
           stage: string | null
-          work_order_count: number | null
-          work_orders_open: number | null
           workflow_status: string | null
         }
         Relationships: [
@@ -5464,6 +5454,59 @@ export type Database = {
           },
         ]
       }
+      site_visit_schedule: {
+        Row: {
+          access_notes: string | null
+          crew_hours: number | null
+          crew_id: string | null
+          crew_name: string | null
+          crew_size: number | null
+          line_count: number | null
+          organization_id: string | null
+          project_id: string | null
+          scheduled_end: string | null
+          scheduled_hours: number | null
+          scheduled_start: string | null
+          site_city: string | null
+          site_name: string | null
+          site_state: string | null
+          site_visit_id: string | null
+          site_visit_number: string | null
+          status: string | null
+          subcontractor_name: string | null
+          work_type: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_visits_crew_id_organization_id_fkey"
+            columns: ["crew_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "site_visits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_visits_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "project_progress"
+            referencedColumns: ["project_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "site_visits_project_id_organization_id_fkey"
+            columns: ["project_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
       subscriptions_pending_sync: {
         Row: {
           id: string | null
@@ -5511,62 +5554,9 @@ export type Database = {
         }
         Relationships: []
       }
-      work_order_schedule: {
-        Row: {
-          access_notes: string | null
-          crew_hours: number | null
-          crew_id: string | null
-          crew_name: string | null
-          crew_size: number | null
-          line_count: number | null
-          organization_id: string | null
-          project_id: string | null
-          scheduled_end: string | null
-          scheduled_hours: number | null
-          scheduled_start: string | null
-          site_city: string | null
-          site_name: string | null
-          site_state: string | null
-          status: string | null
-          subcontractor_name: string | null
-          work_order_id: string | null
-          work_order_number: string | null
-          work_type: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "work_orders_crew_id_organization_id_fkey"
-            columns: ["crew_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "crews"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "work_orders_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "work_orders_project_id_organization_id_fkey"
-            columns: ["project_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "project_progress"
-            referencedColumns: ["project_id", "organization_id"]
-          },
-          {
-            foreignKeyName: "work_orders_project_id_organization_id_fkey"
-            columns: ["project_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "projects"
-            referencedColumns: ["id", "organization_id"]
-          },
-        ]
-      }
     }
     Functions: {
-      accept_bid_document_difference: {
+      accept_proposal_file_difference: {
         Args: { p_document_id: string; p_reason: string }
         Returns: undefined
       }
@@ -5683,8 +5673,8 @@ export type Database = {
         Args: { p_attempt_type: string; p_email: string }
         Returns: undefined
       }
-      complete_work_order: {
-        Args: { p_completions?: Json; p_work_order_id: string }
+      complete_site_visit: {
+        Args: { p_completions?: Json; p_site_visit_id: string }
         Returns: undefined
       }
       create_default_task_columns: {
@@ -5715,11 +5705,20 @@ export type Database = {
         Args: { p_lines?: Json; p_shipment: Json }
         Returns: string
       }
-      create_work_order_with_lines: {
-        Args: { p_lines?: Json; p_work_order: Json }
+      create_site_visit_with_lines: {
+        Args: { p_lines?: Json; p_site_visit: Json }
         Returns: string
       }
       email_is_registered: { Args: { p_email: string }; Returns: boolean }
+      find_or_create_customer: {
+        Args: {
+          p_company?: string
+          p_email?: string
+          p_name?: string
+          p_org: string
+        }
+        Returns: Record<string, unknown>
+      }
       generate_next_proposal_number: {
         Args: { p_form_id: string; p_starting_number: string }
         Returns: string
@@ -5762,6 +5761,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_model_configuration: { Args: { p_model_id: string }; Returns: Json }
       get_org_member_ids: {
         Args: { target_user_id: string }
         Returns: {
@@ -5814,12 +5814,13 @@ export type Database = {
         Args: { check_user_id: string; folder_name: string }
         Returns: boolean
       }
+      is_owner_or_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: never; Returns: boolean }
+      is_valid_config_schema: { Args: { schema: Json }; Returns: boolean }
       is_org_folder_member: {
         Args: { check_user_id: string; folder_name: string }
         Returns: boolean
       }
-      is_owner_or_admin: { Args: never; Returns: boolean }
-      is_super_admin: { Args: never; Returns: boolean }
       log_invite_attempt: {
         Args: {
           p_error_message?: string
@@ -5859,6 +5860,7 @@ export type Database = {
       org_has_no_members: { Args: { check_org_id: string }; Returns: boolean }
       process_all_due_notifications: { Args: never; Returns: number }
       process_due_notifications_internal: { Args: never; Returns: number }
+      proposal_is_locked: { Args: { p: string }; Returns: boolean }
       record_auth_attempt: {
         Args: {
           p_attempt_type: string
@@ -5897,7 +5899,7 @@ export type Database = {
         Returns: string
       }
       secure_rpc: { Args: { p_action: string; p_params?: Json }; Returns: Json }
-      set_bid_document_kind: {
+      set_proposal_file_kind: {
         Args: { p_document_id: string; p_kind: string }
         Returns: undefined
       }

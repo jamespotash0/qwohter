@@ -58,7 +58,7 @@ const KIND_META: Record<
     tone: 'text-violet-600 dark:text-violet-400',
     ring: 'bg-violet-50 dark:bg-violet-900/20',
   },
-  work_order: {
+  site_visit: {
     icon: Wrench,
     tone: 'text-emerald-600 dark:text-emerald-400',
     ring: 'bg-emerald-50 dark:bg-emerald-900/20',

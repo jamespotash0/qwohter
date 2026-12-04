@@ -6,12 +6,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createBid, uploadBidFiles, type Bid, type UploadResult } from '@/services/bidsService';
 import { bidKeys } from '@/hooks/queries/useBids';
 
-export function useBidUpload(orgId: string | undefined, bid?: Pick<Bid, 'id' | 'organization_id'>) {
+// bid_number mirrors proposal_number for the dashboard thread, which still reads it.
+type Created = Bid & { bid_number: string };
+
+export function useBidUpload(orgId: string | null | undefined, bid?: Pick<Bid, 'id' | 'organization_id'>) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<UploadResult[]>([]);
-  const [created, setCreated] = useState<Bid | null>(null);
+  const [created, setCreated] = useState<Created | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Omitting variationId makes bid-ingest open a new variation.
@@ -24,19 +27,20 @@ export function useBidUpload(orgId: string | undefined, bid?: Pick<Bid, 'id' | '
     setCreated(null);
     let newBid: Bid | undefined;
     try {
-      if (!bid) newBid = await createBid(orgId!, (files[0]?.name ?? 'New bid').replace(/\.[^.]+$/, ''));
+      if (!bid) newBid = await createBid(orgId!, (files[0]?.name ?? 'New proposal').replace(/\.[^.]+$/, ''));
       const res = await uploadBidFiles(bid ?? newBid!, files, variationId);
       setResults(res);
       qc.invalidateQueries({ queryKey: bidKeys.all });
+      qc.invalidateQueries({ queryKey: ['proposals'] });
       // Stay put when a file failed so its message can be read.
       if (newBid) {
         if (res.every(r => r.ok)) navigate(`/bids/${newBid.id}`);
-        else setCreated(newBid);
+        else setCreated({ ...newBid, bid_number: newBid.proposal_number });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the proposal.');
       // The proposal exists even though the upload threw; say so rather than leave it unseen.
-      if (newBid) setCreated(newBid);
+      if (newBid) setCreated({ ...newBid, bid_number: newBid.proposal_number });
     } finally {
       setBusy(false);
     }

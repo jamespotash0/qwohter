@@ -1,7 +1,7 @@
 /** The dashboard chat. The conversation lives only as long as the page. */
 
 import { useRef, useState } from 'react';
-import { ArrowRight, CalendarBlank, ClockCounterClockwise, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowRight, ClockCounterClockwise, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle, X } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ask, type AskMessage, type AskTurn } from '@/services/askService';
@@ -12,6 +12,7 @@ import { ChatLog, type ChatTurn } from '@/components/features/assistant/ChatLog'
 import { ActionCard } from './ActionCard';
 import { QwohterMark } from './QwohterMark';
 import { readRecent } from '@/lib/recentItems';
+import { cn } from '@/lib/utils';
 
 // James's list: one per thing the assistant can look up.
 const ASK_CHIPS = [
@@ -19,7 +20,6 @@ const ASK_CHIPS = [
   { label: 'Which proposals are still in draft?', Icon: PencilSimpleLine },
   { label: 'Which proposals are out with the customer?', Icon: PaperPlaneTilt },
   { label: 'Which projects are running late?', Icon: WarningCircle },
-  { label: "What's on the schedule this week?", Icon: CalendarBlank },
 ];
 const chipClass =
   'ask-chip ask-press ask-rise flex w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--content-header-text)] hover:border-[color:color-mix(in_srgb,var(--brand-coral)_35%,var(--line))] hover:bg-[var(--accent-cream)] disabled:opacity-50';
@@ -29,7 +29,6 @@ const at = (ms: number) => ({ '--d': `${Math.min(ms, 480)}ms` }) as React.CSSPro
 // Real things the assistant can do, typed into the idle composer.
 const EXAMPLES = [
   'Which proposals are due this week?',
-  "What's on the install schedule tomorrow?",
   'Draft a follow-up to the GC on Harbor Point',
   'Which projects are running late?',
   'Mark the Atrium Lobby proposal won',
@@ -84,7 +83,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
       {failed.map((r, i) => <p key={i} className="text-red-600">{r.name}: {r.error}</p>)}
       {upload.created && (
         <p className="text-[var(--content-header-text)]">
-          Proposal {upload.created.bid_number} was started.{' '}
+          Proposal {upload.created.proposal_number} was started.{' '}
           <Link to={`/bids/${upload.created.id}`} className="font-medium text-[var(--brand-coral-ink)] hover:underline">Open it</Link>
         </p>
       )}
@@ -110,7 +109,8 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
               <span className="truncate">{label}</span>
             </button>
           ))}
-          <button type="button" disabled={upload.busy} onClick={() => picker.current?.click()} className={chipClass} style={at(240 + ASK_CHIPS.length * 40)}>
+          {/* With an even number of questions, the quote chip takes a row of its own so the grid stays balanced. */}
+          <button type="button" disabled={upload.busy} onClick={() => picker.current?.click()} className={cn(chipClass, ASK_CHIPS.length % 2 === 0 && 'sm:col-span-2')} style={at(240 + ASK_CHIPS.length * 40)}>
             <FilePlus className="ask-chip-icon h-4 w-4 text-[var(--brand-coral-ink)]" aria-hidden />
             Start a proposal from a quote
           </button>

@@ -41,7 +41,7 @@ export const FULFILLMENT_TYPE_LABELS: Record<
   },
   self_perform: {
     label: 'Self-performed',
-    description: 'Your own crew or truck. Becomes a work order, never a PO.',
+    description: 'Your own crew or truck. Becomes a site visit, never a PO.',
   },
   pass_through: {
     label: 'Pass-through',
@@ -99,12 +99,12 @@ export function isPurchasable(type: FulfillmentType | null): boolean {
 }
 
 /**
- * Whether a line involves work at the site, and so belongs on a work order.
+ * Whether a line involves work at the site, and so belongs on a site visit.
  *
  * Includes subcontracted work: someone else swinging the wrench does not remove
  * the need for a date, a site contact, and dock access. A subcontracted install
  * is therefore BOTH purchasable and schedulable — it gets a purchase order to
- * the subcontractor and a work order for the day they show up.
+ * the subcontractor and a site visit for the day they show up.
  */
 export function isWorkOrderLine(type: FulfillmentType | null): boolean {
   return type === 'self_perform' || type === 'subcontract';

@@ -23,8 +23,10 @@ export function bidTotals(totals: Priced | null | undefined) {
   }));
 }
 
+// A quoting-flow proposal (flow 'quote'); it opens in the workspace.
 export const shapeBid = (b: R, totals?: Priced | null) => ({
-  id: b.id, name: b.name || b.bid_number, label: labelOf(b.bid_number, b.name), bid_number: b.bid_number, status: b.status, due_date: b.due_date ?? null,
+  id: b.id, name: b.project_name || b.proposal_number, label: labelOf(b.proposal_number, b.project_name), proposal_number: b.proposal_number,
+  status: b.status, client: b.client_company ?? b.client_name ?? null, due_date: b.due_date ?? null,
   href: hrefFor('bid', String(b.id)), ...(totals !== undefined ? { current_version_totals: bidTotals(totals) } : {}),
 });
 
@@ -50,7 +52,7 @@ export const shapeContact = (c: R) => ({
 export const shapeCompany = (c: R) => ({ id: c.id, name: c.name, type: c.company_type ?? null, href: hrefFor('company', String(c.id)) });
 
 export const shapeWork = (w: R) => ({
-  id: w.work_order_id, name: w.work_order_number || w.work_type, type: w.work_type, status: w.status,
+  id: w.site_visit_id, name: w.site_visit_number || w.work_type, type: w.work_type, status: w.status,
   start: w.scheduled_start ?? null, end: w.scheduled_end ?? null, crew: w.crew_name ?? w.subcontractor_name ?? null,
   site: w.site_name ?? null, href: hrefFor('project', String(w.project_id)),
 });

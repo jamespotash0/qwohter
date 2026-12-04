@@ -26,7 +26,7 @@ interface Props {
 export function QuotePanel({ data, variations, current, priced, sells, stored, versionNumber, unapplied, locked, previous }: Props) {
   const lines = data.lines.filter(l => l.variation_id === current?.id);
   const docs = data.documents.filter(d => d.variation_id === current?.id);
-  const label = (i: number) => `${data.bid.bid_number}.${i + 1}`;
+  const label = (i: number) => `${data.bid.proposal_number}.${i + 1}`;
   const pv: PricedVariation | undefined = priced.variations.find(v => v.variationId === current?.id);
   // Lines the dealer added through the chat (labor, freight, fees) have no bid line behind them.
   const added = pv?.lines.filter(l => !l.lineId) ?? [];

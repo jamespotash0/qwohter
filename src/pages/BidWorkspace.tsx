@@ -28,7 +28,7 @@ export default function BidWorkspacePage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, error } = useBid(bidId);
-  useTrackRecent(data ? { href: `/bids/${data.bid.id}`, title: `${data.bid.bid_number} ${data.bid.name}`, kind: 'Proposal' } : null);
+  useTrackRecent(data ? { href: `/bids/${data.bid.id}`, title: `${data.bid.proposal_number} ${data.bid.project_name ?? ''}`, kind: 'Proposal' } : null);
   // The URL holds the picked variation for links; replace, so Back leaves the proposal instead of undoing a tab.
   const picked = searchParams.get('variation');
   const setPicked = (id: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('variation', id); return n; }, { replace: true });
@@ -55,13 +55,13 @@ export default function BidWorkspacePage() {
     () => (version && stored ? diffVersions({ snapshot: version.snapshot as unknown as Snapshot, ops, priced: stored }, { snapshot: live, ops, priced }) : []),
     [version, stored, live, priced] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const locked = data?.bid.status === 'won' || data?.bid.status === 'lost' ? (data.bid.status as 'won' | 'lost') : null;
+  const locked = data?.bid.status === 'Won' ? 'won' : data?.bid.status === 'Rejected' ? 'lost' : null;
   const [sendIssues, setSendIssues] = useState<string[] | null>(null);
   // Quotes are alternatives, so each keeps its own total; they're never added together.
   const sendingSummary = !version ? 'Nothing is priced yet' : `Version ${version.number}: ` + variations
     .map((v, i) => {
       const t = stored?.variations.find(x => x.variationId === v.id);
-      return `${variations.length > 1 ? `${data?.bid.bid_number}.${i + 1} ` : ''}${t ? fmtCents(t.sellCents + t.taxCents) : 'not priced'}`;
+      return `${variations.length > 1 ? `${data?.bid.proposal_number}.${i + 1} ` : ''}${t ? fmtCents(t.sellCents + t.taxCents) : 'not priced'}`;
     })
     .join(', ');
 
@@ -92,7 +92,7 @@ export default function BidWorkspacePage() {
     data?.lines.some(l => l.variation_id === id && !l.removed_at) ? priced.variations.find(v => v.variationId === id)?.sellCents : undefined;
   const quoteLabel = (id: string | null) => {
     const i = variations.findIndex(v => v.id === id);
-    return variations.length > 1 && i >= 0 ? `${data?.bid.bid_number}.${i + 1}` : null;
+    return variations.length > 1 && i >= 0 ? `${data?.bid.proposal_number}.${i + 1}` : null;
   };
 
   return (
@@ -104,21 +104,21 @@ export default function BidWorkspacePage() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold leading-6 text-[var(--content-header-text)]">{data?.bid.name ?? 'Proposal'}</h1>
-            <p className="truncate whitespace-nowrap text-xs tabular-nums text-[var(--content-muted-text)]">{data?.bid.bid_number ?? (error ? 'Could not load this proposal.' : '')}</p>
+            <h1 className="truncate text-base font-semibold leading-6 text-[var(--content-header-text)]">{data?.bid.project_name || 'Proposal'}</h1>
+            <p className="truncate whitespace-nowrap text-xs tabular-nums text-[var(--content-muted-text)]">{data?.bid.proposal_number ?? (error ? 'Could not load this proposal.' : '')}</p>
           </div>
         </div>
         {data && (
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             {variations.length > 0 && (
               <div className="col-span-2">
-                <QuotePicker bidNumber={data.bid.bid_number} variations={variations} current={current} sellOf={sellOf} onPick={setPicked} onNew={startNew} />
+                <QuotePicker bidNumber={data.bid.proposal_number} variations={variations} current={current} sellOf={sellOf} onPick={setPicked} onNew={startNew} />
               </div>
             )}
-            <StatusBadge status={data.bid.status} />
+            <StatusBadge status={data.bid.status ?? 'Draft'} />
             <VersionMenu versions={data.versions} currentId={data.bid.current_version_id} />
             <ProposalActions
-              status={data.bid.status}
+              status={data.bid.status ?? 'Draft'}
               sending={sendingSummary}
               onSend={checkAndSend}
             />

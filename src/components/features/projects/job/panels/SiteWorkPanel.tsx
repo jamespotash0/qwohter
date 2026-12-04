@@ -4,10 +4,10 @@
  * The labour half of the job: who is going, when, and whether the building
  * will let them in.
  *
- * Closing out the last open work order is what moves the job to 'Ready to
+ * Closing out the last open site visit is what moves the job to 'Ready to
  * bill'. A job that can be
  * scheduled but never finished is a job that never gets invoiced, so the
- * close-out button stays visible on every open work order rather than hiding
+ * close-out button stays visible on every open site visit rather than hiding
  * behind a row menu.
  *
  * Missing access notes are called out because they are the single most common
@@ -74,7 +74,7 @@ export function SiteWorkPanel({ projectId, actions }: SiteWorkPanelProps) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium text-gray-900 dark:text-gray-100">
-                      {wo.work_order_number ?? wo.work_type}
+                      {wo.site_visit_number ?? wo.work_type}
                     </p>
                     <StatusChip
                       tone={toneFor(WORK_ORDER_STATUS_TONES, wo.status)}

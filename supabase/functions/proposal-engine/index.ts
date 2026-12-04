@@ -53,7 +53,7 @@ function makeDeps(supabase: Client, admin: Client, userId: string, anthropic: An
     },
 
     async latestVersion(proposalId) {
-      const { data } = await supabase.from('proposal_versions').select('version, template_html, view_snapshot, locked_overrides')
+      const { data } = await supabase.from('proposal_renders').select('version, template_html, view_snapshot, locked_overrides')
         .eq('proposal_id', proposalId).order('version', { ascending: false }).limit(1).maybeSingle();
       return data ? { version: data.version, template: data.template_html, view: data.view_snapshot, lockedOverrides: data.locked_overrides ?? {} } : null;
     },
@@ -85,7 +85,7 @@ function makeDeps(supabase: Client, admin: Client, userId: string, anthropic: An
     },
 
     async saveVersion(v) {
-      const { error } = await admin.from('proposal_versions').insert({
+      const { error } = await admin.from('proposal_renders').insert({
         organization_id: v.orgId, proposal_id: v.proposalId, version: v.version,
         template_html: v.template, view_snapshot: v.view, source: v.source, instruction: v.instruction ?? null,
         model: v.model ?? null, input_tokens: v.inputTokens, output_tokens: v.outputTokens, cost_usd: v.costUsd,

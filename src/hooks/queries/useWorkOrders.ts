@@ -1,7 +1,7 @@
 /**
- * React Query hooks for crews and work orders.
+ * React Query hooks for crews and site visits.
  *
- * Creating or completing a work order moves the job's stage and activity, so it
+ * Creating or completing a site visit moves the job's stage and activity, so it
  * invalidates the project hub as well as its own namespace.
  */
 
@@ -93,7 +93,7 @@ export function useUpdateCrew() {
 }
 
 // ============================================================================
-// Work orders
+// Site visits
 // ============================================================================
 
 export function useWorkOrdersForProject(projectId?: string) {
@@ -121,7 +121,7 @@ export function useWorkOrderLines(workOrderId?: string) {
 }
 
 /**
- * Create a work order.
+ * Create a site visit.
  *
  * A double-booking is rejected by the database, not by a check the UI remembers
  * to run, and it surfaces here as its own error so the dialog can say which

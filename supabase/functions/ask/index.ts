@@ -25,6 +25,9 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 const HISTORY = 20;
+// proposals.flow on quoting-flow proposals.
+const QUOTE = 'quote';
+const QUOTE_COLS = 'id, project_name, proposal_number, client_name, client_company, status, due_date, current_version_id';
 const MAX_MESSAGE = 4000;
 
 // deno-lint-ignore no-explicit-any
@@ -41,7 +44,7 @@ const rows = (r: { data: any; error: { message: string } | null }): In[] => {
 // Totals of each bid's current version, keyed by version id.
 async function currentTotals(db: Client, bids: In[]) {
   const ids = bids.map((b) => b.current_version_id).filter(Boolean);
-  const found = ids.length ? rows(await db.from('bid_versions').select('id, totals').in('id', ids)) : [];
+  const found = ids.length ? rows(await db.from('proposal_versions').select('id, totals').in('id', ids)) : [];
   return new Map(found.map((v) => [v.id, v.totals]));
 }
 
@@ -53,10 +56,8 @@ function readTools(db: Client, org: string) {
       const p = likePattern(i.query);
       if (p === '%%') return { error: 'Say what to search for.' };
       const n = 8;
-      const [bids, props, cons, cos] = await Promise.all([
-        db.from('bids').select('id, name, bid_number, status, due_date').eq('organization_id', org)
-          .or(`name.ilike.${p},bid_number.ilike.${p}`).limit(n),
-        db.from('proposals').select('id, proposal_number, project_name, client_name, status, total_value').eq('organization_id', org)
+      const [props, cons, cos] = await Promise.all([
+        db.from('proposals').select('id, proposal_number, project_name, client_name, client_company, status, total_value, due_date, flow').eq('organization_id', org)
           .or(`project_name.ilike.${p},client_name.ilike.${p},proposal_number.ilike.${p}`).limit(n),
         db.from('contacts').select('id, full_name, company_name, emails').eq('organization_id', org)
           .or(`full_name.ilike.${p},company_name.ilike.${p}`).limit(n),
@@ -69,8 +70,7 @@ function readTools(db: Client, org: string) {
           .eq('organization_id', org).in('proposal_id', proposals.map((x) => x.id)).limit(n))
         : [];
       return cap([
-        ...rows(bids).map((b) => ({ type: 'bid', ...shapeBid(b) })),
-        ...proposals.map((x) => ({ type: 'proposal', ...shapeProposal(x) })),
+        ...proposals.map((x) => (x.flow === QUOTE ? { type: 'bid', ...shapeBid(x) } : { type: 'proposal', ...shapeProposal(x) })),
         ...projects.map((x) => ({ type: 'project', ...shapeProject(x) })),
         ...rows(cons).map((x) => ({ type: 'contact', ...shapeContact(x) })),
         ...rows(cos).map((x) => ({ type: 'company', ...shapeCompany(x) })),
@@ -78,7 +78,7 @@ function readTools(db: Client, org: string) {
     },
 
     async list_bids(i) {
-      let q = db.from('bids').select('id, name, bid_number, status, due_date, current_version_id').eq('organization_id', org);
+      let q = db.from('proposals').select(QUOTE_COLS).eq('organization_id', org).eq('flow', QUOTE);
       if (typeof i.status === 'string') q = q.eq('status', i.status);
       if (isDate(i.due_before)) q = q.lt('due_date', i.due_before);
       const bids = cap(rows(await q.order('created_at', { ascending: false }).limit(25)));
@@ -87,12 +87,12 @@ function readTools(db: Client, org: string) {
     },
 
     async get_bid(i) {
-      const [bid] = rows(await db.from('bids').select('id, name, bid_number, status, due_date, current_version_id')
-        .eq('organization_id', org).eq('id', String(i.id)).limit(1));
+      const [bid] = rows(await db.from('proposals').select(QUOTE_COLS)
+        .eq('organization_id', org).eq('flow', QUOTE).eq('id', String(i.id)).limit(1));
       if (!bid) return { error: 'Bid not found' };
       const [vars, lines, totals] = await Promise.all([
-        db.from('bid_variations').select('id, name').eq('bid_id', bid.id),
-        db.from('bid_lines').select('id, variation_id, description, quantity, unit').eq('bid_id', bid.id).is('removed_at', null).limit(25),
+        db.from('proposal_variations').select('id, name').eq('proposal_id', bid.id),
+        db.from('proposal_lines').select('id, variation_id, description, quantity, unit').eq('proposal_id', bid.id).is('removed_at', null).limit(25),
         currentTotals(db, [bid]),
       ]);
       // ponytail: first 25 lines only; add paging if a bid's full line list is ever asked for.
@@ -109,10 +109,13 @@ function readTools(db: Client, org: string) {
 
     async get_schedule(i) {
       if (!isDate(i.from) || !isDate(i.to)) throw new Error('from and to must be ISO dates');
-      return cap(rows(await db.from('work_order_schedule')
-        .select('work_order_id, project_id, work_order_number, work_type, status, scheduled_start, scheduled_end, crew_name, subcontractor_name, site_name')
+      const res = await db.from('site_visit_schedule')
+        .select('site_visit_id, project_id, site_visit_number, work_type, status, scheduled_start, scheduled_end, crew_name, subcontractor_name, site_name')
         .eq('organization_id', org).gte('scheduled_start', i.from).lte('scheduled_start', `${i.to.slice(0, 10)}T23:59:59`)
-        .order('scheduled_start', { ascending: true }).limit(25))).map(shapeWork);
+        .order('scheduled_start', { ascending: true }).limit(25);
+      // The back office ships after the proposal flow; until then the view is missing.
+      if (res.error && (res.error.code === 'PGRST205' || res.error.code === '42P01')) return { error: "Scheduling isn't set up yet." };
+      return cap(rows(res)).map(shapeWork);
     },
   };
   return async (name: string, input: unknown) => {

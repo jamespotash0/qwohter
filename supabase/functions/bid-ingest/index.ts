@@ -85,13 +85,13 @@ async function resolveVariation(
   if (requested) return { id: requested, created: false };
   const first = results.find(r => r.extraction?.lines.length);
   if (!first) return { id: null, created: false };
-  const { data: vars } = await supabase.from('bid_variations').select('id').eq('bid_id', bid.id);
+  const { data: vars } = await supabase.from('proposal_variations').select('id').eq('proposal_id', bid.id);
   if (vars?.length === 1) {
-    const { count } = await supabase.from('bid_lines').select('id', { count: 'exact', head: true }).eq('variation_id', vars[0].id);
+    const { count } = await supabase.from('proposal_lines').select('id', { count: 'exact', head: true }).eq('variation_id', vars[0].id);
     if (!count) return { id: vars[0].id, created: false };
   }
-  const { data: created, error } = await admin.from('bid_variations')
-    .insert({ organization_id: bid.organization_id, bid_id: bid.id, name: first.extraction?.manufacturer ?? fileName, sort: vars?.length ?? 0 })
+  const { data: created, error } = await admin.from('proposal_variations')
+    .insert({ organization_id: bid.organization_id, proposal_id: bid.id, name: first.extraction?.manufacturer ?? fileName, sort: vars?.length ?? 0 })
     .select('id').single();
   if (error) throw new Error(`Could not create the variation: ${error.message}`);
   return { id: created.id, created: true };
@@ -119,12 +119,12 @@ async function profileId(admin: Client, orgId: string, name: string | null | und
 // The new upload is saved, so a cleanup failure only leaves the old failed row behind; log it, don't fail.
 async function dropFailed(admin: Client, stale: { id: string; attachment_id: string | null }, newAttachmentId: string) {
   // Lines first: source_document_id is SET NULL, not cascade.
-  const { error: lineErr } = await admin.from('bid_lines').delete().eq('source_document_id', stale.id);
-  const { error: docErr } = lineErr ? { error: lineErr } : await admin.from('bid_documents').delete().eq('id', stale.id);
+  const { error: lineErr } = await admin.from('proposal_lines').delete().eq('source_document_id', stale.id);
+  const { error: docErr } = lineErr ? { error: lineErr } : await admin.from('proposal_files').delete().eq('id', stale.id);
   if (docErr) return console.error('[bid-ingest] failed upload not replaced', docErr.message);
   if (!stale.attachment_id || stale.attachment_id === newAttachmentId) return;
   // A zip's attachment backs its other entries' documents too.
-  const { count } = await admin.from('bid_documents').select('id', { count: 'exact', head: true }).eq('attachment_id', stale.attachment_id);
+  const { count } = await admin.from('proposal_files').select('id', { count: 'exact', head: true }).eq('attachment_id', stale.attachment_id);
   if (count) return;
   const { data: oldAtt } = await admin.from('attachments').select('file_path').eq('id', stale.attachment_id).maybeSingle();
   if (!oldAtt) return;
@@ -154,8 +154,9 @@ serve(async (req: Request) => {
     // The user's own client: RLS decides whether they can see the bid and file at all.
     const { data: att } = await supabase.from('attachments').select('id, organization_id, entity_type, entity_id, file_name, file_path')
       .eq('id', body.attachmentId).maybeSingle();
-    const { data: bid } = await supabase.from('bids').select('id, organization_id, status').eq('id', body.bidId).maybeSingle();
-    if (!att || !bid || att.entity_type !== 'bid' || att.entity_id !== bid.id || att.organization_id !== bid.organization_id) return json({ error: 'Attachment not found.' }, 404);
+    const { data: bid } = await supabase.from('proposals').select('id, organization_id, status')
+      .eq('id', body.bidId).eq('flow', 'quote').maybeSingle();
+    if (!att || !bid || att.entity_type !== 'proposal' || att.entity_id !== bid.id || att.organization_id !== bid.organization_id) return json({ error: 'Attachment not found.' }, 404);
 
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -164,7 +165,7 @@ serve(async (req: Request) => {
 
     // Checked before the paid extraction. The DB doesn't stop a same-org variation from another bid.
     if (body.variationId) {
-      const { data: v } = await supabase.from('bid_variations').select('id').eq('id', body.variationId).eq('bid_id', bid.id).maybeSingle();
+      const { data: v } = await supabase.from('proposal_variations').select('id').eq('id', body.variationId).eq('proposal_id', bid.id).maybeSingle();
       if (!v) return json({ error: 'Unknown variation.' }, 400);
     }
 
@@ -176,7 +177,7 @@ serve(async (req: Request) => {
 
     // A failed read isn't a duplicate: re-uploading the file replaces it.
     type Existing = { id: string; sha256: string; status: string; attachment_id: string | null };
-    const { data: existing } = await supabase.from('bid_documents').select('id, sha256, status, attachment_id').eq('bid_id', bid.id);
+    const { data: existing } = await supabase.from('proposal_files').select('id, sha256, status, attachment_id').eq('proposal_id', bid.id);
     const failed = new Map<string, Existing>();
     const seen = new Set<string>();
     for (const d of (existing ?? []) as Existing[]) {
@@ -210,7 +211,7 @@ serve(async (req: Request) => {
     }
 
     const usageRows = results.flatMap(r => r.usage.map(u => ({
-      organization_id: orgId, bid_id: bid.id, call: u.call, model: u.model,
+      organization_id: orgId, proposal_id: bid.id, call: u.call, model: u.model,
       input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
     })));
     if (usageRows.length) {
@@ -241,8 +242,8 @@ serve(async (req: Request) => {
         const ex = r.extraction;
         const status = r.error ? 'failed' : r.check && !r.check.ok ? 'needs_review' : 'parsed';
         const manufacturerProfileId = await profileId(admin, orgId, ex?.manufacturer, known);
-        const { data: doc, error } = await admin.from('bid_documents').insert({
-          organization_id: orgId, bid_id: bid.id, attachment_id: att.id, variation_id: variationId, sha256: sha,
+        const { data: doc, error } = await admin.from('proposal_files').insert({
+          organization_id: orgId, proposal_id: bid.id, attachment_id: att.id, variation_id: variationId, sha256: sha,
           kind: r.kind, parser: r.parser, status, error: r.error, manufacturer_profile_id: manufacturerProfileId,
           stated_totals: ex?.totals ?? null, check_result: r.check, extraction: ex, usage: r.usage,
         }).select('id').single();
@@ -251,7 +252,7 @@ serve(async (req: Request) => {
         written.push(doc.id);
 
         if (r.kind === 'quote' && ex && r.check && variationId && ex.lines.length) {
-          const { error: lineError } = await admin.from('bid_lines').insert(
+          const { error: lineError } = await admin.from('proposal_lines').insert(
             toLineRows(ex, r.check, { orgId, bidId: bid.id, variationId, documentId: doc.id }));
           if (lineError) throw new Error(`Could not save lines for ${r.name}: ${lineError.message}`);
         }
@@ -261,12 +262,12 @@ serve(async (req: Request) => {
       }
     } catch (e) {
       // A saved document with no lines would block the retry (same sha256), so undo this request's writes.
-      // bid_lines.source_document_id is SET NULL, not cascade, so lines go first.
+      // proposal_lines.source_document_id is SET NULL, not cascade, so lines go first.
       if (written.length) {
-        await admin.from('bid_lines').delete().in('source_document_id', written);
-        await admin.from('bid_documents').delete().in('id', written);
+        await admin.from('proposal_lines').delete().in('source_document_id', written);
+        await admin.from('proposal_files').delete().in('id', written);
       }
-      if (createdVariation) await admin.from('bid_variations').delete().eq('id', createdVariation);
+      if (createdVariation) await admin.from('proposal_variations').delete().eq('id', createdVariation);
       throw e;
     }
     // Only once everything saved: a rollback above must leave the old failed rows in place.

@@ -14,17 +14,16 @@ won proposal ──► project (job)
                    ├── shipments ──► shipment_lines            (what the vendor says is on the truck)
                    │       └── shipment_tracking_events        (carrier scans, observed)
                    ├── receipts ──► receipt_lines              (what was counted; damage beside it)
-                   ├── work_orders ──► work_order_lines        (install visits, crew or subcontractor)
+                   ├── site_visits ──► site_visit_lines        (install visits, crew or subcontractor)
                    ├── change_orders                           (events on the won proposal)
                    ├── project_notes, attachments, tasks, payment jobs
                    └── project_progress / project_activity     (derived views)
 ```
 
-Lines on shipments, receipts and work orders are **free text**
-(`description`, `quantity`) with an optional `bid_line_id` pointing at the won
-proposal's `bid_lines`. Projects do not link to a bid yet (`projects.bid_id`
-arrives with "signed proposal → job", Sprint 6), so the UI does not offer to
-pick from bid lines today.
+Lines on shipments, receipts and site visits are **free text**
+(`description`, `quantity`) with an optional `proposal_line_id` pointing at the won
+proposal's `proposal_lines`. A project reaches its proposal through `projects.proposal_id`;
+the UI does not offer to pick from proposal lines yet.
 
 ---
 
@@ -41,8 +40,8 @@ than typed. Stages, latest-happened wins:
 | Won | nothing shipped yet | Transit (shipments) | Add shipment |
 | Awaiting delivery | a shipment exists | Transit | Receive delivery |
 | Receiving | a receipt exists | Receiving | Schedule crew |
-| Installing | a work order is Scheduled / In Progress, or one is Complete | Site work | Schedule crew |
-| Ready to bill | every non-cancelled work order is Complete | Billing | Create billing schedule |
+| Installing | a site visit is Scheduled / In Progress, or one is Complete | Site work | Schedule crew |
+| Ready to bill | every non-cancelled site visit is Complete | Billing | Create billing schedule |
 
 `stages.ts` mirrors the view's CASE; change both together. The header shows
 shipped / received / damaged / installed counts (`jobTiles`), summed from the
@@ -99,36 +98,36 @@ days.
 
 ---
 
-## Work orders and scheduling
+## Site visits and scheduling
 
-`work_orders` (+ `work_order_lines`) — install, delivery, punch, service and
+`site_visits` (+ `site_visit_lines`) — install, delivery, punch, service and
 pickup visits, performed by **either** a crew **or** a named subcontractor
 (CHECK). Lines are optional; a punch visit may have none.
 
 - **A crew cannot be in two places at once**: exclusion constraint
-  `work_orders_no_crew_double_booking` over the scheduled range (Cancelled
+  `site_visits_no_crew_double_booking` over the scheduled range (Cancelled
   releases the slot). Surfaced as `CrewDoubleBookedError`.
-- A `Scheduled` work order needs start, end and a performer; `Draft` holds
+- A `Scheduled` site visit needs start, end and a performer; `Draft` holds
   incomplete ones.
 - `access_notes` (dock hours, elevator, COI) is first-class.
-- `complete_work_order()` sets completed quantities (planned by default) and
+- `complete_site_visit()` sets completed quantities (planned by default) and
   marks it Complete in one call.
 
-Scheduling happens on `/calendar` (`/schedule` redirects there): work orders and
+Scheduling happens on `/calendar` (`/schedule` redirects there): site visits and
 shipment ETAs are layers beside proposals, reminders, tasks and events; click a
-delivery → **Assign crew** to open the work order dialog on that job.
-`work_order_schedule` is the view behind it. Crews live in **Settings › Crews**
+delivery → **Assign crew** to open the site visit dialog on that job.
+`site_visit_schedule` is the view behind it. Crews live in **Settings › Crews**
 (`hourly_cost` is the burdened rate; admin-only writes).
 
 ---
 
 ## Change orders
 
-Design §20: a change order is an **event** on a won proposal, not a bid status
-(`bids.status` has no `change_order`). It starts a new version from the signed
+Design §20: a change order is an **event** on a won proposal, not a proposal status
+(`proposals.status` has no `change_order`). It starts a new version from the signed
 one and is revised like any version.
 
-`change_orders`: `bid_id`, `from_version_id` (the signed version),
+`change_orders` (ships with the proposal flow, push 1): `proposal_id`, `from_version_id` (the signed version),
 `to_version_id` (the revision), `cost_delta_cents` / `sell_delta_cents`
 (computed from the two versions), status `open → sent → signed | declined`
 (`responded_at` required once signed or declined). `project_id`, `sell_delta`
@@ -145,10 +144,10 @@ final on completion) — `src/lib/billing/milestones.ts`:
 
 | Milestone | Reached when |
 |-----------|--------------|
-| `signed` ("Won / signed") | the project's proposal has a `proposal_signatures` row, or a bid linked to the project is `won`, or — legacy — the proposal is `Won` (hand-marked, no e-signature) |
+| `signed` ("Won / signed") | the project's proposal has a `proposal_signatures` row or is `Won` (hand-marked, no e-signature) |
 | `delivered` | anything received |
-| `installed` ("First install visit complete") | quantity on a completed work order |
-| `complete` | every non-cancelled work order complete; with no work orders, every shipment delivered or received; never with neither |
+| `installed` ("First install visit complete") | quantity on a completed site visit |
+| `complete` | every non-cancelled site visit complete; with no site visits, every shipment delivered or received; never with neither |
 
 The default contract value is the won proposal's total.
 
@@ -159,17 +158,17 @@ The default contract value is the won proposal's total.
 - **`companies`** — who you sell to (bill-to, ship-to, terms, tax status).
   `contacts.company_id` links a person. No vendor address book.
 - **`attachments`** — polymorphic (`entity_type` project / proposal / company /
-  receipt / work_order / punch_item / bid; `document_type` packing slip, BOL,
+  receipt / site_visit / punch_item; `document_type` packing slip, BOL,
   damage photo, …). `entity_id` has no FK: deleting a parent must call
   `deleteAttachmentsForEntity()`. Private `projects-attachments` bucket, signed
-  URLs. `project_attachments` was folded in and dropped. Delete (and editing
+  URLs. `project_attachments` is copied in by the back-office migration and dropped later by `supabase/cleanup/`. Delete (and editing
   someone else's description) is limited to the uploader or Owner/Admin —
   narrower than the old "any member" rule, because a damage photo is evidence
   in a freight claim.
 - **`allocate_document_number(org, type)`** — atomic counter; formatting stays
   in `numberingConfigService`.
 - **`project_notes`**, **`project_activity`** (notes + shipments, deliveries,
-  change orders, finished work orders, derived not copied).
+  change orders, finished site visits, derived not copied).
 
 ---
 
@@ -182,20 +181,20 @@ Production steps (backup, catalog export, migration order, functions):
 
 | Concern | Files |
 |---------|-------|
-| Migration | `supabase/migrations/20260819100000_dealer_back_office.sql`; bid FKs in `20261202000000_bids.sql` / `20261202000001_bids_tenant_guards.sql` |
+| Migration | `supabase/migrations/20261204100000_back_office.sql` (push 2); companies, attachments and numbering in `20261201000000_proposal_foundations.sql` and `change_orders` in `20261202000000_proposal_quoting.sql` (push 1) |
 | Job page | `src/pages/ProjectDetail.tsx`, `src/components/features/projects/job/` |
 | Primitives | `src/components/common/backoffice/` (`stages.ts`, `tones.ts`, `StageRail`, …) |
 | Shipments | `src/services/shipmentsService.ts`, `src/hooks/queries/useShipments.ts`, `src/lib/tracking/` |
 | Delivery UI | `src/components/features/delivery/` (`ShipmentDialog`, `ShipmentsPanel`, `TrackingTimeline`, `ReceiveDialog`, `LineEntries`) |
 | Receiving | `src/services/receiptsService.ts`, `src/hooks/queries/useReceipts.ts` |
-| Work orders | `src/services/workOrdersService.ts`, `src/hooks/queries/useWorkOrders.ts`, `WorkOrderDialog`, `CompleteWorkOrderDialog` |
+| Site visits | `src/services/workOrdersService.ts`, `src/hooks/queries/useWorkOrders.ts`, `WorkOrderDialog`, `CompleteWorkOrderDialog` |
 | Hub | `src/services/projectHubService.ts`, `ChangeOrdersPanel`, `ProjectActivityFeed`, `BillingHandoff` |
 | Tracking functions | `supabase/functions/track-shipment/`, `refresh-shipment-tracking/`, `tracking-webhook/` |
 | Tests | `src/test/lib/jobModel.test.ts`, `tracking.test.ts`, `billingMilestones.test.ts` |
 
 ## Known constraints
 
-- Line tenant guard: `*_lines.bid_line_id` is a plain FK; nothing yet checks the
-  bid line belongs to the job's own proposal. Add when projects link bids.
+- Line tenant guard: `*_lines.proposal_line_id` is a same-org FK; nothing yet checks the
+  line belongs to the job's own proposal. Add when the UI picks proposal lines.
 - Legacy proposals' spec import (`ImportSpecDialog`, `src/lib/sif/`) still uses
   the `MaterializedOrderLine` shape; it is a quote import, not ordering.

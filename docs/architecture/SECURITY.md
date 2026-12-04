@@ -36,7 +36,7 @@ All functions use `SECURITY DEFINER` and `STABLE` modifiers for RLS policy compa
 
 ### Cost & Margin Visibility
 
-**There is none, deliberately.** Cost (e.g. `bid_lines` net cost, crew
+**There is none, deliberately.** Cost (e.g. `proposal_lines` net cost, crew
 `hourly_cost` reads) is readable by any active member.
 
 This was originally gated behind a `can_view_cost()` predicate, written in

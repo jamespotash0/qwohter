@@ -39,23 +39,23 @@ export const MILESTONE_LABELS: Record<BillingMilestone, string> = {
  */
 export interface ProgressSnapshot {
   qty_received: number;
-  /** Completed on finished work orders. */
+  /** Completed on finished site visits. */
   qty_installed: number;
   /** A signature on the proposal, a won bid, or (legacy) a Won proposal. */
   signed: boolean;
-  work_order_count: number;
-  work_orders_open: number;
+  site_visit_count: number;
+  site_visits_open: number;
   shipment_count: number;
   /** Shipments neither delivered nor received. */
   shipments_open: number;
 }
 
 /**
- * Every work order done; with none, every shipment delivered or received. A job
+ * Every site visit done; with none, every shipment delivered or received. A job
  * with neither is not complete.
  */
 export const isJobComplete = (p: ProgressSnapshot): boolean =>
-  p.work_order_count > 0 ? p.work_orders_open === 0 : p.shipment_count > 0 && p.shipments_open === 0;
+  p.site_visit_count > 0 ? p.site_visits_open === 0 : p.shipment_count > 0 && p.shipments_open === 0;
 
 /**
  * Whether a milestone has been reached.

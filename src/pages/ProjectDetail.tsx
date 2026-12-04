@@ -2,7 +2,7 @@
  * Job
  *
  * One job, from a won proposal through delivery and install to money owed.
- * Shipments, receipts, work orders, change orders, tasks, files and billing all
+ * Shipments, receipts, site visits, change orders, tasks, files and billing all
  * carry a project_id, so there is one record to open and the stage rail is how
  * you move between them.
  *

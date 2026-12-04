@@ -4,7 +4,7 @@
  * The vocabulary the whole back office navigates by.
  *
  * A mirror of what `project_progress.stage` can return, derived from
- * shipments, receipts and work orders. Add a stage to the view's CASE and here
+ * shipments, receipts and site visits. Add a stage to the view's CASE and here
  * together, or the rail shows a step no job reaches.
  *
  * Note there is no 'Billed'. Billing is prompted rather than derived (see
@@ -56,7 +56,7 @@ export const STAGE_DESCRIPTIONS: Record<JobStage, string> = {
   'Awaiting delivery': 'Freight is on its way.',
   Receiving: 'Product is arriving on site or at the dock.',
   Installing: 'A crew is scheduled or on site.',
-  'Ready to bill': 'Every work order is complete. This is money owed.',
+  'Ready to bill': 'Every site visit is complete. This is money owed.',
 };
 
 const STAGE_INDEX = new Map<string, number>(

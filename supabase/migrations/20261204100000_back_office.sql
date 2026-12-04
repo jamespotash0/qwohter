@@ -1,218 +1,20 @@
--- Dealer back office for Division 10 quoting (design §19, §20).
+-- Dealer back office (push 2, after the proposal flow): crews, project notes, shipments (+ carrier
+-- tracking), receipts, site visits and the schedule, project_activity / project_progress, and the
+-- project_attachments copy. Design §19. change_orders and the shared foundations ship with push 1.
 --
--- Rewritten in place 2026-12-03: nothing here had reached production, so the
--- ordering half (sales orders, manufacturer POs, acknowledgments, variance)
--- was removed outright rather than dropped by a later migration.
---
---   companies, attachments, crews, document numbering, project notes
---   delivery   shipments (+ carrier tracking) and receipts, on the project
---   install    work orders and the schedule, on the project
---   change_orders, project_activity, project_progress
---
--- Delivery and install lines are free text with an optional bid_line_id; the
--- bid_line / bid / bid_version foreign keys are added by the bids migration,
--- which runs later. Quantities are summed from these lines, never stored.
+-- Delivery and install lines are free text with an optional proposal_line_id tying them to the won
+-- proposal's line. Quantities are summed from these lines, never stored.
 
 -- ============================================================================
 -- Same-organization keys
 -- ============================================================================
 -- Back-office rows reference their parents by (id, organization_id), so a row
--- can never point at another organization's job. Same pattern as the bids.
+-- can never point at another organization's job. Same pattern as the proposal tables.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'projects_id_org_key') THEN
     ALTER TABLE public.projects ADD CONSTRAINT projects_id_org_key UNIQUE (id, organization_id);
   END IF;
 END $$;
-
--- ============================================================================
--- companies  (the customer account you sell to)
--- ============================================================================
-CREATE TABLE IF NOT EXISTS public.companies (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  -- Legal entity name when it differs from the trading name (used on invoices).
-  legal_name text,
-  company_type text NOT NULL DEFAULT 'Customer'
-    CHECK (company_type IN ('Customer', 'Prospect', 'Partner', 'Other')),
-
-  -- Bill-to
-  billing_address_line1 text,
-  billing_address_line2 text,
-  billing_city text,
-  billing_state text,
-  billing_postal_code text,
-  billing_country text DEFAULT 'US',
-
-  -- Default ship-to. A job site may differ; this is the fallback.
-  shipping_address_line1 text,
-  shipping_address_line2 text,
-  shipping_city text,
-  shipping_state text,
-  shipping_postal_code text,
-  shipping_country text DEFAULT 'US',
-
-  phone text,
-  website text,
-
-  -- Commercial terms
-  payment_terms text DEFAULT 'Net 30',
-  tax_exempt boolean NOT NULL DEFAULT false,
-  tax_exempt_certificate text,
-  -- Overrides the state-derived rate when set (some jurisdictions/contracts differ).
-  default_tax_rate numeric CHECK (default_tax_rate IS NULL OR default_tax_rate >= 0),
-
-  primary_contact_id uuid REFERENCES public.contacts(id) ON DELETE SET NULL,
-  -- Customer id in the accounting system, so invoices post to the right account.
-  external_accounting_id text,
-
-  notes text,
-  is_active boolean NOT NULL DEFAULT true,
-  created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS idx_companies_org
-  ON public.companies (organization_id);
--- Supports the company picker: active companies for an org, alphabetical.
-CREATE INDEX IF NOT EXISTS idx_companies_org_active_name
-  ON public.companies (organization_id, is_active, name);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_companies_org_name_unique
-  ON public.companies (organization_id, lower(name));
-
-ALTER TABLE public.companies ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Members can view companies" ON public.companies;
-CREATE POLICY "Members can view companies"
-  ON public.companies FOR SELECT TO authenticated
-  USING (public.is_active_member((SELECT auth.uid()), organization_id));
-
-DROP POLICY IF EXISTS "Members can insert companies" ON public.companies;
-CREATE POLICY "Members can insert companies"
-  ON public.companies FOR INSERT TO authenticated
-  WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
-
-DROP POLICY IF EXISTS "Members can update companies" ON public.companies;
-CREATE POLICY "Members can update companies"
-  ON public.companies FOR UPDATE TO authenticated
-  USING (public.is_active_member((SELECT auth.uid()), organization_id))
-  WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
-
--- Deleting a customer account cascades into its history, so it stays with
--- Owner/Admin. Everyone else deactivates instead.
-DROP POLICY IF EXISTS "Admin can delete companies" ON public.companies;
-CREATE POLICY "Admin can delete companies"
-  ON public.companies FOR DELETE TO authenticated
-  USING (public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text]));
-
-DROP TRIGGER IF EXISTS set_companies_updated_at ON public.companies;
-CREATE TRIGGER set_companies_updated_at
-  BEFORE UPDATE ON public.companies
-  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-
--- ============================================================================
--- contacts.company_id  (a person belongs to a company)
--- ============================================================================
-ALTER TABLE public.contacts
-  ADD COLUMN IF NOT EXISTS company_id uuid REFERENCES public.companies(id) ON DELETE SET NULL;
-
-CREATE INDEX IF NOT EXISTS idx_contacts_company
-  ON public.contacts (company_id) WHERE company_id IS NOT NULL;
-
-COMMENT ON COLUMN public.contacts.company_id IS
-  'Optional employer. Contacts remain people; companies are the account. Supersedes the free-text contacts.company_name, which is retained as the pre-migration value and as the fallback label for contacts not yet linked to a company.';
-
--- ============================================================================
--- attachments  (polymorphic: a file hangs off the thing it documents)
--- ============================================================================
--- Files live in the private projects-attachments bucket, served by signed URL.
-CREATE TABLE IF NOT EXISTS public.attachments (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-
-  -- What this file hangs off. No FK: the target table varies by row.
-  entity_type text NOT NULL,
-  entity_id uuid NOT NULL,
-  -- What the file is, independent of what it is attached to.
-  document_type text NOT NULL DEFAULT 'other',
-
-  file_name text NOT NULL,
-  file_path text NOT NULL,
-  file_size bigint NOT NULL,
-  file_type text NOT NULL,
-  description text,
-
-  uploaded_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
--- Stated apart from the table: databases built from supabase/scripts already
--- have attachments with the ordering-era values, which are cleared first. The
--- lists include the bid values so re-running after the bids migration is safe.
-DELETE FROM public.attachments
- WHERE entity_type IN ('vendor', 'sales_order', 'order_line', 'vendor_po', 'acknowledgment');
-UPDATE public.attachments SET document_type = 'other' WHERE document_type = 'acknowledgment';
-ALTER TABLE public.attachments DROP CONSTRAINT IF EXISTS attachments_entity_type_check;
-ALTER TABLE public.attachments ADD CONSTRAINT attachments_entity_type_check
-  CHECK (entity_type IN ('project', 'proposal', 'company', 'receipt', 'work_order', 'punch_item', 'bid'));
-ALTER TABLE public.attachments DROP CONSTRAINT IF EXISTS attachments_document_type_check;
-ALTER TABLE public.attachments ADD CONSTRAINT attachments_document_type_check
-  CHECK (document_type IN ('packing_slip', 'bill_of_lading', 'damage_photo', 'vendor_invoice',
-    'customer_invoice', 'quote', 'proposal', 'drawing', 'specification', 'spec_file',
-    'photo', 'contract', 'other', 'sif', 'spreadsheet', 'request'));
-
--- The dominant read: everything attached to one thing, newest first.
-CREATE INDEX IF NOT EXISTS idx_attachments_entity
-  ON public.attachments (entity_type, entity_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_attachments_org
-  ON public.attachments (organization_id);
-CREATE INDEX IF NOT EXISTS idx_attachments_org_doctype
-  ON public.attachments (organization_id, document_type, created_at DESC);
-
-ALTER TABLE public.attachments ENABLE ROW LEVEL SECURITY;
-
--- Warehouse and field staff have to be able to attach a damage photo or a
--- signed delivery ticket, so read and write are open to active members. The
--- documents themselves carry no margin data; discounts and cost live elsewhere.
-DROP POLICY IF EXISTS "Members can view attachments" ON public.attachments;
-CREATE POLICY "Members can view attachments"
-  ON public.attachments FOR SELECT TO authenticated
-  USING (public.is_active_member((SELECT auth.uid()), organization_id));
-
-DROP POLICY IF EXISTS "Members can insert attachments" ON public.attachments;
-CREATE POLICY "Members can insert attachments"
-  ON public.attachments FOR INSERT TO authenticated
-  WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
-
--- Editing the description of someone else's upload is an admin action; your own
--- upload is yours to correct.
-DROP POLICY IF EXISTS "Uploader or admin can update attachments" ON public.attachments;
-CREATE POLICY "Uploader or admin can update attachments"
-  ON public.attachments FOR UPDATE TO authenticated
-  USING (
-    uploaded_by = (SELECT auth.uid())
-    OR public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text])
-  )
-  WITH CHECK (
-    uploaded_by = (SELECT auth.uid())
-    OR public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text])
-  );
-
--- Deleting evidence in a freight claim is consequential. Same rule as update.
-DROP POLICY IF EXISTS "Uploader or admin can delete attachments" ON public.attachments;
-CREATE POLICY "Uploader or admin can delete attachments"
-  ON public.attachments FOR DELETE TO authenticated
-  USING (
-    uploaded_by = (SELECT auth.uid())
-    OR public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text])
-  );
-
-DROP TRIGGER IF EXISTS set_attachments_updated_at ON public.attachments;
-CREATE TRIGGER set_attachments_updated_at
-  BEFORE UPDATE ON public.attachments
-  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- ============================================================================
 -- Copy project_attachments in. Dropping it waits for supabase/cleanup/.
@@ -350,73 +152,6 @@ DROP TRIGGER IF EXISTS set_crews_updated_at ON public.crews;
 CREATE TRIGGER set_crews_updated_at
   BEFORE UPDATE ON public.crews
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
-
--- ============================================================================
--- allocate_document_number
--- ============================================================================
--- Counter rather than read-max-plus-one, which races. Returns the number;
--- formatting stays in numberingConfigService. SECURITY DEFINER because the
--- counter lives on organizations (Owner/Admin-only under RLS); the membership
--- check inside is the security boundary.
-
-CREATE OR REPLACE FUNCTION public.allocate_document_number(
-  p_organization_id uuid,
-  p_document_type text
-)
-RETURNS integer
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $$
-DECLARE
-  v_next integer;
-BEGIN
-  IF p_organization_id IS NULL OR NULLIF(btrim(p_document_type), '') IS NULL THEN
-    RAISE EXCEPTION 'organization and document type are both required';
-  END IF;
-
-  -- The security boundary. SECURITY DEFINER bypasses RLS, so membership is
-  -- checked here rather than inherited.
-  IF NOT public.is_active_member(auth.uid(), p_organization_id) THEN
-    RAISE EXCEPTION 'Not a member of this organization';
-  END IF;
-
-  -- Merge rather than jsonb_set: jsonb_set will not create the intermediate
-  -- object for a document type that has never been configured, and merging
-  -- preserves any prefix and separators an admin has already set.
-  UPDATE public.organizations o
-     SET numbering_config =
-           COALESCE(o.numbering_config, '{}'::jsonb)
-           || jsonb_build_object(
-                p_document_type,
-                COALESCE(o.numbering_config -> p_document_type, '{}'::jsonb)
-                || jsonb_build_object(
-                     'lastNumber',
-                     COALESCE(
-                       (o.numbering_config -> p_document_type ->> 'lastNumber')::integer,
-                       1000
-                     ) + 1
-                   )
-              )
-   WHERE o.id = p_organization_id
-  RETURNING (numbering_config -> p_document_type ->> 'lastNumber')::integer
-  INTO v_next;
-
-  IF v_next IS NULL THEN
-    RAISE EXCEPTION 'Organization not found';
-  END IF;
-
-  RETURN v_next;
-END;
-$$;
-
-COMMENT ON FUNCTION public.allocate_document_number(uuid, text) IS
-  'Atomically allocate the next document number for an organization and document type. Returns the number; formatting belongs to the application. SECURITY DEFINER because bumping the counter writes to organizations, which RLS restricts to Owner/Admin -- membership is checked inside.';
-
-REVOKE ALL ON FUNCTION public.allocate_document_number(uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.allocate_document_number(uuid, text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.allocate_document_number(uuid, text) TO service_role;
-
 -- ============================================================================
 -- project_notes  (what the next person on the job needs to know)
 -- ============================================================================
@@ -629,7 +364,7 @@ CREATE TRIGGER set_shipments_updated_at
 -- shipment_lines
 -- ============================================================================
 -- What the vendor says is on the truck: a claim off a packing list, recounted
--- at receiving. Free text; bid_line_id (FK added with bid_lines) ties it to the
+-- at receiving. Free text; proposal_line_id (FK at the end of this file) ties it to the
 -- won proposal when known.
 CREATE TABLE IF NOT EXISTS public.shipment_lines (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -637,7 +372,7 @@ CREATE TABLE IF NOT EXISTS public.shipment_lines (
   shipment_id uuid NOT NULL,
   description text NOT NULL CHECK (btrim(description) <> ''),
   quantity numeric NOT NULL CHECK (quantity > 0),
-  bid_line_id uuid,
+  proposal_line_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
 
@@ -646,8 +381,8 @@ CREATE TABLE IF NOT EXISTS public.shipment_lines (
 
 CREATE INDEX IF NOT EXISTS idx_shipment_lines_shipment
   ON public.shipment_lines (shipment_id);
-CREATE INDEX IF NOT EXISTS idx_shipment_lines_bid_line
-  ON public.shipment_lines (bid_line_id) WHERE bid_line_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_shipment_lines_proposal_line
+  ON public.shipment_lines (proposal_line_id) WHERE proposal_line_id IS NOT NULL;
 
 ALTER TABLE public.shipment_lines ENABLE ROW LEVEL SECURITY;
 
@@ -800,7 +535,7 @@ CREATE TABLE IF NOT EXISTS public.receipt_lines (
   quantity numeric NOT NULL DEFAULT 0 CHECK (quantity >= 0),
   quantity_damaged numeric NOT NULL DEFAULT 0 CHECK (quantity_damaged >= 0),
   damage_notes text,
-  bid_line_id uuid,
+  proposal_line_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
 
@@ -811,8 +546,8 @@ CREATE TABLE IF NOT EXISTS public.receipt_lines (
 
 CREATE INDEX IF NOT EXISTS idx_receipt_lines_receipt
   ON public.receipt_lines (receipt_id);
-CREATE INDEX IF NOT EXISTS idx_receipt_lines_bid_line
-  ON public.receipt_lines (bid_line_id) WHERE bid_line_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_receipt_lines_proposal_line
+  ON public.receipt_lines (proposal_line_id) WHERE proposal_line_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_receipt_lines_damaged
   ON public.receipt_lines (organization_id) WHERE quantity_damaged > 0;
 
@@ -845,14 +580,14 @@ CREATE TRIGGER set_receipt_lines_updated_at
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- ============================================================================
--- work_orders
+-- site_visits
 -- ============================================================================
-CREATE TABLE IF NOT EXISTS public.work_orders (
+CREATE TABLE IF NOT EXISTS public.site_visits (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   project_id uuid NOT NULL,
 
-  work_order_number text,
+  site_visit_number text,
 
   work_type text NOT NULL DEFAULT 'Installation'
     CHECK (work_type IN (
@@ -870,7 +605,7 @@ CREATE TABLE IF NOT EXISTS public.work_orders (
   -- Exactly one of these performs the work.
   crew_id uuid,
   -- Text, not a reference. There is no vendor account to maintain: a
-  -- subcontractor is a name on the work order the crew lead reads.
+  -- subcontractor is a name on the site visit the crew lead reads.
   subcontractor_name text,
 
   scheduled_start timestamptz,
@@ -879,7 +614,7 @@ CREATE TABLE IF NOT EXISTS public.work_orders (
   actual_end timestamptz,
 
   -- Site, snapshotted. A job site is not always the customer's billing address,
-  -- and it must not change under a completed work order.
+  -- and it must not change under a completed site visit.
   site_name text,
   site_address_line1 text,
   site_address_line2 text,
@@ -898,16 +633,16 @@ CREATE TABLE IF NOT EXISTS public.work_orders (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
 
-  CONSTRAINT work_orders_end_after_start
+  CONSTRAINT site_visits_end_after_start
     CHECK (scheduled_end IS NULL OR scheduled_start IS NULL OR scheduled_end > scheduled_start),
 
   -- Own crew or a subcontractor, never both.
-  CONSTRAINT work_orders_one_performer
+  CONSTRAINT site_visits_one_performer
     CHECK (crew_id IS NULL OR subcontractor_name IS NULL),
 
-  -- A scheduled work order has a time and someone to do it. Draft is where an
+  -- A scheduled site visit has a time and someone to do it. Draft is where an
   -- incomplete one lives.
-  CONSTRAINT work_orders_scheduled_is_complete
+  CONSTRAINT site_visits_scheduled_is_complete
     CHECK (
       status <> 'Scheduled'
       OR (scheduled_start IS NOT NULL
@@ -917,32 +652,32 @@ CREATE TABLE IF NOT EXISTS public.work_orders (
 
   FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE,
   FOREIGN KEY (crew_id, organization_id) REFERENCES public.crews(id, organization_id) ON DELETE SET NULL (crew_id),
-  CONSTRAINT work_orders_id_org_key UNIQUE (id, organization_id)
+  CONSTRAINT site_visits_id_org_key UNIQUE (id, organization_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_work_orders_project
-  ON public.work_orders (project_id);
+CREATE INDEX IF NOT EXISTS idx_site_visits_project
+  ON public.site_visits (project_id);
 -- The scheduling board: everything in a date window for an organization.
-CREATE INDEX IF NOT EXISTS idx_work_orders_schedule
-  ON public.work_orders (organization_id, scheduled_start)
+CREATE INDEX IF NOT EXISTS idx_site_visits_schedule
+  ON public.site_visits (organization_id, scheduled_start)
   WHERE scheduled_start IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_work_orders_crew
-  ON public.work_orders (crew_id, scheduled_start) WHERE crew_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_work_orders_number_unique
-  ON public.work_orders (organization_id, work_order_number)
-  WHERE work_order_number IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_site_visits_crew
+  ON public.site_visits (crew_id, scheduled_start) WHERE crew_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_site_visits_number_unique
+  ON public.site_visits (organization_id, site_visit_number)
+  WHERE site_visit_number IS NOT NULL;
 
 -- A crew cannot be in two places at once.
 --
 -- Enforced here rather than in the application because double-booking is the
 -- most expensive scheduling mistake a dealer makes -- a crew shows up to a site
 -- that is not ready while another job goes uninstalled -- and a check the UI has
--- to remember to run is a check that eventually does not run. Cancelled work
--- orders are excluded so a cancelled booking releases its slot.
-ALTER TABLE public.work_orders
-  DROP CONSTRAINT IF EXISTS work_orders_no_crew_double_booking;
-ALTER TABLE public.work_orders
-  ADD CONSTRAINT work_orders_no_crew_double_booking
+-- to remember to run is a check that eventually does not run. Cancelled site
+-- visits are excluded so a cancelled booking releases its slot.
+ALTER TABLE public.site_visits
+  DROP CONSTRAINT IF EXISTS site_visits_no_crew_double_booking;
+ALTER TABLE public.site_visits
+  ADD CONSTRAINT site_visits_no_crew_double_booking
   EXCLUDE USING gist (
     organization_id WITH =,
     crew_id WITH =,
@@ -955,92 +690,92 @@ ALTER TABLE public.work_orders
     AND status <> 'Cancelled'
   );
 
-ALTER TABLE public.work_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.site_visits ENABLE ROW LEVEL SECURITY;
 
--- Field staff need to read and update their own work orders, so this is
+-- Field staff need to read and update their own site visits, so this is
 -- membership-wide. Cost lives on crews, not here.
-DROP POLICY IF EXISTS "Members can view work orders" ON public.work_orders;
-CREATE POLICY "Members can view work orders"
-  ON public.work_orders FOR SELECT TO authenticated
+DROP POLICY IF EXISTS "Members can view site visits" ON public.site_visits;
+CREATE POLICY "Members can view site visits"
+  ON public.site_visits FOR SELECT TO authenticated
   USING (public.is_active_member((SELECT auth.uid()), organization_id));
 
-DROP POLICY IF EXISTS "Members can insert work orders" ON public.work_orders;
-CREATE POLICY "Members can insert work orders"
-  ON public.work_orders FOR INSERT TO authenticated
+DROP POLICY IF EXISTS "Members can insert site visits" ON public.site_visits;
+CREATE POLICY "Members can insert site visits"
+  ON public.site_visits FOR INSERT TO authenticated
   WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
 
-DROP POLICY IF EXISTS "Members can update work orders" ON public.work_orders;
-CREATE POLICY "Members can update work orders"
-  ON public.work_orders FOR UPDATE TO authenticated
+DROP POLICY IF EXISTS "Members can update site visits" ON public.site_visits;
+CREATE POLICY "Members can update site visits"
+  ON public.site_visits FOR UPDATE TO authenticated
   USING (public.is_active_member((SELECT auth.uid()), organization_id))
   WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
 
-DROP POLICY IF EXISTS "Admin can delete work orders" ON public.work_orders;
-CREATE POLICY "Admin can delete work orders"
-  ON public.work_orders FOR DELETE TO authenticated
+DROP POLICY IF EXISTS "Admin can delete site visits" ON public.site_visits;
+CREATE POLICY "Admin can delete site visits"
+  ON public.site_visits FOR DELETE TO authenticated
   USING (public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner'::text, 'Admin'::text]));
 
-DROP TRIGGER IF EXISTS set_work_orders_updated_at ON public.work_orders;
-CREATE TRIGGER set_work_orders_updated_at
-  BEFORE UPDATE ON public.work_orders
+DROP TRIGGER IF EXISTS set_site_visits_updated_at ON public.site_visits;
+CREATE TRIGGER set_site_visits_updated_at
+  BEFORE UPDATE ON public.site_visits
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- ============================================================================
--- work_order_lines  (what this visit installs; a line may span several visits)
+-- site_visit_lines  (what this visit installs; a line may span several visits)
 -- ============================================================================
-CREATE TABLE IF NOT EXISTS public.work_order_lines (
+CREATE TABLE IF NOT EXISTS public.site_visit_lines (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  work_order_id uuid NOT NULL,
+  site_visit_id uuid NOT NULL,
   description text NOT NULL CHECK (btrim(description) <> ''),
   quantity numeric NOT NULL CHECK (quantity > 0),
   -- Set when the crew reports back, which may be less than planned.
   completed_quantity numeric CHECK (completed_quantity IS NULL OR completed_quantity >= 0),
-  bid_line_id uuid,
+  proposal_line_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
 
-  FOREIGN KEY (work_order_id, organization_id) REFERENCES public.work_orders(id, organization_id) ON DELETE CASCADE
+  FOREIGN KEY (site_visit_id, organization_id) REFERENCES public.site_visits(id, organization_id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_work_order_lines_work_order
-  ON public.work_order_lines (work_order_id);
-CREATE INDEX IF NOT EXISTS idx_work_order_lines_bid_line
-  ON public.work_order_lines (bid_line_id) WHERE bid_line_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_site_visit_lines_site_visit
+  ON public.site_visit_lines (site_visit_id);
+CREATE INDEX IF NOT EXISTS idx_site_visit_lines_proposal_line
+  ON public.site_visit_lines (proposal_line_id) WHERE proposal_line_id IS NOT NULL;
 
-ALTER TABLE public.work_order_lines ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.site_visit_lines ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Members can view work order lines" ON public.work_order_lines;
-CREATE POLICY "Members can view work order lines"
-  ON public.work_order_lines FOR SELECT TO authenticated
+DROP POLICY IF EXISTS "Members can view site visit lines" ON public.site_visit_lines;
+CREATE POLICY "Members can view site visit lines"
+  ON public.site_visit_lines FOR SELECT TO authenticated
   USING (public.is_active_member((SELECT auth.uid()), organization_id));
 
-DROP POLICY IF EXISTS "Members can insert work order lines" ON public.work_order_lines;
-CREATE POLICY "Members can insert work order lines"
-  ON public.work_order_lines FOR INSERT TO authenticated
+DROP POLICY IF EXISTS "Members can insert site visit lines" ON public.site_visit_lines;
+CREATE POLICY "Members can insert site visit lines"
+  ON public.site_visit_lines FOR INSERT TO authenticated
   WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
 
-DROP POLICY IF EXISTS "Members can update work order lines" ON public.work_order_lines;
-CREATE POLICY "Members can update work order lines"
-  ON public.work_order_lines FOR UPDATE TO authenticated
+DROP POLICY IF EXISTS "Members can update site visit lines" ON public.site_visit_lines;
+CREATE POLICY "Members can update site visit lines"
+  ON public.site_visit_lines FOR UPDATE TO authenticated
   USING (public.is_active_member((SELECT auth.uid()), organization_id))
   WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
 
-DROP POLICY IF EXISTS "Members can delete work order lines" ON public.work_order_lines;
-CREATE POLICY "Members can delete work order lines"
-  ON public.work_order_lines FOR DELETE TO authenticated
+DROP POLICY IF EXISTS "Members can delete site visit lines" ON public.site_visit_lines;
+CREATE POLICY "Members can delete site visit lines"
+  ON public.site_visit_lines FOR DELETE TO authenticated
   USING (public.is_active_member((SELECT auth.uid()), organization_id));
 
-DROP TRIGGER IF EXISTS set_work_order_lines_updated_at ON public.work_order_lines;
-CREATE TRIGGER set_work_order_lines_updated_at
-  BEFORE UPDATE ON public.work_order_lines
+DROP TRIGGER IF EXISTS set_site_visit_lines_updated_at ON public.site_visit_lines;
+CREATE TRIGGER set_site_visit_lines_updated_at
+  BEFORE UPDATE ON public.site_visit_lines
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- ============================================================================
 -- create_*_with_lines
 -- ============================================================================
 -- Header and lines in one call so a half-written record can't exist.
--- SECURITY INVOKER, so RLS applies. Lines: [{description, quantity, bid_line_id?}].
+-- SECURITY INVOKER, so RLS applies. Lines: [{description, quantity, proposal_line_id?}].
 
 CREATE OR REPLACE FUNCTION public.create_shipment_with_lines(
   p_shipment jsonb,
@@ -1084,9 +819,9 @@ BEGIN
   RETURNING id INTO v_shipment_id;
 
   IF jsonb_typeof(p_lines) = 'array' THEN
-    INSERT INTO public.shipment_lines (organization_id, shipment_id, description, quantity, bid_line_id)
+    INSERT INTO public.shipment_lines (organization_id, shipment_id, description, quantity, proposal_line_id)
     SELECT v_org_id, v_shipment_id, l->>'description', (l->>'quantity')::numeric,
-           NULLIF(l->>'bid_line_id', '')::uuid
+           NULLIF(l->>'proposal_line_id', '')::uuid
     FROM jsonb_array_elements(p_lines) AS t(l);
   END IF;
 
@@ -1140,14 +875,14 @@ BEGIN
 
   INSERT INTO public.receipt_lines (
     organization_id, receipt_id, description, quantity, quantity_damaged,
-    damage_notes, bid_line_id
+    damage_notes, proposal_line_id
   )
   SELECT
     v_org_id, v_receipt_id, l->>'description',
     COALESCE((l->>'quantity')::numeric, 0),
     COALESCE((l->>'quantity_damaged')::numeric, 0),
     NULLIF(l->>'damage_notes', ''),
-    NULLIF(l->>'bid_line_id', '')::uuid
+    NULLIF(l->>'proposal_line_id', '')::uuid
   FROM jsonb_array_elements(p_lines) AS t(l);
 
   RETURN v_receipt_id;
@@ -1161,8 +896,8 @@ REVOKE ALL ON FUNCTION public.create_receipt_with_lines(jsonb, jsonb) FROM PUBLI
 GRANT EXECUTE ON FUNCTION public.create_receipt_with_lines(jsonb, jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_receipt_with_lines(jsonb, jsonb) TO service_role;
 
-CREATE OR REPLACE FUNCTION public.create_work_order_with_lines(
-  p_work_order jsonb,
+CREATE OR REPLACE FUNCTION public.create_site_visit_with_lines(
+  p_site_visit jsonb,
   p_lines jsonb DEFAULT '[]'::jsonb
 )
 RETURNS uuid
@@ -1171,14 +906,14 @@ SET search_path TO 'public'
 AS $$
 DECLARE
   v_wo_id uuid;
-  v_org_id uuid := (p_work_order->>'organization_id')::uuid;
+  v_org_id uuid := (p_site_visit->>'organization_id')::uuid;
 BEGIN
   IF v_org_id IS NULL THEN
     RAISE EXCEPTION 'organization_id is required';
   END IF;
 
-  INSERT INTO public.work_orders (
-    organization_id, project_id, work_order_number, work_type,
+  INSERT INTO public.site_visits (
+    organization_id, project_id, site_visit_number, work_type,
     status, crew_id, subcontractor_name, scheduled_start, scheduled_end,
     site_name, site_address_line1, site_address_line2, site_city, site_state,
     site_postal_code, site_contact_name, site_contact_phone, access_notes,
@@ -1186,32 +921,32 @@ BEGIN
   )
   VALUES (
     v_org_id,
-    (p_work_order->>'project_id')::uuid,
-    NULLIF(p_work_order->>'work_order_number', ''),
-    COALESCE(NULLIF(p_work_order->>'work_type', ''), 'Installation'),
-    COALESCE(NULLIF(p_work_order->>'status', ''), 'Draft'),
-    NULLIF(p_work_order->>'crew_id', '')::uuid,
-    NULLIF(p_work_order->>'subcontractor_name', ''),
-    NULLIF(p_work_order->>'scheduled_start', '')::timestamptz,
-    NULLIF(p_work_order->>'scheduled_end', '')::timestamptz,
-    NULLIF(p_work_order->>'site_name', ''),
-    NULLIF(p_work_order->>'site_address_line1', ''),
-    NULLIF(p_work_order->>'site_address_line2', ''),
-    NULLIF(p_work_order->>'site_city', ''),
-    NULLIF(p_work_order->>'site_state', ''),
-    NULLIF(p_work_order->>'site_postal_code', ''),
-    NULLIF(p_work_order->>'site_contact_name', ''),
-    NULLIF(p_work_order->>'site_contact_phone', ''),
-    NULLIF(p_work_order->>'access_notes', ''),
-    NULLIF(p_work_order->>'notes', ''),
+    (p_site_visit->>'project_id')::uuid,
+    NULLIF(p_site_visit->>'site_visit_number', ''),
+    COALESCE(NULLIF(p_site_visit->>'work_type', ''), 'Installation'),
+    COALESCE(NULLIF(p_site_visit->>'status', ''), 'Draft'),
+    NULLIF(p_site_visit->>'crew_id', '')::uuid,
+    NULLIF(p_site_visit->>'subcontractor_name', ''),
+    NULLIF(p_site_visit->>'scheduled_start', '')::timestamptz,
+    NULLIF(p_site_visit->>'scheduled_end', '')::timestamptz,
+    NULLIF(p_site_visit->>'site_name', ''),
+    NULLIF(p_site_visit->>'site_address_line1', ''),
+    NULLIF(p_site_visit->>'site_address_line2', ''),
+    NULLIF(p_site_visit->>'site_city', ''),
+    NULLIF(p_site_visit->>'site_state', ''),
+    NULLIF(p_site_visit->>'site_postal_code', ''),
+    NULLIF(p_site_visit->>'site_contact_name', ''),
+    NULLIF(p_site_visit->>'site_contact_phone', ''),
+    NULLIF(p_site_visit->>'access_notes', ''),
+    NULLIF(p_site_visit->>'notes', ''),
     auth.uid()
   )
   RETURNING id INTO v_wo_id;
 
   IF jsonb_typeof(p_lines) = 'array' THEN
-    INSERT INTO public.work_order_lines (organization_id, work_order_id, description, quantity, bid_line_id)
+    INSERT INTO public.site_visit_lines (organization_id, site_visit_id, description, quantity, proposal_line_id)
     SELECT v_org_id, v_wo_id, l->>'description', (l->>'quantity')::numeric,
-           NULLIF(l->>'bid_line_id', '')::uuid
+           NULLIF(l->>'proposal_line_id', '')::uuid
     FROM jsonb_array_elements(p_lines) AS t(l);
   END IF;
 
@@ -1219,18 +954,18 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_work_order_with_lines(jsonb, jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.create_work_order_with_lines(jsonb, jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.create_work_order_with_lines(jsonb, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.create_site_visit_with_lines(jsonb, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_site_visit_with_lines(jsonb, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_site_visit_with_lines(jsonb, jsonb) TO service_role;
 
 -- ============================================================================
--- complete_work_order
+-- complete_site_visit
 -- ============================================================================
 -- Completed quantities and the status land together. p_completions
--- ([{work_order_line_id, completed_quantity}]) is optional; omitted lines
+-- ([{site_visit_line_id, completed_quantity}]) is optional; omitted lines
 -- complete as planned.
-CREATE OR REPLACE FUNCTION public.complete_work_order(
-  p_work_order_id uuid,
+CREATE OR REPLACE FUNCTION public.complete_site_visit(
+  p_site_visit_id uuid,
   p_completions jsonb DEFAULT NULL
 )
 RETURNS void
@@ -1238,33 +973,33 @@ LANGUAGE plpgsql
 SET search_path TO 'public'
 AS $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.work_orders WHERE id = p_work_order_id) THEN
-    RAISE EXCEPTION 'Work order not found';
+  IF NOT EXISTS (SELECT 1 FROM public.site_visits WHERE id = p_site_visit_id) THEN
+    RAISE EXCEPTION 'Site visit not found';
   END IF;
 
   IF p_completions IS NOT NULL AND jsonb_typeof(p_completions) = 'array' THEN
-    UPDATE public.work_order_lines wol
+    UPDATE public.site_visit_lines wol
        SET completed_quantity = (c->>'completed_quantity')::numeric
       FROM jsonb_array_elements(p_completions) AS c
-     WHERE wol.work_order_id = p_work_order_id
-       AND wol.id = (c->>'work_order_line_id')::uuid;
+     WHERE wol.site_visit_id = p_site_visit_id
+       AND wol.id = (c->>'site_visit_line_id')::uuid;
   END IF;
 
-  UPDATE public.work_order_lines
+  UPDATE public.site_visit_lines
      SET completed_quantity = quantity
-   WHERE work_order_id = p_work_order_id
+   WHERE site_visit_id = p_site_visit_id
      AND completed_quantity IS NULL;
 
-  UPDATE public.work_orders
+  UPDATE public.site_visits
      SET status = 'Complete',
          actual_end = COALESCE(actual_end, now())
-   WHERE id = p_work_order_id;
+   WHERE id = p_site_visit_id;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.complete_work_order(uuid, jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.complete_work_order(uuid, jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.complete_work_order(uuid, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.complete_site_visit(uuid, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.complete_site_visit(uuid, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.complete_site_visit(uuid, jsonb) TO service_role;
 
 -- ============================================================================
 -- shipment_progress
@@ -1305,15 +1040,15 @@ GRANT SELECT ON public.shipment_progress TO authenticated;
 GRANT SELECT ON public.shipment_progress TO service_role;
 
 -- ============================================================================
--- work_order_schedule  (the scheduling board)
+-- site_visit_schedule  (the scheduling board)
 -- ============================================================================
-CREATE OR REPLACE VIEW public.work_order_schedule
+CREATE OR REPLACE VIEW public.site_visit_schedule
 WITH (security_invoker = true) AS
 SELECT
-  wo.id AS work_order_id,
+  wo.id AS site_visit_id,
   wo.organization_id,
   wo.project_id,
-  wo.work_order_number,
+  wo.site_visit_number,
   wo.work_type,
   wo.status,
   wo.scheduled_start,
@@ -1327,17 +1062,17 @@ SELECT
   wo.site_city,
   wo.site_state,
   wo.access_notes,
-  (SELECT count(*) FROM public.work_order_lines wol WHERE wol.work_order_id = wo.id) AS line_count,
+  (SELECT count(*) FROM public.site_visit_lines wol WHERE wol.site_visit_id = wo.id) AS line_count,
   -- Crew-hours, the input to labor cost on this visit.
   CASE
     WHEN wo.scheduled_start IS NULL OR wo.scheduled_end IS NULL OR c.id IS NULL THEN NULL
     ELSE (EXTRACT(epoch FROM (wo.scheduled_end - wo.scheduled_start)) / 3600) * c.size
   END AS crew_hours
-FROM public.work_orders wo
+FROM public.site_visits wo
 LEFT JOIN public.crews c ON c.id = wo.crew_id;
 
-GRANT SELECT ON public.work_order_schedule TO authenticated;
-GRANT SELECT ON public.work_order_schedule TO service_role;
+GRANT SELECT ON public.site_visit_schedule TO authenticated;
+GRANT SELECT ON public.site_visit_schedule TO service_role;
 
 -- ============================================================================
 -- apply_tracking_update
@@ -1713,92 +1448,6 @@ COMMENT ON FUNCTION public.mark_manual_delivery(uuid, timestamptz) IS
 REVOKE ALL ON FUNCTION public.mark_manual_delivery(uuid, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.mark_manual_delivery(uuid, timestamptz) TO authenticated;
 
--- ============================================================================
--- change_orders
--- ============================================================================
--- An event on a won proposal, not a bid status (design §20): it starts a new
--- version from the signed one (from_version_id -> to_version_id) and has its
--- own small lifecycle. Deltas are computed from the two versions, in cents.
--- bid / bid_version foreign keys are added by the bids migration. project_id
--- and the numeric sell_delta/cost_delta remain for project-only change orders.
-CREATE TABLE IF NOT EXISTS public.change_orders (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  project_id uuid,
-  bid_id uuid,
-  from_version_id uuid,
-  to_version_id uuid,
-
-  change_order_number text,
-  title text NOT NULL CHECK (btrim(title) <> ''),
-  description text,
-
-  status text NOT NULL DEFAULT 'open'
-    CHECK (status IN ('open', 'sent', 'signed', 'declined')),
-
-  -- Null until priced, which is not the same as zero.
-  cost_delta_cents bigint,
-  sell_delta_cents bigint,
-  sell_delta numeric,
-  cost_delta numeric,
-
-  requested_by_name text,
-  requested_at date NOT NULL DEFAULT CURRENT_DATE,
-  responded_at date,
-
-  notes text,
-  created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-
-  CONSTRAINT change_orders_has_subject
-    CHECK (project_id IS NOT NULL OR bid_id IS NOT NULL),
-  CONSTRAINT change_orders_answered_has_date
-    CHECK (status NOT IN ('signed', 'declined') OR responded_at IS NOT NULL),
-  -- Versions only make sense on a bid; the bids migration ties them to it.
-  CONSTRAINT change_orders_versions_need_bid
-    CHECK ((from_version_id IS NULL AND to_version_id IS NULL) OR bid_id IS NOT NULL),
-  FOREIGN KEY (project_id, organization_id) REFERENCES public.projects(id, organization_id) ON DELETE CASCADE
-);
-
-CREATE INDEX IF NOT EXISTS idx_change_orders_project
-  ON public.change_orders (project_id, requested_at DESC) WHERE project_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_change_orders_bid
-  ON public.change_orders (bid_id) WHERE bid_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_change_orders_open
-  ON public.change_orders (organization_id) WHERE status IN ('open', 'sent');
-CREATE UNIQUE INDEX IF NOT EXISTS idx_change_orders_number_unique
-  ON public.change_orders (organization_id, change_order_number)
-  WHERE change_order_number IS NOT NULL;
-
-ALTER TABLE public.change_orders ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Members can view change orders" ON public.change_orders;
-CREATE POLICY "Members can view change orders"
-  ON public.change_orders FOR SELECT TO authenticated
-  USING (public.is_active_member((SELECT auth.uid()), organization_id));
-
-DROP POLICY IF EXISTS "Members can insert change orders" ON public.change_orders;
-CREATE POLICY "Members can insert change orders"
-  ON public.change_orders FOR INSERT TO authenticated
-  WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
-
-DROP POLICY IF EXISTS "Members can update change orders" ON public.change_orders;
-CREATE POLICY "Members can update change orders"
-  ON public.change_orders FOR UPDATE TO authenticated
-  USING (public.is_active_member((SELECT auth.uid()), organization_id))
-  WITH CHECK (public.is_active_member((SELECT auth.uid()), organization_id));
-
-DROP POLICY IF EXISTS "Admin can delete change orders" ON public.change_orders;
-CREATE POLICY "Admin can delete change orders"
-  ON public.change_orders FOR DELETE TO authenticated
-  USING (public.has_org_role((SELECT auth.uid()), organization_id,
-                             ARRAY['Owner'::text, 'Admin'::text]));
-
-DROP TRIGGER IF EXISTS set_change_orders_updated_at ON public.change_orders;
-CREATE TRIGGER set_change_orders_updated_at
-  BEFORE UPDATE ON public.change_orders
-  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 -- ============================================================================
 -- project_activity
@@ -1865,11 +1514,11 @@ UNION ALL
 
 SELECT
   wo.project_id, wo.organization_id,
-  COALESCE(wo.actual_end, wo.updated_at), 'work_order',
-  'Work order ' || lower(wo.status),
-  COALESCE(wo.work_order_number, wo.work_type) || COALESCE(' · ' || wo.site_name, ''),
-  NULL::uuid, 'work_order', wo.id, false
-FROM public.work_orders wo
+  COALESCE(wo.actual_end, wo.updated_at), 'site_visit',
+  'Site visit ' || lower(wo.status),
+  COALESCE(wo.site_visit_number, wo.work_type) || COALESCE(' · ' || wo.site_name, ''),
+  NULL::uuid, 'site_visit', wo.id, false
+FROM public.site_visits wo
 WHERE wo.status IN ('Complete', 'Cancelled');
 
 GRANT SELECT ON public.project_activity TO authenticated;
@@ -1880,7 +1529,7 @@ GRANT SELECT ON public.project_activity TO service_role;
 -- ============================================================================
 -- Where the job is, from evidence, beside the Kanban column it was dragged to.
 -- Stage is the LATEST thing that happened: Won -> Awaiting delivery ->
--- Receiving -> Installing -> Ready to bill (every live work order complete).
+-- Receiving -> Installing -> Ready to bill (every live site visit complete).
 CREATE OR REPLACE VIEW public.project_progress
 WITH (security_invoker = true) AS
 WITH shipped AS (
@@ -1907,17 +1556,17 @@ received AS (
 ),
 work AS (
   SELECT project_id,
-         count(*) FILTER (WHERE status <> 'Cancelled')                 AS work_order_count,
-         count(*) FILTER (WHERE status = 'Complete')                   AS work_orders_complete,
-         count(*) FILTER (WHERE status IN ('Scheduled', 'In Progress')) AS work_orders_active,
-         count(*) FILTER (WHERE status NOT IN ('Complete', 'Cancelled')) AS work_orders_open
-  FROM public.work_orders
+         count(*) FILTER (WHERE status <> 'Cancelled')                 AS site_visit_count,
+         count(*) FILTER (WHERE status = 'Complete')                   AS site_visits_complete,
+         count(*) FILTER (WHERE status IN ('Scheduled', 'In Progress')) AS site_visits_active,
+         count(*) FILTER (WHERE status NOT IN ('Complete', 'Cancelled')) AS site_visits_open
+  FROM public.site_visits
   GROUP BY project_id
 ),
 installed AS (
   SELECT wo.project_id, sum(wol.completed_quantity) AS qty_installed
-  FROM public.work_orders wo
-  JOIN public.work_order_lines wol ON wol.work_order_id = wo.id
+  FROM public.site_visits wo
+  JOIN public.site_visit_lines wol ON wol.site_visit_id = wo.id
   WHERE wo.status = 'Complete'
   GROUP BY wo.project_id
 ),
@@ -1945,19 +1594,19 @@ SELECT
   COALESCE(rc.receipt_count, 0)        AS receipt_count,
   COALESCE(rc.qty_received, 0)         AS qty_received,
   COALESCE(rc.qty_damaged, 0)          AS qty_damaged,
-  COALESCE(w.work_order_count, 0)      AS work_order_count,
+  COALESCE(w.site_visit_count, 0)      AS site_visit_count,
   COALESCE(i.qty_installed, 0)         AS qty_installed,
   COALESCE(c.open_change_orders, 0)    AS open_change_orders,
   c.signed_change_cents,
   COALESCE(t.open_tasks, 0)            AS open_tasks,
   COALESCE(sh.shipments_open, 0)       AS shipments_open,
-  COALESCE(w.work_orders_open, 0)      AS work_orders_open,
+  COALESCE(w.site_visits_open, 0)      AS site_visits_open,
 
   CASE
-    WHEN COALESCE(w.work_order_count, 0) > 0
-     AND w.work_orders_complete = w.work_order_count         THEN 'Ready to bill'
-    WHEN COALESCE(w.work_orders_active, 0) > 0
-      OR COALESCE(w.work_orders_complete, 0) > 0            THEN 'Installing'
+    WHEN COALESCE(w.site_visit_count, 0) > 0
+     AND w.site_visits_complete = w.site_visit_count         THEN 'Ready to bill'
+    WHEN COALESCE(w.site_visits_active, 0) > 0
+      OR COALESCE(w.site_visits_complete, 0) > 0            THEN 'Installing'
     WHEN COALESCE(rc.receipt_count, 0) > 0                   THEN 'Receiving'
     WHEN COALESCE(sh.shipment_count, 0) > 0                  THEN 'Awaiting delivery'
     ELSE 'Won'
@@ -1975,3 +1624,14 @@ GRANT SELECT ON public.project_progress TO authenticated;
 GRANT SELECT ON public.project_progress TO service_role;
 
 
+
+-- ============================================================================
+-- Links to proposal lines
+-- ============================================================================
+-- Composite keys keep a delivery or install line on its own organization's proposal line.
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['shipment_lines','receipt_lines','site_visit_lines'] LOOP
+    EXECUTE format('ALTER TABLE public.%1$s DROP CONSTRAINT IF EXISTS %1$s_proposal_line_fkey', t);
+    EXECUTE format('ALTER TABLE public.%1$s ADD CONSTRAINT %1$s_proposal_line_fkey FOREIGN KEY (proposal_line_id, organization_id) REFERENCES public.proposal_lines(id, organization_id) ON DELETE SET NULL (proposal_line_id)', t);
+  END LOOP;
+END $$;

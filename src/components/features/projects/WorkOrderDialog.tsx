@@ -1,5 +1,5 @@
 /**
- * Work Order Dialog
+ * Site Visit Dialog
  *
  * Crews a day of site work. Lines (what this visit installs) are free text
  * and optional: a punch or service visit may have none.
@@ -127,7 +127,7 @@ export function WorkOrderDialog({
 
   const lines = cleanLines(entries).map(({ description, quantity }) => ({ description, quantity }));
 
-  // The database requires a scheduled work order to name a performer and both
+  // The database requires a scheduled site visit to name a performer and both
   // ends of the window; say so here rather than letting it reject the save.
   const missingForSchedule =
     scheduling && (!start || !end || (!performer || (isSubcontract && !subName.trim())));
@@ -304,7 +304,7 @@ export function WorkOrderDialog({
             <div className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
               <Warning className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <p className="text-sm text-amber-800 dark:text-amber-300">
-                A scheduled work order needs a start, an end, and somebody to do
+                A scheduled site visit needs a start, an end, and somebody to do
                 it. Leave the dates blank to save it as a draft instead.
               </p>
             </div>

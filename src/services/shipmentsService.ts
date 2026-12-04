@@ -49,11 +49,11 @@ export interface CreateShipmentInput {
   notes?: string | null;
 }
 
-/** Free text; bid_line_id ties it to the won proposal when known. */
+/** Free text; proposal_line_id ties it to the won proposal when known. */
 export interface CreateShipmentLineInput {
   description: string;
   quantity: number;
-  bid_line_id?: string | null;
+  proposal_line_id?: string | null;
 }
 
 /**

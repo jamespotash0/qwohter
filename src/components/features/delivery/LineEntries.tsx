@@ -1,4 +1,4 @@
-/** Free-text lines (what, how many) for shipments, receipts and work orders. */
+/** Free-text lines (what, how many) for shipments, receipts and site visits. */
 
 import { Plus, X } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';

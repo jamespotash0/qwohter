@@ -16,7 +16,7 @@ describe('toLineRows', () => {
   it('marks low_confidence lines needs_review and copies cents unchanged', () => {
     const rows = toLineRows(ex, { ok: false, flags: [{ code: 'low_confidence', message: '', lineIndexes: [1] }] }, ids);
     expect(rows.map(r => r.status)).toEqual(['ok', 'needs_review']);
-    expect(rows[0]).toMatchObject({ list_unit_cents: 1000, net_unit_cents: 900, net_ext_cents: 1800, source_ref: { row: 3 }, organization_id: 'o', bid_id: 'b', variation_id: 'v', source_document_id: 'd' });
+    expect(rows[0]).toMatchObject({ list_unit_cents: 1000, net_unit_cents: 900, net_ext_cents: 1800, source_ref: { row: 3 }, organization_id: 'o', proposal_id: 'b', variation_id: 'v', source_document_id: 'd' });
   });
   it('leaves lines ok when only no_totals is flagged', () => {
     const rows = toLineRows(ex, { ok: true, flags: [{ code: 'no_totals', message: '', lineIndexes: [0, 1] }] }, ids);
