@@ -5,6 +5,7 @@ import { ArrowUp, Paperclip } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useTypedPlaceholder } from './useTypedPlaceholder';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { UploadDialog } from './UploadDialog';
 
 const MAX_HEIGHT = 8 * 24; // 8 lines at leading-6
 
@@ -17,6 +18,8 @@ interface Props {
   picker: RefObject<HTMLInputElement | null>;
   placeholder?: string;
   attachLabel?: string;
+  /** What the upload overlay says it takes. */
+  attachHint?: string;
   /** File picker filter, e.g. "application/pdf". */
   accept?: string;
   /** Starting text; remount (key) to change it. */
@@ -27,12 +30,18 @@ interface Props {
 
 export function AskBox({
   onAsk, onFiles, thinking, uploading, picker,
-  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Attach a manufacturer quote', accept, initialText = '', examples,
+  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Upload files or photos', attachHint = 'Documents, images, spreadsheets, and code files', accept, initialText = '', examples,
 }: Props) {
   const [text, setText] = useState(initialText);
   const [focused, setFocused] = useState(false);
   const typed = useTypedPlaceholder(examples, !focused && !text && !uploading);
   const [over, setOver] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  // Files from the overlay or its picker close the overlay first.
+  const take = (files: File[]) => {
+    setUploadOpen(false);
+    onFiles(files);
+  };
   const area = useRef<HTMLTextAreaElement>(null);
   const canSend = !!text.trim() && !thinking && !uploading;
 
@@ -99,7 +108,7 @@ export function AskBox({
               type="button"
               aria-label={attachLabel}
               disabled={uploading}
-              onClick={() => picker.current?.click()}
+              onClick={() => setUploadOpen(true)}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)] disabled:opacity-50"
             >
               <Paperclip className="h-5 w-5" />
@@ -129,10 +138,11 @@ export function AskBox({
         accept={accept}
         hidden
         onChange={e => {
-          if (e.target.files?.length) onFiles(Array.from(e.target.files));
+          if (e.target.files?.length) take(Array.from(e.target.files));
           e.target.value = '';
         }}
       />
+      <UploadDialog open={uploadOpen} onOpenChange={setUploadOpen} onFiles={take} onChoose={() => picker.current?.click()} hint={attachHint} />
     </div>
   );
 }

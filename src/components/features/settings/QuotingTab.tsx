@@ -136,6 +136,7 @@ export function QuotingTab({ organizationId, canEdit }: { organizationId: string
           picker={picker}
           placeholder="Tell me how you like your proposals, or drop past ones"
           attachLabel="Add past proposals (PDF)"
+          attachHint="PDFs of proposals you've sent before"
           accept="application/pdf"
         />
       </div>
