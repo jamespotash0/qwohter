@@ -124,6 +124,18 @@ To reset the database and re-run all migrations + seed data:
 supabase db reset
 ```
 
+A reset empties `auth.users`, so re-create the demo login afterwards:
+
+```bash
+node scripts/seed-local-demo.mjs
+```
+
+It signs you in as `engine-dev@example.test` / `localdemo123`: Owner of "Example Wall Systems" with an active
+subscription and task columns, and it clears `auth_rate_limits`. It refuses any URL but `127.0.0.1`/`localhost`,
+reads the service key from `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` or `supabase status`, and is safe to re-run.
+The password is only set when the user is created (the local password policy rejects it on update), so if an
+older user with another password exists, delete it in Studio and run the script again.
+
 ---
 
 ## Edge Functions Reference
