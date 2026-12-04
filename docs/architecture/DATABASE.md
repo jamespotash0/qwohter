@@ -500,12 +500,13 @@ Also: `proposal_ai_usage` + `call`; `change_orders.from_version_id` / `to_versio
 Lock (design §21): `proposal_lock_guard()` triggers on `proposal_lines`, `proposal_files`, `proposal_variations` and
 `proposal_versions` refuse any insert, update or delete with "This proposal is locked (won/rejected)." while
 `proposal_is_locked(p)`: a `flow = 'quote'` proposal that is `Rejected`, or `Won` / `Paid` with no `open` change
-order. An UPDATE checks both the old and new proposal, and those rows can't change `proposal_id` at all; an UPDATE
-that only nulls a reference (`created_by`, `attachment_id`, `manufacturer_profile_id`, ...) passes, so deleting a
-user, attachment or profile still works. `change_orders` with a `proposal_id` can only be created, re-pointed or
+order. An UPDATE checks both the old and new proposal, and those rows can't change `proposal_id` at all; an ON DELETE
+SET NULL cascade (it runs inside the FK trigger, `pg_trigger_depth() > 1`, and only nulls a reference such as
+`created_by` or `attachment_id`) passes, so deleting a user, attachment or profile still works; a direct UPDATE
+doing the same is refused. `change_orders` with a `proposal_id` can only be created, re-pointed or
 reopened on a `Won` proposal. `proposals_status_guard` (BEFORE UPDATE OF status, flow): a quote proposal leaves
-`Won`, `Paid` or `Rejected` only while a change order is open (Won → Paid is allowed: it stays locked) and can't
-change `flow`. Legacy proposals are not constrained. Deleting a proposal still cascades.
+`Won`, `Paid` or `Rejected` only while a change order is open (Won → Paid is allowed: it stays locked) and no proposal's
+`flow` ever changes after insert. Legacy proposals are not constrained. Deleting a proposal still cascades.
 
 RLS: `proposals` keeps its production policies. `proposal_variations`, `proposal_lines`, `manufacturer_profiles` -
 members select/insert/update, Owner/Admin delete. `proposal_files` - members select only (inserts via service

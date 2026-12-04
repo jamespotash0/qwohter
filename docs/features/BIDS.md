@@ -52,7 +52,7 @@ Every AI call logs to `proposal_ai_usage` with `proposal_id` and `call` (`classi
 
 Only `flow = 'quote'` proposals are locked. Rejected is locked; Won and Paid are locked unless a change order is
 open. A locked quote proposal's status can only leave Won / Paid / Rejected while a change order is open (Won → Paid
-is allowed, it stays locked), and its `flow` can't change. Legacy proposals keep their old free status changes.
+is allowed, it stays locked). No proposal's `flow` changes after insert. Legacy proposals keep their old free status changes.
 
 ## Known
 

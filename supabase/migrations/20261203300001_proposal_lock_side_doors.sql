@@ -9,12 +9,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
       AND NOT EXISTS (SELECT 1 FROM public.change_orders WHERE proposal_id = p AND status = 'open'))));
 $$;
 
--- UPDATE checks both sides, so a row can't leave a locked proposal either. An UPDATE that only nulls a
--- reference (an ON DELETE SET NULL from deleting a user, attachment or profile) passes, so those deletes work.
+-- UPDATE checks both sides, so a row can't leave a locked proposal either. An ON DELETE SET NULL from deleting a
+-- user, attachment or profile passes: it runs inside the FK trigger (depth > 1) and only nulls a reference.
+-- A direct UPDATE (depth 1) never gets that pass.
 CREATE OR REPLACE FUNCTION public.proposal_lock_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  IF TG_OP = 'UPDATE' AND NOT EXISTS (
+  IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1 AND NOT EXISTS (
        SELECT 1 FROM jsonb_each(to_jsonb(NEW)) n JOIN jsonb_each(to_jsonb(OLD)) o USING (key)
         WHERE n.value IS DISTINCT FROM o.value
           AND NOT (n.value = 'null'::jsonb AND n.key IN (
@@ -29,12 +30,12 @@ BEGIN
 END $$;
 
 -- A quote proposal leaves Won, Paid or Rejected only through an open change order (Won -> Paid stays locked,
--- so it's allowed), and can't switch flow to escape that. Legacy proposals are untouched.
+-- so it's allowed). flow is set on insert and never changes, either way. Legacy statuses are untouched.
 CREATE OR REPLACE FUNCTION public.proposal_status_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  IF OLD.flow = 'quote' AND NEW.flow IS DISTINCT FROM OLD.flow THEN
-    RAISE EXCEPTION 'A quote proposal cannot change flow.' USING ERRCODE = 'check_violation';
+  IF NEW.flow IS DISTINCT FROM OLD.flow THEN
+    RAISE EXCEPTION 'A proposal''s flow cannot change.' USING ERRCODE = 'check_violation';
   END IF;
   IF OLD.flow = 'quote' AND OLD.status IN ('Won', 'Paid', 'Rejected') AND NEW.status IS DISTINCT FROM OLD.status
      AND NOT (OLD.status = 'Won' AND NEW.status = 'Paid')

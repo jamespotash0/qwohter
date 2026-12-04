@@ -147,6 +147,9 @@ BEGIN
   ASSERT (SELECT count(*) FROM public.proposal_status_transitions WHERE proposal_id = legacy) = 3, 'transitions logged';
   UPDATE public.proposals SET status = 'Draft' WHERE id = legacy;
   ASSERT (SELECT status FROM public.proposals WHERE id = legacy) = 'Draft', 'legacy Won -> Draft still allowed';
+  failed := false;
+  BEGIN UPDATE public.proposals SET flow = 'quote' WHERE id = legacy; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'member legacy -> quote flow switch refused';
 END $$;
 
 RESET ROLE;
@@ -171,6 +174,36 @@ BEGIN
   INSERT INTO public.proposal_files (organization_id, proposal_id, attachment_id, sha256)
   VALUES (o, p, att, 'abc') RETURNING id INTO f;
   UPDATE public.proposals SET status = 'Won' WHERE id = p;
+
+  -- A direct UPDATE that nulls a reference is still an edit on a locked proposal.
+  failed := false;
+  BEGIN UPDATE public.proposal_versions SET created_by = NULL WHERE id = ver; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'direct created_by = NULL refused';
+  failed := false;
+  BEGIN UPDATE public.proposal_files SET attachment_id = NULL WHERE id = f; EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'direct attachment_id = NULL refused';
+  INSERT INTO t_out VALUES ('ver', ver), ('file', f), ('u2', u2), ('att', att);
+END $$;
+
+-- The same attempts as a member change nothing (RLS has no UPDATE path, and the lock refuses one anyway).
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+  BEGIN UPDATE public.proposal_versions SET created_by = NULL WHERE id = (SELECT v FROM t_out WHERE k = 'ver'); EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN UPDATE public.proposal_files SET attachment_id = NULL WHERE id = (SELECT v FROM t_out WHERE k = 'file'); EXCEPTION WHEN check_violation THEN NULL; END;
+END $$;
+RESET ROLE;
+
+DO $$
+DECLARE
+  ver uuid := (SELECT v FROM t_out WHERE k = 'ver');
+  f uuid := (SELECT v FROM t_out WHERE k = 'file');
+  u2 uuid := (SELECT v FROM t_out WHERE k = 'u2');
+  att uuid := (SELECT v FROM t_out WHERE k = 'att');
+  failed boolean;
+BEGIN
+  ASSERT (SELECT created_by = u2 FROM public.proposal_versions WHERE id = ver), 'member could not null created_by';
+  ASSERT (SELECT attachment_id = att FROM public.proposal_files WHERE id = f), 'member could not null attachment_id';
 
   DELETE FROM auth.users WHERE id = u2;
   ASSERT (SELECT created_by IS NULL FROM public.proposal_versions WHERE id = ver), 'deleting a user nulls created_by on a Won proposal';
