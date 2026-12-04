@@ -1,22 +1,19 @@
-/** One bid line: read view with source hover and sell, inline edit of qty / unit cost / description. */
+/** One quote line on a single row; click to edit qty, unit cost or description. Review happens in the chat. */
 
 import { useState } from 'react';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useUpdateLine, useConfirmLine } from '@/hooks/queries/useBids';
-import { Badge } from '@/components/ui/badge';
+import { useUpdateLine } from '@/hooks/queries/useBids';
+import { WarningCircle } from '@phosphor-icons/react';
 import { fmtCents, extCents, toCents } from '@shared/bid/money.ts';
 import { parseLineEdit } from './parseLineEdit';
 import type { BidLine } from '@/services/bidsService';
-import type { SourceRef } from '@shared/bid/types.ts';
 
 const cents = (c: number | null) => (c === null ? '—' : fmtCents(c));
 
-export function LineRow({ line, bidId, sell }: { line: BidLine; bidId: string; sell?: number }) {
+export function LineRow({ line, bidId, sell, locked }: { line: BidLine; bidId: string; sell?: number; locked: boolean }) {
   const update = useUpdateLine(bidId);
-  const confirm = useConfirmLine(bidId);
   const [editing, setEditing] = useState(false);
   const [desc, setDesc] = useState(line.description);
   const [qty, setQty] = useState(String(line.quantity));
@@ -24,7 +21,6 @@ export function LineRow({ line, bidId, sell }: { line: BidLine; bidId: string; s
   const [error, setError] = useState<string | null>(null);
   const review = line.status === 'needs_review';
   const reprice = line.status === 'needs_reprice';
-  const src = line.source_ref as SourceRef | null;
 
   async function save() {
     const parsed = parseLineEdit(desc, qty, unit);
@@ -38,70 +34,60 @@ export function LineRow({ line, bidId, sell }: { line: BidLine; bidId: string; s
     }
   }
 
-  async function confirmIt() {
-    setError(null);
-    try {
-      await confirm.mutateAsync(line.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not confirm.');
-    }
-  }
-
   const q = Number(qty);
   const u = toCents(unit);
   const preview = u === null || qty.trim() === '' || !Number.isFinite(q) || q <= 0 ? '—' : fmtCents(extCents(q, u));
 
-  const row = (
-    <TableRow className={review ? 'bg-amber-50 dark:bg-amber-950/30' : reprice ? 'bg-red-50 dark:bg-red-950/30' : undefined}>
-      {editing ? (
-        <>
-          <TableCell><Input value={desc} onChange={e => setDesc(e.target.value)} aria-label="Description" /></TableCell>
-          <TableCell><Input className="w-20" value={qty} onChange={e => setQty(e.target.value)} aria-label="Quantity" /></TableCell>
-          <TableCell><Input className="w-28" value={unit} onChange={e => setUnit(e.target.value)} aria-label="Unit cost" /></TableCell>
-          <TableCell className="text-right">{preview}</TableCell>
-          <TableCell />
-          <TableCell className="space-x-1 whitespace-nowrap">
-            <Button size="sm" onClick={save} disabled={update.isPending}>Save</Button>
-            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
-          </TableCell>
-        </>
-      ) : (
-        <>
-          <TableCell className="cursor-pointer" onClick={() => setEditing(true)}>
-            {line.part_number && <span className="mr-2 text-xs text-gray-500">{line.part_number}</span>}
-            {line.description}
-          </TableCell>
-          <TableCell className="cursor-pointer" onClick={() => setEditing(true)}>{line.quantity}{line.unit ? ` ${line.unit}` : ''}</TableCell>
-          <TableCell className="cursor-pointer" onClick={() => setEditing(true)}>{cents(line.net_unit_cents)}</TableCell>
-          <TableCell className="text-right">{cents(line.net_ext_cents)}</TableCell>
-          <TableCell className="text-right">{cents(sell ?? null)}</TableCell>
-          <TableCell>
-            {reprice && <Badge variant="destructive">Needs new price</Badge>}
-            {review && (
-              <Button size="sm" variant="outline" onClick={confirmIt} disabled={confirm.isPending}>Confirm</Button>
-            )}
-          </TableCell>
-        </>
-      )}
-    </TableRow>
-  );
+  const edit = () => { if (!locked) setEditing(true); };
+  const muted = 'text-[var(--content-muted-text)]';
+  const pointer = locked ? '' : 'cursor-pointer';
 
   return (
     <>
-      {review && (src?.quote || src?.page) ? (
-        <Tooltip>
-          <TooltipTrigger asChild>{row}</TooltipTrigger>
-          <TooltipContent className="max-w-sm">
-            {src.page ? `Page ${src.page}` : ''}
-            {src.page && src.quote ? ': ' : ''}
-            {src.quote}
-          </TooltipContent>
-        </Tooltip>
-      ) : (
-        row
-      )}
+      <TableRow className="group">
+        {editing ? (
+          <>
+            <TableCell className={`whitespace-nowrap text-xs ${muted}`}>{line.part_number}</TableCell>
+            <TableCell><Input className="h-8" value={desc} onChange={e => setDesc(e.target.value)} aria-label="Description" /></TableCell>
+            <TableCell><Input className="ml-auto h-8 w-16 text-right" value={qty} onChange={e => setQty(e.target.value)} aria-label="Quantity" /></TableCell>
+            <TableCell>
+              <Input className="ml-auto h-8 w-28 text-right" value={unit} onChange={e => setUnit(e.target.value)} aria-label="Unit cost" placeholder="Unit cost" />
+              <span className={`mt-1 block text-right text-xs ${muted}`}>{preview}</span>
+            </TableCell>
+            <TableCell className="space-x-1 whitespace-nowrap text-right">
+              <Button size="sm" className="h-8" onClick={save} disabled={update.isPending}>Save</Button>
+              <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditing(false)}>Cancel</Button>
+            </TableCell>
+          </>
+        ) : (
+          <>
+            <TableCell className={`${pointer} whitespace-nowrap text-xs ${muted}`} onClick={edit}>{line.part_number ?? '—'}</TableCell>
+            <TableCell className={`max-w-0 ${pointer}`} onClick={edit}>
+              <span className="flex items-center gap-2" title={[line.description, ...line.options].join('\n')}>
+                {(review || reprice) && (
+                  <WarningCircle
+                    className={`h-4 w-4 shrink-0 ${reprice ? 'text-red-600' : 'text-amber-600'}`}
+                    weight="fill"
+                    aria-label={reprice ? 'Needs a new price' : 'Needs review in the chat'}
+                  />
+                )}
+                <span className="truncate text-[var(--content-header-text)]">
+                  {line.description}
+                  {/* Configuration comes fixed from the manufacturer's quote, so it's shown, not chosen. */}
+                  {line.options.length > 0 && <span className={muted}> · {line.options.join(', ')}</span>}
+                </span>
+              </span>
+            </TableCell>
+            <TableCell className={`${pointer} whitespace-nowrap text-right`} onClick={edit}>
+              {line.quantity}{line.unit && <span className={muted}> {line.unit}</span>}
+            </TableCell>
+            <TableCell className={`${pointer} whitespace-nowrap text-right ${muted}`} onClick={edit} title={`${cents(line.net_unit_cents)} each`}>{cents(line.net_ext_cents)}</TableCell>
+            <TableCell className="whitespace-nowrap text-right font-medium text-[var(--content-header-text)]">{cents(sell ?? null)}</TableCell>
+          </>
+        )}
+      </TableRow>
       {error && (
-        <TableRow><TableCell colSpan={6} className="text-sm text-red-600">{error}</TableCell></TableRow>
+        <TableRow><TableCell colSpan={5} className="text-sm text-red-600">{error}</TableCell></TableRow>
       )}
     </>
   );

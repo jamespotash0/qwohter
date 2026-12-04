@@ -1,7 +1,7 @@
 /** The dashboard chat. The conversation lives only as long as the page. */
 
 import { useRef, useState } from 'react';
-import { CalendarBlank, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle } from '@phosphor-icons/react';
+import { CalendarBlank, ClockCounterClockwise, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, WarningCircle, X } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ask, type AskMessage, type AskTurn } from '@/services/askService';
@@ -11,6 +11,7 @@ import { AskBox } from './AskBox';
 import { ChatLog, type ChatTurn } from '@/components/features/assistant/ChatLog';
 import { ActionCard } from './ActionCard';
 import { QwohterMark } from './QwohterMark';
+import { readRecent } from '@/lib/recentItems';
 
 // James's list: one per thing the assistant can look up.
 const ASK_CHIPS = [
@@ -32,6 +33,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
   const nextId = useRef(0);
   const picker = useRef<HTMLInputElement>(null);
   const empty = turns.length === 0;
+  const [recent] = useState(readRecent);
 
   async function send(message: string) {
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
@@ -100,6 +102,23 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
             Start a proposal from a quote
           </button>
         </div>
+        {recent.length > 0 && (
+          <div className="space-y-2">
+            <h2 className="flex items-center gap-2 px-2 text-xs font-medium uppercase tracking-wide text-[var(--content-muted-text)]">
+              <ClockCounterClockwise className="h-4 w-4" aria-hidden /> Recently viewed
+            </h2>
+            <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              {recent.map(r => (
+                <li key={r.href}>
+                  <Link to={r.href} className="flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[var(--content-header-text)] hover:bg-[var(--accent-cream)]">
+                    <span className="truncate">{r.title}</span>
+                    <span className="shrink-0 text-xs text-[var(--content-muted-text)]">{r.kind}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     );
   }
@@ -107,7 +126,9 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-3xl justify-end">
-        <Button variant="ghost" size="sm" disabled={thinking} onClick={() => setTurns([])}>New chat</Button>
+        <Button variant="outline" size="sm" disabled={thinking} onClick={() => setTurns([])} className="gap-2">
+          <X className="h-4 w-4" /> Close chat
+        </Button>
       </div>
 
       {/* Only this scrolls; the composer stays pinned below it. */}

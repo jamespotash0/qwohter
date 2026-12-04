@@ -18,13 +18,15 @@ interface Props {
   attachLabel?: string;
   /** File picker filter, e.g. "application/pdf". */
   accept?: string;
+  /** Starting text; remount (key) to change it. */
+  initialText?: string;
 }
 
 export function AskBox({
   onAsk, onFiles, thinking, uploading, picker,
-  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Attach a manufacturer quote', accept,
+  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Attach a manufacturer quote', accept, initialText = '',
 }: Props) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [over, setOver] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const canSend = !!text.trim() && !thinking && !uploading;

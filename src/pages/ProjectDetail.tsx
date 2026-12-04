@@ -16,6 +16,7 @@
 
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useTrackRecent } from '@/lib/recentItems';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { PageContent } from '@/components/common/layout';
@@ -95,6 +96,8 @@ export default function ProjectDetailPage() {
   const organizationId = project?.organization_id;
   const proposal = (project as { proposal?: Record<string, unknown> } | undefined)
     ?.proposal;
+  const recentTitle = (proposal?.project_name as string) ?? (proposal?.proposal_number as string) ?? null;
+  useTrackRecent(project && recentTitle ? { href: `/projects/${projectId}`, title: recentTitle, kind: 'Project' } : null);
 
   if (isLoading) {
     return (

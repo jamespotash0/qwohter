@@ -7,13 +7,11 @@ import {
   updateLine,
   confirmLine,
   acceptDifference,
-  setDocumentKind,
   sendChat,
   applyProposal,
   rejectProposal,
   type BidDetail,
   type BidLinePatch,
-  type BidDocument,
   type BidListRow,
 } from '@/services/bidsService';
 
@@ -60,9 +58,6 @@ export const useAcceptDifference = (bidId: string) =>
   useBidMutation(bidId, ({ documentId, reason }: { documentId: string; reason: string }) =>
     acceptDifference(documentId, reason)
   );
-
-export const useSetDocumentKind = (bidId: string) =>
-  useBidMutation(bidId, ({ id, kind }: { id: string; kind: BidDocument['kind'] }) => setDocumentKind(id, kind));
 
 export const useSendChat = (bidId: string) => useBidMutation(bidId, (text: string) => sendChat(bidId, text));
 

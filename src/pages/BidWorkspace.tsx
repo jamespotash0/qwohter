@@ -1,91 +1,168 @@
-/** Bid workspace: files, lines and flags, with the pricing chat on the right. */
+/** Proposal workspace, full screen: the chat on the left, the quote it's building on the right. */
 
-import { useMemo } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { PageContent } from '@/components/common/layout';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useBid } from '@/hooks/queries/useBids';
-import { FilesPanel } from '@/components/features/bids/FilesPanel';
-import { LinesPanel } from '@/components/features/bids/LinesPanel';
-import { FlagsBar } from '@/components/features/bids/FlagsBar';
 import { ChatPanel } from '@/components/features/bids/ChatPanel';
-import { PricingSummary } from '@/components/features/bids/PricingSummary';
+import { QuotePanel } from '@/components/features/bids/QuotePanel';
 import { VersionMenu } from '@/components/features/bids/VersionMenu';
-import { fmtCents } from '@shared/bid/money.ts';
+import { StatusBadge } from '@/components/features/bids/StatusBadge';
+import { ProposalActions } from '@/components/features/bids/ProposalActions';
+import { toast } from '@/components/ui/sonner';
+import { checkOf, docName } from '@/services/bidsService';
+import { NEW_QUOTE as NEW, QuotePicker } from '@/components/features/bids/QuotePicker';
+import { useTrackRecent } from '@/lib/recentItems';
 import { price } from '@shared/bid/pricing.ts';
+import { bidBlockers } from '@shared/bid/flags.ts';
+import { diffVersions } from '@shared/bid/math.ts';
+import { fmtCents } from '@shared/bid/money.ts';
 import { snapshotFrom } from '@shared/bid/snapshot.ts';
-import type { Priced, PricingOp } from '@shared/bid/types.ts';
+import type { LineStatus, Priced, PricingOp, Snapshot } from '@shared/bid/types.ts';
 
 export default function BidWorkspacePage() {
   const { bidId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, error } = useBid(bidId);
-  // The URL holds the picked variation so back/forward follows it. Sub-row numbers in the list (1001.2) are positional.
+  useTrackRecent(data ? { href: `/bids/${data.bid.id}`, title: `${data.bid.bid_number} ${data.bid.name}`, kind: 'Proposal' } : null);
+  // The URL holds the picked variation for links; replace, so Back leaves the proposal instead of undoing a tab.
   const picked = searchParams.get('variation');
-  const setPicked = (id: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('variation', id); return n; });
+  const setPicked = (id: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('variation', id); return n; }, { replace: true });
+  // A direct link has no history to go back to.
+  const back = () => (location.key === 'default' ? navigate('/proposals') : navigate(-1));
 
   const variations = (data?.variations ?? []).filter(v => v.status !== 'archived');
-  const current = variations.find(v => v.id === picked) ?? variations[0];
-  const lines = (data?.lines ?? []).filter(l => l.variation_id === current?.id);
+  // "new": no quote picked, so the next upload opens one; once it exists, switch to it.
+  const known = useRef<Set<string>>(new Set());
+  const startNew = () => { known.current = new Set(variations.map(v => v.id)); setPicked(NEW); };
+  const fresh = picked === NEW ? variations.find(v => !known.current.has(v.id)) : undefined;
+  useEffect(() => { if (fresh) setPicked(fresh.id); }, [fresh?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const current = picked === NEW ? undefined : variations.find(v => v.id === picked) ?? variations[0];
+  const currentDocs = (data?.documents ?? []).filter(d => d.variation_id === current?.id);
   const version = data?.versions.find(v => v.id === data.bid.current_version_id);
   const parent = data?.versions.find(v => v.id === version?.parent_id);
-  // Live lines with the current version's ops, so line edits show before the next Apply.
-  const priced = useMemo(
-    () => price(snapshotFrom(data?.variations ?? [], data?.lines ?? []), (version?.ops ?? []) as PricingOp[]),
-    [data?.variations, data?.lines, version?.ops]
+  const ops = (version?.ops ?? []) as PricingOp[];
+  // Live lines with the current version's ops, so line edits show on their rows before the next Apply.
+  const live = useMemo(() => snapshotFrom(data?.variations ?? [], data?.lines ?? []), [data?.variations, data?.lines]);
+  const priced = useMemo(() => price(live, ops), [live, version?.ops]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The price is the applied version's stored totals, the same figure the list and dashboard show.
+  const stored = Array.isArray((version?.totals as Priced | undefined)?.variations) ? (version!.totals as unknown as Priced) : undefined;
+  const unapplied = useMemo(
+    () => (version && stored ? diffVersions({ snapshot: version.snapshot as unknown as Snapshot, ops, priced: stored }, { snapshot: live, ops, priced }) : []),
+    [version, stored, live, priced] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const sells = new Map(
-    priced.variations.flatMap(v => v.lines).filter(l => l.lineId).map(l => [l.lineId!, l.sellCents])
-  );
-  const cost = (id: string) =>
-    (data?.lines ?? []).filter(l => l.variation_id === id).reduce((s, l) => s + (l.net_ext_cents ?? 0), 0);
+  const locked = data?.bid.status === 'won' || data?.bid.status === 'lost' ? (data.bid.status as 'won' | 'lost') : null;
+  const [sendIssues, setSendIssues] = useState<string[] | null>(null);
+  // Quotes are alternatives, so each keeps its own total; they're never added together.
+  const sendingSummary = !version ? 'Nothing is priced yet' : `Version ${version.number}: ` + variations
+    .map((v, i) => {
+      const t = stored?.variations.find(x => x.variationId === v.id);
+      return `${variations.length > 1 ? `${data?.bid.bid_number}.${i + 1} ` : ''}${t ? fmtCents(t.sellCents + t.taxCents) : 'not priced'}`;
+    })
+    .join(', ');
+
+  // Send always re-checks everything; anything open goes to the chat instead of sending.
+  function checkAndSend() {
+    if (!data) return;
+    const rows = data.lines.filter(l => !l.removed_at);
+    const issues: string[] = [];
+    if (!rows.length) issues.push('No lines yet. Drop the manufacturer quote in the chat.');
+    else if (!version) issues.push('Not priced yet. Apply a price in the chat.');
+    if (unapplied.length) issues.push(`Changes since version ${version!.number} aren't applied yet. Apply a price in the chat to save them.`);
+    const blockers = bidBlockers(
+      data.documents.map(d => ({ ...d, name: docName(d, data.fileNames), check_result: checkOf(d) })),
+      rows.map(l => ({ status: l.status as LineStatus, source_document_id: l.source_document_id }))
+    );
+    if (issues.length || blockers.length) {
+      setSendIssues(issues);
+      toast.error(`Not sent: ${issues.length + blockers.length} to fix first. They're in the chat.`);
+      return;
+    }
+    setSendIssues(null);
+    // ponytail: hand off to the Send dialog (openSendDialog) when Sprint 3 Task 6 lands.
+    toast.success('Everything checks out. The send step itself arrives with Sprint 3.');
+  }
+  const sells = new Map(priced.variations.flatMap(v => v.lines).filter(l => l.lineId).map(l => [l.lineId!, l.sellCents]));
+  // A quote with no product lines has no real total yet, even if job-wide labor priced onto it.
+  const sellOf = (id: string) =>
+    data?.lines.some(l => l.variation_id === id && !l.removed_at) ? priced.variations.find(v => v.variationId === id)?.sellCents : undefined;
+  const quoteLabel = (id: string | null) => {
+    const i = variations.findIndex(v => v.id === id);
+    return variations.length > 1 && i >= 0 ? `${data?.bid.bid_number}.${i + 1}` : null;
+  };
 
   return (
-    <PageContent
-      showPageHeader
-      title={data?.bid.name ?? 'Proposal'}
-      subtitle={data?.bid.bid_number ?? (error ? 'Could not load this proposal.' : '')}
-    >
-      {error && <p className="text-sm text-red-600">{error.message}</p>}
+    // Covers the app shell: building a quote gets the whole screen, with Back to leave.
+    <div className="fixed inset-0 z-40 flex flex-col bg-[var(--content-bg)]">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--line)] px-4 py-2 md:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={back} aria-label="Back" className="h-10 w-10 shrink-0">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-semibold leading-6 text-[var(--content-header-text)]">{data?.bid.name ?? 'Proposal'}</h1>
+            <p className="truncate whitespace-nowrap text-xs tabular-nums text-[var(--content-muted-text)]">{data?.bid.bid_number ?? (error ? 'Could not load this proposal.' : '')}</p>
+          </div>
+        </div>
+        {data && (
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+            {variations.length > 0 && (
+              <div className="col-span-2">
+                <QuotePicker bidNumber={data.bid.bid_number} variations={variations} current={current} sellOf={sellOf} onPick={setPicked} onNew={startNew} />
+              </div>
+            )}
+            <StatusBadge status={data.bid.status} />
+            <VersionMenu versions={data.versions} currentId={data.bid.current_version_id} />
+            <ProposalActions
+              status={data.bid.status}
+              sending={sendingSummary}
+              onSend={checkAndSend}
+            />
+          </div>
+        )}
+      </header>
+
+      {error && <p className="p-6 text-sm text-red-600">{error.message}</p>}
       {data && (
         <TooltipProvider>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              {variations.length > 0 && (
-                <Tabs value={current?.id} onValueChange={setPicked}>
-                  <TabsList>
-                    {variations.map(v => (
-                      <TabsTrigger key={v.id} value={v.id}>{v.name} {fmtCents(cost(v.id))}</TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              )}
-              <VersionMenu versions={data.versions} currentId={data.bid.current_version_id} />
-            </div>
-            <FlagsBar bidId={data.bid.id} documents={data.documents} lines={data.lines} fileNames={data.fileNames} />
-            <div className="grid gap-6 xl:grid-cols-[260px_1fr_360px]">
-              <FilesPanel
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[75dvh_auto] overflow-y-auto overflow-x-hidden lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-1 lg:overflow-hidden">
+            <section aria-label="Chat" className="min-h-0 border-[var(--line)] lg:border-r">
+              <ChatPanel
                 bid={data.bid}
+                messages={data.messages}
+                versions={data.versions}
                 documents={data.documents}
                 fileNames={data.fileNames}
+                lines={data.lines}
+                quoteLabel={quoteLabel}
+                hasFiles={currentDocs.length > 0}
+                variationId={current?.id}
+                initialText={searchParams.get('ask') ?? undefined}
+                sendIssues={sendIssues}
+                locked={locked}
+              />
+            </section>
+            <section aria-label="Quote" className="min-h-0 border-t border-[var(--line)] lg:border-t-0">
+              <QuotePanel
+                data={data}
                 variations={variations}
                 current={current}
-                currentHasLines={lines.length > 0}
+                priced={priced}
+                sells={sells}
+                stored={stored}
+                versionNumber={version?.number}
+                unapplied={unapplied}
+                locked={!!locked}
+                previous={parent && { number: parent.number, totals: parent.totals as unknown as Priced }}
               />
-              <LinesPanel lines={lines} bidId={data.bid.id} sells={sells} />
-              <div className="space-y-3 xl:sticky xl:top-4 xl:self-start">
-                <PricingSummary
-                  priced={priced}
-                  variationId={current?.id}
-                  previous={parent && { number: parent.number, totals: parent.totals as unknown as Priced }}
-                />
-                <ChatPanel bidId={data.bid.id} messages={data.messages} versions={data.versions} initialText={searchParams.get('ask') ?? undefined} />
-              </div>
-            </div>
+            </section>
           </div>
         </TooltipProvider>
       )}
-    </PageContent>
+    </div>
   );
 }
