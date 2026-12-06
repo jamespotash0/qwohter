@@ -65,11 +65,18 @@ describe('parsing', () => {
   });
 });
 
-describe('SYSTEM_RULES', () => {
-  it('describes a dealer of manufactured products and the quote fields', () => {
-    expect(SYSTEM_RULES).toMatch(/furnishes and installs manufactured products/);
-    expect(SYSTEM_RULES).not.toMatch(/operable wall dealer/);
-    expect(SYSTEM_RULES).toMatch(/terms\.depositAmount/);
-    expect(SYSTEM_RULES).toMatch(/leave out whatever is empty/);
+describe('quote and legacy rules', () => {
+  const sys = (quote?: boolean) => buildDraftMessages({ ...base, quote }).system[0].text;
+  it('describes a dealer of manufactured products, with the quote fields, for quote views only', () => {
+    expect(sys(true)).toMatch(/furnishes and installs manufactured products/);
+    expect(sys(true)).not.toMatch(/operable wall dealer/);
+    expect(sys(true)).toMatch(/terms\.depositAmount/);
+    expect(sys(true)).toMatch(/leave out whatever is empty/);
+    expect(sys(true)).toMatch(/price is "" when/);
+  });
+  it('leaves legacy prompts as they were', () => {
+    expect(sys()).toBe(SYSTEM_RULES);
+    expect(sys()).toMatch(/operable wall dealer/);
+    expect(sys()).not.toMatch(/wall-only fields|manufactured products|terms\./);
   });
 });
