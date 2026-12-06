@@ -1,6 +1,6 @@
 // Slot grammar: {{path}}, {{path|a}}, {{path|count:unit}}, {{block:name}}.
 import { article, countUnit } from './format.ts';
-import type { Locked } from './types.ts';
+import type { Locked, ProposalView } from './types.ts';
 
 export const SLOT = /\{\{\s*([\w.-]+)(?:\|([\w:]+))?\s*\}\}/g;
 export const BLOCK_REF = /\{\{\s*block:([\w-]+)\s*\}\}/g;
@@ -29,11 +29,19 @@ export function render(template: string, view: unknown, locked: Locked): string 
     .split(/(<[^>]*>)/)
     .map((part) => {
       const inTag = part.startsWith('<');
-      return part.replace(SLOT, (_, path: string, filter?: string) => {
+      const filled = part.replace(SLOT, (_, path: string, filter?: string) => {
         const { prefix, text } = applyFilter(String(lookup(view, path) ?? ''), filter);
         if (inTag) return esc(prefix + text);
         return `${prefix}<span class="f">${esc(text).replace(/\n/g, '<br>')}</span>`;
       });
+      // No logo: no <img>, rather than a broken one.
+      return /^<img\b[^>]*\bsrc\s*=\s*(""|'')/i.test(filled) ? '' : filled;
     })
     .join('');
+}
+
+/** A saved quote document as it was written. proposal_renders.view_snapshot holds its closing text; only the logo is put back. */
+export function renderSaved(template: string, snapshot: ProposalView & { locked: Locked }, logo: string): string {
+  const { locked, ...view } = snapshot;
+  return render(template, { ...view, company: { ...view.company, logo: view.company.logo && logo } }, locked);
 }

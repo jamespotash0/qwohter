@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { costUsd, generate } from '../../../supabase/functions/_shared/proposal-engine/generate.ts';
-import type { EngineDeps, ModelCall, ModelReply, ProposalView } from '../../../supabase/functions/_shared/proposal-engine/types.ts';
+import type { EngineDeps, LatestRender, ModelCall, ModelReply, ProposalView } from '../../../supabase/functions/_shared/proposal-engine/types.ts';
 import { buildView } from '../../../supabase/functions/_shared/proposal-engine/view.ts';
 import { orgRow, proposalRow } from './fixtures/proposal';
 
@@ -13,8 +13,9 @@ const templateFor = (v: ProposalView) =>
   `<header data-block="intro"><p>{{itemCount.words}} walls</p></header>\n${v.itemOrder.map(itemBlock).join('\n')}\n<footer data-block="end">{{pricing.total}}{{block:terms}}</footer>`;
 
 type Row = ReturnType<typeof proposalRow>;
+type Prev = Omit<LatestRender, 'renderId'>;
 
-function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: Awaited<ReturnType<EngineDeps['latestVersion']>>;
+function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: Prev;
   kit?: { rulesMd: string; locked: Record<string, string>; samples: { title: string; text: string }[] } | null;
   spend?: { usd: number; seats: number }; save?: 'ok' | 'conflict'; stopReason?: string; stopReasons?: string[] } = {}) {
   const calls: ModelCall[] = [];
@@ -23,15 +24,20 @@ function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: Awaited<ReturnTy
   const replies = [...(opts.replies ?? [])];
   const stops = [...(opts.stopReasons ?? [])];
   const deps: EngineDeps = {
-    loadProposal: async () => ({ row: opts.row ?? proposalRow(), orgId: 'org-1', org: orgRow() }),
+    loadProposal: async () => ({ orgId: 'org-1', view: buildView(opts.row ?? proposalRow(), orgRow()), logo: '' }),
     loadKit: async () => (opts.kit === undefined ? kit : opts.kit),
-    latestVersion: async () => opts.prev ?? null,
+    loadSamples: async () => kit.samples,
+    latestVersion: async () => ({ latest: opts.prev ? { ...opts.prev, renderId: `r${opts.prev.version}` } : null, nextVersion: (opts.prev?.version ?? 0) + 1 }),
+    currentVersionId: async () => null,
+    logPrompt: async () => 'log-1',
+    logDocument: async () => {},
+    logFailed: async () => {},
     monthSpend: async () => opts.spend ?? { usd: 0, seats: 3 },
     callModel: async (call: ModelCall): Promise<ModelReply> => {
       calls.push(call);
       return { text: replies.shift() ?? '', usage, stopReason: stops.shift() ?? opts.stopReason ?? 'end_turn' };
     },
-    saveVersion: async (v) => { saved.push(v); return opts.save ?? 'ok'; },
+    saveVersion: async (v) => { saved.push(v); return opts.save === 'conflict' ? 'conflict' : { id: `r${v.version}` }; },
     recordUsage: async (u) => { usageRows.push(u); },
   };
   return { deps, calls, saved, usage: usageRows };
@@ -170,6 +176,21 @@ describe('generate', () => {
     const { deps } = fakeDeps();
     deps.loadProposal = async () => null;
     expect(await generate(req, deps)).toMatchObject({ status: 404 });
+  });
+
+  it.each(['{{terms.depositPct}}', '{{terms.paymentTerms}}'])('still refuses %s in locked text', async (slot) => {
+    const { deps, calls } = fakeDeps({ kit: { ...kit, locked: { terms: `<p>${slot}</p>` } } });
+    expect(await generate(req, deps)).toEqual({ status: 409, error: `Fix your locked text: {{block:terms}} uses ${slot}, which does not exist.` });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('carries no quote fields in its result', async () => {
+    const { deps, calls, saved } = fakeDeps({ replies: [templateFor(view)] });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ renderId: 'r1' });
+    expect(res).not.toHaveProperty('proposalVersionId');
+    expect(saved[0].variationId).toBeUndefined();
+    expect(calls[0].system[0].text).toMatch(/operable wall dealer/);
   });
 
   it('prices tokens per model', () => {

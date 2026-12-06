@@ -93,8 +93,8 @@ project_tasks
 
 ### Proposal Engine
 
-AI-written proposal documents ([PROPOSAL_ENGINE_PLAN.md](../plans/PROPOSAL_ENGINE_PLAN.md)). Gated by
-`organizations.proposal_engine_enabled` (boolean, default false).
+AI-written proposal documents ([PROPOSAL_ENGINE_PLAN.md](../plans/PROPOSAL_ENGINE_PLAN.md)). For legacy proposals, gated by
+`organizations.proposal_engine_enabled` (boolean, default false); quote proposals always use it.
 
 ```
 proposal_kits            (one per org)
@@ -112,8 +112,9 @@ proposal_kit_samples     (past proposals the engine imitates)
 
 proposal_renders         (append-only rendered documents; not proposal_documents (attachments) or proposal_versions (priced snapshots))
 ├── organization_id, proposal_id (FK)
-├── version (unique per proposal; a racing second insert fails and the caller retries)
-├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with)
+├── version (unique per proposal, shared by its variations; a racing second insert fails and the caller retries)
+├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with; the logo is a short
+│   reference, and quote documents add `locked`, their closing text as written)
 ├── locked_overrides (JSONB {name: {html, reason}} - this proposal's own edits to locked blocks)
 ├── variation_id, proposal_version_id (quote proposals: what it was written from; null on legacy renders)
 ├── source ('draft' | 'patch' | 'refill'), instruction
