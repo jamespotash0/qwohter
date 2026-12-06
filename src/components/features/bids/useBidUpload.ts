@@ -46,5 +46,11 @@ export function useBidUpload(orgId: string | null | undefined, bid?: Pick<Bid, '
     }
   }
 
-  return { busy, results, created, error, upload };
+  function clear() {
+    setResults([]);
+    setCreated(null);
+    setError(null);
+  }
+
+  return { busy, results, created, error, upload, clear };
 }
