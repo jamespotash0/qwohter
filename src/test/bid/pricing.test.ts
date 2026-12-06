@@ -68,6 +68,15 @@ describe('price', () => {
     expect(r.lines.find(l => l.label === 'Install')?.sellCents).toBe(210000);
   });
 
+  it('a credit row is not a unit, but a returned one is taken off the count', () => {
+    const door = (id: string, quantity: number, netExtCents: number) => ({ ...spec().lines[0], id, quantity, netUnitCents: netExtCents / quantity, netExtCents, category: 'product' as const });
+    const charge = (lines: ReturnType<typeof door>[]) => v({ ...spec(), lines }, [{ type: 'per_unit_charge', scope: all, amountPerUnitCents: 5000, label: 'Hardware' }])
+      .lines.find(l => l.label === 'Hardware')?.sellCents;
+    expect(charge([door('a', 10, 1000000)])).toBe(50000);
+    expect(charge([door('a', 10, 1000000), door('discount', 1, -100000)])).toBe(50000);
+    expect(charge([door('a', 10, 1000000), door('return', -1, -100000)])).toBe(45000);
+  });
+
   it('discount adds a negative fee line', () => {
     const r = v(spec(), [markup(30), { type: 'discount', scope: all, pct: 5 }]);
     expect(r.lines.find(l => l.category === 'fee')).toMatchObject({ sellCents: -263835, costCents: 0 });

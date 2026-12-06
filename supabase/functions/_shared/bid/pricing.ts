@@ -68,7 +68,8 @@ function priceVariation(variationId: string, snapLines: SnapLine[], all: Indexed
     } else if (op.type === 'fixed_line') {
       added(i, op.label, 'other', op.costCents ?? 0, op.sellCents);
     } else if (op.type === 'per_unit_charge') {
-      const qty = sum(quote().filter(l => inScope(op.scope, l)), l => l.snap!.quantity);
+      // A discount row ("1 × −$500") isn't a unit; a returned unit ("−1 × $500") still comes off the count.
+      const qty = sum(quote().filter(l => inScope(op.scope, l) && !(l.snap!.netExtCents < 0 && l.snap!.quantity > 0)), l => l.snap!.quantity);
       added(i, op.label, 'other', roundHalfAway(qty * (op.costPerUnitCents ?? 0)), roundHalfAway(qty * op.amountPerUnitCents));
     }
   }
