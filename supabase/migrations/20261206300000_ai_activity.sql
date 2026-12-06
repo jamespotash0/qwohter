@@ -1,8 +1,11 @@
 -- AI activity: who prompted the assistants and what came of it.
--- Dashboard and proposal-style prompts are stored here. The proposal chat already keeps its own
+-- Dashboard, proposal-style and document prompts are stored here. The proposal chat already keeps its own
 -- (proposal_messages, proposal_versions). Two readers (James, 2026-12-06):
 --   list_ai_activity()      Settings, company-wide, Owner/Admin only
 --   proposal_ai_history()   a proposal's History tab, every active member; never shows dashboard prompts
+
+-- Lets a row be tied to a document of its own proposal only.
+CREATE UNIQUE INDEX IF NOT EXISTS proposal_renders_id_proposal_key ON public.proposal_renders (id, proposal_id);
 
 CREATE TABLE IF NOT EXISTS public.ai_prompts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -10,14 +13,25 @@ CREATE TABLE IF NOT EXISTS public.ai_prompts (
   user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   -- Kept so the entry still names someone whose account is gone.
   user_name text,
-  surface text NOT NULL CHECK (surface IN ('dashboard', 'proposal_style')),
+  surface text NOT NULL CHECK (surface IN ('dashboard', 'proposal_style', 'document')),
   prompt text NOT NULL,
   reply text,
   failed boolean NOT NULL DEFAULT false,
-  created_at timestamptz NOT NULL DEFAULT now()
+  -- 'document' prompts: the proposal, and the document the edit produced (null = nothing changed).
+  proposal_id uuid,
+  -- Its own FK too: deleting a proposal nulls proposal_id first, and the pair below then stops matching.
+  render_id uuid REFERENCES public.proposal_renders(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ai_prompts_proposal_org_fkey FOREIGN KEY (proposal_id, organization_id)
+    REFERENCES public.proposals(id, organization_id) ON DELETE SET NULL (proposal_id),
+  CONSTRAINT ai_prompts_render_fkey FOREIGN KEY (render_id, proposal_id)
+    REFERENCES public.proposal_renders(id, proposal_id) ON DELETE SET NULL (render_id),
+  CONSTRAINT ai_prompts_document_only CHECK (surface = 'document' OR (proposal_id IS NULL AND render_id IS NULL))
 );
 CREATE INDEX IF NOT EXISTS ai_prompts_org_idx ON public.ai_prompts (organization_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS ai_prompts_user_idx ON public.ai_prompts (user_id);
+CREATE INDEX IF NOT EXISTS ai_prompts_proposal_idx ON public.ai_prompts (proposal_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS ai_prompts_render_idx ON public.ai_prompts (render_id);
 
 CREATE TABLE IF NOT EXISTS public.ai_actions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -42,11 +56,15 @@ CREATE INDEX IF NOT EXISTS ai_actions_proposal_idx ON public.ai_actions (proposa
 ALTER TABLE public.ai_prompts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_actions ENABLE ROW LEVEL SECURITY;
 
--- A dashboard prompt can be about anything, so only owners and admins read them. No write policies:
+-- A dashboard prompt can be about anything, so only owners and admins read them. A document prompt is
+-- about its proposal, so the whole team can. No write policies:
 -- edge functions insert with the service role, and decide_ai_action() is the only way to move an action on.
 DROP POLICY IF EXISTS "Owners and admins view AI prompts" ON public.ai_prompts;
 CREATE POLICY "Owners and admins view AI prompts" ON public.ai_prompts FOR SELECT TO authenticated
   USING (public.has_org_role((SELECT auth.uid()), organization_id, ARRAY['Owner', 'Admin']));
+DROP POLICY IF EXISTS "Members view document prompts" ON public.ai_prompts;
+CREATE POLICY "Members view document prompts" ON public.ai_prompts FOR SELECT TO authenticated
+  USING (surface = 'document' AND proposal_id IS NOT NULL AND public.is_active_member((SELECT auth.uid()), organization_id));
 DROP POLICY IF EXISTS "View actions of visible AI prompts" ON public.ai_actions;
 CREATE POLICY "View actions of visible AI prompts" ON public.ai_actions FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.ai_prompts p WHERE p.id = prompt_id));
@@ -99,20 +117,21 @@ CREATE OR REPLACE FUNCTION public.list_ai_activity(
 )
 LANGUAGE sql STABLE SET search_path = public AS $$
   WITH page AS (
-    SELECT p.id, p.surface, p.user_id, p.user_name, p.prompt, p.reply, p.failed, p.created_at, NULL::uuid AS proposal_id
+    SELECT p.id, p.surface, p.user_id, p.user_name, p.prompt, p.reply, p.failed, p.created_at, p.proposal_id, p.render_id
       FROM public.ai_prompts p
-     WHERE p.organization_id = p_org
+     -- Members can read document prompts and proposal_messages, so the Owner/Admin rule is stated here.
+     WHERE (SELECT public.has_org_role((SELECT auth.uid()), p_org, ARRAY['Owner', 'Admin']))
+       AND p.organization_id = p_org
        AND (p_user IS NULL OR p.user_id = p_user)
        AND (p_surface IS NULL OR p.surface = p_surface)
        AND (p_from IS NULL OR p.created_at >= p_from)
        AND (p_before IS NULL OR p.created_at < p_before)
-       AND (NOT p_changes_only OR EXISTS (
+       AND (NOT p_changes_only OR p.render_id IS NOT NULL OR EXISTS (
          SELECT 1 FROM public.ai_actions a WHERE a.prompt_id = p.id AND a.state = 'done' AND cardinality(a.changes) > 0))
     UNION ALL
-    SELECT m.id, 'proposal', m.created_by, NULL, m.content, r.content, false, m.created_at, m.proposal_id
+    SELECT m.id, 'proposal', m.created_by, NULL, m.content, r.content, false, m.created_at, m.proposal_id, NULL
       FROM public.proposal_messages m
       LEFT JOIN LATERAL (SELECT x.content, x.version_id FROM public.proposal_messages x WHERE x.reply_to = m.id ORDER BY x.created_at LIMIT 1) r ON true
-     -- Members can read proposal_messages, so the Owner/Admin rule has to be stated here.
      WHERE (SELECT public.has_org_role((SELECT auth.uid()), p_org, ARRAY['Owner', 'Admin']))
        AND m.organization_id = p_org AND m.role = 'user'
        AND (p_user IS NULL OR m.created_by = p_user)
@@ -126,10 +145,15 @@ LANGUAGE sql STABLE SET search_path = public AS $$
   SELECT s.id, s.surface, s.user_id, coalesce(nullif(pr.full_name, ''), pr.email, s.user_name, 'Former member'),
          s.prompt, s.reply, s.failed, s.created_at, s.proposal_id,
          nullif(concat_ws(' ', pp.proposal_number, pp.project_name), ''),
-         coalesce(CASE WHEN s.surface = 'proposal' THEN chat.actions ELSE acts.actions END, '[]'::jsonb)
+         coalesce(CASE s.surface
+           WHEN 'proposal' THEN chat.actions
+           WHEN 'document' THEN CASE WHEN d.id IS NOT NULL THEN jsonb_build_array(jsonb_build_object(
+             'id', d.id, 'type', 'document', 'summary', 'Document ' || d.version, 'state', 'done', 'changes', '[]'::jsonb)) END
+           ELSE acts.actions END, '[]'::jsonb)
     FROM page s
     LEFT JOIN public.profiles pr ON pr.id = s.user_id
     LEFT JOIN public.proposals pp ON pp.id = s.proposal_id
+    LEFT JOIN public.proposal_renders d ON d.id = s.render_id
     LEFT JOIN LATERAL (
       SELECT jsonb_agg(jsonb_build_object('id', a.id, 'type', a.type, 'summary', a.summary, 'state', a.state,
                'changes', to_jsonb(a.changes), 'href', a.record_href, 'label', a.record_label) ORDER BY a.created_at, a.id) AS actions
@@ -152,13 +176,14 @@ $$;
 REVOKE ALL ON FUNCTION public.list_ai_activity(uuid, uuid, text, boolean, timestamptz, timestamptz, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.list_ai_activity(uuid, uuid, text, boolean, timestamptz, timestamptz, integer) TO authenticated;
 
--- One proposal's AI history for any active member: chat prompts with the version they led to, and
+-- One proposal's AI history for any active member: chat prompts with the version they led to, document
+-- prompts with the document they led to, and
 -- changes made from the dashboard (who and what, without the prompt, reply or the model's summary).
 -- SECURITY DEFINER because members can't read ai_actions; the WHERE on is_active_member is the gate.
 CREATE OR REPLACE FUNCTION public.proposal_ai_history(p_proposal uuid)
 RETURNS TABLE (
   id uuid, source text, user_name text, prompt text, state text, version_number integer, totals jsonb,
-  changes jsonb, applied_by text, created_at timestamptz
+  changes jsonb, applied_by text, created_at timestamptz, document_version integer
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH ok AS (
@@ -167,7 +192,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   )
   SELECT m.id, 'chat', coalesce(nullif(u.full_name, ''), u.email, 'Former member'), m.content, r.state, v.number, v.totals,
          CASE WHEN jsonb_typeof(v.diff) = 'array' THEN v.diff ELSE '[]'::jsonb END,
-         coalesce(nullif(vb.full_name, ''), vb.email), m.created_at
+         coalesce(nullif(vb.full_name, ''), vb.email), m.created_at, NULL::integer
     FROM ok
     JOIN public.proposal_messages m ON m.proposal_id = ok.id AND m.role = 'user'
     LEFT JOIN public.profiles u ON u.id = m.created_by
@@ -175,8 +200,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     LEFT JOIN public.proposal_versions v ON v.id = r.version_id
     LEFT JOIN public.profiles vb ON vb.id = v.created_by
   UNION ALL
+  SELECT p.id, 'document', coalesce(nullif(u.full_name, ''), u.email, p.user_name, 'Former member'), p.prompt,
+         CASE WHEN p.failed THEN 'failed' WHEN d.id IS NOT NULL THEN 'applied' END, NULL, NULL, '[]'::jsonb, NULL, p.created_at, d.version
+    FROM ok
+    JOIN public.ai_prompts p ON p.proposal_id = ok.id AND p.surface = 'document'
+    LEFT JOIN public.profiles u ON u.id = p.user_id
+    LEFT JOIN public.proposal_renders d ON d.id = p.render_id
+  UNION ALL
   SELECT a.id, 'dashboard', coalesce(nullif(u.full_name, ''), u.email, p.user_name, 'Former member'), NULL, 'applied', NULL, NULL,
-         to_jsonb(a.changes), NULL, a.decided_at
+         to_jsonb(a.changes), NULL, a.decided_at, NULL
     FROM ok
     JOIN public.ai_actions a ON a.proposal_id = ok.id AND a.state = 'done' AND cardinality(a.changes) > 0
     JOIN public.ai_prompts p ON p.id = a.prompt_id AND p.organization_id = ok.organization_id

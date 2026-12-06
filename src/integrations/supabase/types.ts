@@ -101,6 +101,8 @@ export type Database = {
           id: string
           organization_id: string
           prompt: string
+          proposal_id: string | null
+          render_id: string | null
           reply: string | null
           surface: string
           user_id: string | null
@@ -112,6 +114,8 @@ export type Database = {
           id?: string
           organization_id: string
           prompt: string
+          proposal_id?: string | null
+          render_id?: string | null
           reply?: string | null
           surface: string
           user_id?: string | null
@@ -123,6 +127,8 @@ export type Database = {
           id?: string
           organization_id?: string
           prompt?: string
+          proposal_id?: string | null
+          render_id?: string | null
           reply?: string | null
           surface?: string
           user_id?: string | null
@@ -134,6 +140,27 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_prompts_proposal_org_fkey"
+            columns: ["proposal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "ai_prompts_render_fkey"
+            columns: ["render_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_renders"
+            referencedColumns: ["id", "proposal_id"]
+          },
+          {
+            foreignKeyName: "ai_prompts_render_id_fkey"
+            columns: ["render_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_renders"
             referencedColumns: ["id"]
           },
         ]
@@ -2722,8 +2749,10 @@ export type Database = {
           organization_id: string
           output_tokens: number
           proposal_id: string
+          proposal_version_id: string | null
           source: string
           template_html: string
+          variation_id: string | null
           version: number
           view_snapshot: Json
         }
@@ -2739,8 +2768,10 @@ export type Database = {
           organization_id: string
           output_tokens?: number
           proposal_id: string
+          proposal_version_id?: string | null
           source: string
           template_html: string
+          variation_id?: string | null
           version: number
           view_snapshot: Json
         }
@@ -2756,8 +2787,10 @@ export type Database = {
           organization_id?: string
           output_tokens?: number
           proposal_id?: string
+          proposal_version_id?: string | null
           source?: string
           template_html?: string
+          variation_id?: string | null
           version?: number
           view_snapshot?: Json
         }
@@ -2775,6 +2808,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "proposals"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_renders_proposal_version_fkey"
+            columns: ["proposal_version_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_versions"
+            referencedColumns: ["id", "proposal_id"]
+          },
+          {
+            foreignKeyName: "proposal_renders_variation_fkey"
+            columns: ["variation_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_variations"
+            referencedColumns: ["id", "proposal_id"]
           },
         ]
       }
@@ -2929,18 +2976,22 @@ export type Database = {
           last_viewed_at: string | null
           organization_id: string
           proposal_id: string
+          proposal_version_id: string | null
           reminder_config: Json | null
           reminder_count: number | null
+          render_id: string | null
           sent_at: string | null
           sent_by: string | null
           signature_fallback_mode: string | null
           signature_positions: Json | null
           signed_at: string | null
           status: string
+          total_cents: number | null
           unsigned_pdf_hash: string | null
           unsigned_pdf_path: string | null
           unsigned_pdf_url: string | null
           updated_at: string | null
+          variation_id: string | null
         }
         Insert: {
           access_token?: string
@@ -2955,18 +3006,22 @@ export type Database = {
           last_viewed_at?: string | null
           organization_id: string
           proposal_id: string
+          proposal_version_id?: string | null
           reminder_config?: Json | null
           reminder_count?: number | null
+          render_id?: string | null
           sent_at?: string | null
           sent_by?: string | null
           signature_fallback_mode?: string | null
           signature_positions?: Json | null
           signed_at?: string | null
           status?: string
+          total_cents?: number | null
           unsigned_pdf_hash?: string | null
           unsigned_pdf_path?: string | null
           unsigned_pdf_url?: string | null
           updated_at?: string | null
+          variation_id?: string | null
         }
         Update: {
           access_token?: string
@@ -2981,18 +3036,22 @@ export type Database = {
           last_viewed_at?: string | null
           organization_id?: string
           proposal_id?: string
+          proposal_version_id?: string | null
           reminder_config?: Json | null
           reminder_count?: number | null
+          render_id?: string | null
           sent_at?: string | null
           sent_by?: string | null
           signature_fallback_mode?: string | null
           signature_positions?: Json | null
           signed_at?: string | null
           status?: string
+          total_cents?: number | null
           unsigned_pdf_hash?: string | null
           unsigned_pdf_path?: string | null
           unsigned_pdf_url?: string | null
           updated_at?: string | null
+          variation_id?: string | null
         }
         Relationships: [
           {
@@ -3008,6 +3067,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "proposals"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_signing_tokens_proposal_version_fkey"
+            columns: ["proposal_version_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_versions"
+            referencedColumns: ["id", "proposal_id"]
+          },
+          {
+            foreignKeyName: "proposal_signing_tokens_render_fkey"
+            columns: ["render_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_renders"
+            referencedColumns: ["id", "proposal_id"]
+          },
+          {
+            foreignKeyName: "proposal_signing_tokens_variation_fkey"
+            columns: ["variation_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposal_variations"
+            referencedColumns: ["id", "proposal_id"]
           },
         ]
       }
@@ -5432,6 +5512,7 @@ export type Database = {
           applied_by: string
           changes: Json
           created_at: string
+          document_version: number
           id: string
           prompt: string
           source: string

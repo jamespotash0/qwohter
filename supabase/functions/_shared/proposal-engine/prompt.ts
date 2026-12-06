@@ -7,7 +7,7 @@ export interface SystemBlock { type: 'text'; text: string; cache_control?: { typ
 export interface MessageParam { role: 'user' | 'assistant'; content: string | Array<Record<string, unknown>> }
 export interface Prompt { system: SystemBlock[]; messages: MessageParam[] }
 
-export const SYSTEM_RULES = `You write commercial proposal documents for an operable wall dealer, as an HTML template for a renderer.
+export const SYSTEM_RULES = `You write commercial proposal documents for a dealer that furnishes and installs manufactured products, as an HTML template for a renderer.
 
 Output contract (code checks every point; a violation sends your reply back to you):
 - Never type a number. Every price, dimension, count, date, percentage, phone number, address or other value is a slot: {{path}}, using a path from the slot values JSON, e.g. {{items.<id>.price}}, {{pricing.total}}, {{itemCount.words}}. Any digit you type into visible text is rejected.
@@ -17,6 +17,11 @@ Output contract (code checks every point; a violation sends your reply back to y
 - Every top-level element carries a unique data-block="<id>" (letters, digits, "_" and "-"). Each item gets its own top-level section with data-block="item-<id>", and every item in itemOrder must appear.
 - No scripts, iframes, event handlers or external resources. The logo is <img src="{{company.logo}}">. Styles go in one <style> element at the start, which also carries a data-block.
 - Allowed tags: style, div, section, header, footer, main, article, p, span, b, strong, i, em, u, br, hr, h1–h6, ul, ol, li, table, thead, tbody, tfoot, tr, td, th, colgroup, col, img, small, sup, sub, blockquote, figure, figcaption. Allowed attributes: class, style, data-block, colspan, rowspan, align, valign, width, height, and src/alt on img. Quote every attribute value, close every element you open, write no HTML comments, and use no url() or @import in CSS.
+
+Slot values to know (any may be "": leave out whatever is empty, with its label and punctuation):
+- items.<id>: name is the manufacturer's line description; options is its option lines (newline-separated); tag is the quote tag; manufacturer, model (part number), quantity, unit and price describe it. The wall-only fields (width, height, stc, finish and the like) are "" here.
+- pricing.sections: the first is the products, named for the quote variation; each later one is one charge (installation, freight, a fee or a discount; a discount total is negative). Their totals add up to pricing.subtotal; pricing.tax and pricing.total follow.
+- terms.depositPct (a number, write the % yourself), terms.depositAmount, terms.balanceAmount, terms.validityDays, terms.paymentTerms, and proposal.validUntil come from the company's default terms.
 
 Write like the sample proposals: reuse their wording and structure and change only what the data requires. Follow the company rules below.`;
 

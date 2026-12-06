@@ -131,7 +131,7 @@ export function CompaniesPanel({ organizationId, contacts, onOpenContact, onAddP
 
         {isLoading ? (
           <div className="flex h-64 items-center justify-center">
-            <p className="text-[13.5px] text-[var(--content-muted-text)]">Loading companies...</p>
+            <p className="text-sm text-[var(--content-muted-text)]">Loading companies...</p>
           </div>
         ) : rows.length === 0 ? (
           search ? (
@@ -251,14 +251,14 @@ function PeopleMenu({ company, people, onOpen, onAdd }: {
 }) {
   if (!people.length) {
     return (
-      <button type="button" onClick={() => onAdd(company)} className="flex items-center gap-1.5 text-[13.5px] text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)]">
+      <button type="button" onClick={() => onAdd(company)} className="flex items-center gap-1.5 text-sm text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)]">
         <UserPlus className="h-4 w-4" aria-hidden /> Add person
       </button>
     );
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="group -mx-2 flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-[13.5px] text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] data-[state=open]:bg-[var(--accent-cream)]">
+      <DropdownMenuTrigger className="group -mx-2 flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-sm text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] data-[state=open]:bg-[var(--accent-cream)]">
         <span className="truncate">{people.length === 1 ? people[0]!.full_name : `${people.length} people`}</span>
         <CaretDown className="h-3.5 w-3.5 shrink-0 text-[var(--content-muted-text)] transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden />
       </DropdownMenuTrigger>

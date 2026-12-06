@@ -156,7 +156,7 @@ export const ContactsTable = ({
     const extra = values.length - 1;
     return (
       <div className="flex items-center gap-1 min-w-0">
-        <span className="truncate text-[13.5px]" title={values[0]}>{values[0]}</span>
+        <span className="truncate text-sm" title={values[0]}>{values[0]}</span>
         {extra > 0 && (
           <HoverCard openDelay={200}>
             <HoverCardTrigger asChild>
@@ -167,7 +167,7 @@ export const ContactsTable = ({
             <HoverCardContent className="w-auto p-3" side="top">
               <div className="space-y-1">
                 {values.slice(1).map((value, idx) => (
-                  <div key={idx} className="text-[13.5px]">{value}</div>
+                  <div key={idx} className="text-sm">{value}</div>
                 ))}
               </div>
             </HoverCardContent>
@@ -238,7 +238,7 @@ export const ContactsTable = ({
 
       {isLoading ? (
         <div className="flex items-center justify-center h-64">
-          <p className="text-[13.5px] text-[var(--content-muted-text)]">Loading contacts...</p>
+          <p className="text-sm text-[var(--content-muted-text)]">Loading contacts...</p>
         </div>
       ) : contacts.length === 0 ? (
         hasActiveFilters ? (
@@ -303,7 +303,7 @@ export const ContactsTable = ({
                     </td>
                     <td className={tdClass}>
                       {contact.contact_type ? (
-                        <StatusChip tone={typeTone(contact.contact_type)} size="sm" dot>{contact.contact_type}</StatusChip>
+                        <StatusChip tone={typeTone(contact.contact_type)} size="sm">{contact.contact_type}</StatusChip>
                       ) : (
                         mutedDash
                       )}

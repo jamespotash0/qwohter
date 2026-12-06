@@ -28,7 +28,12 @@ export interface ItemView {
   finish: string; color: string; trim: string; face: string; core: string;
   trackType: string; stacking: string; sealsTop: string; sealsBottom: string;
   panelCount: string; price: string;
+  /** Quote-built views only: option lines (newline-separated) and the quote's tag; '' for wall proposals. */
+  options: string; tag: string;
 }
+
+/** The shape saved in proposal_kits.terms (see proposal-setup set_terms). */
+export interface KitTerms { depositPct?: number; validityDays?: number; paymentTerms?: string }
 
 export interface EngineRequest { proposalId: string; instruction?: string; selectionBlockId?: string; redraft?: boolean }
 
@@ -89,6 +94,8 @@ export interface ProposalView {
   itemOrder: string[];
   items: Record<string, ItemView>;
   itemCount: { words: string };
+  /** From the kit's default terms; '' where unset or for wall proposals. */
+  terms: { depositPct: string; depositAmount: string; balanceAmount: string; validityDays: string; paymentTerms: string };
   pricing: { subtotal: string; tax: string; total: string; sections: Record<string, { name: string; total: string }>; sectionOrder: string[] };
   leadTimes: Record<string, { name: string; duration: string }>;
   leadTimeOrder: string[];

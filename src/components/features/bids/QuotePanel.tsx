@@ -74,7 +74,7 @@ export function QuotePanel({ data, variations, current, priced, sells, stored, v
                       Version {versionNumber} Total{price.taxCents > 0 && ' incl. Tax'}
                       {delta !== null && delta !== 0 && previous && ` · ${delta > 0 ? '+' : ''}${fmtCents(delta)} vs Version ${previous.number}`}
                     </div>
-                    <div className="text-2xl font-semibold text-[var(--content-header-text)]">{fmtCents(price.sellCents + price.taxCents)}</div>
+                    <div className="text-2xl font-semibold text-[var(--content-header-text)]">{fmtCents(price.sellCents)}</div>
                   </div>
                 </div>
               ) : (

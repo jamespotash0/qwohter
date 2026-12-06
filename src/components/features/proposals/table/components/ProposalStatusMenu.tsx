@@ -43,7 +43,7 @@ export function ProposalStatusMenu({ status, options, onChange }: ProposalStatus
           className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Status: ${status}. Change status`}
         >
-          <StatusChip tone={PROPOSAL_STATUS_TONES[status] ?? 'neutral'} size="sm" dot>
+          <StatusChip tone={PROPOSAL_STATUS_TONES[status] ?? 'neutral'} size="sm">
             {status}
           </StatusChip>
           <ChevronDown className="h-3.5 w-3.5 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100" />

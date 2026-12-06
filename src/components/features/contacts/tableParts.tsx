@@ -12,7 +12,7 @@ export const tableCardStyle = { borderRadius: 'var(--radius-quotes-table, 8px)' 
 export const theadClass = 'sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--table-header-bg)] dark:bg-[var(--content-card-bg)]';
 export const tbodyClass = 'divide-y divide-[var(--content-table-border)]';
 export const trClass = 'group transition-colors h-11 hover:bg-[var(--content-table-row-hover)]';
-export const tdClass = 'px-3 py-1.5 text-[13.5px] text-[var(--content-header-text)]';
+export const tdClass = 'px-3 py-1.5 text-sm text-[var(--content-header-text)]';
 export const iconButtonClass = 'w-9 h-9 p-0 hover:bg-[var(--sidebar-nav-bg-hover)] dark:hover:bg-[var(--sidebar-nav-bg-hover)]';
 export const primaryButtonClass = 'h-9 px-4 gap-2 bg-coral hover:bg-coral-dark text-white text-[14px] border-0 shadow-none';
 // Contact and company types share the Proposals status chip; one tone per type.
@@ -37,7 +37,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
         placeholder={placeholder}
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="w-full h-9 pl-10 pr-10 text-[13.5px] border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
+        className="w-full h-9 pl-10 pr-10 text-sm border border-gray-300 dark:border-[var(--input-border)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--sidebar-icon-active)] focus:border-[var(--sidebar-icon-active)] dark:bg-[var(--input-bg)] dark:text-[var(--input-text)]"
       />
       {value && (
         <Button variant="ghost" size="sm" onClick={() => onChange('')} className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-6 p-0 rounded-full">
@@ -82,7 +82,7 @@ export function CellText({ primary, secondary }: { primary: ReactNode; secondary
   const title = typeof primary === 'string' ? primary : undefined;
   return (
     <div className="min-w-0">
-      <div className="truncate text-[13.5px] text-[var(--content-header-text)]" title={title}>{primary}</div>
+      <div className="truncate text-sm text-[var(--content-header-text)]" title={title}>{primary}</div>
       {secondary && (
         <div className="truncate text-[12px] leading-tight text-[var(--content-muted-text)]" title={typeof secondary === 'string' ? secondary : undefined}>
           {secondary}
@@ -107,17 +107,17 @@ export function TableFooter({ total, page, pageSize, onPage, onPageSize }: Foote
   const btn = 'h-8 w-8 p-0';
   return (
     <div className="flex shrink-0 items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-[var(--content-card-border)]">
-      <div className="text-[13.5px] text-gray-500">Showing {from} to {to} of {total} results</div>
+      <div className="text-sm text-gray-500">Showing {from} to {to} of {total} results</div>
       <div className="flex items-center gap-2">
         <Select value={String(pageSize)} onValueChange={v => onPageSize(Number(v))}>
-          <SelectTrigger className="w-20 h-8 text-[13.5px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-20 h-8 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
             {[10, 20, 30, 50, 100].map(s => <SelectItem key={s} value={String(s)}>{s}</SelectItem>)}
           </SelectContent>
         </Select>
         <Button variant="outline" size="sm" className={btn} onClick={() => onPage(0)} disabled={page === 0} aria-label="First page">«</Button>
         <Button variant="outline" size="sm" className={btn} onClick={() => onPage(page - 1)} disabled={page === 0} aria-label="Previous page">‹</Button>
-        <span className="text-[13.5px] text-gray-600 dark:text-gray-400 min-w-[80px] text-center">Page {page + 1} of {pages}</span>
+        <span className="text-sm text-gray-600 dark:text-gray-400 min-w-[80px] text-center">Page {page + 1} of {pages}</span>
         <Button variant="outline" size="sm" className={btn} onClick={() => onPage(page + 1)} disabled={page >= pages - 1} aria-label="Next page">›</Button>
         <Button variant="outline" size="sm" className={btn} onClick={() => onPage(pages - 1)} disabled={page >= pages - 1} aria-label="Last page">»</Button>
       </div>
@@ -141,24 +141,32 @@ export function RowCheckbox({ checked, onChange, label }: { checked: boolean; on
   );
 }
 
-/** Replaces the toolbar's filters while rows are selected. */
-export function BulkBar({ count, onClear, onExport, onDelete, deleting }: {
-  count: number; onClear: () => void; onExport: () => void; onDelete?: () => void; deleting?: boolean;
+/** Sized and bordered like the toolbar's own buttons, so selecting rows swaps the controls without a new look. */
+export const bulkButtonClass = 'h-9 gap-1.5 px-3 text-sm font-medium text-[var(--content-header-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] data-[state=open]:bg-black/5 dark:hover:bg-white/10 dark:data-[state=open]:bg-white/10';
+
+/** Replaces the toolbar's filters while rows are selected, on the Proposals, People and Companies tables. */
+export function BulkBar({ count, detail, onClear, onExport, onDelete, deleting, children }: {
+  count: number; detail?: string; onClear: () => void; onExport?: () => void; onDelete?: () => void; deleting?: boolean; children?: ReactNode;
 }) {
   return (
-    <div className="flex h-9 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--accent-cream)] pl-3 pr-1">
-      <span className="mr-2 whitespace-nowrap text-[13.5px] font-medium text-[var(--content-header-text)]">{count} selected</span>
-      <Button variant="ghost" size="sm" onClick={onClear} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--brand-coral-ink)]">
-        <X className="mr-1 h-3 w-3" />
+    <div className="flex h-9 shrink-0 items-center gap-2">
+      <span className="whitespace-nowrap pl-2 text-sm font-medium tabular-nums text-[var(--content-header-text)]">
+        {count} selected
+        {detail && <span className="ml-1.5 hidden font-normal text-[var(--content-muted-text)] lg:inline">{detail}</span>}
+      </span>
+      <Button variant="ghost" size="sm" onClick={onClear} className="h-9 px-2 text-sm font-normal text-[var(--content-muted-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] dark:hover:bg-white/10">
         Clear
       </Button>
-      <Button variant="ghost" size="sm" onClick={onExport} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-white/60 hover:text-[var(--content-header-text)]" title="Export selected">
-        <Download className="mr-1.5 h-4 w-4" />
-        Export
-      </Button>
+      {children}
+      {onExport && (
+        <Button variant="outline" size="sm" onClick={onExport} className={bulkButtonClass} title="Export selected">
+          <Download className="h-4 w-4" />
+          Export
+        </Button>
+      )}
       {onDelete && (
-        <Button variant="outline" size="sm" onClick={onDelete} disabled={deleting} className="h-7 border-red-300 px-2 text-[13px] text-red-700 hover:bg-red-50 hover:text-red-700">
-          <Trash2 className="mr-1.5 h-4 w-4" />
+        <Button variant="outline" size="sm" onClick={onDelete} disabled={deleting} className={`${bulkButtonClass} text-red-700 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-400`}>
+          <Trash2 className="h-4 w-4" />
           {deleting ? 'Deleting...' : 'Delete'}
         </Button>
       )}

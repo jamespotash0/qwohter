@@ -10,7 +10,7 @@ export interface AiActivityAction {
   /** Who applied a price change, which can be someone other than the person who asked. */
   by?: string | null;
 }
-export type AiSurface = 'dashboard' | 'proposal_style' | 'proposal';
+export type AiSurface = 'dashboard' | 'proposal_style' | 'proposal' | 'document';
 export interface AiActivityEntry {
   id: string; surface: AiSurface; user_id: string | null; user_name: string;
   prompt: string; reply: string | null; failed: boolean; created_at: string;
@@ -33,11 +33,13 @@ export async function fetchAiActivity(orgId: string, f: AiActivityFilter, before
 }
 
 export interface ProposalHistoryEntry {
-  id: string; source: 'chat' | 'dashboard'; user_name: string;
+  id: string; source: 'chat' | 'dashboard' | 'document'; user_name: string;
   /** Null for dashboard changes: those prompts stay with owners and admins. */
   prompt: string | null;
-  state: 'proposed' | 'applied' | 'rejected' | null; version_number: number | null; totals: Priced | null;
+  state: 'proposed' | 'applied' | 'rejected' | 'failed' | null; version_number: number | null; totals: Priced | null;
   changes: string[]; applied_by: string | null; created_at: string;
+  /** The document a wording change made (proposal_renders.version). */
+  document_version: number | null;
 }
 
 export async function fetchProposalHistory(proposalId: string): Promise<ProposalHistoryEntry[]> {

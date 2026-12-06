@@ -9,13 +9,18 @@ import { fmtCents } from '@shared/bid/money.ts';
 
 /** "Version 3, $171,900.00"; with several quotes each total is named, since they are alternatives. */
 function versionSummary(e: Pick<ProposalHistoryEntry, 'version_number' | 'totals'>, variations: Pick<BidVariation, 'id' | 'name'>[]): string {
-  const totals = (e.totals?.variations ?? []).map(t => ({ name: variations.find(v => v.id === t.variationId)?.name, sell: fmtCents(t.sellCents + t.taxCents) }));
+  const totals = (e.totals?.variations ?? []).map(t => ({ name: variations.find(v => v.id === t.variationId)?.name, sell: fmtCents(t.sellCents) }));
   const prices = totals.length > 1 ? totals.map(t => [t.name, t.sell].filter(Boolean).join(' ')) : totals.map(t => t.sell);
   return [`Version ${e.version_number}`, ...prices].join(', ');
 }
 
 function Result({ entry: e, variations }: { entry: ProposalHistoryEntry; variations: BidVariation[] }) {
   if (e.source === 'dashboard') return null;
+  if (e.source === 'document') {
+    return e.document_version !== null
+      ? <p className="text-sm font-medium tabular-nums text-[var(--content-header-text)]">Document {e.document_version}</p>
+      : <p className="text-sm text-[var(--content-muted-text)]">{e.state === 'failed' ? "The AI couldn't do it" : 'No change'}</p>;
+  }
   if (e.version_number !== null) {
     return (
       <p className="text-sm font-medium tabular-nums text-[var(--content-header-text)]">

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { localNow, logTurn } from '@shared/ask/activity.ts';
+import { localNow, logPrompt, logTurn } from '@shared/ask/activity.ts';
 import type { AskTurn } from '@shared/ask/run.ts';
 import { withActivity } from '@/services/aiActivityService';
 
@@ -25,6 +25,20 @@ describe('logTurn', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await logTurn(admin({ message: 'down' }), 'p1', turn)).toEqual(turn);
     expect(await logTurn(admin(null), null, turn)).toEqual(turn);
+  });
+});
+
+describe('logPrompt', () => {
+  it('ties only document prompts to a proposal', async () => {
+    const rows: Record<string, unknown>[] = [];
+    const db = { from: (t: string) => (t === 'profiles'
+      ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { full_name: 'Sam', email: 's@x.test' } }) }) }) }
+      : { insert: (r: Record<string, unknown>) => { rows.push(r); return { select: () => ({ single: async () => ({ data: { id: 'p1' }, error: null }) }) }; } }) };
+    const who = { org: 'o', userId: 'u', prompt: 'shorter intro' };
+    expect(await logPrompt(db, { ...who, surface: 'document', proposalId: 'x' })).toBe('p1');
+    await logPrompt(db, { ...who, surface: 'dashboard' });
+    expect(rows[0]).toEqual({ organization_id: 'o', user_id: 'u', user_name: 'Sam', surface: 'document', prompt: 'shorter intro', proposal_id: 'x' });
+    expect(rows[1]).not.toHaveProperty('proposal_id');
   });
 });
 
