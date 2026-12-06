@@ -265,7 +265,7 @@ export const AnalyticsOverviewTab = ({ proposals }: AnalyticsOverviewTabProps) =
         >
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie data={statusData} cx="35%" cy="50%" innerRadius={56} outerRadius={88} dataKey="value" {...sliceStroke}>
+              <Pie data={statusData} cx="50%" cy="50%" innerRadius={56} outerRadius={88} dataKey="value" {...sliceStroke}>
                 {statusData.map((entry) => (
                   <Cell key={entry.name} fill={STATUS_COLORS[entry.name]} />
                 ))}
@@ -273,9 +273,8 @@ export const AnalyticsOverviewTab = ({ proposals }: AnalyticsOverviewTabProps) =
               <Tooltip {...tooltipProps} formatter={(value: number, name: string) => [value, name]} />
               <Legend
                 {...legendProps}
-                verticalAlign="middle" align="right" layout="vertical"
                 formatter={(value: string, entry: any) => {
-                  const n = entry.payload?.value || 0;
+                  const n = entry.payload?.value ?? 0;
                   const pct = statusTotal > 0 ? Math.round((n / statusTotal) * 100) : 0;
                   return (
                     <span className="tabular-nums" style={{ color: 'var(--content-body-text)' }}>

@@ -17,7 +17,7 @@ export interface DataTableProps {
 export const DataTable = ({ columns, rows, large = false }: DataTableProps) => {
   const pad = large ? 'px-4 py-3' : 'px-3 py-2';
   return (
-    <div className="h-full overflow-auto rounded-md border border-[var(--line)]">
+    <div className="h-full overflow-auto">
       <table className={cn('w-full', large ? 'text-base' : 'text-sm')}>
         <thead className="sticky top-0 bg-[var(--accent-cream)]">
           <tr>

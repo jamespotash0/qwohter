@@ -67,7 +67,7 @@ export const AnalyticsProductsTab = ({ proposals }: AnalyticsProductsTabProps) =
           <BarChart data={c.data} layout="vertical" margin={{ left: 0, right: 16, top: 0, bottom: 0 }}>
             <CartesianGrid {...gridProps} vertical horizontal={false} />
             <XAxis type="number" {...xAxisProps} allowDecimals={false} />
-            <YAxis type="category" dataKey={c.labelKey} {...yAxisProps} width={c.labelWidth} />
+            <YAxis type="category" dataKey={c.labelKey} {...yAxisProps} width={c.labelWidth} interval={0} />
             <Tooltip
               {...tooltipProps}
               formatter={countTooltip}
@@ -75,7 +75,7 @@ export const AnalyticsProductsTab = ({ proposals }: AnalyticsProductsTabProps) =
                 c.withDomain && payload?.[0] ? `${payload[0].payload.productDomain} · ${label}` : label
               }
             />
-            <Bar dataKey="proposalCount" name="Proposals" fill={SERIES[0]} radius={[0, 4, 4, 0]} maxBarSize={24} />
+            <Bar dataKey="proposalCount" name="Proposals" fill={SERIES[0]} radius={[0, 4, 4, 0]} maxBarSize={20} />
           </BarChart>
         </ResponsiveContainer>
       </EnhancedChartCard>

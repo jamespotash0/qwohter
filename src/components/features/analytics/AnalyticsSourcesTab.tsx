@@ -16,12 +16,12 @@ export interface AnalyticsSourcesTabProps {
 
 type ChartId = 'sources' | 'category-of-work' | 'project-type' | 'location-type' | 'work-classification';
 
-// Conversion reads as a status: good, middling, poor. Same chip tints as proposal statuses.
+// Conversion reads as a status: good (won tint), middling (neutral), poor (lost tint).
 const conversionTone = (rate: number) =>
   rate >= 50
     ? 'bg-[var(--status-won-bg)] text-[var(--status-won-text)]'
     : rate >= 25
-    ? 'bg-[var(--status-pending-bg)] text-[var(--status-pending-text)]'
+    ? 'bg-[var(--status-draft-bg)] text-[var(--status-draft-text)]'
     : 'bg-[var(--status-lost-bg)] text-[var(--status-lost-text)]';
 
 const classificationLabel = (union: boolean, prevailing: boolean) =>
@@ -53,7 +53,8 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }} barGap={2}>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey={labelKey} {...xAxisProps} interval={0} angle={-30} textAnchor="end" height={64} />
+        {/* Angle labels only when there are too many to sit flat. */}
+        <XAxis dataKey={labelKey} {...xAxisProps} interval={0} {...(data.length > 4 ? { angle: -30, textAnchor: 'end', height: 64 } : {})} />
         <YAxis {...yAxisProps} allowDecimals={false} />
         <Tooltip {...tooltipProps} formatter={countTooltip} />
         <Legend {...legendProps} verticalAlign="top" align="right" wrapperStyle={{ ...legendProps.wrapperStyle, paddingTop: 0, paddingBottom: 8 }} />
@@ -109,7 +110,7 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
       render: () => (
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={locations} cx="35%" cy="50%" innerRadius={56} outerRadius={88} dataKey="proposalCount" nameKey="locationType" {...sliceStroke}>
+            <Pie data={locations} cx="50%" cy="50%" innerRadius={56} outerRadius={88} dataKey="proposalCount" nameKey="locationType" {...sliceStroke}>
               {locations.map((l, i) => (
                 <Cell key={String(l.locationType)} fill={SERIES[i]} />
               ))}
@@ -117,9 +118,8 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
             <Tooltip {...tooltipProps} formatter={(value: number, name: string) => [value, name]} />
             <Legend
               {...legendProps}
-              verticalAlign="middle" align="right" layout="vertical"
               formatter={(value: string, entry: any) => {
-                const n = entry.payload?.proposalCount || 0;
+                const n = entry.payload?.proposalCount ?? 0;
                 const pct = locationTotal > 0 ? Math.round((n / locationTotal) * 100) : 0;
                 return (
                   <span className="tabular-nums" style={{ color: 'var(--content-body-text)' }}>

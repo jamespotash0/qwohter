@@ -203,6 +203,23 @@ All in `panels.css`; transforms and opacity only, one curve
 `will-change: transform` is set only while dragging or moving, so text stays
 crisp at rest.
 
+### Pages beside a docked panel
+
+A pinned dock takes 392px from the content. Pages whose grids must hold at
+that width size off the content, not the viewport: Analytics sets
+`[container-type:inline-size]` on its tabs and uses container-query variants
+(`[@container(min-width:64rem)]:grid-cols-4` for KPI cards,
+`[@container(min-width:56rem)]:grid-cols-2` for charts). Each chart card is its
+own container, so its period control drops under the title below 34rem.
+
+Chart colours are the `--chart-1`…`--chart-5` and `--chart-neutral` tokens in
+`light-mode.css` / `dark-mode.css`: brand-derived (coral, blue, ochre, plum,
+green), fixed order, validated for colour-blind separation and contrast in
+both modes. Charts with more categories fold the tail into "Other"
+(`foldToSlots`). Use `var(--content-card-bg)` rather than `hsl(var(--card))`
+or `--popover` for chart surfaces: `index.css` pins those shadcn tokens to
+light values in `:root`, so they stay light in dark mode.
+
 ## Single-tenant
 
 Organization switching has been removed from the shell — there is no org

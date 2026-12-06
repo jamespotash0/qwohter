@@ -14,7 +14,8 @@ export const STATUS_COLORS: Record<string, string> = {
 };
 
 export const CHART_TOOLTIP_STYLE: CSSProperties = {
-  backgroundColor: 'hsl(var(--popover))',
+  // index.css pins --card/--popover to light values in :root, so the shadcn tokens can't be trusted in dark.
+  backgroundColor: 'var(--content-card-bg)',
   color: 'var(--content-body-text)',
   border: '1px solid var(--line)',
   borderRadius: 'calc(var(--radius) - 2px)',
@@ -50,7 +51,7 @@ export const legendProps = {
 };
 
 // Pie slices get a surface-coloured ring so neighbours separate without relying on hue alone.
-export const sliceStroke = { stroke: 'hsl(var(--card))', strokeWidth: 2 };
+export const sliceStroke = { stroke: 'var(--content-card-bg)', strokeWidth: 2 };
 
 export const currencyTick = (value: number) =>
   value >= 1_000_000 ? `$${(value / 1_000_000).toFixed(1)}M`
