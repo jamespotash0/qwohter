@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 import { AccountAvatar, ProfileMenu, useAccountSummary } from "./ProfileMenu";
 import { SLIDE } from "./sidebarMotion";
 
-// Bell and account are two boxes. The outline is an inset shadow, so icons stay on the rail axis.
+// Bell and account are two separate targets, plain at rest; the container shows on hover or while its menu is open.
 const BOX =
-  "group/item relative flex h-12 w-full items-center gap-3 overflow-hidden pr-3 text-left rounded-[var(--sidebar-nav-border-radius)] text-[var(--sidebar-nav-text)] bg-[var(--content-card-bg)] shadow-[inset_0_0_0_1px_var(--line)] transition-colors duration-[120ms] hover:bg-[var(--sidebar-nav-bg-hover)] hover:text-[var(--sidebar-nav-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40 data-[state=open]:bg-[var(--sidebar-nav-bg-hover)]";
+  "group/item relative flex h-12 w-full items-center gap-3 overflow-hidden pr-3 text-left rounded-[var(--sidebar-nav-border-radius)] text-[var(--sidebar-nav-text)] transition-colors duration-[120ms] hover:bg-[var(--sidebar-nav-bg-hover)] hover:text-[var(--sidebar-nav-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40 data-[state=open]:bg-[var(--sidebar-nav-bg-hover)]";
 
 function useFade() {
   const { state } = useSidebar();
