@@ -114,6 +114,8 @@ export function AppSidebar({ onLogout }: { onLogout: () => void }) {
 
   // Settings' Back button returns here.
   useEffect(() => {
+    // /notifications only redirects (it opens the panel), so it's never a place to come back to.
+    if (location.pathname.startsWith('/notifications')) return;
     try { sessionStorage.setItem(LAST_APP_PATH, location.pathname + location.search); } catch { /* private mode */ }
   }, [location.pathname, location.search]);
 
