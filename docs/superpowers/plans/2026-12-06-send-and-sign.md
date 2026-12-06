@@ -83,6 +83,7 @@ Rules:
 - `latestVersion(proposalId, variationId?)` returns the latest render for that variation, or, when it has none, the proposal's latest render of any variation so wording edits carry over. It also returns `nextVersion`, because `version` is unique per proposal, not per variation. Reusing another variation's render always goes through a patch, never a refill.
 - `saveVersion` stores `variation_id` and `proposal_version_id`; the result gains `renderId: string` in every 200 case.
 - Quote proposals pass `quote: true` to `buildDraftMessages` and `buildPatchMessages`; legacy ones don't.
+- The company logo: `org.logo_data` is `{ logo_url: <path in the private organization-logos bucket> }`. The edge function loads it and the view's `company.logo` is a `data:` URL, or '' when there is none or it isn't a PNG, JPEG, WebP or SVG under 1 MB; a template never shows a broken image. Saved view snapshots store a short reference instead of the image bytes, and rendering (preview and send) puts the image back.
 - `needsModel` also says yes when tax appears or disappears.
 - Locked text that uses a term the kit hasn't set is refused: 409 `Your closing text mentions a deposit, but none is set. Add it in Settings → Proposals.` (same wording pattern for the validity period and payment terms). Legacy proposals keep refusing `{{terms.*}}` as before.
 - The request carries `today` (`YYYY-MM-DD`, the dealer's local date); refused unless it is within a day of the server's date.
