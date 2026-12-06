@@ -9,6 +9,7 @@ import { useState, useRef, useCallback } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -118,7 +119,7 @@ export function TaskAttachments({
     if (attachment.file_type.includes('excel') || attachment.file_type.includes('spreadsheet')) {
       return <FileXls className="w-5 h-5 text-green-500" weight="duotone" />;
     }
-    return <File className="w-5 h-5 text-gray-500" weight="duotone" />;
+    return <File className="w-5 h-5 text-[var(--content-muted-text)]" weight="duotone" />;
   };
 
   // Group attachments by type
@@ -133,11 +134,11 @@ export function TaskAttachments({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'relative rounded-lg border-2 border-dashed transition-all duration-200',
+          'relative rounded-[var(--radius-menu)] border-2 border-dashed transition-all duration-200',
           'flex flex-col items-center justify-center py-6 px-4',
           dragOver
-            ? 'border-indigo-400 bg-indigo-50'
-            : 'border-gray-200 bg-gray-50/50 hover:border-gray-300 hover:bg-gray-50',
+            ? 'border-[var(--brand-coral)] bg-[var(--accent-cream)]'
+            : 'border-[var(--line)] bg-[var(--accent-cream)] hover:border-[var(--brand-coral)]',
           isUploading && 'opacity-50 pointer-events-none'
         )}
       >
@@ -152,20 +153,20 @@ export function TaskAttachments({
         <CloudArrowUp
           className={cn(
             'w-8 h-8 mb-2 transition-colors',
-            dragOver ? 'text-indigo-500' : 'text-gray-400'
+            dragOver ? 'text-[var(--brand-coral-ink)]' : 'text-[var(--content-muted-text)]'
           )}
           weight="duotone"
         />
-        <p className="text-sm text-gray-600 text-center">
+        <p className="text-sm text-[var(--content-muted-text)] text-center">
           {isUploading ? (
             'Uploading...'
           ) : (
             <>
-              <span className="font-medium text-indigo-600">Click to upload</span> or drag and drop
+              <span className="font-medium text-[var(--brand-coral-ink)]">Click to upload</span> or drag and drop
             </>
           )}
         </p>
-        <p className="text-xs text-gray-400 mt-1">
+        <p className="text-xs text-[var(--content-muted-text)] mt-1">
           Images, PDFs, documents up to 10MB
         </p>
       </div>
@@ -173,14 +174,14 @@ export function TaskAttachments({
       {/* Image Grid */}
       {imageAttachments.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <h4 className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
             Images ({imageAttachments.length})
           </h4>
           <div className="grid grid-cols-3 gap-2">
             {imageAttachments.map((attachment) => (
               <div
                 key={attachment.id}
-                className="group relative aspect-square rounded-lg overflow-hidden bg-gray-100"
+                className="group relative aspect-square rounded-[var(--radius-menu)] overflow-hidden bg-[var(--accent-cream)]"
               >
                 <img
                   src={attachment.file_url}
@@ -194,6 +195,7 @@ export function TaskAttachments({
                     variant="ghost"
                     className="h-8 w-8 p-0 text-white hover:bg-white/20"
                     onClick={() => setPreviewImage(attachment.file_url)}
+                    aria-label="View image"
                   >
                     <Eye className="w-4 h-4" />
                   </Button>
@@ -202,6 +204,7 @@ export function TaskAttachments({
                     variant="ghost"
                     className="h-8 w-8 p-0 text-white hover:bg-white/20"
                     onClick={() => window.open(attachment.file_url, '_blank')}
+                    aria-label="Download"
                   >
                     <DownloadSimple className="w-4 h-4" />
                   </Button>
@@ -210,6 +213,7 @@ export function TaskAttachments({
                     variant="ghost"
                     className="h-8 w-8 p-0 text-white hover:bg-red-500/50"
                     onClick={() => onDelete(attachment)}
+                    aria-label="Delete image"
                   >
                     <Trash className="w-4 h-4" />
                   </Button>
@@ -223,26 +227,26 @@ export function TaskAttachments({
       {/* File List */}
       {fileAttachments.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <h4 className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
             Files ({fileAttachments.length})
           </h4>
           <div className="space-y-1">
             {fileAttachments.map((attachment) => (
               <div
                 key={attachment.id}
-                className="group flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors"
+                className="group flex items-center gap-3 p-2 rounded-[var(--radius-menu)] hover:bg-[var(--accent-cream)] transition-colors"
               >
                 {/* Icon */}
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
+                <div className="flex-shrink-0 w-10 h-10 rounded-[var(--radius-menu)] bg-[var(--accent-cream)] flex items-center justify-center">
                   {getFileIcon(attachment)}
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
+                  <p className="text-sm font-medium text-[var(--content-header-text)] truncate">
                     {attachment.file_name}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-[var(--content-muted-text)]">
                     {formatFileSize(attachment.file_size)} &middot;{' '}
                     {formatDistanceToNow(new Date(attachment.created_at), { addSuffix: true })}
                   </p>
@@ -284,33 +288,23 @@ export function TaskAttachments({
 
       {/* Empty State */}
       {!isLoading && attachments.length === 0 && (
-        <p className="text-sm text-gray-400 text-center py-4">
+        <p className="text-sm text-[var(--content-muted-text)] text-center py-4">
           No attachments yet
         </p>
       )}
 
-      {/* Image Preview Modal */}
-      {previewImage && (
-        <div
-          className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4"
-          onClick={() => setPreviewImage(null)}
-        >
-          <button
-            className="absolute top-4 right-4 text-white/80 hover:text-white"
-            onClick={() => setPreviewImage(null)}
-          >
-            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-          <img
-            src={previewImage}
-            alt="Preview"
-            className="max-w-full max-h-full object-contain rounded-lg"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+      <Dialog open={!!previewImage} onOpenChange={(open) => !open && setPreviewImage(null)}>
+        <DialogContent className="max-w-4xl p-2" aria-describedby={undefined}>
+          <DialogTitle className="sr-only">Image preview</DialogTitle>
+          {previewImage && (
+            <img
+              src={previewImage}
+              alt="Preview"
+              className="max-h-[85vh] w-full rounded-[var(--radius-menu)] object-contain"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
