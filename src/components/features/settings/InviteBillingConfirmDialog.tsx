@@ -39,12 +39,12 @@ export function InviteBillingConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-xl">
-            Invite Team Member{initialInvites.length > 1 ? 's' : ''}
+          <DialogTitle>
+            Invite team member{initialInvites.length > 1 ? 's' : ''}
           </DialogTitle>
-          <DialogDescription className="text-base pt-1">
+          <DialogDescription>
             Your team is expanding! By confirming, you will be inviting{' '}
             <span className="font-semibold text-foreground">{initialInvites.length}</span> new Team Member{initialInvites.length > 1 ? 's' : ''}.
             Your bill will increase by <span className="font-semibold text-foreground">${totalIncrease}</span>.
@@ -57,7 +57,7 @@ export function InviteBillingConfirmDialog({
             {initialInvites.map((invite, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between p-2.5 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700"
+                className="flex items-center justify-between p-2.5 bg-[var(--accent-cream)] rounded-[var(--radius-menu)] border border-[var(--line)]"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <span className="text-sm font-medium text-foreground truncate">
@@ -69,14 +69,14 @@ export function InviteBillingConfirmDialog({
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-muted-foreground px-2 py-0.5 bg-gray-200 dark:bg-gray-700 rounded flex-shrink-0">
+                <span className="text-xs text-muted-foreground px-2 py-0.5 bg-[var(--line)] rounded flex-shrink-0">
                   {invite.role}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="flex items-center gap-2 p-2.5 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
+          <div className="flex items-center gap-2 p-2.5 bg-yellow-50 dark:bg-yellow-900/20 rounded-[var(--radius-menu)] border border-yellow-200 dark:border-yellow-800">
             <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400 flex-shrink-0" />
             <span className="text-sm text-yellow-800 dark:text-yellow-200">
               Team invites expire after <span className="font-medium">24 hours</span>.

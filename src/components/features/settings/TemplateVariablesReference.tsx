@@ -244,7 +244,7 @@ export const TemplateVariablesReference: React.FC<TemplateVariablesReferenceProp
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="w-5 h-5" />
-            Template Variables Reference
+            Template variables
           </DialogTitle>
           <DialogDescription>
             Copy these variables and paste them into your Google Docs template. Use double braces: {'{{variable}}'}.
@@ -264,26 +264,26 @@ export const TemplateVariablesReference: React.FC<TemplateVariablesReferenceProp
         {/* Variables list */}
         <div className="flex-1 overflow-y-auto pr-2 space-y-2">
           {TEMPLATE_VARIABLES.map(category => (
-            <div key={category.name} className="border rounded-lg">
+            <div key={category.name} className="border rounded-[var(--radius-menu)]">
               {/* Category header */}
               <button
                 onClick={() => toggleCategory(category.name)}
-                className="w-full flex items-center gap-2 p-3 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                className="w-full flex items-center gap-2 p-3 hover:bg-[var(--accent-cream)] transition-colors"
               >
                 {expandedCategories[category.name] ? (
-                  <ChevronDown className="w-4 h-4 text-gray-500" />
+                  <ChevronDown className="w-4 h-4 text-[var(--content-muted-text)]" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-gray-500" />
+                  <ChevronRight className="w-4 h-4 text-[var(--content-muted-text)]" />
                 )}
                 <span className="font-medium">{category.name}</span>
-                <span className="text-sm text-gray-500 ml-auto">
+                <span className="text-sm text-[var(--content-muted-text)] ml-auto">
                   {category.variables.length} variable{category.variables.length !== 1 ? 's' : ''}
                 </span>
               </button>
 
               {/* Category description */}
               {expandedCategories[category.name] && category.description && (
-                <div className="px-3 pb-2 text-sm text-gray-500 flex items-start gap-1.5">
+                <div className="px-3 pb-2 text-sm text-[var(--content-muted-text)] flex items-start gap-1.5">
                   <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                   {category.description}
                 </div>
@@ -295,22 +295,22 @@ export const TemplateVariablesReference: React.FC<TemplateVariablesReferenceProp
                   {category.variables.map(variable => (
                     <div
                       key={variable.key}
-                      className="flex items-start gap-3 p-3 hover:bg-gray-50 dark:hover:bg-gray-800 border-b last:border-b-0"
+                      className="flex items-start gap-3 p-3 hover:bg-[var(--accent-cream)] border-b last:border-b-0"
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <code className="text-sm font-mono bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-primary">
+                          <code className="text-sm font-mono bg-[var(--accent-cream)] px-2 py-0.5 rounded text-primary">
                             {`{{${variable.key}}}`}
                           </code>
-                          <span className="text-sm text-gray-600 dark:text-gray-400">
+                          <span className="text-sm text-[var(--content-muted-text)]">
                             {variable.label}
                           </span>
                         </div>
                         {variable.description && (
-                          <p className="text-xs text-gray-500 mt-1">{variable.description}</p>
+                          <p className="text-xs text-[var(--content-muted-text)] mt-1">{variable.description}</p>
                         )}
                         {variable.example && (
-                          <p className="text-xs text-gray-400 mt-0.5">
+                          <p className="text-xs text-[var(--content-muted-text)] mt-0.5">
                             Example: <span className="italic">{variable.example}</span>
                           </p>
                         )}
@@ -339,7 +339,7 @@ export const TemplateVariablesReference: React.FC<TemplateVariablesReferenceProp
         </div>
 
         {/* Footer tip */}
-        <div className="pt-3 border-t text-sm text-gray-500">
+        <div className="pt-3 border-t text-sm text-[var(--content-muted-text)]">
           <strong>Tip:</strong> Create your template in Google Docs first, then paste these variables where you want data to appear.
         </div>
       </DialogContent>

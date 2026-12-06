@@ -28,9 +28,13 @@ the sidebar runs the full height, with the logo on top and a dock at the bottom.
 While a dock menu is open the sidebar stays expanded in hover mode, because the
 menu renders outside it and moving into the menu would otherwise collapse it.
 
-`--shell-top` is the space above the content panel: 3.5rem on phones (top bar),
-0 on desktop (the panel sits flush at the top). Pages that size to the viewport use
+`--shell-top` is the space above the content panel: 3.5rem on phones (top bar), 0 on desktop (the panel runs full height).
+Pages that size to the viewport use
 `calc(100dvh - var(--shell-top) - <their own padding>)`, never a hard-coded bar height.
+
+On `/settings` the app sidebar is replaced by `SettingsSidebar`: a Back button
+(returns to the last non-settings page, kept in sessionStorage by `AppSidebar`),
+a Settings title, and the grouped sections.
 
 The content panel is rounded on the **top-left corner only** so it meets the
 sidebar with a soft edge and runs flush against the window elsewhere.
@@ -156,6 +160,65 @@ has its own inner sidebar (see [SETTINGS.md](../features/SETTINGS.md)).
   also see trial or grace-period status here, sourced from
   `useTrialStatus` (`src/hooks/useTrialStatus.ts`). Menu items: Profile,
   Settings, Sign out.
+
+## Panels
+
+> **Location:** `src/components/features/panels/`, state in `src/stores/ui/panelsStore.ts`
+
+Notifications, Proposals and Analytics can open as side panels without leaving
+the page. Each one floats as a card or pins into the right dock.
+
+| Piece | File | Responsibility |
+|-------|------|----------------|
+| `usePanels` | `panelsStore.ts` | Per panel: `open`, `pinned`, floating `pos` (persisted as `qwohter:panels`); z-order; active dock tab; where each card was opened from (not persisted) |
+| `PANELS` | `panelRegistry.tsx` | Title, icon, optional count badge and body per id. Add a panel here |
+| `PanelHost` | `PanelHost.tsx` | Rendered by `MainLayout` after `<main>`: the dock in the row, floating cards portaled. Keeps leaving cards mounted for their exit |
+| `FloatingPanel` | `FloatingPanel.tsx` | Drag by the header, drop on the right 56px to pin (dashed coral hint) |
+| `PanelDock` | `PanelDock.tsx` | One 384px column for all pinned panels; tabs (icon + label) when two or more |
+| `PanelHeader` | `PanelHeader.tsx` | Grip, title or tabs, count, pin, close |
+| `OpenAsPanelButton` | `OpenAsPanelButton.tsx` | "Open as panel" icon button: sidebar rows (hover, expanded only) and the Proposals/Analytics page headers |
+
+- Several cards can float; the last one touched is on top. A first-time card opens
+  bottom-left and steps 32px up-right past any open card on the same spot.
+- Pinned panels share **one** dock, so the page is never squeezed by more than
+  one column. Unpinning a tab turns it back into a floating card; closing the
+  last tab removes the dock.
+- Phones always float (`useIsMobile`), pinned or not.
+- The bell's "Open panel" and `/notifications` call `show('notifications')`.
+
+### Motion
+
+All in `panels.css`; transforms and opacity only, one curve
+(`cubic-bezier(0.23, 1, 0.32, 1)`), no springs.
+
+| Moment | What moves |
+|--------|-----------|
+| Open | 200ms: opacity 0→1, scale 0.97→1, origin at the trigger (the bell's corner for notifications) |
+| Close | 140ms: opacity out, scale to 0.98 |
+| Drag | The wrapper's `translate3d` is written straight to the element, once per frame, transition off; the card lifts (scale 1.01, deeper shadow) |
+| Drop | 200ms settle to the clamped spot |
+| Pin | The card flies to the dock and fades while the dock slides in (translateX 16px→0); unpin reverses |
+| Reduced motion | Opacity fades only |
+
+`will-change: transform` is set only while dragging or moving, so text stays
+crisp at rest.
+
+### Pages beside a docked panel
+
+A pinned dock takes 392px from the content. Pages whose grids must hold at
+that width size off the content, not the viewport: Analytics sets
+`[container-type:inline-size]` on its tabs and uses container-query variants
+(`[@container(min-width:64rem)]:grid-cols-4` for KPI cards,
+`[@container(min-width:56rem)]:grid-cols-2` for charts). Each chart card is its
+own container, so its period control drops under the title below 34rem.
+
+Chart colours are the `--chart-1`…`--chart-5` and `--chart-neutral` tokens in
+`light-mode.css` / `dark-mode.css`: brand-derived (coral, blue, ochre, plum,
+green), fixed order, validated for colour-blind separation and contrast in
+both modes. Charts with more categories fold the tail into "Other"
+(`foldToSlots`). Use `var(--content-card-bg)` rather than `hsl(var(--card))`
+or `--popover` for chart surfaces: `index.css` pins those shadcn tokens to
+light values in `:root`, so they stay light in dark mode.
 
 ## Single-tenant
 

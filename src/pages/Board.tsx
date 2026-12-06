@@ -741,7 +741,7 @@ export default function Board() {
                               >
                                 <CheckIcon className="w-3 h-3" />
                               </button>
-                              <button
+                              <button aria-label="Cancel"
                                 onClick={() => setEditingColumn(null)}
                                 className="p-1 hover:bg-red-100 rounded text-red-600"
                               >
@@ -1077,7 +1077,7 @@ export default function Board() {
                 >
                   <CheckIcon className="w-4 h-4" />
                 </button>
-                <button
+                <button aria-label="Cancel"
                   onClick={() => setIsAddingColumn(false)}
                   className="p-1.5 hover:bg-red-100 rounded text-red-600 flex-shrink-0"
                 >

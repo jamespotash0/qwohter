@@ -14,53 +14,8 @@ import { Suspense, lazy } from "react";
 import { Loader2 } from "lucide-react";
 import { useUser, useAuthStatus } from "@/auth";
 import { supabase } from "@/integrations/supabase/client";
-// DISABLED FOR PRODUCTION TESTING
-// import { AdaFloatingWidget } from "@/components/features/ada";
 
 import React from "react";
-
-// Auth-aware Ada wrapper - DISABLED FOR PRODUCTION TESTING
-// const AdaWithAuthCheck: React.FC = () => {
-//   const user = useUser();
-//   const location = useLocation();
-//
-//   // List of paths where Ada should NOT appear (public/auth pages)
-//   const publicPaths = [
-//     '/sign-in',
-//     '/create-account',
-//     '/forgot-password',
-//     '/reset-password',
-//     '/access-denied',
-//     '/account-inactive',
-//     '/invalid-invitation',
-//     '/auth',
-//     '/login',
-//     '/signup',
-//     '/',
-//     '/demo',
-//     '/contact-us',
-//     '/privacy-policy',
-//     '/privacy-notice',
-//     '/terms-of-service',
-//     '/faq',
-//     '/legal',
-//     '/cookie-settings',
-//     '/accessibility-statement',
-//     '/do-not-sell-my-personal-information',
-//     '/404',
-//   ];
-//
-//   // Check if current path is a public page or starts with /sign (signing page)
-//   const isPublicPage = publicPaths.includes(location.pathname) ||
-//     location.pathname.startsWith('/sign/');
-//
-//   // Don't render Ada on public pages or when not authenticated
-//   if (!user || isPublicPage) {
-//     return null;
-//   }
-//
-//   return <AdaFloatingWidget />;
-// };
 
 // Protected auth route wrapper - redirects to dashboard if already logged in AND completed onboarding
 const AuthRoute = ({ children }: { children: React.ReactNode }) => {
@@ -243,8 +198,6 @@ export const AppRouter = () => (
       {/* Keep <link rel="canonical"> in sync with the route */}
       <Canonical />
 
-      {/* Ada - Global AI Assistant (DISABLED FOR PRODUCTION TESTING) */}
-      {/* <AdaWithAuthCheck /> */}
 
       <Suspense fallback={<PageLoader />}>
         <Routes>

@@ -130,7 +130,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
 
   if (isLoading) {
     return (
-      <div className="text-center py-4 text-sm text-gray-500">
+      <div className="text-center py-4 text-sm text-[var(--content-muted-text)]">
         Loading tasks...
       </div>
     );
@@ -138,7 +138,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
 
   const TaskItem = ({ task }: { task: ProjectTask }) => (
     <div
-      className={`flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-gray-50 group ${
+      className={`flex items-start gap-3 py-2 px-3 rounded-[var(--radius-menu)] hover:bg-[var(--accent-cream)] group ${
         isTaskDone(task.status) ? 'opacity-60' : ''
       }`}
     >
@@ -151,7 +151,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         <div className="flex items-center gap-2 flex-wrap">
           <span
             className={`text-sm ${
-              isTaskDone(task.status) ? 'line-through text-gray-500' : 'text-gray-900'
+              isTaskDone(task.status) ? 'line-through text-[var(--content-muted-text)]' : 'text-[var(--content-header-text)]'
             }`}
           >
             {task.title}
@@ -166,7 +166,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         </div>
         <div className="flex items-center gap-3 mt-1">
           {task.due_date && (
-            <span className="text-xs text-gray-500 flex items-center gap-1">
+            <span className="text-xs text-[var(--content-muted-text)] flex items-center gap-1">
               <Calendar className="w-3 h-3" />
               {format(parseLocalDate(task.due_date), 'MMM d')}
             </span>
@@ -174,19 +174,19 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           {task.assignee && (
             <div className="flex items-center gap-1">
               <Avatar className="h-4 w-4">
-                <AvatarFallback className="bg-blue-100 text-blue-700 text-[8px]">
+                <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[8px]">
                   {getInitials(task.assignee.full_name)}
                 </AvatarFallback>
               </Avatar>
-              <span className="text-xs text-gray-500">{task.assignee.full_name}</span>
+              <span className="text-xs text-[var(--content-muted-text)]">{task.assignee.full_name}</span>
             </div>
           )}
         </div>
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="p-1 hover:bg-gray-100 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-            <DotsThreeVertical className="w-4 h-4 text-gray-400" />
+          <button className="p-1 hover:bg-[var(--accent-cream)] rounded opacity-0 group-hover:opacity-100 transition-opacity">
+            <DotsThreeVertical className="w-4 h-4 text-[var(--content-muted-text)]" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -225,11 +225,11 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
       {/* Add Task Form */}
       {isAdding && (
         <div className="pt-2">
-          <div className="rounded-lg border border-gray-300 bg-white p-4 space-y-3">
+          <div className="rounded-[var(--radius-menu)] border border-[var(--line)] bg-[var(--content-bg)] p-4 space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-700">Task Name</label>
+              <label className="text-xs font-medium text-[var(--content-muted-text)]">Task Name</label>
               <Input
-                placeholder="e.g., Review floor plans"
+                placeholder="What needs to happen?"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="text-sm"
@@ -238,14 +238,14 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-700">Assign To</label>
+              <label className="text-xs font-medium text-[var(--content-muted-text)]">Assign To</label>
               <Select value={assigneeId} onValueChange={setAssigneeId}>
                 <SelectTrigger className="h-9 text-sm">
                   <SelectValue placeholder="Select team member..." />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="unassigned">
-                    <span className="text-gray-500">Unassigned</span>
+                    <span className="text-[var(--content-muted-text)]">Unassigned</span>
                   </SelectItem>
                   {activeMembers.map((member) => (
                     <SelectItem key={member.user_id} value={member.user_id}>
@@ -262,7 +262,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-gray-700">Priority</label>
+                <label className="text-xs font-medium text-[var(--content-muted-text)]">Priority</label>
                 <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
                   <SelectTrigger className="h-9 text-sm">
                     <SelectValue />
@@ -277,7 +277,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-gray-700">Due Date</label>
+                <label className="text-xs font-medium text-[var(--content-muted-text)]">Due Date</label>
                 <Input
                   type="date"
                   value={dueDate}
@@ -317,8 +317,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
 
       {/* Tasks List */}
       {tasks.length === 0 ? (
-        <div className="text-center py-6 text-sm text-gray-500">
-          <CheckSquare className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+        <div className="text-center py-6 text-sm text-[var(--content-muted-text)]">
+          <CheckSquare className="w-8 h-8 mx-auto mb-2 text-[var(--content-muted-text)]" />
           No tasks yet
         </div>
       ) : (
@@ -330,9 +330,9 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
                 <Badge variant="outline" className={TASK_STATUS_COLORS['todo']}>
                   {label('todo')}
                 </Badge>
-                <span className="text-xs text-gray-500">{todoTasks.length}</span>
+                <span className="text-xs text-[var(--content-muted-text)]">{todoTasks.length}</span>
               </div>
-              <div className="border rounded-lg divide-y">
+              <div className="border rounded-[var(--radius-menu)] divide-y">
                 {todoTasks.map((task: ProjectTask) => (
                   <TaskItem key={task.id} task={task} />
                 ))}
@@ -347,9 +347,9 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
                 <Badge variant="outline" className={TASK_STATUS_COLORS['in_progress']}>
                   {label('in_progress')}
                 </Badge>
-                <span className="text-xs text-gray-500">{inProgressTasks.length}</span>
+                <span className="text-xs text-[var(--content-muted-text)]">{inProgressTasks.length}</span>
               </div>
-              <div className="border rounded-lg divide-y">
+              <div className="border rounded-[var(--radius-menu)] divide-y">
                 {inProgressTasks.map((task: ProjectTask) => (
                   <TaskItem key={task.id} task={task} />
                 ))}
@@ -364,9 +364,9 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
                 <Badge variant="outline" className={TASK_STATUS_COLORS['done']}>
                   {label('done')}
                 </Badge>
-                <span className="text-xs text-gray-500">{doneTasks.length}</span>
+                <span className="text-xs text-[var(--content-muted-text)]">{doneTasks.length}</span>
               </div>
-              <div className="border rounded-lg divide-y">
+              <div className="border rounded-[var(--radius-menu)] divide-y">
                 {doneTasks.map((task: ProjectTask) => (
                   <TaskItem key={task.id} task={task} />
                 ))}
@@ -383,7 +383,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
             onClick={() => setIsAdding(true)}
             size="sm"
             variant="outline"
-            className="w-full text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            className="w-full text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)]"
           >
             <PlusIcon className="w-4 h-4 mr-1" />
             Add Task

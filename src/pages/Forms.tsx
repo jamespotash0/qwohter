@@ -433,7 +433,7 @@ export default function Forms() {
       <AlertDialog open={!!formToDelete} onOpenChange={(open) => !open && setFormToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Form</AlertDialogTitle>
+            <AlertDialogTitle>Delete form?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete "{formToDelete?.name}"? This action cannot be undone.
             </AlertDialogDescription>
@@ -442,9 +442,9 @@ export default function Forms() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              Delete form
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -454,7 +454,7 @@ export default function Forms() {
       <AlertDialog open={!!formToArchive} onOpenChange={(open) => !open && setFormToArchive(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Archive Form</AlertDialogTitle>
+            <AlertDialogTitle>Archive form?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to archive "{formToArchive?.name}"?
               This form is being used by proposals and cannot be deleted.
@@ -465,9 +465,8 @@ export default function Forms() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmArchive}
-              className="bg-coral hover:bg-coral-dark text-white"
             >
-              Archive
+              Archive form
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -741,7 +740,7 @@ function FormCard({ form, members, isArchived, onEdit, onDuplicate, onDelete, on
                       </div>
                     </TooltipTrigger>
                     <TooltipContent side="top">
-                      <p className="text-xs text-gray-700">{creatorName}</p>
+                      <p className="text-xs text-[var(--content-muted-text)]">{creatorName}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>

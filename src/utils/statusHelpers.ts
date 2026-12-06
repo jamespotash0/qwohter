@@ -379,42 +379,6 @@ export function normalizeTaskStatus(
 }
 
 // ============================================================================
-// AI-RELATED NORMALIZERS
-// ============================================================================
-
-/**
- * Valid AI message roles that match database constraints
- */
-export const AI_MESSAGE_ROLES = ['assistant', 'user', 'system'] as const;
-export type AIMessageRole = (typeof AI_MESSAGE_ROLES)[number];
-
-/**
- * Valid AI suggestion statuses that match database constraints
- */
-export const AI_SUGGESTION_STATUSES = ['Pending', 'Applied', 'Dismissed', 'Expired'] as const;
-export type AISuggestionStatus = (typeof AI_SUGGESTION_STATUSES)[number];
-
-/**
- * Normalize AI message role for database insertion
- * @param role - User input (e.g., "user", "USER", "User")
- * @returns Properly capitalized role or null if invalid
- */
-export function normalizeAIMessageRole(role: string | null | undefined): AIMessageRole | null {
-  return normalizeEnumValue(role, AI_MESSAGE_ROLES);
-}
-
-/**
- * Normalize AI suggestion status for database insertion
- * @param status - User input (e.g., "pending", "PENDING", "Pending")
- * @returns Properly capitalized status or null if invalid
- */
-export function normalizeAISuggestionStatus(
-  status: string | null | undefined
-): AISuggestionStatus | null {
-  return normalizeEnumValue(status, AI_SUGGESTION_STATUSES);
-}
-
-// ============================================================================
 // PROPOSAL APPROVAL NORMALIZERS
 // ============================================================================
 

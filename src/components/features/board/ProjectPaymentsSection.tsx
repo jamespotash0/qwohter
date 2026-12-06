@@ -37,12 +37,12 @@ const fmtCurrency = (amount: number) =>
   }).format(amount || 0);
 
 const PHASE_STATUS_COLORS: Record<BillingPhase['status'], string> = {
-  Draft: 'bg-gray-100 text-gray-600',
-  Invoiced: 'bg-blue-100 text-blue-700',
+  Draft: 'bg-[var(--accent-cream)] text-[var(--content-muted-text)]',
+  Invoiced: 'bg-[var(--status-sent-bg)] text-[var(--status-sent-text)]',
   Sent: 'bg-purple-100 text-purple-700',
   Paid: 'bg-emerald-100 text-emerald-700',
   Overdue: 'bg-red-100 text-red-700',
-  Void: 'bg-gray-100 text-gray-400 line-through',
+  Void: 'bg-[var(--accent-cream)] text-[var(--content-muted-text)] line-through',
 };
 
 export function ProjectPaymentsSection({
@@ -55,14 +55,14 @@ export function ProjectPaymentsSection({
   const m = useProjectPaymentMutations(projectId);
 
   if (isLoading) {
-    return <p className="text-xs text-gray-400">Loading…</p>;
+    return <p className="text-xs text-[var(--content-muted-text)]">Loading…</p>;
   }
 
   if (jobs.length === 0) {
     if (hideEmpty) return null;
     return (
       <div className="space-y-2">
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-[var(--content-muted-text)]">
           No payment plan yet. Create one to bill this project in phases.
         </p>
         <button
@@ -75,7 +75,7 @@ export function ProjectPaymentsSection({
             })
           }
           disabled={m.createJob.isPending}
-          className="h-7 px-2.5 text-xs rounded-md bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors flex items-center gap-1 disabled:opacity-50"
+          className="h-7 px-2.5 text-xs rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors flex items-center gap-1 disabled:opacity-50"
         >
           <Plus className="w-3 h-3" />
           Create payment plan
@@ -105,20 +105,20 @@ function PaymentJobCard({
     job.phases.reduce((max, p) => Math.max(max, p.sequence), -1) + 1;
 
   return (
-    <div className="rounded-lg border border-gray-100 p-3 space-y-2">
+    <div className="rounded-[var(--radius-menu)] border border-[var(--line)] p-3 space-y-2">
       {/* Job header: name + contract total (editable) */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-gray-700 truncate">{job.name}</span>
-        <label className="flex items-center gap-1 text-xs text-gray-400">
+        <span className="text-xs font-medium text-[var(--content-muted-text)] truncate">{job.name}</span>
+        <label className="flex items-center gap-1 text-xs text-[var(--content-muted-text)]">
           Contract
-          <input
+          <input placeholder="e.g. 48000"
             type="number"
             defaultValue={job.contract_total}
             onBlur={(e) => {
               const v = parseFloat(e.target.value) || 0;
               if (v !== job.contract_total) m.updateJob.mutate({ id: job.id, patch: { contract_total: v } });
             }}
-            className="w-24 h-6 px-1.5 text-right text-xs rounded border border-gray-200 bg-gray-50"
+            className="w-24 h-6 px-1.5 text-right text-xs rounded border border-[var(--line)] bg-[var(--accent-cream)]"
           />
         </label>
       </div>
@@ -136,8 +136,8 @@ function PaymentJobCard({
       </div>
 
       {/* Allocation summary */}
-      <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 text-xs">
-        <span className="text-gray-400">
+      <div className="flex items-center justify-between pt-1.5 border-t border-[var(--line)] text-xs">
+        <span className="text-[var(--content-muted-text)]">
           Allocated {fmtCurrency(alloc.allocated)} of {fmtCurrency(job.contract_total)}
         </span>
         {alloc.isBalanced ? (
@@ -162,7 +162,7 @@ function PaymentJobCard({
           })
         }
         disabled={m.createPhase.isPending}
-        className="h-6 px-2 text-xs rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors flex items-center gap-1 disabled:opacity-50"
+        className="h-6 px-2 text-xs rounded-[var(--radius-menu-item)] text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors flex items-center gap-1 disabled:opacity-50"
       >
         <Plus className="w-3 h-3" />
         Add phase
@@ -187,37 +187,37 @@ function PhaseRow({
   return (
     <div className="flex items-center gap-1.5">
       {/* Name */}
-      <input
+      <input placeholder="e.g. Deposit"
         defaultValue={phase.name}
         onBlur={(e) => {
           if (e.target.value !== phase.name) m.updatePhase.mutate({ id: phase.id, patch: { name: e.target.value } });
         }}
-        className="flex-1 min-w-0 h-6 px-1.5 text-xs rounded border border-transparent hover:border-gray-200 bg-transparent"
+        className="flex-1 min-w-0 h-6 px-1.5 text-xs rounded border border-transparent hover:border-[var(--line)] bg-transparent"
       />
 
       {/* Amount type */}
       <select
         value={phase.amount_type}
         onChange={(e) => m.updatePhase.mutate({ id: phase.id, patch: { amount_type: e.target.value as BillingPhase['amount_type'] } })}
-        className="h-6 text-xs px-1 rounded border border-gray-200 bg-gray-50"
+        className="h-6 text-xs px-1 rounded border border-[var(--line)] bg-[var(--accent-cream)]"
       >
         <option value="percent">%</option>
         <option value="fixed">$</option>
       </select>
 
       {/* Amount value */}
-      <input
+      <input placeholder="e.g. 30"
         type="number"
         defaultValue={phase.amount_value}
         onBlur={(e) => {
           const v = parseFloat(e.target.value) || 0;
           if (v !== phase.amount_value) m.updatePhase.mutate({ id: phase.id, patch: { amount_value: v } });
         }}
-        className="w-16 h-6 px-1.5 text-right text-xs rounded border border-gray-200 bg-gray-50"
+        className="w-16 h-6 px-1.5 text-right text-xs rounded border border-[var(--line)] bg-[var(--accent-cream)]"
       />
 
       {/* Resolved $ */}
-      <span className="w-16 text-right text-xs text-gray-500 tabular-nums">{fmtCurrency(resolved)}</span>
+      <span className="w-16 text-right text-xs text-[var(--content-muted-text)] tabular-nums">{fmtCurrency(resolved)}</span>
 
       {/* Status */}
       <span className={`px-1.5 py-0.5 rounded text-xs ${PHASE_STATUS_COLORS[phase.status]}`}>
@@ -230,7 +230,7 @@ function PhaseRow({
           onClick={() => m.sendInvoice.mutate({ phase, job })}
           disabled={m.sendInvoice.isPending}
           title="Send invoice to QuickBooks"
-          className="p-0.5 text-gray-300 hover:text-indigo-600 transition-colors disabled:opacity-50"
+          className="p-0.5 text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)] transition-colors disabled:opacity-50"
         >
           <Send className="w-3.5 h-3.5" />
         </button>
@@ -241,7 +241,7 @@ function PhaseRow({
         <button
           onClick={() => m.markPaid.mutate(phase.id)}
           title="Mark paid"
-          className="p-0.5 text-gray-300 hover:text-emerald-600 transition-colors"
+          className="p-0.5 text-[var(--content-muted-text)] hover:text-emerald-600 transition-colors"
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
         </button>
@@ -251,7 +251,7 @@ function PhaseRow({
       <button
         onClick={() => m.deletePhase.mutate(phase.id)}
         title="Delete phase"
-        className="p-0.5 text-gray-300 hover:text-red-500 transition-colors"
+        className="p-0.5 text-[var(--content-muted-text)] hover:text-red-500 transition-colors"
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>

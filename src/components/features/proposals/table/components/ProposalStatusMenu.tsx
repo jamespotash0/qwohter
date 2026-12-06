@@ -50,12 +50,20 @@ export function ProposalStatusMenu({ status, options, onChange }: ProposalStatus
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40" onClick={e => e.stopPropagation()}>
-        {options.map(option => (
-          <DropdownMenuItem key={option} onSelect={() => option !== status && onChange(option)} className="gap-2">
-            <StatusOption status={option} />
-            {option === status && <Check className="h-4 w-4 text-gray-500" />}
-          </DropdownMenuItem>
-        ))}
+        {options.map(option => {
+          const tone = PROPOSAL_STATUS_TONES[option] ?? 'neutral';
+          return (
+            <DropdownMenuItem
+              key={option}
+              onSelect={() => option !== status && onChange(option)}
+              className="gap-2"
+            >
+              <span className={cn('h-2 w-2 rounded-full', TONE_SOLID[tone])} />
+              <span className="flex-1">{option}</span>
+              {option === status && <Check className="h-4 w-4 text-[var(--content-muted-text)]" />}
+            </DropdownMenuItem>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

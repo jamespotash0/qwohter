@@ -226,10 +226,10 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
                   Update
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
+              <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Change Email Address</DialogTitle>
-                  <DialogDescription className="pt-2 pb-2 leading-relaxed">
+                  <DialogTitle>Change email address</DialogTitle>
+                  <DialogDescription>
                     Enter your current password and new email address. You'll receive a confirmation link at the new address.
                   </DialogDescription>
                 </DialogHeader>
@@ -251,7 +251,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
                       type="email"
                       value={newEmail}
                       onChange={(e) => { setNewEmail(e.target.value); setEmailError(null); }}
-                      placeholder="Enter new email address"
+                      placeholder="jane@hartwell.com"
                     />
                   </div>
                   <InlineError message={emailError} />
@@ -309,12 +309,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
               </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Reset Password</DialogTitle>
+                <DialogTitle>Reset password</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
                 {!passwordResetSent ? (
                   <>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-[var(--content-muted-text)]">
                       You'll receive an email with instructions to reset your password.
                     </p>
                     <div>
@@ -322,12 +322,12 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
                       <Input
                         value={user.email || ''}
                         disabled
-                        className="bg-gray-50 dark:bg-gray-800"
+                        className="bg-[var(--accent-cream)]"
                       />
                     </div>
                   </>
                 ) : (
-                  <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                  <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-[var(--radius-menu)] p-4">
                     <div className="flex items-center gap-2">
                       <Mail className="w-5 h-5 text-green-600 dark:text-green-400" />
                       <p className="text-sm font-medium text-green-800 dark:text-green-200">

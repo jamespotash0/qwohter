@@ -878,7 +878,7 @@ export default function TaskBoard() {
                             >
                               <Check className="w-3 h-3" />
                             </button>
-                            <button
+                            <button aria-label="Cancel"
                               onClick={() => setEditingColumn(null)}
                               className="p-1 hover:bg-red-100 rounded text-red-600"
                             >
@@ -1033,12 +1033,12 @@ export default function TaskBoard() {
                                 </PopoverTrigger>
                                 <PopoverContent className="w-56 p-2" align="end" onClick={(e) => e.stopPropagation()}>
                                   <div className="space-y-1">
-                                    <p className="text-xs font-medium text-gray-500 px-2 pb-1">Link to Project</p>
+                                    <p className="text-xs font-medium text-[var(--content-muted-text)] px-2 pb-1">Link to Project</p>
                                     {projects.map((project) => (
                                       <button
                                         key={project.id}
                                         onClick={() => handleLinkProject(task.id, project.id)}
-                                        className={`w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded flex items-center gap-2 ${
+                                        className={`w-full text-left px-2 py-1.5 text-sm hover:bg-[var(--accent-cream)] rounded flex items-center gap-2 ${
                                           task.project_id === project.id ? 'bg-purple-50' : ''
                                         }`}
                                       >
@@ -1100,20 +1100,20 @@ export default function TaskBoard() {
                                 </PopoverTrigger>
                                 <PopoverContent className="w-32 p-2" align="start" onClick={(e) => e.stopPropagation()}>
                                   <div className="space-y-1">
-                                    <p className="text-xs font-medium text-gray-500 px-2 pb-1">Priority</p>
+                                    <p className="text-xs font-medium text-[var(--content-muted-text)] px-2 pb-1">Priority</p>
                                     {(['High', 'Medium', 'Low'] as const).map((priority) => (
                                       <button
                                         key={priority}
                                         onClick={() => handleUpdateTask(task.id, { priority } as any)}
-                                        className={`w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded flex items-center gap-2 ${
-                                          task.priority === priority ? 'bg-gray-50' : ''
+                                        className={`w-full text-left px-2 py-1.5 text-sm hover:bg-[var(--accent-cream)] rounded flex items-center gap-2 ${
+                                          task.priority === priority ? 'bg-[var(--accent-cream)]' : ''
                                         }`}
                                       >
                                         <Flag
                                           weight="fill"
                                           className={`w-3.5 h-3.5 ${
                                             priority === 'High' ? 'text-red-500' :
-                                            priority === 'Medium' ? 'text-yellow-500' : 'text-gray-400'
+                                            priority === 'Medium' ? 'text-yellow-500' : 'text-[var(--content-muted-text)]'
                                           }`}
                                         />
                                         <span>{priority}</span>
@@ -1239,12 +1239,12 @@ export default function TaskBoard() {
                                       <button
                                         key={member.user_id}
                                         onClick={() => handleQuickAssign(task.id, member.user_id)}
-                                        className={`w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded flex items-center gap-2 ${
-                                          task.assigned_to === member.user_id ? 'bg-blue-50' : ''
+                                        className={`w-full text-left px-2 py-1.5 text-sm hover:bg-[var(--accent-cream)] rounded flex items-center gap-2 ${
+                                          task.assigned_to === member.user_id ? 'bg-[var(--accent-cream)]' : ''
                                         }`}
                                       >
                                         <Avatar className="h-5 w-5">
-                                          <AvatarFallback className="bg-blue-100 text-blue-700 text-[8px]">
+                                          <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[8px]">
                                             {getInitials(member.full_name)}
                                           </AvatarFallback>
                                         </Avatar>
@@ -1273,10 +1273,10 @@ export default function TaskBoard() {
                                       <button
                                         key={member.user_id}
                                         onClick={() => handleQuickAssign(task.id, member.user_id)}
-                                        className="w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded flex items-center gap-2"
+                                        className="w-full text-left px-2 py-1.5 text-sm hover:bg-[var(--accent-cream)] rounded flex items-center gap-2"
                                       >
                                         <Avatar className="h-5 w-5">
-                                          <AvatarFallback className="bg-blue-100 text-blue-700 text-[8px]">
+                                          <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[8px]">
                                             {getInitials(member.full_name)}
                                           </AvatarFallback>
                                         </Avatar>
@@ -1384,7 +1384,7 @@ export default function TaskBoard() {
                                   {newTaskAssignee && (
                                     <button
                                       onClick={() => setNewTaskAssignee('')}
-                                      className="w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded text-gray-500"
+                                      className="w-full text-left px-2 py-1.5 text-sm hover:bg-[var(--accent-cream)] rounded text-[var(--content-muted-text)]"
                                     >
                                       Unassign
                                     </button>
@@ -1393,12 +1393,12 @@ export default function TaskBoard() {
                                     <button
                                       key={member.user_id}
                                       onClick={() => setNewTaskAssignee(member.user_id)}
-                                      className={`w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded flex items-center gap-2 ${
-                                        newTaskAssignee === member.user_id ? 'bg-blue-50' : ''
+                                      className={`w-full text-left px-2 py-1.5 text-sm hover:bg-[var(--accent-cream)] rounded flex items-center gap-2 ${
+                                        newTaskAssignee === member.user_id ? 'bg-[var(--accent-cream)]' : ''
                                       }`}
                                     >
                                       <Avatar className="h-5 w-5">
-                                        <AvatarFallback className="bg-blue-100 text-blue-700 text-[8px]">
+                                        <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[8px]">
                                           {getInitials(member.full_name)}
                                         </AvatarFallback>
                                       </Avatar>
@@ -1432,15 +1432,15 @@ export default function TaskBoard() {
                                     <button
                                       key={priority}
                                       onClick={() => setNewTaskPriority(priority)}
-                                      className={`w-full text-left px-2 py-1.5 text-sm hover:bg-gray-100 rounded flex items-center gap-2 ${
-                                        newTaskPriority === priority ? 'bg-blue-50' : ''
+                                      className={`w-full text-left px-2 py-1.5 text-sm hover:bg-[var(--accent-cream)] rounded flex items-center gap-2 ${
+                                        newTaskPriority === priority ? 'bg-[var(--accent-cream)]' : ''
                                       }`}
                                     >
                                       <Flag
                                         className={`w-3 h-3 ${
                                           priority === 'High' ? 'text-red-500' :
                                           priority === 'Medium' ? 'text-yellow-500' :
-                                          'text-gray-400'
+                                          'text-[var(--content-muted-text)]'
                                         }`}
                                         weight="fill"
                                       />
@@ -1452,7 +1452,7 @@ export default function TaskBoard() {
                             </Popover>
                           </div>
 
-                          <button
+                          <button aria-label="Cancel"
                             onClick={resetAddTaskForm}
                             className="p-1 hover:bg-gray-100 rounded text-gray-400"
                           >
@@ -1515,7 +1515,7 @@ export default function TaskBoard() {
                 >
                   {createColumn.isPending ? 'Adding...' : 'Add Column'}
                 </Button>
-                <button
+                <button aria-label="Cancel"
                   onClick={() => {
                     setIsAddingColumn(false);
                     setNewColumnName('');

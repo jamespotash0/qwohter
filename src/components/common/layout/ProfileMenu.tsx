@@ -66,7 +66,9 @@ export function ProfileMenu({ onLogout, trigger, side = "bottom", align = "end",
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5 min-w-0">
               <p className="text-sm font-medium truncate">{name}</p>
-              <span className="flex-shrink-0 text-xs font-medium text-[var(--sidebar-icon-active)]">{roleLabel}</span>
+              <span className="flex-shrink-0 px-1.5 py-0.5 rounded-[var(--radius-menu-item)] text-xs font-medium uppercase tracking-wide bg-[var(--content-table-row-selected)] text-[var(--sidebar-icon-active)]">
+                {roleLabel}
+              </span>
             </div>
             <p className="text-xs text-[var(--content-muted-text)] truncate">{email}</p>
           </div>
@@ -76,7 +78,7 @@ export function ProfileMenu({ onLogout, trigger, side = "bottom", align = "end",
         {canManageBilling && trialDaysRemaining !== null && (
           <>
             <div className="px-2 py-2">
-              <div className="rounded-lg border border-coral/20 bg-coral/10 p-3">
+              <div className="rounded-[var(--radius-menu)] border border-coral/20 bg-coral/10 p-3">
                 <div className="flex items-center gap-2 mb-1 text-[var(--content-header-text)]">
                   <Clock size={14} />
                   <span className="text-xs font-semibold">Free trial</span>
@@ -86,7 +88,7 @@ export function ProfileMenu({ onLogout, trigger, side = "bottom", align = "end",
                 </p>
                 <button
                   onClick={() => navigate("/settings?tab=billing")}
-                  className="w-full mt-2 h-8 rounded-md bg-coral text-xs font-medium text-white hover:bg-coral-dark transition-colors"
+                  className="w-full mt-2 h-8 rounded-[var(--radius-menu-item)] bg-coral text-xs font-medium text-white hover:bg-coral-dark transition-colors"
                 >
                   Manage plan
                 </button>
@@ -99,7 +101,7 @@ export function ProfileMenu({ onLogout, trigger, side = "bottom", align = "end",
         {canManageBilling && inGracePeriod && (
           <>
             <div className="px-2 py-2">
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+              <div className="rounded-[var(--radius-menu)] border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
                 <div className="flex items-center gap-2 mb-1">
                   <Clock size={14} />
                   <span className="text-xs font-semibold">Trial expired</span>
@@ -109,7 +111,7 @@ export function ProfileMenu({ onLogout, trigger, side = "bottom", align = "end",
                 </p>
                 <button
                   onClick={() => navigate("/settings?tab=billing&upgrade=true")}
-                  className="w-full mt-2 h-8 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors"
+                  className="w-full mt-2 h-8 rounded-[var(--radius-menu-item)] text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors"
                 >
                   Add Payment Method
                 </button>

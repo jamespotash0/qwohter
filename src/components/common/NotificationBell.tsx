@@ -2,7 +2,7 @@
  * NotificationBell Component
  *
  * Bell with an unread badge and a dropdown of recent notifications. The
- * sidebar passes its own trigger row; the mobile top bar uses the default icon. "View all" links through to the full notifications page.
+ * sidebar passes its own trigger row; the mobile top bar uses the default icon. "Open panel" opens the draggable notifications panel.
  */
 
 import { useState, type ReactNode } from 'react';
@@ -25,8 +25,9 @@ import {
 } from '@/hooks/useNotifications';
 import { getNotificationIcon } from '@/lib/notificationDisplay';
 import type { Notification } from '@/lib/types/notifications';
+import { usePanels } from '@/stores/ui/panelsStore';
 
-/** How many notifications the dropdown shows before deferring to "View all" */
+/** How many notifications the dropdown shows before deferring to the panel */
 const PREVIEW_COUNT = 6;
 
 interface Props {
@@ -62,9 +63,10 @@ export function NotificationBell({ trigger, side = 'bottom', align = 'end', onOp
     }
   };
 
-  const handleViewAll = () => {
+  const showPanel = usePanels((s) => s.show);
+  const handleOpenPanel = () => {
     setIsOpen(false);
-    navigate('/notifications');
+    showPanel('notifications');
   };
 
   return (
@@ -84,7 +86,7 @@ export function NotificationBell({ trigger, side = 'bottom', align = 'end', onOp
           )}
         </Button>}
       </PopoverTrigger>
-      <PopoverContent className="w-96 p-0 rounded-xl overflow-hidden" side={side} align={align} sideOffset={8}>
+      <PopoverContent className="w-96 p-0 overflow-hidden" side={side} align={align} sideOffset={8}>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--content-card-border)]">
           <h3 className="font-semibold text-sm text-[var(--content-header-text)]">Notifications</h3>
@@ -121,7 +123,7 @@ export function NotificationBell({ trigger, side = 'bottom', align = 'end', onOp
                 }`}
                 onClick={() => handleNotificationClick(notification)}
               >
-                <span className="text-lg flex-shrink-0">
+                <span className="flex-shrink-0">
                   {getNotificationIcon(notification.type)}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -153,10 +155,10 @@ export function NotificationBell({ trigger, side = 'bottom', align = 'end', onOp
         {/* Footer */}
         <div className="border-t border-[var(--content-card-border)]">
           <button
-            onClick={handleViewAll}
+            onClick={handleOpenPanel}
             className="w-full px-4 py-2.5 text-sm font-medium text-[var(--content-button-primary-bg)] hover:bg-[var(--content-table-row-hover)] transition-colors"
           >
-            View all
+            Open panel
           </button>
         </div>
       </PopoverContent>

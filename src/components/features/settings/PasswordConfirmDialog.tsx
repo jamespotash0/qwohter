@@ -71,7 +71,7 @@ export const PasswordConfirmDialog: React.FC<PasswordConfirmDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Lock className="w-5 h-5 text-amber-500" />
@@ -87,7 +87,7 @@ export const PasswordConfirmDialog: React.FC<PasswordConfirmDialogProps> = ({
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(''); }}
               placeholder="Enter your password"
-              className="h-10 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600"
+              className="h-10 bg-[var(--content-bg)] border-[var(--line)]"
               autoFocus
             />
             {error && (

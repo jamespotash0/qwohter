@@ -69,7 +69,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle className="text-2xl flex items-center gap-2">
+          <DialogTitle className="flex items-center gap-2">
             {template.name}
             {template.form_type && (
               <Badge variant="secondary">{template.form_type}</Badge>
@@ -83,7 +83,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
         <ScrollArea className="max-h-[50vh] pr-4">
           <div className="space-y-6">
             {/* Customization Section */}
-            <div className="space-y-4 bg-slate-50 dark:bg-slate-900 p-4 rounded-lg">
+            <div className="space-y-4 bg-[var(--accent-cream)] p-4 rounded-[var(--radius-menu)]">
               <h3 className="font-semibold text-sm">Customize Your Copy</h3>
               <div className="space-y-3">
                 <div>
@@ -92,7 +92,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                     id="custom-name"
                     value={customName}
                     onChange={(e) => { setCustomName(e.target.value); onErrorClear?.(); }}
-                    placeholder="Enter form name"
+                    placeholder="e.g. Site survey"
                   />
                 </div>
                 <div>
@@ -101,7 +101,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                     id="custom-description"
                     value={customDescription}
                     onChange={(e) => { setCustomDescription(e.target.value); onErrorClear?.(); }}
-                    placeholder="Enter description"
+                    placeholder="e.g. Opening sizes and ceiling details from the walk"
                   />
                 </div>
               </div>
@@ -113,7 +113,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                 <TabsIcon className="w-5 h-5" />
                 Template Structure
               </h3>
-              <div className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+              <div className="text-sm text-[var(--content-muted-text)] mb-4">
                 {tabCount} {tabCount === 1 ? 'tab' : 'tabs'} · {fieldCount}{' '}
                 {fieldCount === 1 ? 'field' : 'fields'}
               </div>
@@ -138,7 +138,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                       >
                         <div className="space-y-2">
                           {tab.description && (
-                            <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">
+                            <p className="text-sm text-[var(--content-muted-text)] mb-3">
                               {tab.description}
                             </p>
                           )}
@@ -148,14 +148,14 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                               {fields.map((field: any, fieldIndex: number) => (
                                 <div
                                   key={field.id || fieldIndex}
-                                  className="flex items-start gap-3 p-3 bg-white dark:bg-slate-800 border rounded-lg"
+                                  className="flex items-start gap-3 p-3 bg-[var(--content-bg)] border rounded-[var(--radius-menu)]"
                                 >
                                   <div className="flex-1">
                                     <div className="font-medium text-sm">
                                       {field.label || field.name || `Field ${fieldIndex + 1}`}
                                     </div>
                                     {field.placeholder && (
-                                      <div className="text-xs text-slate-500 mt-1">
+                                      <div className="text-xs text-[var(--content-muted-text)] mt-1">
                                         Placeholder: {field.placeholder}
                                       </div>
                                     )}
@@ -172,7 +172,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                               ))}
                             </div>
                           ) : (
-                            <div className="text-center py-8 text-slate-500">
+                            <div className="text-center py-8 text-[var(--content-muted-text)]">
                               No fields in this tab
                             </div>
                           )}
@@ -182,7 +182,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                   })}
                 </Tabs>
               ) : (
-                <div className="text-center py-8 text-slate-500">No tabs defined</div>
+                <div className="text-center py-8 text-[var(--content-muted-text)]">No tabs defined</div>
               )}
             </div>
           </div>

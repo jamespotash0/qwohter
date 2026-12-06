@@ -34,7 +34,8 @@ import MapboxInput from '@/components/common/inputs/MapboxInput';
 import { useCreateContact, useUpdateContact } from '@/hooks/useContacts';
 import { InlineError } from '@/components/common/InlineError';
 import type { Contact, CreateContactInput } from '@/lib/types/contacts';
-import { CONTACT_TYPES, PHONE_TYPES } from '@/lib/types/contacts';
+import { CONTACT_TYPES } from '@/lib/types/contacts';
+import { CompanyPicker, useResolveCompany } from './CompanyPicker';
 import { isValidEmail } from '@/lib/utils/contactUtils';
 import {
   Plus,
@@ -51,6 +52,8 @@ interface ContactDialogProps {
   organizationId: string;
   contact?: Contact; // If provided, edit mode
   onSuccess?: (contact: Contact) => void;
+  /** Prefills a new contact's company, e.g. "Add person" from a company's row. */
+  defaultCompany?: { id: string; name: string };
 }
 
 export const ContactDialog = ({
@@ -59,6 +62,7 @@ export const ContactDialog = ({
   organizationId,
   contact,
   onSuccess,
+  defaultCompany,
 }: ContactDialogProps) => {
   const isEditMode = !!contact;
 
@@ -67,6 +71,7 @@ export const ContactDialog = ({
     emails: [''],
     phones: [{ number: '', type: 'Mobile' }],
     company_name: '',
+    company_id: null,
     contact_type: '',
     addresses: [''],
     notes: '',
@@ -80,6 +85,7 @@ export const ContactDialog = ({
   const [showMore, setShowMore] = useState(false);
 
   const createContact = useCreateContact(organizationId);
+  const resolveCompany = useResolveCompany(organizationId);
   const updateContact = useUpdateContact();
 
   useEffect(() => {
@@ -173,6 +179,7 @@ export const ContactDialog = ({
         emails: contact.emails.length > 0 ? contact.emails : [''],
         phones: formattedPhones,
         company_name: contact.company_name || '',
+        company_id: contact.company_id ?? null,
         contact_type: contact.contact_type || '',
         addresses: contact.addresses && contact.addresses.length > 0 ? contact.addresses : [''],
         notes: contact.notes || '',
@@ -190,7 +197,8 @@ export const ContactDialog = ({
         full_name: '',
         emails: [''],
         phones: [{ number: '', type: 'Mobile' }],
-        company_name: '',
+        company_name: defaultCompany?.name ?? '',
+        company_id: defaultCompany?.id ?? null,
         contact_type: '',
         addresses: [''],
         notes: '',
@@ -201,7 +209,7 @@ export const ContactDialog = ({
     }
     setErrors({});
     setPhoneErrors([]);
-  }, [contact, open]);
+  }, [contact, open, defaultCompany?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- name follows id
 
   const validateForm = (): boolean => {
     const newErrors: Partial<Record<keyof CreateContactInput, string>> = {};
@@ -275,8 +283,13 @@ export const ContactDialog = ({
           }
         });
 
+      // A typed company name that isn't on file yet is created now, so every contact links to a real company.
+      const company = await resolveCompany({ id: formData.company_id ?? null, name: formData.company_name ?? '' });
+
       const cleanedData: CreateContactInput = {
         ...formData,
+        company_id: company.id,
+        company_name: company.name,
         emails: formData.emails.filter(email => email.trim()),
         phones: cleanedPhones.length > 0 ? cleanedPhones : undefined,
         addresses: formData.addresses?.filter(address => address.trim()),
@@ -378,15 +391,6 @@ export const ContactDialog = ({
     }
   };
 
-  const handlePhoneTypeChange = (index: number, value: string) => {
-    setFormData(prev => {
-      const newPhones = [...(prev.phones || [])];
-      const currentPhone = newPhones[index] || { number: '', type: 'Mobile' };
-      newPhones[index] = { number: currentPhone.number, type: value };
-      return { ...prev, phones: newPhones };
-    });
-  };
-
   const addPhone = () => {
     setFormData(prev => ({
       ...prev,
@@ -416,7 +420,7 @@ export const ContactDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[850px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isEditMode ? 'Edit Contact' : 'Add New Contact'}</DialogTitle>
           <DialogDescription>
@@ -442,7 +446,7 @@ export const ContactDialog = ({
                       setCustomType(e.target.value);
                       handleChange('contact_type', e.target.value);
                     }}
-                    placeholder="Enter custom type"
+                    placeholder="e.g. Architect"
                     className={errors.contact_type ? 'border-red-500' : ''}
                   />
                   <button
@@ -526,7 +530,7 @@ export const ContactDialog = ({
                 id="full_name"
                 value={formData.full_name}
                 onChange={(e) => handleChange('full_name', e.target.value)}
-                placeholder="John Doe"
+                placeholder="Jane Hartwell"
                 className={errors.full_name ? 'border-red-500' : ''}
                 required
               />
@@ -538,19 +542,18 @@ export const ContactDialog = ({
             {/* Company Name */}
             <div className="space-y-2">
               <Label htmlFor="company_name">Company</Label>
-              <Input
+              <CompanyPicker
                 id="company_name"
-                value={formData.company_name}
-                onChange={(e) => handleChange('company_name', e.target.value)}
-                placeholder="Acme Corp"
+                organizationId={organizationId}
+                value={{ id: formData.company_id ?? null, name: formData.company_name ?? '' }}
+                onChange={c => setFormData(prev => ({ ...prev, company_id: c.id, company_name: c.name }))}
               />
             </div>
           </div>
 
-          {/* Row 3: Phone and Email on same line */}
-          <div className="grid grid-cols-5 gap-4">
-            {/* Phone Numbers - 3 columns (60%) */}
-            <div className="col-span-3 space-y-2">
+          {/* Row 3: Phone and Email, equal halves; stacked on phones */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
               {(formData.phones || []).map((phone, index) => {
                 const countryInfo = phone.number ? getCountryFromPhone(phone.number) : null;
 
@@ -603,7 +606,7 @@ export const ContactDialog = ({
                           type="tel"
                           value={phone.number}
                           onChange={(e) => handlePhoneNumberChange(index, e.target.value)}
-                          placeholder="+1 (201) 555-0400"
+                          placeholder="(813) 555-0142"
                           className={`${phoneErrors[index] ? 'border-red-500' : ''} ${countryInfo ? 'pr-32' : ''}`}
                         />
                         {countryInfo && (
@@ -613,21 +616,6 @@ export const ContactDialog = ({
                           </div>
                         )}
                       </div>
-                      <Select
-                        value={phone.type}
-                        onValueChange={(value) => handlePhoneTypeChange(index, value)}
-                      >
-                        <SelectTrigger className="w-24">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {PHONE_TYPES.map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {type}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                       {(formData.phones || []).length > 1 && (
                         <Button
                           type="button"
@@ -651,8 +639,7 @@ export const ContactDialog = ({
               )}
             </div>
 
-            {/* Email Addresses - 2 columns (40%) */}
-            <div className="col-span-2 space-y-2">
+            <div className="space-y-2">
               {formData.emails.map((email, index) => (
                 <div key={index} className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -678,7 +665,7 @@ export const ContactDialog = ({
                       type="email"
                       value={email}
                       onChange={(e) => handleArrayFieldChange('emails', index, e.target.value)}
-                      placeholder="john@example.com"
+                      placeholder="jane@hartwell.com"
                       className={errors.emails ? 'border-red-500' : ''}
                     />
                     {formData.emails.length > 1 && (
@@ -754,7 +741,7 @@ export const ContactDialog = ({
                           label=""
                           value={address}
                           onChange={(value) => handleArrayFieldChange('addresses', index, value)}
-                          placeholder="123 Main St, City, State ZIP"
+                          placeholder="Start typing an address…"
                           id={`address_${index}`}
                           className="w-full"
                         />
@@ -782,7 +769,7 @@ export const ContactDialog = ({
                   id="notes"
                   value={formData.notes}
                   onChange={(e) => handleChange('notes', e.target.value)}
-                  placeholder="Additional notes about this contact..."
+                  placeholder="Site super on Harbor Point; prefers text before 7am"
                   rows={3}
                 />
               </div>

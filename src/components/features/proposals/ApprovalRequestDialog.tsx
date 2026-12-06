@@ -64,19 +64,19 @@ export function ApprovalRequestDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-md">
+      <AlertDialogContent className="max-w-sm">
         <AlertDialogHeader>
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5 text-amber-600" />
             </div>
-            <AlertDialogTitle className="text-lg">
-              Approval Required
+            <AlertDialogTitle>
+              Approval required
             </AlertDialogTitle>
           </div>
-          <AlertDialogDescription className="text-sm text-gray-600">
+          <AlertDialogDescription>
             {proposalNumber ? (
-              <>Submitting <span className="font-medium text-gray-900">{proposalNumber}</span> requires approval from an admin.</>
+              <>Submitting <span className="font-medium text-[var(--content-header-text)]">{proposalNumber}</span> requires approval from an admin.</>
             ) : (
               <>This action requires approval from an admin before it can be completed.</>
             )}
@@ -84,12 +84,12 @@ export function ApprovalRequestDialog({
         </AlertDialogHeader>
 
         <div className="py-4">
-          <Label htmlFor="approval-comment" className="text-sm font-medium text-gray-700">
-            Comment <span className="text-gray-400 font-normal">(optional)</span>
+          <Label htmlFor="approval-comment" className="text-sm font-medium text-[var(--content-muted-text)]">
+            Comment <span className="text-[var(--content-muted-text)] font-normal">(optional)</span>
           </Label>
           <Textarea
             id="approval-comment"
-            placeholder="Add a note for the reviewer..."
+            placeholder="e.g. Margin is under 30% because of the freight"
             value={comment}
             onChange={(e) => { setComment(e.target.value); setError(null); }}
             className="mt-2 resize-none"

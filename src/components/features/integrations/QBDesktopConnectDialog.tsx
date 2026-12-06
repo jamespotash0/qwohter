@@ -112,7 +112,7 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[550px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <img
@@ -135,7 +135,7 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
           <>
             <div className="space-y-4 py-4">
               {/* Instructions */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-900">
+              <div className="bg-[var(--accent-cream)] border border-[var(--line)] rounded-[var(--radius-menu)] p-4 text-sm text-blue-900">
                 <h4 className="font-medium mb-2">Before you begin:</h4>
                 <ul className="space-y-2 ml-4 list-disc">
                   <li>Make sure QuickBooks Desktop is installed on your computer</li>
@@ -146,7 +146,7 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
                         href="https://quickbooks.intuit.com/learn-support/en-us/help-article/install-products/set-quickbooks-web-connector/L4Vp7VI44_US_en_US"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center text-blue-700 hover:text-blue-800 underline font-medium"
+                        className="inline-flex items-center text-[var(--brand-coral-ink)] hover:text-blue-800 underline font-medium"
                       >
                         Download Web Connector
                         <svg className="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -169,10 +169,10 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
                     id="company_file_name"
                     value={formData.company_file_name}
                     onChange={(e) => handleInputChange('company_file_name', e.target.value)}
-                    placeholder="e.g., MyCompany.qbw"
+                    placeholder="e.g. Hartwell Interiors.qbw"
                     className="mt-1"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-[var(--content-muted-text)] mt-1">
                     The name of your QuickBooks company file
                   </p>
                 </div>
@@ -185,10 +185,10 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
                     id="username"
                     value={formData.username}
                     onChange={(e) => handleInputChange('username', e.target.value)}
-                    placeholder="Choose a username"
+                    placeholder="e.g. qwohter-sync"
                     className="mt-1"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-[var(--content-muted-text)] mt-1">
                     Create a username for Web Connector authentication
                   </p>
                 </div>
@@ -205,14 +205,14 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
                     placeholder="Create a secure password"
                     className="mt-1"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-[var(--content-muted-text)] mt-1">
                     This password will be used by Web Connector to authenticate
                   </p>
                 </div>
 
                 <div>
                   <Label htmlFor="sync_frequency">Sync Frequency (minutes)</Label>
-                  <Input
+                  <Input placeholder="e.g. 15"
                     id="sync_frequency"
                     type="number"
                     value={formData.sync_frequency_minutes}
@@ -223,7 +223,7 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
                     max="1440"
                     className="mt-1"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-[var(--content-muted-text)] mt-1">
                     How often Web Connector should check for updates (5-1440 minutes)
                   </p>
                 </div>
@@ -271,15 +271,15 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
 
               {/* Instructions */}
               <div className="space-y-3 text-sm">
-                <h4 className="font-medium text-gray-900 dark:text-white">
+                <h4 className="font-medium text-[var(--content-header-text)] dark:text-white">
                   Final Steps:
                 </h4>
-                <ol className="space-y-2 ml-4 list-decimal text-gray-600 dark:text-gray-400">
+                <ol className="space-y-2 ml-4 list-decimal text-[var(--content-muted-text)]">
                   <li>Download the .QWC configuration file below</li>
                   <li><strong>Double-click</strong> the downloaded .QWC file to launch Web Connector</li>
                   <li>Enter your credentials:
                     <ul className="ml-4 mt-1 list-disc text-xs">
-                      <li>Username: <code className="bg-gray-100 px-1 py-0.5 rounded">{formData.username}</code></li>
+                      <li>Username: <code className="bg-[var(--accent-cream)] px-1 py-0.5 rounded">{formData.username}</code></li>
                       <li>Password: (the password you created above)</li>
                     </ul>
                   </li>
@@ -287,13 +287,13 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
                   <li>Web Connector will sync automatically every {formData.sync_frequency_minutes} minutes</li>
                 </ol>
 
-                <div className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+                <div className="text-xs text-[var(--content-muted-text)] mt-3">
                   <strong>Need help?</strong>{' '}
                   <a
                     href="https://quickbooks.intuit.com/learn-support/en-us/help-article/install-products/set-quickbooks-web-connector/L4Vp7VI44_US_en_US"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-700 underline"
+                    className="text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] underline"
                   >
                     View Intuit's official setup guide
                   </a>
@@ -312,7 +312,7 @@ export const QBDesktopConnectDialog: React.FC<QBDesktopConnectDialogProps> = ({
               </div>
 
               {/* Help Text */}
-              <div className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-xs text-gray-600 dark:text-gray-400">
+              <div className="bg-[var(--accent-cream)] border border-[var(--line)] rounded-[var(--radius-menu)] p-4 text-xs text-[var(--content-muted-text)]">
                 <p className="font-medium mb-1">Need help?</p>
                 <p>
                   After downloading, you can find the Web Connector in your Windows Start Menu

@@ -162,6 +162,14 @@ export async function updateCompany(
   return data;
 }
 
+/** Contacts and proposals keep their rows; their link to the company is cleared (ON DELETE SET NULL). */
+export async function deleteCompanies(ids: string[]): Promise<void> {
+  const { data, error } = await supabase.from('companies').delete().in('id', ids).select('id');
+  if (error) throw new Error(`Failed to delete companies: ${error.message}`);
+  // RLS lets only owners and admins delete; anyone else gets zero rows back, not an error.
+  if ((data?.length ?? 0) < ids.length) throw new Error('Only owners and admins can delete companies.');
+}
+
 // ============================================================================
 // Helpers
 // ============================================================================

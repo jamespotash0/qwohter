@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import { PageContent } from "@/components/common/layout";
+import { OpenAsPanelButton } from "@/components/features/panels/OpenAsPanelButton";
 import { FileText } from "lucide-react";
 import { useProposals } from "@/hooks/queries/useProposals";
+import { useBidsList } from "@/hooks/queries/useBids";
+import { withAllQuoteDetails } from "@/utils/bidProposalRows";
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { useUser } from "@/auth";
 import { filterMainVersionProposals } from "@/utils/analyticsCalculations";
@@ -15,48 +18,47 @@ import { AnalyticsPipelineTab } from "@/components/features/analytics/AnalyticsP
 import { AnalyticsProductsTab } from "@/components/features/analytics/AnalyticsProductsTab";
 import { AnalyticsSourcesTab } from "@/components/features/analytics/AnalyticsSourcesTab";
 
-/**
- * Analytics Dashboard - Tabbed Performance Tracking
- *
- * Tabs:
- * - Overview: KPI cards, time-series charts, status breakdown
- * - Pipeline: Velocity metrics, time-to-win distribution, stale proposals
- * - Products: Product type and model breakdown
- * - Sources: Source performance, category, project type, location, work classification
- */
+// Page tokens, not shadcn's --muted/--card: index.css pins those to light values, so dark mode lost the selected tab.
+const tabClass = '';
+
+// Analytics: Overview, Pipeline, Products and Sources tabs over the main version of each proposal.
 const Analytics = () => {
   const user = useUser();
   const { organization: currentOrganization } = useCurrentOrganization(user?.id || '');
-  const { data: proposals = [], isLoading: proposalsLoading } = useProposals(currentOrganization?.id);
+  const { data: proposals = [], isLoading: rowsLoading } = useProposals(currentOrganization?.id);
+  // Quote-flow rows keep their money on the current version, not total_value.
+  const { data: quoteDetails = [], isLoading: detailsLoading } = useBidsList(currentOrganization?.id);
+  const proposalsLoading = rowsLoading || detailsLoading;
   const [searchParams] = useSearchParams();
 
   const mainVersionProposals = useMemo(() => {
-    return filterMainVersionProposals(proposals);
-  }, [proposals]);
+    return filterMainVersionProposals(withAllQuoteDetails(proposals, quoteDetails));
+  }, [proposals, quoteDetails]);
 
   return (
     <PageContent
       title="Analytics"
       showPageHeader={true}
+      headerActions={<OpenAsPanelButton id="analytics" tooltip />}
     >
       {proposalsLoading ? (
         <div className="flex flex-col items-center justify-center py-20">
           <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mb-4" />
-          <p className="text-gray-600 dark:text-gray-400">Loading analytics data...</p>
+          <p className="text-sm text-[var(--content-muted-text)]">Loading analytics…</p>
         </div>
       ) : proposals.length === 0 ? (
         <div className="text-center py-12">
-          <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <p className="text-gray-600 mb-4">No proposals data available</p>
-          <p className="text-sm text-gray-500">Create some proposals to see analytics</p>
+          <FileText className="mx-auto mb-4 h-8 w-8 text-[var(--content-muted-text)]" aria-hidden />
+          <p className="mb-1 font-medium text-[var(--content-header-text)]">No proposals yet</p>
+          <p className="text-sm text-[var(--content-muted-text)]">Analytics fill in as you create and send proposals.</p>
         </div>
       ) : (
-        <Tabs defaultValue={searchParams.get("tab") ?? "overview"} className="w-full" onValueChange={(tab) => trackEvent('analytics_tab_viewed', { tab })}>
+        <Tabs defaultValue={searchParams.get("tab") ?? "overview"} className="w-full [container-type:inline-size]" onValueChange={(tab) => trackEvent('analytics_tab_viewed', { tab })}>
           <TabsList className="mb-6">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
-            <TabsTrigger value="products">Products</TabsTrigger>
-            <TabsTrigger value="sources">Sources</TabsTrigger>
+            <TabsTrigger value="overview" className={tabClass}>Overview</TabsTrigger>
+            <TabsTrigger value="pipeline" className={tabClass}>Pipeline</TabsTrigger>
+            <TabsTrigger value="products" className={tabClass}>Products</TabsTrigger>
+            <TabsTrigger value="sources" className={tabClass}>Sources</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">

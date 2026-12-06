@@ -114,8 +114,8 @@ export const DateRangePicker = ({
         <Button
           variant="outline"
           className={cn(
-            'justify-start text-left font-normal border-gray-200 dark:border-gray-700',
-            !value && 'text-gray-500',
+            'justify-start text-left font-normal border-[var(--line)]',
+            !value && 'text-[var(--content-muted-text)]',
             className
           )}
         >
@@ -129,11 +129,11 @@ export const DateRangePicker = ({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 bg-white dark:bg-gray-900" align="start">
+      <PopoverContent className="w-auto p-0" align="start">
         <div className="flex">
           {/* Quick presets */}
-          <div className="border-r border-gray-200 dark:border-gray-800 p-3 space-y-1">
-            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
+          <div className="border-r border-[var(--line)] p-3 space-y-1">
+            <p className="text-xs font-semibold text-[var(--content-muted-text)] mb-2">
               Quick Select
             </p>
             {quickPresets.map((preset) => (
@@ -155,7 +155,7 @@ export const DateRangePicker = ({
               selected={range}
               onSelect={handleSelect}
               numberOfMonths={2}
-              className="text-gray-900 dark:text-white"
+              className="text-[var(--content-header-text)] dark:text-white"
             />
           </div>
         </div>

@@ -163,7 +163,7 @@ export function WorkOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Schedule site work</DialogTitle>
           <DialogDescription>
@@ -241,7 +241,7 @@ export function WorkOrderDialog({
                   id="wo-sub"
                   value={subName}
                   onChange={e => setSubName(e.target.value)}
-                  placeholder="Who is doing it"
+                  placeholder="e.g. Bayshore Install Co."
                   className="h-9"
                 />
               </div>
@@ -249,32 +249,32 @@ export function WorkOrderDialog({
           </div>
 
           {/* What actually sinks an install day. */}
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+          <div className="rounded-[var(--radius-menu)] border border-[var(--line)] p-3 space-y-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-[var(--content-muted-text)]">
               Site
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="wo-site" className="text-xs">Name</Label>
-                <Input id="wo-site" value={siteName} onChange={e => setSiteName(e.target.value)} className="h-9" />
+                <Input placeholder="e.g. 1200 Bayshore Blvd" id="wo-site" value={siteName} onChange={e => setSiteName(e.target.value)} className="h-9" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="wo-city" className="text-xs">City</Label>
-                <Input id="wo-city" value={siteCity} onChange={e => setSiteCity(e.target.value)} className="h-9" />
+                <Input placeholder="e.g. Tampa" id="wo-city" value={siteCity} onChange={e => setSiteCity(e.target.value)} className="h-9" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="wo-state" className="text-xs">State</Label>
-                <Input id="wo-state" value={siteState} onChange={e => setSiteState(e.target.value)} className="h-9" />
+                <Input placeholder="e.g. FL" id="wo-state" value={siteState} onChange={e => setSiteState(e.target.value)} className="h-9" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="wo-contact" className="text-xs">Site contact</Label>
-                <Input id="wo-contact" value={contactName} onChange={e => setContactName(e.target.value)} className="h-9" />
+                <Input placeholder="e.g. Dana Ruiz" id="wo-contact" value={contactName} onChange={e => setContactName(e.target.value)} className="h-9" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="wo-phone" className="text-xs">Phone</Label>
-                <Input id="wo-phone" value={contactPhone} onChange={e => setContactPhone(e.target.value)} className="h-9" />
+                <Input placeholder="(813) 555-0142" id="wo-phone" value={contactPhone} onChange={e => setContactPhone(e.target.value)} className="h-9" />
               </div>
             </div>
             <div className="space-y-1.5">
@@ -295,13 +295,13 @@ export function WorkOrderDialog({
           <div className="space-y-1.5">
             <p className="text-xs font-medium">
               What this visit installs
-              <span className="ml-1.5 font-normal text-gray-400">optional</span>
+              <span className="ml-1.5 font-normal text-[var(--content-muted-text)]">optional</span>
             </p>
             <LineEntries lines={entries} onChange={setEntries} quantityLabel="Quantity" />
           </div>
 
           {missingForSchedule && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
+            <div className="flex items-start gap-2 rounded-[var(--radius-menu)] border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
               <Warning className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <p className="text-sm text-amber-800 dark:text-amber-300">
                 A scheduled site visit needs a start, an end, and somebody to do
@@ -311,7 +311,7 @@ export function WorkOrderDialog({
           )}
 
           {!accessNotes.trim() && (
-            <p className="flex items-center gap-1.5 text-xs text-gray-500">
+            <p className="flex items-center gap-1.5 text-xs text-[var(--content-muted-text)]">
               <Users className="h-3.5 w-3.5" />
               No access notes yet — this is the field crews most often need and
               most often do not get.

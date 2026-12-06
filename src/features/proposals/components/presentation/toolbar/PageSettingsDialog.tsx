@@ -110,11 +110,11 @@ export function PageSettingsDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
+          <DialogTitle className="flex items-center gap-2">
             <FileText className="w-4 h-4" />
-            Page Settings
+            Page settings
           </DialogTitle>
         </DialogHeader>
 
@@ -131,10 +131,10 @@ export function PageSettingsDialog({
                     type="button"
                     onClick={() => handlePageSizeChange(key)}
                     className={cn(
-                      'px-3 py-2 text-xs rounded-md border transition-colors',
+                      'px-3 py-2 text-xs rounded-[var(--radius-menu-item)] border transition-colors',
                       localSettings.pageSize === key
                         ? 'bg-coral text-white border-coral'
-                        : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-coral'
+                        : 'bg-[var(--content-bg)] border-[var(--line)] hover:border-coral'
                     )}
                   >
                     {PAGE_SIZES[key].name}
@@ -151,10 +151,10 @@ export function PageSettingsDialog({
                   type="button"
                   onClick={() => handleOrientationChange('portrait')}
                   className={cn(
-                    'flex items-center justify-center gap-2 px-3 py-2 text-xs rounded-md border transition-colors',
+                    'flex items-center justify-center gap-2 px-3 py-2 text-xs rounded-[var(--radius-menu-item)] border transition-colors',
                     localSettings.orientation === 'portrait'
                       ? 'bg-coral text-white border-coral'
-                      : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-coral'
+                      : 'bg-[var(--content-bg)] border-[var(--line)] hover:border-coral'
                   )}
                 >
                   <ArrowsOutLineVertical className="w-4 h-4" />
@@ -164,10 +164,10 @@ export function PageSettingsDialog({
                   type="button"
                   onClick={() => handleOrientationChange('landscape')}
                   className={cn(
-                    'flex items-center justify-center gap-2 px-3 py-2 text-xs rounded-md border transition-colors',
+                    'flex items-center justify-center gap-2 px-3 py-2 text-xs rounded-[var(--radius-menu-item)] border transition-colors',
                     localSettings.orientation === 'landscape'
                       ? 'bg-coral text-white border-coral'
-                      : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-coral'
+                      : 'bg-[var(--content-bg)] border-[var(--line)] hover:border-coral'
                   )}
                 >
                   <ArrowsOutLineHorizontal className="w-4 h-4" />
@@ -181,8 +181,8 @@ export function PageSettingsDialog({
               <Label className="text-sm font-medium">Margins (inches)</Label>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs text-gray-500">Top</Label>
-                  <Input
+                  <Label className="text-xs text-[var(--content-muted-text)]">Top</Label>
+                  <Input placeholder="e.g. 1"
                     type="number"
                     step="0.25"
                     min="0"
@@ -193,8 +193,8 @@ export function PageSettingsDialog({
                   />
                 </div>
                 <div>
-                  <Label className="text-xs text-gray-500">Bottom</Label>
-                  <Input
+                  <Label className="text-xs text-[var(--content-muted-text)]">Bottom</Label>
+                  <Input placeholder="e.g. 1"
                     type="number"
                     step="0.25"
                     min="0"
@@ -205,8 +205,8 @@ export function PageSettingsDialog({
                   />
                 </div>
                 <div>
-                  <Label className="text-xs text-gray-500">Left</Label>
-                  <Input
+                  <Label className="text-xs text-[var(--content-muted-text)]">Left</Label>
+                  <Input placeholder="e.g. 1"
                     type="number"
                     step="0.25"
                     min="0"
@@ -217,8 +217,8 @@ export function PageSettingsDialog({
                   />
                 </div>
                 <div>
-                  <Label className="text-xs text-gray-500">Right</Label>
-                  <Input
+                  <Label className="text-xs text-[var(--content-muted-text)]">Right</Label>
+                  <Input placeholder="e.g. 1"
                     type="number"
                     step="0.25"
                     min="0"
@@ -234,11 +234,11 @@ export function PageSettingsDialog({
 
           {/* Right Column - Preview */}
           <div className="flex flex-col items-center justify-center">
-            <Label className="text-xs text-gray-500 mb-2">Preview</Label>
-            <div className="relative bg-gray-100 dark:bg-gray-800 rounded-lg p-4 flex items-center justify-center">
+            <Label className="text-xs text-[var(--content-muted-text)] mb-2">Preview</Label>
+            <div className="relative bg-[var(--accent-cream)] rounded-[var(--radius-menu)] p-4 flex items-center justify-center">
               {/* Page Preview */}
               <div
-                className="bg-white dark:bg-gray-900 shadow-md border border-gray-300 dark:border-gray-600 relative"
+                className="bg-[var(--content-bg)] shadow-md border border-[var(--line)] relative"
                 style={{
                   width: `${pageWidth * 96 * previewScale}px`,
                   height: `${pageHeight * 96 * previewScale}px`,
@@ -246,7 +246,7 @@ export function PageSettingsDialog({
               >
                 {/* Margin indicators */}
                 <div
-                  className="absolute border border-dashed border-blue-300 dark:border-blue-700"
+                  className="absolute border border-dashed border-[var(--line)]"
                   style={{
                     top: `${localSettings.margins.top * 96 * previewScale}px`,
                     left: `${localSettings.margins.left * 96 * previewScale}px`,
@@ -256,7 +256,7 @@ export function PageSettingsDialog({
                 />
                 {/* Content area indicator */}
                 <div
-                  className="absolute bg-gray-100 dark:bg-gray-800 opacity-50"
+                  className="absolute bg-[var(--accent-cream)] opacity-50"
                   style={{
                     top: `${localSettings.margins.top * 96 * previewScale}px`,
                     left: `${localSettings.margins.left * 96 * previewScale}px`,
@@ -266,28 +266,28 @@ export function PageSettingsDialog({
                 >
                   {/* Fake text lines */}
                   <div className="p-1 space-y-0.5">
-                    <div className="h-0.5 bg-gray-300 dark:bg-gray-600 w-3/4" />
-                    <div className="h-0.5 bg-gray-300 dark:bg-gray-600 w-full" />
-                    <div className="h-0.5 bg-gray-300 dark:bg-gray-600 w-5/6" />
-                    <div className="h-0.5 bg-gray-300 dark:bg-gray-600 w-full" />
+                    <div className="h-0.5 bg-gray-300 w-3/4" />
+                    <div className="h-0.5 bg-gray-300 w-full" />
+                    <div className="h-0.5 bg-gray-300 w-5/6" />
+                    <div className="h-0.5 bg-gray-300 w-full" />
                   </div>
                 </div>
               </div>
             </div>
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-[var(--content-muted-text)] mt-2">
               {PAGE_SIZES[localSettings.pageSize].name} • {pageWidth}" × {pageHeight}"
             </p>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between pt-4 border-t border-[var(--line)]">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={handleReset}
-            className="text-gray-500"
+            className="text-[var(--content-muted-text)]"
           >
             Reset to Default
           </Button>

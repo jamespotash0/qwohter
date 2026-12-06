@@ -20,13 +20,11 @@ User Action → notificationService.ts
 
 | Surface | Location | Notes |
 |---------|----------|-------|
-| Bell dropdown | `src/components/common/NotificationBell.tsx` | Lives in the app top bar. Red badge shows the unread count (`9+` above nine). Lists the six most recent, with "Mark all read", per-item dismiss, and a "View all" footer link. |
-| Notifications page | `src/pages/Notifications.tsx` (`/notifications`) | Full list with All/Unread filters, mark-all-read and clear-all. The "View all" target from the bell. |
+| Bell dropdown | `src/components/common/NotificationBell.tsx` | The bell row in the sidebar dock (and the phone top bar). A coral dot/count shows unread. Lists the six most recent, with "Mark all read", per-item dismiss, and an "Open panel" footer. |
+| Notifications panel | `src/components/features/notifications/NotificationList.tsx`, hosted by the shared panel host | Full feed with All/Unread, mark-all-read and clear-all. One of the app's side panels (`usePanels`, id `notifications`): floats as a card you drag by its header, pins into the right dock (pin button, or drop it on the edge), shares the dock as a tab when other panels are pinned, and closes with X. The header badge is the unread count. See [Panels](../architecture/APP_SHELL.md#panels). |
+| `/notifications` | `src/pages/Notifications.tsx` | Old links: opens the panel and returns to the last page. |
 
-The dashboard no longer carries a notifications column — the bell and the
-`/notifications` page are the only surfaces. Emoji-per-type mapping is shared
-between both via `src/lib/notificationDisplay.ts`.
-
+Type icons come from `src/lib/notificationDisplay.tsx` (Phosphor icons in a small tinted badge: green for wins, red for problems, neutral otherwise).
 
 ### Data Model
 

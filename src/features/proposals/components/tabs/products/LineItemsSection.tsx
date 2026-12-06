@@ -214,35 +214,35 @@ function PricingLinkedBadge({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-52 p-3">
         <div className="space-y-2">
-          <div className="flex items-center gap-2 pb-2 border-b border-gray-100 dark:border-gray-700">
+          <div className="flex items-center gap-2 pb-2 border-b border-[var(--line)]">
             <CurrencyDollar className="w-4 h-4 text-green-600" />
-            <span className="text-xs font-medium text-gray-900 dark:text-gray-100">
+            <span className="text-xs font-medium text-[var(--content-header-text)]">
               {linkedSection.name}
             </span>
           </div>
           <div className="space-y-1.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-500">Quantity:</span>
+              <span className="text-[var(--content-muted-text)]">Quantity:</span>
               <span className="font-medium">{linkedItem?.quantity || 1}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Unit Cost:</span>
+              <span className="text-[var(--content-muted-text)]">Unit Cost:</span>
               <span className="font-medium">{formatCurrency(linkedItem?.unitCost || 0)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Markup:</span>
+              <span className="text-[var(--content-muted-text)]">Markup:</span>
               <span className="font-medium">
                 {linkedItem?.markupType === 'percent'
                   ? `${linkedItem?.markupValue || 0}%`
                   : formatCurrency(linkedItem?.markupValue || 0)}
               </span>
             </div>
-            <div className="flex justify-between pt-1.5 border-t border-gray-100 dark:border-gray-700">
-              <span className="text-gray-700 dark:text-gray-300 font-medium">Total:</span>
+            <div className="flex justify-between pt-1.5 border-t border-[var(--line)]">
+              <span className="text-[var(--content-muted-text)] font-medium">Total:</span>
               <span className="font-semibold text-green-600">{formatCurrency(totalAmount)}</span>
             </div>
           </div>
-          <p className="text-xs text-gray-400 pt-1 italic">
+          <p className="text-xs text-[var(--content-muted-text)] pt-1 italic">
             Edit in Pricing tab
           </p>
         </div>
@@ -273,13 +273,13 @@ function AddToPricingPopover({
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 p-1">
-        <div className="text-xs font-medium text-gray-500 uppercase px-2 py-1">Add to Section</div>
+        <div className="text-xs font-medium text-[var(--content-muted-text)] uppercase px-2 py-1">Add to Section</div>
         {pricingSections.length === 0 ? (
           <button
             onClick={() => onAddToPricing(product)}
-            className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+            className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-[var(--accent-cream)] flex items-center gap-2"
           >
-            <Package className="w-3 h-3 text-gray-400" />
+            <Package className="w-3 h-3 text-[var(--content-muted-text)]" />
             <span>Create Merchandise</span>
           </button>
         ) : (
@@ -291,7 +291,7 @@ function AddToPricingPopover({
                 onClick={() => onAddToPricing(product, section.id)}
                 disabled={alreadyIn}
                 title={alreadyIn ? 'Already in this section' : undefined}
-                className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-gray-100 dark:hover:bg-gray-700 truncate disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-[var(--accent-cream)] truncate disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 {section.name}{alreadyIn && ' (added)'}
               </button>

@@ -112,13 +112,13 @@ export function CompleteWorkOrderDialog({
         </DialogHeader>
 
         {lines.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-gray-300 dark:border-gray-700 py-8 text-center text-sm text-gray-500">
+          <p className="rounded-[var(--radius-menu)] border border-dashed border-[var(--line)] py-8 text-center text-sm text-[var(--content-muted-text)]">
             This site visit covers no lines.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+          <div className="overflow-x-auto rounded-[var(--radius-menu)] border border-[var(--line)]">
             <table className="w-full min-w-[460px] text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-800/50 text-left text-xs uppercase tracking-wide text-gray-500">
+              <thead className="bg-[var(--accent-cream)] text-left text-xs uppercase tracking-wide text-[var(--content-muted-text)]">
                 <tr>
                   <th className="px-3 py-2.5">Work</th>
                   <th className="px-3 py-2.5 text-right">Planned</th>
@@ -133,16 +133,16 @@ export function CompleteWorkOrderDialog({
                   return (
                     <tr
                       key={line.id}
-                      className="border-t border-gray-100 dark:border-gray-700/50"
+                      className="border-t border-[var(--line)]"
                     >
-                      <td className="px-3 py-2 text-gray-900 dark:text-gray-100">
+                      <td className="px-3 py-2 text-[var(--content-header-text)]">
                         {line.description}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums text-gray-500">
+                      <td className="px-3 py-2 text-right tabular-nums text-[var(--content-muted-text)]">
                         {planned}
                       </td>
                       <td className="px-2 py-2">
-                        <Input
+                        <Input placeholder="e.g. 4"
                           type="number"
                           min={0}
                           value={done[line.id] ?? ''}
@@ -165,7 +165,7 @@ export function CompleteWorkOrderDialog({
         )}
 
         {totals.short > 0 && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
+          <div className="flex items-start gap-2 rounded-[var(--radius-menu)] border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
             <Warning className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <p className="text-sm text-amber-800 dark:text-amber-300">
               <span className="font-medium">{totals.short} left unfinished.</span>{' '}
@@ -178,9 +178,9 @@ export function CompleteWorkOrderDialog({
         <InlineError message={complete.error?.message} />
 
         <DialogFooter className="items-center gap-3 sm:justify-between">
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-[var(--content-muted-text)]">
             <CheckCircle className="mr-1.5 -mt-0.5 inline h-4 w-4" />
-            <span className="tabular-nums font-medium text-gray-900 dark:text-gray-100">
+            <span className="tabular-nums font-medium text-[var(--content-header-text)]">
               {totals.completed}
             </span>{' '}
             of {totals.planned} installed

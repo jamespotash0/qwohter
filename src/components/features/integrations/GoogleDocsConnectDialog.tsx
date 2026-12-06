@@ -175,8 +175,7 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent
-        className="sm:max-w-[520px] p-0 overflow-hidden border-0 shadow-2xl"
-        style={{ background: '#FFFEFA' }}
+        className="p-0 overflow-hidden"
       >
         {/* Header with gradient background */}
         <div
@@ -198,16 +197,16 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
           </div>
 
           {/* Close button */}
-          <button
+          <button aria-label="Close"
             onClick={handleClose}
-            className="absolute top-4 right-4 p-2 rounded-full hover:bg-[#171717]/5 transition-colors z-10"
+            className="absolute top-4 right-4 p-2 rounded-full hover:bg-[var(--accent-cream)] transition-colors z-10"
           >
-            <X className="w-5 h-5 text-[#171717]/50" />
+            <X className="w-5 h-5 text-[var(--content-muted-text)]" />
           </button>
 
           {/* Google icon */}
           <div className="relative z-10 mb-5">
-            <div className="w-14 h-14 rounded-2xl bg-white shadow-lg flex items-center justify-center border border-black/5">
+            <div className="w-14 h-14 rounded-[var(--radius-menu)] bg-[var(--content-bg)] shadow-lg flex items-center justify-center border border-black/5">
               <svg className="w-7 h-7" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
@@ -232,14 +231,12 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
           {/* Title & Description */}
           <div className="relative z-10">
             <h2
-              className="text-[24px] text-[#171717] tracking-[-0.01em] leading-tight mb-2"
-              style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 600 }}
+              className="text-lg font-semibold text-[var(--content-header-text)] leading-tight mb-2"
             >
               Connect Google Docs
             </h2>
             <p
-              className="text-[#171717]/60 text-sm leading-relaxed"
-              style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 400 }}
+              className="text-[var(--content-muted-text)] text-sm leading-relaxed"
             >
               Enable document generation for your entire organization
             </p>
@@ -253,8 +250,7 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
             <div className="flex items-center gap-2">
               <label
                 htmlFor="folderId"
-                className="text-sm text-[#171717]"
-                style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
+                className="text-sm font-medium text-[var(--content-header-text)]"
               >
                 Shared Folder ID
               </label>
@@ -265,31 +261,29 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
                     className="inline-flex focus:outline-none"
                     onFocus={(e) => e.preventDefault()}
                   >
-                    <HelpCircle className="w-4 h-4 text-[#171717]/30 hover:text-[#171717]/50 cursor-help" />
+                    <HelpCircle className="w-4 h-4 text-[var(--content-muted-text)] hover:text-[var(--content-muted-text)] cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent className="max-w-xs bg-[#171717] text-white border-0">
+                  <TooltipContent className="max-w-xs">
                     <p className="text-sm">The folder ID from your Google Drive URL:</p>
-                    <p className="text-xs mt-1.5 font-mono bg-white/10 p-1.5 rounded">
-                      drive.google.com/drive/folders/<span className="text-[#EE6C4D]">FOLDER_ID</span>
+                    <p className="text-xs mt-1.5 font-mono bg-[var(--accent-cream)] p-1.5 rounded">
+                      drive.google.com/drive/folders/<span className="text-[var(--brand-coral)]">FOLDER_ID</span>
                     </p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </div>
             <div className="relative">
-              <FolderOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#171717]/30" />
+              <FolderOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--content-muted-text)]" />
               <Input
                 id="folderId"
-                placeholder="Paste your folder ID here..."
+                placeholder="e.g. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
                 value={folderId}
                 onChange={(e) => setFolderId(e.target.value)}
-                className="pl-10 h-12 bg-[#f7f2e9]/50 border-[#171717]/10 rounded-xl placeholder:text-[#171717]/30 focus:border-[#EE6C4D] focus:ring-[#EE6C4D]/20"
-                style={{ fontFamily: 'Urbanist, sans-serif' }}
+                className="pl-10 h-12 bg-[var(--accent-cream)] border-[var(--line)] rounded-[var(--radius-menu)] placeholder:text-[var(--content-muted-text)] focus:border-[var(--brand-coral)] focus:ring-[#EE6C4D]/20"
               />
             </div>
             <p
-              className="text-xs text-[#171717]/50"
-              style={{ fontFamily: 'Urbanist, sans-serif' }}
+              className="text-xs font-medium text-[var(--content-muted-text)]"
             >
               Documents will be saved here. Share this folder with your team.
             </p>
@@ -298,8 +292,7 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
           {/* How it works */}
           <div className="space-y-3">
             <h4
-              className="text-xs uppercase tracking-wider text-[#171717]/40"
-              style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 600 }}
+              className="text-xs font-semibold uppercase tracking-wider text-[var(--content-muted-text)]"
             >
               How it works
             </h4>
@@ -312,21 +305,19 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
               ].map((item, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-2.5 p-3 rounded-xl bg-[#f7f2e9]/50"
+                  className="flex items-center gap-2.5 p-3 rounded-[var(--radius-menu)] bg-[var(--accent-cream)]"
                 >
                   <div
-                    className="w-6 h-6 rounded-full bg-[#EE6C4D]/10 flex items-center justify-center flex-shrink-0"
+                    className="w-6 h-6 rounded-full bg-[var(--accent-cream)] flex items-center justify-center flex-shrink-0"
                   >
                     <span
-                      className="text-xs text-[#EE6C4D]"
-                      style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 600 }}
+                      className="text-xs font-semibold text-[var(--brand-coral)]"
                     >
                       {item.icon}
                     </span>
                   </div>
                   <span
-                    className="text-xs text-[#171717]/70"
-                    style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
+                    className="text-xs font-medium text-[var(--content-muted-text)]"
                   >
                     {item.text}
                   </span>
@@ -336,11 +327,10 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
           </div>
 
           {/* Permissions Note */}
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-[#10B981]/5 border border-[#10B981]/10">
+          <div className="flex items-start gap-3 p-3 rounded-[var(--radius-menu)] bg-[#10B981]/5 border border-[#10B981]/10">
             <CheckCircle2 className="w-4 h-4 text-[#10B981] mt-0.5 flex-shrink-0" />
             <p
               className="text-xs text-[#065F46] leading-relaxed"
-              style={{ fontFamily: 'Urbanist, sans-serif' }}
             >
               <strong>Privacy first:</strong> We only access files created by this app and your basic profile. Your other files remain private.
             </p>
@@ -348,11 +338,10 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
 
           {/* Error Alert */}
           {error && (
-            <Alert className="border-[#EF4444]/20 bg-[#EF4444]/5 rounded-xl">
+            <Alert className="border-[#EF4444]/20 bg-[#EF4444]/5 rounded-[var(--radius-menu)]">
               <AlertCircle className="h-4 w-4 text-[#EF4444]" />
               <AlertDescription
                 className="text-[#991B1B] text-sm"
-                style={{ fontFamily: 'Urbanist, sans-serif' }}
               >
                 {error}
               </AlertDescription>
@@ -361,7 +350,7 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
 
           {/* Connecting State */}
           {isConnecting && (
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-[#EE6C4D]/5 border border-[#EE6C4D]/10">
+            <div className="flex items-center gap-3 p-4 rounded-[var(--radius-menu)] bg-[var(--accent-cream)] border border-[var(--line)]">
               <div className="flex items-center gap-1.5">
                 {[0, 1, 2].map((i) => (
                   <div
@@ -375,8 +364,7 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
                 ))}
               </div>
               <p
-                className="text-sm text-[#EE6C4D]"
-                style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
+                className="text-sm font-medium text-[var(--brand-coral)]"
               >
                 Complete authentication in the popup window...
               </p>
@@ -389,16 +377,14 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
           <button
             onClick={handleClose}
             disabled={isConnecting}
-            className="flex-1 h-12 border border-[#171717]/10 text-[#171717] hover:bg-[#171717]/5 rounded-full transition-all duration-200 disabled:opacity-50"
-            style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
+            className="flex-1 h-12 font-medium border border-[var(--line)] text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] rounded-full transition-all duration-200 disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             onClick={handleConnect}
             disabled={isConnecting}
-            className="flex-1 h-12 bg-coral hover:bg-coral-dark/90 text-white rounded-full transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98]"
-            style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 600 }}
+            className="flex-1 h-12 font-semibold bg-coral hover:bg-coral-dark/90 text-white rounded-full transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98]"
           >
             {isConnecting ? (
               <>

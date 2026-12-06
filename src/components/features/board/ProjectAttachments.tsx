@@ -148,16 +148,16 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
           {attachments.map((attachment) => (
             <div
               key={attachment.id}
-              className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors group"
+              className="flex items-center gap-2 p-2 bg-[var(--accent-cream)] rounded-[var(--radius-menu)] border border-[var(--line)] hover:bg-[var(--accent-cream)] transition-colors group"
             >
               <span className="text-lg flex-shrink-0">
                 {getFileIcon(attachment.file_type)}
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-gray-900 truncate">
+                <p className="text-xs font-medium text-[var(--content-header-text)] truncate">
                   {attachment.file_name}
                 </p>
-                <div className="flex items-center gap-2 text-xs text-gray-500">
+                <div className="flex items-center gap-2 text-xs text-[var(--content-muted-text)]">
                   <span>{formatFileSize(attachment.file_size)}</span>
                   {attachment.document_type !== 'other' && (
                     <>
@@ -176,9 +176,9 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
                   onClick={() => handleDownload(attachment.signed_url, attachment.file_name)}
                   className="h-6 w-6 p-0"
                 >
-                  <Download className="w-3.5 h-3.5 text-gray-600" />
+                  <Download className="w-3.5 h-3.5 text-[var(--content-muted-text)]" />
                 </Button>
-                <Button
+                <Button aria-label="Delete attachment"
                   variant="ghost"
                   size="sm"
                   onClick={() => handleDelete(attachment.id, attachment.file_name)}
@@ -192,8 +192,8 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
         </div>
       ) : (
         <div className="text-center py-4">
-          <FileText className="w-6 h-6 text-gray-300 mx-auto mb-1" />
-          <p className="text-xs text-gray-500">No documents attached</p>
+          <FileText className="w-6 h-6 text-[var(--content-muted-text)] mx-auto mb-1" />
+          <p className="text-xs text-[var(--content-muted-text)]">No documents attached</p>
         </div>
       )}
 
@@ -202,7 +202,7 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
         onClick={() => setIsModalOpen(true)}
         size="sm"
         variant="outline"
-        className="w-full text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+        className="w-full text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)]"
       >
         <Plus className="w-4 h-4 mr-1.5" />
         Add Document
@@ -210,9 +210,9 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
 
       {/* Upload Modal */}
       <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Document</DialogTitle>
+            <DialogTitle>Add document</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
@@ -228,7 +228,7 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
                 className="cursor-pointer"
               />
               {selectedFile && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-[var(--content-muted-text)]">
                   Selected: {selectedFile.name} ({formatFileSize(selectedFile.size)})
                 </p>
               )}
@@ -263,7 +263,7 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
               <Input
                 id="description"
                 type="text"
-                placeholder="Enter description..."
+                placeholder="e.g. Signed order acknowledgement"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={uploading}

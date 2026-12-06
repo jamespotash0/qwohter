@@ -19,7 +19,7 @@ export function UploadDialog({ open, onOpenChange, onFiles, onChoose, hint }: Pr
   const [over, setOver] = useState(false);
   return (
     <Dialog open={open} onOpenChange={o => { setOver(false); onOpenChange(o); }}>
-      <DialogContent className="max-w-lg gap-4 rounded-3xl p-6">
+      <DialogContent className="max-w-lg gap-4 p-6">
         <DialogTitle className="sr-only">Upload files or photos</DialogTitle>
         <div
           onDragOver={e => { e.preventDefault(); setOver(true); }}

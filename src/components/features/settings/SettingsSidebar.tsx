@@ -1,26 +1,21 @@
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft } from "@phosphor-icons/react";
 import { useSettingsGroups } from "./settingsTabs";
 import { trackEvent } from "@/lib/analytics";
+import { LAST_APP_PATH } from "@/components/common/layout/sidebarMotion";
 
-/**
- * Settings Secondary Sidebar
- *
- * A full-height panel flush against the main app sidebar — it sits beside it
- * rather than replacing it. Rendered by MainLayout (not by the Settings page)
- * so it can reach the edge of the shell instead of floating inside the page's
- * padding.
- *
- * Sections are bold headers with an icon; the entries under them are plain text
- * with the active one filled. Hover and active states reuse the main sidebar's
- * tokens, but the rows are deliberately smaller and tighter than the main nav —
- * this is a long list of sections, not a primary destination list. There is no
- * back button; the main app sidebar stays visible alongside.
- */
+/** Settings takes over the sidebar: a way back to where you were, then the sections. */
 export function SettingsSidebar() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const groups = useSettingsGroups();
-
   const activeTab = searchParams.get("tab") || "profile";
+
+  const goBack = () => {
+    let to = "/dashboard";
+    try { to = sessionStorage.getItem(LAST_APP_PATH) || to; } catch { /* private mode */ }
+    navigate(to);
+  };
 
   const handleTabChange = (tabId: string) => {
     trackEvent("settings_tab_viewed", { tab: tabId });
@@ -28,32 +23,39 @@ export function SettingsSidebar() {
   };
 
   return (
-    <aside className="w-56 flex-shrink-0 h-full overflow-y-auto rounded-tl-lg bg-[var(--content-card-bg)] pb-6">
-      <nav className="px-2 pt-3 space-y-4">
+    <aside className="flex w-[--sidebar-width] flex-shrink-0 flex-col h-full overflow-y-auto bg-[var(--sidebar-bg)] pb-6">
+      <div className="px-2 pt-2">
+        <button
+          type="button"
+          onClick={goBack}
+          className="flex h-10 w-full items-center gap-2 rounded-[var(--sidebar-nav-border-radius)] pl-3 text-sm text-[var(--sidebar-nav-text)] transition-colors duration-[120ms] hover:bg-[var(--sidebar-nav-bg-hover)] hover:text-[var(--sidebar-nav-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40"
+        >
+          <ArrowLeft size={16} />
+          Back
+        </button>
+        <h1 className="px-3 pb-2 pt-4 text-lg font-semibold tracking-tight text-[var(--content-header-text)]">Settings</h1>
+      </div>
+
+      <nav className="space-y-5 px-2 pt-2" aria-label="Settings sections">
         {groups.map((group) => (
           <div key={group.label}>
-            <div className="flex items-center gap-2 px-3 pb-1.5 text-[var(--content-header-text)]">
-              <span className="text-[var(--sidebar-icon-default)]">{group.icon}</span>
-              <span className="text-[13px] font-semibold">{group.label}</span>
+            <div className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-nav-text)]">
+              {group.label}
             </div>
-
             <div className="space-y-px">
               {group.tabs.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    type="button"
                     onClick={() => handleTabChange(tab.id)}
                     aria-current={isActive ? "page" : undefined}
-                    className={`w-full h-8 flex items-center text-left px-3 text-[13px] tracking-tight transition-colors duration-200 ${
+                    className={`flex h-9 w-full items-center rounded-[var(--sidebar-nav-border-radius)] px-3 text-left text-sm tracking-tight transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40 ${
                       isActive
-                        ? "text-[var(--sidebar-nav-text-active)] font-medium"
-                        : "text-[var(--sidebar-nav-text)] hover:text-[var(--sidebar-nav-text-hover)] hover:bg-[var(--sidebar-nav-bg-hover)]"
+                        ? "bg-[var(--sidebar-nav-bg-active)] font-medium text-[var(--sidebar-nav-text-active)]"
+                        : "text-[var(--sidebar-nav-text)] hover:bg-[var(--sidebar-nav-bg-hover)] hover:text-[var(--sidebar-nav-text-hover)]"
                     }`}
-                    style={{
-                      borderRadius: "var(--sidebar-nav-border-radius)",
-                      ...(isActive ? { backgroundColor: "var(--sidebar-nav-bg-active)" } : {}),
-                    }}
                   >
                     {tab.label}
                   </button>

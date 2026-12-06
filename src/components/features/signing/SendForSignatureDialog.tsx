@@ -237,8 +237,8 @@ Please review the proposal and sign electronically by clicking the button below.
   if (sentSuccess) {
     return (
       <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className="sm:max-w-sm p-0 gap-0 overflow-hidden [&>button]:hidden">
-          <DialogTitle className="sr-only">Email Sent</DialogTitle>
+        <DialogContent className="max-w-sm p-0 gap-0 overflow-hidden [&>button]:hidden">
+          <DialogTitle className="sr-only">Email sent</DialogTitle>
           <div className="bg-green-50 dark:bg-green-900/20 p-8 text-center">
             <div className="w-14 h-14 rounded-full bg-green-100 dark:bg-green-800 flex items-center justify-center mx-auto mb-4">
               <Check className="w-7 h-7 text-green-600 dark:text-green-400" weight="bold" />
@@ -259,37 +259,37 @@ Please review the proposal and sign electronically by clicking the button below.
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-2xl p-0 gap-0 overflow-hidden [&>button]:hidden">
-        <DialogTitle className="sr-only">New Signature Request</DialogTitle>
+      <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden [&>button]:hidden">
+        <DialogTitle className="sr-only">New signature request</DialogTitle>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-          <h3 className="font-medium text-gray-900 dark:text-gray-100">New Signature Request</h3>
-          <button
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--line)] bg-[var(--accent-cream)]">
+          <h3 className="text-lg font-semibold text-[var(--content-header-text)]">New signature request</h3>
+          <button aria-label="Close"
             onClick={handleClose}
-            className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+            className="p-1 rounded hover:bg-[var(--line)] transition-colors"
           >
-            <X className="w-4 h-4 text-gray-500" />
+            <X className="w-4 h-4 text-[var(--content-muted-text)]" />
           </button>
         </div>
 
         {/* Email Form */}
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">
+        <div className="divide-y divide-[var(--line)]">
           {/* To field */}
           <div className="px-4 py-2">
             <div className="flex items-start gap-2">
-              <span className="text-sm text-gray-500 w-16 pt-1">To</span>
+              <span className="text-sm text-[var(--content-muted-text)] w-16 pt-1">To</span>
               <div className="flex-1">
                 {recipients.length > 0 && (
                   <div className="flex flex-wrap gap-1 mb-2">
                     {recipients.map((email) => (
                       <span
                         key={email}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs rounded-full"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-xs rounded-full"
                       >
                         {email}
-                        <button
+                        <button aria-label="Remove recipient"
                           onClick={() => removeRecipient(email)}
-                          className="hover:text-blue-900 dark:hover:text-blue-100"
+                          className="hover:text-blue-900"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -300,7 +300,7 @@ Please review the proposal and sign electronically by clicking the button below.
                 <div className="flex items-center gap-1">
                   <Input
                     type="email"
-                    placeholder={recipients.length ? 'Add another...' : 'client@company.com'}
+                    placeholder={recipients.length ? 'Add another...' : 'jane@hartwell.com'}
                     value={emailInput}
                     onChange={(e) => { setEmailInput(e.target.value); setRecipientError(null); }}
                     onKeyDown={handleEmailKeyDown}
@@ -310,9 +310,9 @@ Please review the proposal and sign electronically by clicking the button below.
                   {emailInput && (
                     <button
                       onClick={addRecipient}
-                      className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                      className="p-1 rounded hover:bg-[var(--accent-cream)]"
                     >
-                      <Plus className="w-4 h-4 text-gray-500" />
+                      <Plus className="w-4 h-4 text-[var(--content-muted-text)]" />
                     </button>
                   )}
                 </div>
@@ -323,9 +323,9 @@ Please review the proposal and sign electronically by clicking the button below.
 
           {/* Subject field (editable) */}
           <div className="flex items-center px-4 py-2">
-            <span className="text-sm text-gray-500 w-16">Subject</span>
+            <span className="text-sm text-[var(--content-muted-text)] w-16">Subject</span>
             <Input
-              placeholder="Email subject..."
+              placeholder="e.g. Proposal P-2041 for Hartwell Hall"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               className="border-0 shadow-none focus-visible:ring-0 px-0 h-8 text-sm"
@@ -333,30 +333,30 @@ Please review the proposal and sign electronically by clicking the button below.
           </div>
 
           {/* Message body - editable email content */}
-          <div className="px-4 py-3 bg-white dark:bg-gray-900">
-            <textarea
+          <div className="px-4 py-3 bg-[var(--content-bg)]">
+            <textarea placeholder="e.g. Hi Jane, here is the proposal for the ballroom divider."
               value={emailBody}
               onChange={(e) => setEmailBody(e.target.value)}
               rows={10}
-              className="w-full resize-none border border-gray-200 dark:border-gray-700 rounded-lg p-4 focus:ring-1 focus:ring-blue-500 focus:outline-none text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 leading-relaxed"
+              className="w-full resize-none border border-[var(--line)] rounded-[var(--radius-menu)] p-4 focus:ring-1 focus:ring-blue-500 focus:outline-none text-sm text-[var(--content-muted-text)] bg-[var(--content-bg)] leading-relaxed"
             />
 
             {/* Non-editable button preview */}
             <div className="mt-3 flex items-center gap-3">
-              <div className="bg-blue-600 text-white px-4 py-2 rounded-md font-semibold text-center text-sm">
+              <div className="bg-[var(--brand-coral)] text-white px-4 py-2 rounded-[var(--radius-menu-item)] font-semibold text-center text-sm">
                 Review & Sign Proposal
               </div>
-              <span className="text-xs text-gray-400">(Button added automatically)</span>
+              <span className="text-xs text-[var(--content-muted-text)]">(Button added automatically)</span>
             </div>
 
-            <p className="text-xs text-gray-400 mt-3">
+            <p className="text-xs text-[var(--content-muted-text)] mt-3">
               Footer: This is an automated message from Qwohter. If you have questions, please contact {organizationName} directly.
             </p>
           </div>
 
           {/* Info box explaining what happens */}
-          <div className="px-4 py-3 bg-blue-50 dark:bg-blue-900/20 border-t border-blue-100 dark:border-blue-800">
-            <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+          <div className="px-4 py-3 bg-[var(--accent-cream)] border-t border-[var(--line)]">
+            <p className="text-xs text-[var(--brand-coral-ink)] leading-relaxed">
               <strong>What happens next:</strong> Your proposal will be converted to PDF. The client will review and sign electronically.
               A signature page will be added to the final document with their signature, name, date, and IP address for legal compliance.
             </p>
@@ -364,17 +364,17 @@ Please review the proposal and sign electronically by clicking the button below.
         </div>
 
         {sendError && (
-          <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700">
+          <div className="px-4 py-2 border-t border-[var(--line)]">
             <InlineError message={sendError} />
           </div>
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--line)] bg-[var(--accent-cream)]">
           <div className="flex items-center gap-3">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                <button className="flex items-center gap-1 text-xs text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]">
                   Expires: {selectedExpiry?.label}
                   <CaretDown className="w-3 h-3" />
                 </button>
@@ -384,7 +384,7 @@ Please review the proposal and sign electronically by clicking the button below.
                   <DropdownMenuItem
                     key={option.value}
                     onClick={() => setExpiresInDays(option.value)}
-                    className={expiresInDays === option.value ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                    className={expiresInDays === option.value ? 'bg-[var(--accent-cream)]' : ''}
                   >
                     {option.label}
                   </DropdownMenuItem>
@@ -394,7 +394,7 @@ Please review the proposal and sign electronically by clicking the button below.
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                <button className="flex items-center gap-1 text-xs text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]">
                   <PenLine className="w-3 h-3" />
                   {signatureFallback === 'auto' ? 'Auto-detect' : signatureFallback === 'overlay' ? 'Last page' : 'Separate page'}
                   <CaretDown className="w-3 h-3" />
@@ -403,35 +403,35 @@ Please review the proposal and sign electronically by clicking the button below.
               <DropdownMenuContent align="start">
                 <DropdownMenuItem
                   onClick={() => setSignatureFallback('auto')}
-                  className={signatureFallback === 'auto' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                  className={signatureFallback === 'auto' ? 'bg-[var(--accent-cream)]' : ''}
                 >
                   <div>
                     <div className="font-medium">Auto-detect</div>
-                    <div className="text-xs text-gray-500">Place on signature line if found</div>
+                    <div className="text-xs text-[var(--content-muted-text)]">Place on signature line if found</div>
                   </div>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setSignatureFallback('overlay')}
-                  className={signatureFallback === 'overlay' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                  className={signatureFallback === 'overlay' ? 'bg-[var(--accent-cream)]' : ''}
                 >
                   <div>
                     <div className="font-medium">Bottom of last page</div>
-                    <div className="text-xs text-gray-500">Always place at bottom of document</div>
+                    <div className="text-xs text-[var(--content-muted-text)]">Always place at bottom of document</div>
                   </div>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setSignatureFallback('page')}
-                  className={signatureFallback === 'page' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                  className={signatureFallback === 'page' ? 'bg-[var(--accent-cream)]' : ''}
                 >
                   <div>
                     <div className="font-medium">Separate page</div>
-                    <div className="text-xs text-gray-500">Add a dedicated signature page</div>
+                    <div className="text-xs text-[var(--content-muted-text)]">Add a dedicated signature page</div>
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <span className="text-xs text-gray-400 flex items-center gap-1">
+            <span className="text-xs text-[var(--content-muted-text)] flex items-center gap-1">
               <BellRinging className="w-3 h-3" />
               {reminderDefaults.enabled
                 ? `Remind every ${reminderDefaults.intervalDays}d, up to ${reminderDefaults.maxReminders}x`

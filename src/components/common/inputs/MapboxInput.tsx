@@ -12,9 +12,11 @@ interface MapboxInputProps {
   id: string;
   required?: boolean;
   className?: string;
+  /** The picked suggestion itself, for callers that store the address in parts. */
+  onPick?: (feature: any) => void;
 }
 
-const MapboxInput = ({ label, value, onChange, placeholder, id, required = false, className = "" }: MapboxInputProps & {className?: string}) => {
+const MapboxInput = ({ label, value, onChange, placeholder, id, required = false, className = "", onPick }: MapboxInputProps & {className?: string}) => {
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [mapboxToken, setMapboxToken] = useState("");
@@ -94,6 +96,7 @@ const MapboxInput = ({ label, value, onChange, placeholder, id, required = false
 
   const handleSuggestionClick = (suggestion: any) => {
     onChange(suggestion.place_name.replace(/,\s*United States$/, ''));
+    onPick?.(suggestion);
     setSuggestions([]);
     setShowSuggestions(false);
   };

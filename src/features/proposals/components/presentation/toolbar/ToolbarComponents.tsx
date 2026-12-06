@@ -119,13 +119,13 @@ export function ColorPicker({
                 'w-6 h-6 rounded border transition-all',
                 color.value === currentColor && 'ring-2 ring-coral ring-offset-1',
                 !color.value &&
-                  'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 relative',
+                  'bg-[var(--content-bg)] border-[var(--line)] relative',
                 color.value && 'border-transparent'
               )}
               style={color.value ? { backgroundColor: color.value } : undefined}
             >
               {!color.value && (
-                <X className="w-4 h-4 text-gray-400 absolute inset-0 m-auto" />
+                <X className="w-4 h-4 text-[var(--content-muted-text)] absolute inset-0 m-auto" />
               )}
             </button>
           ))}
@@ -162,7 +162,7 @@ export function TableSelector({ onInsert }: TableSelectorProps) {
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-3" align="start">
-        <div className="text-xs text-gray-500 mb-2 text-center">
+        <div className="text-xs text-[var(--content-muted-text)] mb-2 text-center">
           {hoveredCell ? `${hoveredCell.row} × ${hoveredCell.col}` : 'Select size'}
         </div>
         <div
@@ -180,10 +180,10 @@ export function TableSelector({ onInsert }: TableSelectorProps) {
                   key={`${row}-${col}`}
                   type="button"
                   className={cn(
-                    'w-4 h-4 border rounded-sm transition-colors',
+                    'w-4 h-4 border rounded-[var(--radius-menu-item)] transition-colors',
                     isHighlighted
                       ? 'bg-coral/20 border-coral'
-                      : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600'
+                      : 'bg-[var(--content-bg)] border-[var(--line)]'
                   )}
                   onMouseEnter={() => setHoveredCell({ row, col })}
                   onMouseLeave={() => setHoveredCell(null)}

@@ -643,7 +643,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                   <MoreHorizontal className="h-4 w-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-white dark:bg-gray-800 border shadow-lg z-50">
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => onEditProposal(proposal)}>
                   <Edit3 className="mr-2 h-4 w-4" /> Open
                 </DropdownMenuItem>
@@ -659,7 +659,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-white dark:bg-gray-800 border shadow-lg z-50">
+            <DropdownMenuContent align="end">
               {!hasMultipleVersions && (
                 <>
                   <DropdownMenuItem onClick={() => { trackEvent('proposal_menu_action', { action: 'edit' }); onEditProposal(proposal); }}>
@@ -774,7 +774,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
             />
             <div className="absolute right-1 top-1/2 transform -translate-y-1/2 flex items-center space-x-1 z-10">
               {searchInput && (
-                <Button variant="ghost" size="sm" onClick={clearSearch} className="w-8 h-6 p-0 rounded-full">
+                <Button aria-label="Clear search" variant="ghost" size="sm" onClick={clearSearch} className="w-8 h-6 p-0 rounded-full">
                   <X className="w-3 h-3" />
                 </Button>
               )}
@@ -1096,7 +1096,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                                     <MoreHorizontal className="h-3.5 w-3.5" />
                                   </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="bg-white dark:bg-gray-800 border shadow-lg z-50">
+                                <DropdownMenuContent align="end">
                                   <DropdownMenuItem onClick={() => onEditProposal(version)}>
                                     <Edit3 className="mr-2 h-4 w-4" /> Edit
                                   </DropdownMenuItem>
@@ -1226,10 +1226,10 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           <AlertDialogHeader>
             <AlertDialogTitle>
               {deleteInfo?.type === 'group'
-                ? `Delete All ${deleteInfo.versionCount} Versions`
+                ? `Delete all ${deleteInfo.versionCount} versions?`
                 : deleteInfo?.type === 'version'
-                ? 'Delete Version'
-                : 'Delete Proposal'}
+                ? 'Delete version?'
+                : 'Delete proposal?'}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deleteInfo?.type === 'group' ? (
@@ -1269,9 +1269,9 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 }
                 setDeleteInfo(null);
               }}
-              className="bg-destructive hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleteInfo?.type === 'group' ? 'Delete All' : 'Delete'}
+              {deleteInfo?.type === 'group' ? 'Delete all versions' : deleteInfo?.type === 'version' ? 'Delete version' : 'Delete proposal'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1281,7 +1281,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
       <AlertDialog open={!!statusChangeConfirm} onOpenChange={() => setStatusChangeConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Change Status to {statusChangeConfirm?.newStatus}?</AlertDialogTitle>
+            <AlertDialogTitle>Change status to {statusChangeConfirm?.newStatus}?</AlertDialogTitle>
             <AlertDialogDescription>
               <strong>{statusChangeConfirm?.proposalNumber}</strong> is currently marked as <strong>{statusChangeConfirm?.currentStatus}</strong>.
               {statusChangeConfirm?.currentStatus === 'Won' && statusChangeConfirm?.newStatus === 'Rejected' && (
@@ -1305,7 +1305,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 }
               }}
             >
-              Yes, Change Status
+              Change status
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

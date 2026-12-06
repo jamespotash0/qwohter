@@ -12,8 +12,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      // Segmented control (iOS style): a pill track with a raised pill for the active segment.
-      "inline-flex h-9 items-center justify-center gap-0.5 rounded-full bg-muted p-0.5 text-muted-foreground",
+      "flex h-10 w-full items-end justify-start gap-6 border-b border-[var(--line)] text-[var(--content-muted-text)]",
       className
     )}
     {...props}
@@ -28,7 +27,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex h-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-medium ring-offset-background transition-all duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_3px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)]",
+      "relative -mb-px inline-flex h-10 items-center justify-center whitespace-nowrap border-b-2 border-transparent px-0.5 text-sm font-medium text-[var(--content-muted-text)] transition-colors duration-150 hover:text-[var(--content-header-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-[var(--brand-coral)] data-[state=active]:text-[var(--content-header-text)]",
       className
     )}
     {...props}

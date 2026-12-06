@@ -244,7 +244,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56" onPointerDownOutside={() => setColumnVisibilityOpen(false)}>
               <div className="p-2" onClick={(e) => e.stopPropagation()}>
-                <div className="text-xs text-gray-500 mb-2 font-medium">Show/Hide Columns</div>
+                <div className="text-xs text-[var(--content-muted-text)] mb-2 font-medium">Columns</div>
                 {table.getAllColumns()
                   .filter(column => column.getCanHide() && column.id !== 'select')
                   .map(column => (

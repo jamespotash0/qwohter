@@ -4,6 +4,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { AppTopBar } from './AppTopBar';
 import { SettingsSidebar } from '@/components/features/settings/SettingsSidebar';
+import { PanelHost } from '@/components/features/panels/PanelHost';
 import { useUser, useAuthStatus, useSignOut } from '@/auth';
 import { supabase } from '@/integrations/supabase/client';
 import { SubscriptionPaywall } from '@/components/common/SubscriptionPaywall';
@@ -272,8 +273,8 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
     );
   }
 
-  // Routes that get a secondary sidebar between the app sidebar and content
-  const hasSecondarySidebar = location.pathname.startsWith('/settings');
+  // Settings swaps the app sidebar for its own, with a way back.
+  const isSettings = location.pathname.startsWith('/settings');
 
   // Check if we need to wait for subscription check on protected routes
   const excludedPaths = ['/settings'];
@@ -296,15 +297,9 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
         <AppTopBar onLogout={handleLogout} />
 
         <div className="flex-1 flex overflow-hidden min-h-0">
-          <AppSidebar onLogout={handleLogout} />
+          {isSettings ? <SettingsSidebar /> : <AppSidebar onLogout={handleLogout} />}
 
-          {/* Secondary sidebar, flush against the app sidebar. Rendered here
-              rather than inside the page so it reaches the shell edge. */}
-          {hasSecondarySidebar && <SettingsSidebar />}
-
-          {/* Main Content - whichever panel comes first owns the rounded
-              corner, so the pair reads as one surface */}
-          <main className={`flex-1 min-w-0 overflow-hidden bg-[var(--content-bg)] ${hasSecondarySidebar ? '' : 'rounded-tl-lg'}`}>
+          <main className="flex-1 min-w-0 overflow-hidden bg-[var(--content-bg)] rounded-tl-lg">
             {/* Full width (boards and tables need it); gutters step 16/24/32px by breakpoint */}
             <div className="h-full pt-4 pb-8 space-y-4 overflow-auto px-4 md:px-6 lg:px-8">
               <div className="w-full">
@@ -314,6 +309,9 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
               </div>
             </div>
           </main>
+
+          {/* Pinned panels share one dock column here; floating ones portal to the body. */}
+          <PanelHost />
         </div>
       </div>
   );

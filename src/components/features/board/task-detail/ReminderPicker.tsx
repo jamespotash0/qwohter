@@ -550,8 +550,8 @@ export function ReminderPicker({
         <button
           type="button"
           className={cn(
-            'h-6 px-2 text-xs rounded-md flex items-center gap-1',
-            'bg-gray-50 hover:bg-gray-100 transition-colors',
+            'h-6 px-2 text-xs rounded-[var(--radius-menu-item)] flex items-center gap-1',
+            'bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] transition-colors',
             // Active scheduled reminder - amber with bell ringing
             hasReminder && reminderStatus === 'scheduled' && 'bg-amber-50 text-amber-600 hover:bg-amber-100',
             // Sent reminder - green with check
@@ -577,15 +577,15 @@ export function ReminderPicker({
 
       <PopoverContent className="w-72 p-0 z-[100]" align="start" sideOffset={5}>
         {/* Header */}
-        <div className="px-3 py-2 border-b border-gray-100">
+        <div className="px-3 py-2 border-b border-[var(--line)]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1">
-              <span className="text-xs font-medium text-gray-700">Reminder</span>
+              <span className="text-xs font-medium text-[var(--content-muted-text)]">Reminder</span>
               {dueDate && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Info className="w-3 h-3 text-gray-400 cursor-help" />
+                      <Info className="w-3 h-3 text-[var(--content-muted-text)] cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent side="right" className="max-w-[200px] text-xs">
                       Reminders are based on the task's due date. To change available reminder dates, update the due date.
@@ -598,7 +598,7 @@ export function ReminderPicker({
               <button
                 type="button"
                 onClick={() => setShowCancelConfirm(true)}
-                className="text-xs text-gray-400 hover:text-red-500 flex items-center gap-0.5"
+                className="text-xs text-[var(--content-muted-text)] hover:text-red-500 flex items-center gap-0.5"
               >
                 <X className="w-3 h-3" />
                 Cancel
@@ -619,15 +619,15 @@ export function ReminderPicker({
                   setShowCancelConfirm(false);
                   setIsOpen(false);
                 }}
-                className="p-0.5 rounded border border-gray-200 text-red-500 hover:text-red-700 hover:border-red-200 transition-colors"
+                className="p-0.5 rounded border border-[var(--line)] text-red-500 hover:text-red-700 hover:border-red-200 transition-colors"
                 title="Yes, cancel reminder"
               >
                 <Check className="w-3 h-3" weight="bold" />
               </button>
-              <button
+              <button aria-label="Keep reminder"
                 type="button"
                 onClick={() => setShowCancelConfirm(false)}
-                className="p-0.5 rounded border border-gray-200 text-gray-500 hover:text-gray-700 hover:border-gray-300 transition-colors"
+                className="p-0.5 rounded border border-[var(--line)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] hover:border-[var(--line)] transition-colors"
                 title="No, keep reminder"
               >
                 <X className="w-3 h-3" />
@@ -641,7 +641,7 @@ export function ReminderPicker({
           <div className={cn(
             'px-3 py-2 text-xs border-b',
             reminderStatus === 'sent' && 'bg-green-50 text-green-700 border-green-100',
-            reminderStatus === 'expired' && 'bg-gray-50 text-gray-600 border-gray-100'
+            reminderStatus === 'expired' && 'bg-[var(--accent-cream)] text-[var(--content-muted-text)] border-[var(--line)]'
           )}>
             <div className="flex items-center justify-between">
               <span>
@@ -678,17 +678,17 @@ export function ReminderPicker({
                 onClick={() => handlePresetSelect(opt.preset)}
                 className={cn(
                   'w-full flex items-center justify-between px-2 py-1.5 rounded text-left text-xs transition-colors',
-                  selectedPreset === opt.preset ? 'bg-amber-50 text-amber-700' : 'hover:bg-gray-50 text-gray-700'
+                  selectedPreset === opt.preset ? 'bg-amber-50 text-amber-700' : 'hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)]'
                 )}
               >
                 <span>{opt.label}</span>
-                <span className="text-xs text-gray-400">{opt.sublabel}</span>
+                <span className="text-xs text-[var(--content-muted-text)]">{opt.sublabel}</span>
               </button>
             ))}
 
             {/* Message when all presets are in the past */}
             {allPresetsInPast && (
-              <div className="px-2 py-2 text-xs text-gray-400 italic">
+              <div className="px-2 py-2 text-xs text-[var(--content-muted-text)] italic">
                 All preset dates are in the past. Use custom date below.
               </div>
             )}
@@ -699,16 +699,16 @@ export function ReminderPicker({
               onClick={() => handlePresetSelect('custom')}
               className={cn(
                 'w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors',
-                selectedPreset === 'custom' ? 'bg-amber-50 text-amber-700' : 'hover:bg-gray-50 text-gray-700'
+                selectedPreset === 'custom' ? 'bg-amber-50 text-amber-700' : 'hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)]'
               )}
             >
-              <CalendarBlank className="w-3.5 h-3.5 text-gray-400" />
+              <CalendarBlank className="w-3.5 h-3.5 text-[var(--content-muted-text)]" />
               Custom date & time...
             </button>
 
             {/* Clear reminder button - only when no option selected and reminder exists */}
             {selectedPreset === 'none' && hasReminder && !showCancelConfirm && (
-              <div className="pt-2 mt-2 border-t border-gray-100">
+              <div className="pt-2 mt-2 border-t border-[var(--line)]">
                 <Button
                   size="sm"
                   variant="outline"
@@ -724,12 +724,12 @@ export function ReminderPicker({
 
         {/* Time and Repeat settings - AFTER presets */}
         {dueDate && !showCustom && selectedPreset !== 'none' && (
-          <div className="px-3 py-2 border-t border-gray-100 space-y-2">
+          <div className="px-3 py-2 border-t border-[var(--line)] space-y-2">
             {/* Time selection with dropdowns */}
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-gray-400" />
-                <span className="text-xs text-gray-600">Reminder time</span>
+                <Clock className="w-3.5 h-3.5 text-[var(--content-muted-text)]" />
+                <span className="text-xs text-[var(--content-muted-text)]">Reminder time</span>
               </div>
               <div className="flex items-center gap-1">
                 {/* Hour */}
@@ -749,7 +749,7 @@ export function ReminderPicker({
                     ))}
                   </SelectContent>
                 </Select>
-                <span className="text-gray-400">:</span>
+                <span className="text-[var(--content-muted-text)]">:</span>
                 {/* Minute */}
                 <Select
                   value={timeComponents.minute}
@@ -793,8 +793,8 @@ export function ReminderPicker({
             {showRecurrenceDropdown && (
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <BellSimple className="w-3.5 h-3.5 text-gray-400" />
-                  <span className="text-xs text-gray-600">Repeat</span>
+                  <BellSimple className="w-3.5 h-3.5 text-[var(--content-muted-text)]" />
+                  <span className="text-xs text-[var(--content-muted-text)]">Repeat</span>
                 </div>
                 <Select
                   value={selectedRecurrence}
@@ -825,7 +825,7 @@ export function ReminderPicker({
 
             {/* Preview box */}
             {getPresetPreviewDate() && !isSelectedTimeInPast && (
-              <div className="bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+              <div className="bg-amber-50 border border-amber-200 rounded-[var(--radius-menu-item)] px-2.5 py-1.5">
                 <div className="flex items-center gap-1.5">
                   <BellRinging className="w-3.5 h-3.5 text-amber-600" weight="fill" />
                   <span className="text-xs font-medium text-amber-700">
@@ -851,11 +851,11 @@ export function ReminderPicker({
         {showCustom && (
           <div className="p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-500 uppercase tracking-wider">Custom Date</span>
+              <span className="text-xs text-[var(--content-muted-text)] uppercase tracking-wider">Custom Date</span>
               <button
                 type="button"
                 onClick={() => setShowCustom(false)}
-                className="text-xs text-gray-400 hover:text-gray-600"
+                className="text-xs text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]"
               >
                 ← Presets
               </button>
@@ -913,7 +913,7 @@ export function ReminderPicker({
                       ))}
                     </SelectContent>
                   </Select>
-                  <span className="text-gray-400">:</span>
+                  <span className="text-[var(--content-muted-text)]">:</span>
                   {/* Minute */}
                   <Select
                     value={timeComponents.minute}
@@ -955,7 +955,7 @@ export function ReminderPicker({
               {/* Recurrence dropdown for custom date - only show when options available */}
               {showCustomRecurrenceDropdown && (
                 <div className="space-y-1">
-                  <span className="text-xs text-gray-600">Repeat</span>
+                  <span className="text-xs text-[var(--content-muted-text)]">Repeat</span>
                   <Select
                     value={selectedRecurrence}
                     onValueChange={(value: ReminderRecurrence) => {
@@ -986,7 +986,7 @@ export function ReminderPicker({
 
             {/* Preview box for custom */}
             {customDate && !(customDate === todayStr && isSelectedTimeInPast) && (
-              <div className="bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+              <div className="bg-amber-50 border border-amber-200 rounded-[var(--radius-menu-item)] px-2.5 py-1.5">
                 <div className="flex items-center gap-1.5">
                   <BellRinging className="w-3.5 h-3.5 text-amber-600" weight="fill" />
                   <span className="text-xs font-medium text-amber-700">

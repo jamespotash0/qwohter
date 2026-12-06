@@ -79,7 +79,6 @@ supabase functions deploy bid-chat
 supabase functions deploy ask
 supabase functions deploy proposal-setup
 supabase functions deploy proposal-engine
-supabase functions deploy ai-workflow-agent
 supabase functions deploy track-shipment   # now reads shipments.project_id
 ```
 
@@ -133,3 +132,12 @@ psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/cleanup/remove_superseded_tables.s
 `pg_dump` fails with "no matching tables" for a table production lacks; drop
 that `-t` and re-run. The cleanup copies `project_attachments` again before
 dropping it, so files uploaded through the old frontend in the meantime are kept.
+
+Then retire the old AI assistant. The new frontend never calls it; the old one
+did, which is why this waits until `main` is live:
+
+```bash
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/cleanup/drop_legacy_ai_assistant.sql
+supabase functions delete ai-workflow-agent
+supabase functions delete ai-scheduled-analysis
+```

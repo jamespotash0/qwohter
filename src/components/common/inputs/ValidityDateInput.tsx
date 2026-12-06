@@ -195,7 +195,7 @@ export function ValidityDateInput({
         <div className="space-y-3">
           {/* Duration input */}
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-2">Duration</p>
+            <p className="text-xs font-medium text-[var(--content-muted-text)] mb-2">Duration</p>
             <div className="flex items-center gap-2">
               <Input
                 type="text"
@@ -203,10 +203,10 @@ export function ValidityDateInput({
                 pattern="[0-9]*"
                 value={daysInput}
                 onChange={(e) => handleDaysInputChange(e.target.value)}
-                placeholder="30"
+                placeholder="e.g. 30"
                 className="h-8 w-16 text-xs"
               />
-              <span className="text-xs text-gray-500">days from</span>
+              <span className="text-xs text-[var(--content-muted-text)]">days from</span>
               <Select value={referenceDate} onValueChange={(v) => handleReferenceDateChange(v as ReferenceDate)}>
                 <SelectTrigger className="h-8 flex-1 text-xs">
                   <SelectValue />
@@ -237,7 +237,7 @@ export function ValidityDateInput({
           {referenceDate === 'custom' && showCalendar && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-medium text-gray-500">Reference Date</p>
+                <p className="text-xs font-medium text-[var(--content-muted-text)]">Reference Date</p>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -252,7 +252,7 @@ export function ValidityDateInput({
                 selected={customDateObj}
                 onSelect={handleCustomDateSelect}
                 defaultMonth={customDateObj}
-                className="rounded-md border"
+                className="rounded-[var(--radius-menu-item)] border"
               />
             </div>
           )}
@@ -276,7 +276,7 @@ export function ValidityDateInput({
           {referenceDate !== 'custom' && showCalendar && (
             <div className="pt-2 border-t">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-medium text-gray-500">Select Date</p>
+                <p className="text-xs font-medium text-[var(--content-muted-text)]">Select Date</p>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -291,7 +291,7 @@ export function ValidityDateInput({
                 selected={selectedDate}
                 onSelect={handleDirectDateSelect}
                 defaultMonth={selectedDate}
-                className="rounded-md border"
+                className="rounded-[var(--radius-menu-item)] border"
               />
             </div>
           )}
@@ -301,16 +301,16 @@ export function ValidityDateInput({
             <div className="pt-2 border-t">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs">
-                  <CalendarBlank className="w-3.5 h-3.5 text-gray-400" />
-                  <span className="text-gray-500">Valid until:</span>
-                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                  <CalendarBlank className="w-3.5 h-3.5 text-[var(--content-muted-text)]" />
+                  <span className="text-[var(--content-muted-text)]">Valid until:</span>
+                  <span className="font-medium text-[var(--content-header-text)]">
                     {formatLocalDate(value)}
                   </span>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-2 text-xs text-gray-500 hover:text-red-600"
+                  className="h-6 px-2 text-xs text-[var(--content-muted-text)] hover:text-red-600"
                   onClick={() => {
                     onChange('');
                     setDays(0);

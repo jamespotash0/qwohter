@@ -7,6 +7,8 @@ import { groupProposalsByVersion } from "@/utils/proposalVersionGrouping";
 import { TrialExpiryModal } from "@/components/trial/TrialExpiryModal";
 import { supabase } from "@/integrations/supabase/client";
 import { AskThread } from "@/components/features/dashboard/AskThread";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Check } from "lucide-react";
 
 /**
  * Dashboard: the assistant, and nothing else.
@@ -157,30 +159,17 @@ const Dashboard = () => {
   // The shell scrolls the page; the chat must not, so fill exactly the content area (top bar 3.5rem + shell padding 3rem).
   return (
     <div className="flex h-[calc(100dvh-var(--shell-top)-3rem)] flex-col">
-      {/* Welcome Overlay for New Users */}
-      {showWelcomeOverlay && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-300"
-          onClick={() => setShowWelcomeOverlay(false)}
-        >
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 mx-4 max-w-md w-full text-center shadow-2xl animate-in zoom-in-95 duration-300">
-            <div className="w-20 h-20 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
-              <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-              Welcome to Qwohter!
-            </h2>
-            <p className="text-gray-600 dark:text-gray-300 mb-4">
-              Your 14-day free trial has started.
-            </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Enjoy full access to all features!
-            </p>
+      <Dialog open={showWelcomeOverlay} onOpenChange={setShowWelcomeOverlay}>
+        <DialogContent className="max-w-sm text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <Check className="h-6 w-6" />
           </div>
-        </div>
-      )}
+          <DialogHeader className="items-center pr-0 text-center">
+            <DialogTitle>Welcome to Qwohter</DialogTitle>
+            <DialogDescription>Your 14-day free trial has started, with full access to every feature.</DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
 
       <AskThread orgId={organizationId ?? undefined} greeting={`${greeting}${firstName ? `, ${firstName}` : ''}`} subline={subline} />
 

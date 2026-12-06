@@ -23,6 +23,7 @@ import { isQuoteProposal, withQuoteDetails } from '@/utils/bidProposalRows';
 import { createBid } from '@/services/bidsService';
 import { toast } from '@/components/ui/sonner';
 import { PageContent } from '@/components/common/layout';
+import { OpenAsPanelButton } from '@/components/features/panels/OpenAsPanelButton';
 import { EnhancedProposalsTable } from '@/components/features/proposals/table/EnhancedProposalsTable';
 import { groupProposalsByVersion } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
@@ -487,6 +488,7 @@ export default function Proposals() {
     <PageContent
       title="Proposals"
       showPageHeader
+      headerActions={<OpenAsPanelButton id="proposals" tooltip />}
       // Fit the viewport (top bar 3.5rem + frame padding 3rem) so only the table scrolls.
       className="!h-[calc(100dvh-var(--shell-top)-3rem)]"
     >

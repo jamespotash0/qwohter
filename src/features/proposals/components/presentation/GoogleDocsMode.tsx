@@ -467,11 +467,11 @@ export function GoogleDocsMode({
                   </TooltipTrigger>
                   <TooltipContent side="right" className="max-w-xs p-3">
                     <p className="font-medium mb-1">How it works</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                    <p className="text-xs text-[var(--content-muted-text)] mb-2">
                       Generate a professional proposal document using your template.
                       The document is created in your team's Google Drive with all proposal data filled in.
                     </p>
-                    <ul className="text-xs text-gray-500 dark:text-gray-400 space-y-1 list-disc list-inside">
+                    <ul className="text-xs text-[var(--content-muted-text)] space-y-1 list-disc list-inside">
                       <li>Select a template to use</li>
                       <li>Click "Generate" to create the doc</li>
                       <li>Edit directly in Google Docs</li>
@@ -640,7 +640,7 @@ export function GoogleDocsMode({
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-xs p-3">
                 <p className="font-medium mb-1">Presentation Document</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-xs text-[var(--content-muted-text)]">
                   This Google Doc was generated from your proposal data. Edit directly in the document,
                   or use the regenerate button to update with the latest proposal information.
                   Changes made in Google Docs are saved automatically.
@@ -807,7 +807,7 @@ export function GoogleDocsMode({
       <AlertDialog open={showUnlinkDialog} onOpenChange={setShowUnlinkDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unlink Document?</AlertDialogTitle>
+            <AlertDialogTitle>Unlink document?</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>
                 This will remove the link between this proposal and the Google Doc.
@@ -826,9 +826,9 @@ export function GoogleDocsMode({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleUnlinkConfirm}
-              className="bg-red-500 hover:bg-red-600 text-white"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Unlink Document
+              Unlink document
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

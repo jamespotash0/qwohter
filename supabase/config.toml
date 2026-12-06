@@ -13,10 +13,6 @@ project_id = "iukfjhzmjgvtxefhhshd"
 
 [functions.ai-product-extraction]
 verify_jwt = false
-[functions.ai-scheduled-analysis]
-verify_jwt = false
-[functions.ai-workflow-agent]
-verify_jwt = false
 [functions.check-due-notifications]
 verify_jwt = false
 [functions.check-google-doc]

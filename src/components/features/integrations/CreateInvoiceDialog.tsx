@@ -135,11 +135,11 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="w-5 h-5" />
-            Create Invoice
+            Create invoice
           </DialogTitle>
           <DialogDescription>
             Create an invoice in QuickBooks from quote #{quote.proposal_number}
@@ -191,31 +191,31 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
               {/* Proposal Summary */}
               {availableIntegrations.length > 0 && (
                 <>
-                  <Card className="bg-gray-50 dark:bg-gray-800">
+                  <Card className="bg-[var(--accent-cream)]">
                     <CardContent className="pt-6">
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">Proposal Number:</span>
+                          <span className="text-[var(--content-muted-text)]">Proposal Number:</span>
                           <span className="font-mono font-medium">
                             {quote.proposal_number}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">Customer:</span>
+                          <span className="text-[var(--content-muted-text)]">Customer:</span>
                           <span className="font-medium">
                             {quote.client_name || 'Unknown'}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">Project:</span>
+                          <span className="text-[var(--content-muted-text)]">Project:</span>
                           <span className="font-medium">
                             {quote.project_name || 'Untitled'}
                           </span>
                         </div>
-                        <div className="h-px bg-gray-200 dark:bg-gray-700 my-2"></div>
+                        <div className="h-px bg-[var(--line)] my-2"></div>
                         <div className="flex justify-between text-base font-semibold">
-                          <span className="text-gray-900 dark:text-white">Total Amount:</span>
-                          <span className="text-blue-600 dark:text-blue-400">
+                          <span className="text-[var(--content-header-text)] dark:text-white">Total Amount:</span>
+                          <span className="text-[var(--brand-coral-ink)]">
                             {formatCurrency(quote.total_value || 0)}
                           </span>
                         </div>
@@ -232,22 +232,22 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
                         onValueChange={(value) => setSelectedIntegration(value as IntegrationType)}
                       >
                         {availableIntegrations.includes('quickbooks_online') && (
-                          <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
+                          <div className="flex items-center space-x-2 border rounded-[var(--radius-menu)] p-3 hover:bg-[var(--accent-cream)] cursor-pointer">
                             <RadioGroupItem value="quickbooks_online" id="qbo" />
                             <Label htmlFor="qbo" className="flex-1 cursor-pointer">
                               <div className="font-medium">QuickBooks Online</div>
-                              <div className="text-xs text-gray-500">
+                              <div className="text-xs text-[var(--content-muted-text)]">
                                 Cloud-based, instant sync
                               </div>
                             </Label>
                           </div>
                         )}
                         {availableIntegrations.includes('quickbooks_desktop') && (
-                          <div className="flex items-center space-x-2 border rounded-lg p-3 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer">
+                          <div className="flex items-center space-x-2 border rounded-[var(--radius-menu)] p-3 hover:bg-[var(--accent-cream)] cursor-pointer">
                             <RadioGroupItem value="quickbooks_desktop" id="qbd" />
                             <Label htmlFor="qbd" className="flex-1 cursor-pointer">
                               <div className="font-medium">QuickBooks Desktop</div>
-                              <div className="text-xs text-gray-500">
+                              <div className="text-xs text-[var(--content-muted-text)]">
                                 Syncs via Web Connector
                               </div>
                             </Label>
@@ -264,7 +264,7 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
                       id="customer_memo"
                       value={customerMemo}
                       onChange={(e) => setCustomerMemo(e.target.value)}
-                      placeholder="Thank you for your business!"
+                      placeholder="e.g. Thank you for your business."
                       rows={2}
                       className="resize-none"
                     />
@@ -277,7 +277,7 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
                       id="private_notes"
                       value={privateNotes}
                       onChange={(e) => setPrivateNotes(e.target.value)}
-                      placeholder="Internal notes (not visible to customer)"
+                      placeholder="e.g. Retainage billed separately"
                       rows={2}
                       className="resize-none"
                     />
@@ -285,7 +285,7 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
 
                   {/* Desktop Sync Notice */}
                   {selectedIntegration === 'quickbooks_desktop' && (
-                    <Alert className="bg-blue-50 border-blue-200 text-blue-900">
+                    <Alert className="bg-[var(--accent-cream)] border-[var(--line)] text-blue-900">
                       <AlertCircle className="h-4 w-4" />
                       <AlertDescription>
                         Invoice will be queued and synced during the next Web Connector update
@@ -321,7 +321,7 @@ export const CreateInvoiceDialog: React.FC<CreateInvoiceDialogProps> = ({
                 ) : (
                   <>
                     <FileText className="w-4 h-4 mr-2" />
-                    Create Invoice
+                    Create invoice
                   </>
                 )}
               </Button>

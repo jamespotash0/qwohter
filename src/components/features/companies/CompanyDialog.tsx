@@ -29,43 +29,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import MapboxInput from '@/components/common/inputs/MapboxInput';
+import { addressFromMapbox, EMPTY_ADDRESS, formatAddress, parseAddress, type AddressParts as AddressFields } from '@/lib/address';
 import { useCreateCompany, useUpdateCompany } from '@/hooks/queries/useCompanies';
 import { InlineError } from '@/components/common/InlineError';
 import type { Company } from '@/services/companiesService';
-
-const COMPANY_TYPES = ['Customer', 'Prospect', 'Partner', 'Other'] as const;
-
-/** What a dealer actually puts on an invoice, most common first. */
-const PAYMENT_TERMS = [
-  'Net 30',
-  'Net 45',
-  'Net 60',
-  'Due on receipt',
-  '50% deposit, balance on completion',
-] as const;
-
-interface AddressFields {
-  line1: string;
-  line2: string;
-  city: string;
-  state: string;
-  postalCode: string;
-}
-
-const EMPTY_ADDRESS: AddressFields = {
-  line1: '',
-  line2: '',
-  city: '',
-  state: '',
-  postalCode: '',
-};
 
 interface CompanyDialogProps {
   open: boolean;
@@ -90,13 +58,14 @@ export function CompanyDialog({
 
   const [name, setName] = useState('');
   const [legalName, setLegalName] = useState('');
-  const [companyType, setCompanyType] = useState<string>('Customer');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
   const [billing, setBilling] = useState<AddressFields>(EMPTY_ADDRESS);
   const [shipping, setShipping] = useState<AddressFields>(EMPTY_ADDRESS);
+  // Each address is edited as one line; its parts are what gets saved.
+  const [billingText, setBillingText] = useState('');
+  const [shippingText, setShippingText] = useState('');
   const [shipSameAsBill, setShipSameAsBill] = useState(true);
-  const [paymentTerms, setPaymentTerms] = useState('Net 30');
   const [taxExempt, setTaxExempt] = useState(false);
   const [notes, setNotes] = useState('');
 
@@ -108,30 +77,33 @@ export function CompanyDialog({
     updateCompany.reset();
     setName(company?.name ?? '');
     setLegalName(company?.legal_name ?? '');
-    setCompanyType(company?.company_type ?? 'Customer');
     setPhone(company?.phone ?? '');
     setWebsite(company?.website ?? '');
-    setBilling({
+    const bill = {
       line1: company?.billing_address_line1 ?? '',
       line2: company?.billing_address_line2 ?? '',
       city: company?.billing_city ?? '',
       state: company?.billing_state ?? '',
       postalCode: company?.billing_postal_code ?? '',
-    });
-    setShipping({
+    };
+    const ship = {
       line1: company?.shipping_address_line1 ?? '',
       line2: company?.shipping_address_line2 ?? '',
       city: company?.shipping_city ?? '',
       state: company?.shipping_state ?? '',
       postalCode: company?.shipping_postal_code ?? '',
-    });
+    };
+    setBilling(bill);
+    setShipping(ship);
+    // Suite lives in its own field, so the one-line text leaves it out.
+    setBillingText(formatAddress({ ...bill, line2: '' }));
+    setShippingText(formatAddress({ ...ship, line2: '' }));
     // A new company starts linked; an existing one is judged on whether the two
     // addresses actually match today.
     setShipSameAsBill(
       !company ||
         (company.shipping_address_line1 ?? '') === (company.billing_address_line1 ?? '')
     );
-    setPaymentTerms(company?.payment_terms ?? 'Net 30');
     setTaxExempt(company?.tax_exempt ?? false);
     setNotes(company?.notes ?? '');
   }, [open, company]);
@@ -148,7 +120,6 @@ export function CompanyDialog({
       organization_id: organizationId,
       name: trimmedName,
       legal_name: legalName.trim() || null,
-      company_type: companyType,
       phone: phone.trim() || null,
       website: website.trim() || null,
       billing_address_line1: billing.line1.trim() || null,
@@ -161,7 +132,6 @@ export function CompanyDialog({
       shipping_city: shipFrom.city.trim() || null,
       shipping_state: shipFrom.state.trim() || null,
       shipping_postal_code: shipFrom.postalCode.trim() || null,
-      payment_terms: paymentTerms || null,
       tax_exempt: taxExempt,
       notes: notes.trim() || null,
     };
@@ -179,61 +149,34 @@ export function CompanyDialog({
     onOpenChange(false);
   };
 
-  const addressFields = (
-    value: AddressFields,
-    setValue: (next: AddressFields) => void,
-    idPrefix: string,
-    disabled = false
+  // Typing is read back into parts as you go; picking a suggestion fills them exactly. Suite is typed
+  // separately because Mapbox drops unit numbers, so both paths keep whatever is in it.
+  const addressField = (
+    text: string,
+    setText: (t: string) => void,
+    parts: AddressFields,
+    setParts: (p: AddressFields) => void,
+    id: string
   ) => (
-    <div className="grid grid-cols-2 gap-3">
-      <div className="col-span-2 space-y-1.5">
-        <Label htmlFor={`${idPrefix}-line1`}>Street</Label>
-        <Input
-          id={`${idPrefix}-line1`}
-          value={value.line1}
-          disabled={disabled}
-          onChange={e => setValue({ ...value, line1: e.target.value })}
+    <div className="grid gap-2 sm:grid-cols-3">
+      <div className="sm:col-span-2">
+        <MapboxInput
+          label=""
+          id={id}
+          value={text}
+          onChange={t => { setText(t); setParts({ ...parseAddress(t), line2: parts.line2 }); }}
+          onPick={f => setParts({ ...addressFromMapbox(f), line2: parts.line2 })}
+          placeholder="Start typing an address…"
+          className="w-full"
         />
       </div>
-      <div className="col-span-2 space-y-1.5">
-        <Label htmlFor={`${idPrefix}-line2`}>Suite, floor</Label>
-        <Input
-          id={`${idPrefix}-line2`}
-          value={value.line2}
-          disabled={disabled}
-          placeholder="Floor 3"
-          onChange={e => setValue({ ...value, line2: e.target.value })}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-city`}>City</Label>
-        <Input
-          id={`${idPrefix}-city`}
-          value={value.city}
-          disabled={disabled}
-          onChange={e => setValue({ ...value, city: e.target.value })}
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-state`}>State</Label>
-          <Input
-            id={`${idPrefix}-state`}
-            value={value.state}
-            disabled={disabled}
-            onChange={e => setValue({ ...value, state: e.target.value })}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-zip`}>ZIP</Label>
-          <Input
-            id={`${idPrefix}-zip`}
-            value={value.postalCode}
-            disabled={disabled}
-            onChange={e => setValue({ ...value, postalCode: e.target.value })}
-          />
-        </div>
-      </div>
+      <Input
+        id={`${id}-suite`}
+        aria-label="Suite, unit or floor"
+        value={parts.line2}
+        onChange={e => setParts({ ...parts, line2: e.target.value })}
+        placeholder="Suite 300, Floor 4"
+      />
     </div>
   );
 
@@ -257,32 +200,17 @@ export function CompanyDialog({
                 value={name}
                 autoFocus
                 onChange={e => setName(e.target.value)}
-                placeholder="Acme Corporation"
+                placeholder="Hartwell Construction"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="col-span-2 space-y-1.5">
               <Label htmlFor="co-legal">Legal name</Label>
               <Input
                 id="co-legal"
                 value={legalName}
                 onChange={e => setLegalName(e.target.value)}
-                placeholder="If it differs on the invoice"
+                placeholder="Hartwell Construction LLC"
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Type</Label>
-              <Select value={companyType} onValueChange={setCompanyType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COMPANY_TYPES.map(type => (
-                    <SelectItem key={type} value={type}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="co-phone">Phone</Label>
@@ -290,6 +218,7 @@ export function CompanyDialog({
                 id="co-phone"
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
+                placeholder="(813) 555-0142"
               />
             </div>
             <div className="space-y-1.5">
@@ -298,23 +227,19 @@ export function CompanyDialog({
                 id="co-web"
                 value={website}
                 onChange={e => setWebsite(e.target.value)}
-                placeholder="acme.com"
+                placeholder="hartwellconstruction.com"
               />
             </div>
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-              Bill to
-            </h4>
-            {addressFields(billing, setBilling, 'co-bill')}
+            <Label htmlFor="co-bill">Billing Address</Label>
+            {addressField(billingText, setBillingText, billing, setBilling, 'co-bill')}
           </div>
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                Ship to
-              </h4>
+              <Label htmlFor="co-ship">Shipping Address</Label>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                 <Checkbox
                   checked={shipSameAsBill}
@@ -329,27 +254,12 @@ export function CompanyDialog({
                 override it.
               </p>
             ) : (
-              addressFields(shipping, setShipping, 'co-ship')
+              addressField(shippingText, setShippingText, shipping, setShipping, 'co-ship')
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Payment terms</Label>
-              <Select value={paymentTerms} onValueChange={setPaymentTerms}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_TERMS.map(term => (
-                    <SelectItem key={term} value={term}>
-                      {term}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-end pb-2">
+          <div>
+            <div>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                 <Checkbox
                   checked={taxExempt}

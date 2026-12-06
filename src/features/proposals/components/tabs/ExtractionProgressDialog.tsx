@@ -32,7 +32,7 @@ const EXTRACTION_STAGES = [
 ];
 
 function getFileIcon(file: File | null) {
-  if (!file) return <File className="w-12 h-12 text-gray-400" />;
+  if (!file) return <File className="w-12 h-12 text-[var(--content-muted-text)]" />;
 
   const type = file.type;
   const name = file.name.toLowerCase();
@@ -47,9 +47,9 @@ function getFileIcon(file: File | null) {
     return <FileImage className="w-12 h-12 text-purple-500" />;
   }
   if (type.startsWith('text/')) {
-    return <FileText className="w-12 h-12 text-gray-500" />;
+    return <FileText className="w-12 h-12 text-[var(--content-muted-text)]" />;
   }
-  return <File className="w-12 h-12 text-gray-400" />;
+  return <File className="w-12 h-12 text-[var(--content-muted-text)]" />;
 }
 
 function formatFileSize(bytes: number): string {
@@ -121,14 +121,14 @@ export function ExtractionProgressDialog({
 
   return (
     <Dialog open={open}>
-      <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()}>
+      <DialogContent className="max-w-sm" onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle className="text-center">Extracting Products</DialogTitle>
+          <DialogTitle>Extracting products</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           {/* File Preview Section */}
-          <div className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+          <div className="flex items-center gap-4 p-4 bg-[var(--accent-cream)] rounded-[var(--radius-menu)]">
             {/* File Icon or Image Preview */}
             <div className="flex-shrink-0">
               {filePreviewUrl ? (
@@ -138,7 +138,7 @@ export function ExtractionProgressDialog({
                   className="w-16 h-16 object-cover rounded border"
                 />
               ) : (
-                <div className="w-16 h-16 flex items-center justify-center bg-white dark:bg-gray-700 rounded border">
+                <div className="w-16 h-16 flex items-center justify-center bg-[var(--content-bg)] rounded border">
                   {getFileIcon(file)}
                 </div>
               )}
@@ -146,10 +146,10 @@ export function ExtractionProgressDialog({
 
             {/* File Info */}
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm text-gray-900 dark:text-gray-100 truncate">
+              <p className="font-medium text-sm text-[var(--content-header-text)] truncate">
                 {file.name}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-[var(--content-muted-text)] mt-1">
                 {formatFileSize(file.size)}
               </p>
             </div>
@@ -158,7 +158,7 @@ export function ExtractionProgressDialog({
           {/* Progress Bar */}
           <div className="space-y-2">
             <Progress value={progressPercent} className="h-2" />
-            <p className="text-xs text-center text-gray-500">
+            <p className="text-xs text-center text-[var(--content-muted-text)]">
               {Math.round(progressPercent)}% complete
             </p>
           </div>
@@ -174,7 +174,7 @@ export function ExtractionProgressDialog({
                 <div
                   key={stage.id}
                   className={cn(
-                    'flex items-center gap-3 px-3 py-2 rounded-md transition-colors',
+                    'flex items-center gap-3 px-3 py-2 rounded-[var(--radius-menu-item)] transition-colors',
                     isCurrent && 'bg-coral/10',
                     isComplete && 'opacity-60'
                   )}
@@ -186,7 +186,7 @@ export function ExtractionProgressDialog({
                     ) : isCurrent ? (
                       <CircleNotch className="w-5 h-5 text-coral animate-spin" />
                     ) : (
-                      <Circle className="w-5 h-5 text-gray-300" />
+                      <Circle className="w-5 h-5 text-[var(--content-muted-text)]" />
                     )}
                   </div>
 
@@ -194,9 +194,9 @@ export function ExtractionProgressDialog({
                   <span
                     className={cn(
                       'text-sm',
-                      isCurrent && 'text-gray-900 dark:text-gray-100 font-medium',
-                      isComplete && 'text-gray-500',
-                      isPending && 'text-gray-400'
+                      isCurrent && 'text-[var(--content-header-text)] font-medium',
+                      isComplete && 'text-[var(--content-muted-text)]',
+                      isPending && 'text-[var(--content-muted-text)]'
                     )}
                   >
                     {stage.label}
@@ -207,7 +207,7 @@ export function ExtractionProgressDialog({
           </div>
 
           {/* Tip */}
-          <p className="text-xs text-center text-gray-400 italic">
+          <p className="text-xs text-center text-[var(--content-muted-text)] italic">
             AI is analyzing your document to extract product information...
           </p>
         </div>

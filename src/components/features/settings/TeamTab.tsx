@@ -391,7 +391,7 @@ export function TeamTab() {
                       <SelectItem value="Admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button
+                  <Button aria-label="Remove row"
                     variant="ghost"
                     size="icon"
                     onClick={() => removeInviteRow(row.id)}
@@ -742,13 +742,13 @@ export function TeamTab() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserMinus className="w-5 h-5 text-red-600" />
-              Deactivate Team Member
+              Deactivate team member
             </DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-3">
                 <p>Are you sure you want to deactivate <span className="font-semibold">{removeDialog.memberName}</span>?</p>
 
-                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
+                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-[var(--radius-menu)] p-3">
                   <p className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-2">What happens when you deactivate:</p>
                   <ul className="text-sm text-amber-700 dark:text-amber-300 space-y-1 ml-4 list-disc">
                     <li>Their access is revoked immediately</li>
@@ -758,14 +758,14 @@ export function TeamTab() {
                   </ul>
                 </div>
 
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                <div className="bg-[var(--accent-cream)] border border-[var(--line)] rounded-[var(--radius-menu)] p-3">
+                  <p className="text-sm text-[var(--content-header-text)]">
                     <strong>This can be undone.</strong> You can reactivate this member at any time from the Team page.
                   </p>
                 </div>
 
                 {/* Billing Impact Notice */}
-                <div className="flex items-start gap-2 p-2.5 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                <div className="flex items-start gap-2 p-2.5 bg-green-50 dark:bg-green-900/20 rounded-[var(--radius-menu)] border border-green-200 dark:border-green-800">
                   <span className="text-sm text-green-800 dark:text-green-200">
                     Your next monthly bill will <span className="font-semibold">decrease by $20</span>.
                   </span>
@@ -785,7 +785,7 @@ export function TeamTab() {
               variant="destructive"
               onClick={handleDeactivateMember}
             >
-              Deactivate Member
+              Deactivate member
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -797,12 +797,12 @@ export function TeamTab() {
           <DialogHeader>
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-600" />
-              <DialogTitle>Transfer Ownership</DialogTitle>
+              <DialogTitle>Transfer ownership</DialogTitle>
             </div>
             <DialogDescription asChild>
               <div className="space-y-2 pt-2">
                 <p>You are about to transfer ownership of <strong>"{currentOrganization?.name}"</strong> to <strong>{transferDialog.memberName}</strong>.</p>
-                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-md p-3 space-y-1">
+                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-[var(--radius-menu-item)] p-3 space-y-1">
                   <p className="text-sm text-amber-800 dark:text-amber-200 font-medium">After this action:</p>
                   <ul className="text-sm text-amber-700 dark:text-amber-300 space-y-1 ml-4 list-disc">
                     <li>{transferDialog.memberName} will become the Owner</li>
@@ -822,10 +822,9 @@ export function TeamTab() {
               Cancel
             </Button>
             <Button
-              className="bg-coral hover:bg-coral-dark text-white"
               onClick={handleTransferOwnership}
             >
-              Transfer Ownership
+              Transfer ownership
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -844,10 +843,10 @@ export function TeamTab() {
 
       {/* Invite Sent Dialog */}
       <Dialog open={inviteSentDialog.open} onOpenChange={(open) => setInviteSentDialog({ ...inviteSentDialog, open })}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-center text-xl">
-              {inviteSentDialog.emails.length === 1 ? 'Invitation Sent!' : 'Invitations Sent!'}
+            <DialogTitle>
+              {inviteSentDialog.emails.length === 1 ? 'Invitation sent' : 'Invitations sent'}
             </DialogTitle>
             <DialogDescription asChild>
               <div className="text-center pt-4 space-y-4">
@@ -859,30 +858,30 @@ export function TeamTab() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <p className="text-base font-medium text-gray-900 dark:text-white">
+                  <p className="text-base font-medium text-[var(--content-header-text)] dark:text-white">
                     {inviteSentDialog.emails.length === 1
                       ? "We've sent an invitation to:"
                       : `We've sent ${inviteSentDialog.emails.length} invitations to:`}
                   </p>
                   {inviteSentDialog.emails.length === 1 ? (
-                    <p className="text-sm font-semibold text-blue-600 dark:text-blue-400">
+                    <p className="text-sm font-semibold text-[var(--brand-coral-ink)]">
                       {inviteSentDialog.emails[0]}
                     </p>
                   ) : (
-                    <div className="max-h-32 overflow-y-auto bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 space-y-1">
+                    <div className="max-h-32 overflow-y-auto bg-[var(--accent-cream)] rounded-[var(--radius-menu)] p-3 space-y-1">
                       {inviteSentDialog.emails.map((email, i) => (
-                        <p key={i} className="text-sm font-semibold text-blue-600 dark:text-blue-400">
+                        <p key={i} className="text-sm font-semibold text-[var(--brand-coral-ink)]">
                           • {email}
                         </p>
                       ))}
                     </div>
                   )}
                 </div>
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 text-left">
-                  <p className="text-sm text-blue-900 dark:text-blue-100 font-medium mb-2">
+                <div className="bg-[var(--accent-cream)] border border-[var(--line)] rounded-[var(--radius-menu)] p-4 text-left">
+                  <p className="text-sm text-blue-900 font-medium mb-2">
                     Please ask them to:
                   </p>
-                  <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1 ml-4 list-disc">
+                  <ul className="text-sm text-blue-800 space-y-1 ml-4 list-disc">
                     <li>Check their inbox for the invitation email</li>
                     <li>Check their spam/junk folder if not found</li>
                     <li>Click the invitation link to join your organization</li>
@@ -906,7 +905,7 @@ export function TeamTab() {
       <Dialog open={revokeDialog.open} onOpenChange={(open) => setRevokeDialog({ ...revokeDialog, open })}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Revoke Invitation</DialogTitle>
+            <DialogTitle>Revoke invitation?</DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-3">
                 <p>
@@ -919,8 +918,8 @@ export function TeamTab() {
                   <li>Prevent them from joining with this invitation</li>
                   <li>Keep the invitation record for 30 days</li>
                 </ul>
-                <div className="flex items-start gap-2 p-2.5 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 mt-2">
-                  <span className="text-sm text-blue-800 dark:text-blue-200">
+                <div className="flex items-start gap-2 p-2.5 bg-[var(--accent-cream)] rounded-[var(--radius-menu)] border border-[var(--line)] mt-2">
+                  <span className="text-sm text-blue-800">
                     You can resend a new invitation to this email at any time.
                   </span>
                 </div>
@@ -939,7 +938,7 @@ export function TeamTab() {
               variant="destructive"
               onClick={handleRevokeInvite}
             >
-              Revoke Invitation
+              Revoke invitation
             </Button>
           </DialogFooter>
         </DialogContent>

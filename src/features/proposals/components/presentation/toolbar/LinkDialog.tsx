@@ -70,11 +70,11 @@ export function LinkDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[400px]">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <Link className="w-4 h-4 text-blue-600" />
-            {initialUrl ? 'Edit Link' : 'Insert Link'}
+          <DialogTitle className="flex items-center gap-2">
+            <Link className="w-4 h-4 text-[var(--brand-coral-ink)]" />
+            {initialUrl ? 'Edit link' : 'Insert link'}
           </DialogTitle>
         </DialogHeader>
 
@@ -88,7 +88,7 @@ export function LinkDialog({
                 id="link-text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Link text"
+                placeholder="e.g. Panel specification sheet"
                 className="h-9"
               />
             </div>

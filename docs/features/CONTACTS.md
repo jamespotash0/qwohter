@@ -2,9 +2,17 @@
 
 > **Location:** `src/services/contactsService.ts`, `src/components/features/contacts/`
 
-`/contacts` has two tabs: **People** (`contacts`) and **Companies** (`companies`, the billing
-accounts; `?type=company`). They stay separate tables because orders and proposals reference
-`companies`; `/companies` redirects to the Companies tab.
+`/contacts` has two tabs: **People** (`contacts`) and **Companies** (`companies`; `?type=company`).
+People work for companies: a contact links to one through `contacts.company_id` (`company_name` mirrors
+the name). Typing a company on a contact links an existing one by name or creates it on save
+(`CompanyPicker`, `useResolveCompany`). The Companies tab is built from the People table's parts
+(`tableParts`: checkbox, bulk bar, CSV export, pager) and shows each company's people in a dropdown
+with **Add person** (opens a new contact already linked). Contacts saved before linking count toward a
+company when their typed name matches. Type, payment terms and active status aren't shown or asked for;
+the columns stay. Deleting a company (owners and admins) clears its contacts' and proposals' link.
+The company form edits each address as one Mapbox line plus a "Suite, unit or floor" field, saved
+into the split `billing_*` / `shipping_*` columns (`src/lib/address.ts`). `/companies` redirects to
+the Companies tab.
 
 ## Data Model
 
@@ -190,8 +198,8 @@ Modal form for create/edit:
 
 | Section | Fields |
 |---------|--------|
-| **Core** | Name (required), Company, Contact Type (required) |
-| **Phones** | Multiple phones with type selector, international validation |
+| **Core** | Name (required), Company (pick or type a new one), Contact Type (required) |
+| **Phones** | Multiple phones, international validation (no type picker; stored types are kept) |
 | **Emails** | Multiple emails with validation |
 | **Optional** | Addresses (with MapboxInput), Notes (collapsible) |
 | **Organization** | Radio button for internal vs external contact |

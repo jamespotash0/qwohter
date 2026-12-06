@@ -56,9 +56,9 @@ export function VersionDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !isLoading && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Regenerate Document</DialogTitle>
+          <DialogTitle>Regenerate document</DialogTitle>
           <DialogDescription>
             Update with latest proposal data?
           </DialogDescription>
@@ -94,7 +94,7 @@ export function VersionDialog({
             variant="ghost"
             onClick={onClose}
             disabled={isLoading}
-            className="w-full text-gray-500"
+            className="w-full text-[var(--content-muted-text)]"
           >
             Cancel
           </Button>

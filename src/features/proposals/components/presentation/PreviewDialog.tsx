@@ -489,7 +489,7 @@ function renderContentToHtml(content: EditorContent): string {
               break;
             case 'link':
               const href = mark.attrs?.href || '#';
-              text = `<a href="${href}" class="text-blue-600 underline">${text}</a>`;
+              text = `<a href="${href}" class="text-[var(--brand-coral-ink)] underline">${text}</a>`;
               break;
           }
         });
@@ -517,17 +517,17 @@ function renderContentToHtml(content: EditorContent): string {
       case 'listItem':
         return `<li class="my-1">${children}</li>`;
       case 'blockquote':
-        return `<blockquote class="border-l-4 border-gray-300 pl-4 py-1 italic my-4">${children}</blockquote>`;
+        return `<blockquote class="border-l-4 border-[var(--line)] pl-4 py-1 italic my-4">${children}</blockquote>`;
       case 'table':
-        return `<table class="border-collapse w-full my-4 border border-gray-300">${children}</table>`;
+        return `<table class="border-collapse w-full my-4 border border-[var(--line)]">${children}</table>`;
       case 'tableRow':
         return `<tr>${children}</tr>`;
       case 'tableHeader':
-        return `<th class="bg-gray-100 border border-gray-300 px-3 py-2 text-left font-semibold">${children}</th>`;
+        return `<th class="bg-[var(--accent-cream)] border border-[var(--line)] px-3 py-2 text-left font-semibold">${children}</th>`;
       case 'tableCell':
-        return `<td class="border border-gray-300 px-3 py-2">${children}</td>`;
+        return `<td class="border border-[var(--line)] px-3 py-2">${children}</td>`;
       case 'horizontalRule':
-        return '<hr class="border-gray-200 my-6" />';
+        return '<hr class="border-[var(--line)] my-6" />';
       default:
         return children;
     }
@@ -601,8 +601,8 @@ export function PreviewDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-4xl max-h-[90vh] p-0 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--line)] bg-[var(--accent-cream)]">
+          <h2 className="text-lg font-semibold text-[var(--content-header-text)]">
             Document Preview
           </h2>
           <div className="flex items-center gap-2 mr-8">
@@ -647,11 +647,11 @@ export function PreviewDialog({
         </div>
 
         {/* Preview Content */}
-        <div className="overflow-y-auto bg-gray-100 dark:bg-gray-800 p-8">
+        <div className="overflow-y-auto bg-[var(--accent-cream)] p-8">
           <div
             className={cn(
-              'mx-auto bg-white dark:bg-gray-900',
-              'shadow-lg rounded-sm',
+              'mx-auto bg-[var(--content-bg)]',
+              'shadow-lg rounded-[var(--radius-menu-item)]',
               'max-w-[816px]', // ~8.5" at 96dpi
               'min-h-[1056px]', // ~11" at 96dpi
               'px-16 py-12', // ~1" margins
