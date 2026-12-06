@@ -4,7 +4,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { AppTopBar } from './AppTopBar';
 import { SettingsSidebar } from '@/components/features/settings/SettingsSidebar';
-import { NotificationsPanel } from '@/components/features/notifications/NotificationsPanel';
+import { PanelHost } from '@/components/features/panels/PanelHost';
 import { useUser, useAuthStatus, useSignOut } from '@/auth';
 import { supabase } from '@/integrations/supabase/client';
 import { SubscriptionPaywall } from '@/components/common/SubscriptionPaywall';
@@ -310,7 +310,8 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
             </div>
           </main>
 
-          <NotificationsPanel />
+          {/* Pinned panels share one dock column here; floating ones portal to the body. */}
+          <PanelHost />
         </div>
       </div>
   );

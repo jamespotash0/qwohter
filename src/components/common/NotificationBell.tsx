@@ -25,7 +25,7 @@ import {
 } from '@/hooks/useNotifications';
 import { getNotificationIcon } from '@/lib/notificationDisplay';
 import type { Notification } from '@/lib/types/notifications';
-import { useNotificationsPanel } from '@/stores/ui/notificationsPanelStore';
+import { usePanels } from '@/stores/ui/panelsStore';
 
 /** How many notifications the dropdown shows before deferring to the panel */
 const PREVIEW_COUNT = 6;
@@ -63,10 +63,10 @@ export function NotificationBell({ trigger, side = 'bottom', align = 'end', onOp
     }
   };
 
-  const showPanel = useNotificationsPanel((s) => s.show);
+  const showPanel = usePanels((s) => s.show);
   const handleOpenPanel = () => {
     setIsOpen(false);
-    showPanel();
+    showPanel('notifications');
   };
 
   return (
