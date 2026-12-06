@@ -21,7 +21,7 @@ export function BidVariationRows({ bid, table, onOpen }: {
           onClick={() => onOpen(v.id)}
         >
           {table.getVisibleLeafColumns().map(col => (
-            <td key={col.id} className="px-3 py-1.5 text-[13.5px]" style={{ width: col.getSize() }}>
+            <td key={col.id} className="px-3 py-1.5 text-sm" style={{ width: col.getSize() }}>
               {col.id === 'proposal_number' && (
                 <span className="tabular-nums text-gray-500"><span className="text-gray-300 text-xs mr-1.5">└</span>{v.number}</span>
               )}
@@ -30,7 +30,7 @@ export function BidVariationRows({ bid, table, onOpen }: {
                 <div className="text-right tabular-nums">{v.totalValue === null ? '—' : money(v.totalValue)}</div>
               )}
               {col.id === 'status' && (
-                <StatusChip tone={status === 'Won' ? 'success' : status === 'Rejected' ? 'danger' : 'neutral'} size="sm" dot>{status}</StatusChip>
+                <StatusChip tone={status === 'Won' ? 'success' : status === 'Rejected' ? 'danger' : 'neutral'} size="sm">{status}</StatusChip>
               )}
             </td>
           ))}

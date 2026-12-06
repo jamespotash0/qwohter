@@ -79,7 +79,7 @@ export function ProposalsPanelBody() {
                   </span>
                   <span className="min-w-0 truncate text-xs text-[var(--content-muted-text)]">{clientOf(p) ? clientOf(p) : 'No client'}</span>
                   <span className="justify-self-end">
-                    <StatusChip tone={PROPOSAL_STATUS_TONES[p.status ?? 'Draft'] ?? 'neutral'} size="sm" dot>
+                    <StatusChip tone={PROPOSAL_STATUS_TONES[p.status ?? 'Draft'] ?? 'neutral'} size="sm">
                       {p.status ?? 'Draft'}
                     </StatusChip>
                   </span>

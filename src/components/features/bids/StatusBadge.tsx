@@ -5,7 +5,7 @@ import { StatusChip } from '@/components/common/backoffice';
 export function StatusBadge({ status }: { status: string | null }) {
   const label = status || 'Draft';
   return (
-    <StatusChip tone={label === 'Won' ? 'success' : label === 'Rejected' ? 'danger' : 'neutral'} dot>
+    <StatusChip tone={label === 'Won' ? 'success' : label === 'Rejected' ? 'danger' : 'neutral'}>
       {label}
     </StatusChip>
   );
