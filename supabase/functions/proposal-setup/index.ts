@@ -13,6 +13,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runAsk, type AskDeps } from '../_shared/ask/run.ts';
+import { logFailed, logPrompt, logTurn } from '../_shared/ask/activity.ts';
 import { SETUP_CONFIG } from '../_shared/proposal-setup/tools.ts';
 import { MAX_SAMPLES, MAX_SAMPLE_BYTES, setupUserContent } from '../_shared/proposal-setup/prompt.ts';
 import { costUsd } from '../_shared/proposal-engine/generate.ts';
@@ -78,6 +79,7 @@ serve(async (req: Request) => {
   const usage: Usage[] = [];
   let org: string | undefined;
   let admin: Client;
+  let promptId: string | null = null;
   const logUsage = async () => {
     if (!usage.length || !org) return;
     const { error } = await admin.from('proposal_ai_usage').insert(usage.map((u) => ({
@@ -118,6 +120,8 @@ serve(async (req: Request) => {
     //@ts-ignore
     admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
+    promptId = await logPrompt(admin, { org, userId: user.id, surface: 'proposal_style', prompt: message.trim() });
+
     const { samples, notes } = await loadSamples(supabase, org, sampleIds);
     //@ts-ignore
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
@@ -129,12 +133,12 @@ serve(async (req: Request) => {
         return { content: msg.content, usage: msg.usage, stop_reason: msg.stop_reason };
       },
     };
-    const turn = await runAsk(history, setupUserContent(message.trim(), samples, notes), deps, SETUP_CONFIG);
+    const turn = await logTurn(admin, promptId, await runAsk(history, setupUserContent(message.trim(), samples, notes), deps, SETUP_CONFIG));
     await logUsage();
     return json(turn);
   } catch (error) {
     console.error('[proposal-setup]', error);
-    await logUsage().catch(() => {});
+    await Promise.all([logUsage(), logFailed(admin, promptId)]).catch(() => {});
     return json({ error: 'The assistant could not answer just now. Try again.' }, 502);
   }
 });

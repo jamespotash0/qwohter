@@ -8,6 +8,8 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useBid } from '@/hooks/queries/useBids';
 import { ChatPanel } from '@/components/features/bids/ChatPanel';
 import { QuotePanel } from '@/components/features/bids/QuotePanel';
+import { HistoryPanel } from '@/components/features/bids/HistoryPanel';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { VersionMenu } from '@/components/features/bids/VersionMenu';
 import { StatusBadge } from '@/components/features/bids/StatusBadge';
 import { ProposalActions } from '@/components/features/bids/ProposalActions';
@@ -147,6 +149,12 @@ export default function BidWorkspacePage() {
               />
             </section>
             <section aria-label="Quote" className="min-h-0 border-t border-[var(--line)] lg:border-t-0">
+              <Tabs defaultValue="quote" className="flex h-full min-h-0 flex-col">
+                <TabsList className="shrink-0 px-6">
+                  <TabsTrigger value="quote">Quote</TabsTrigger>
+                  <TabsTrigger value="history">History</TabsTrigger>
+                </TabsList>
+                <TabsContent value="quote" className="mt-0 min-h-0 flex-1">
               <QuotePanel
                 data={data}
                 variations={variations}
@@ -159,6 +167,11 @@ export default function BidWorkspacePage() {
                 locked={!!locked}
                 previous={parent && { number: parent.number, totals: parent.totals as unknown as Priced }}
               />
+                </TabsContent>
+                <TabsContent value="history" className="mt-0 min-h-0 flex-1 overflow-y-auto">
+                  <HistoryPanel bidId={data.bid.id} variations={data.variations} />
+                </TabsContent>
+              </Tabs>
             </section>
           </div>
         </TooltipProvider>

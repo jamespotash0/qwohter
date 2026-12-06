@@ -45,6 +45,7 @@ const ALL_TABS: SettingsTab[] = [
   { id: "crews", label: "Crews", group: GROUP_ORGANIZATION, requiresPermission: "crews", requiresSubscription: true },
   { id: "team", label: "Team", group: GROUP_ORGANIZATION, requiresPermission: "team", requiresSubscription: true },
   { id: "security", label: "Permissions", group: GROUP_ORGANIZATION, requiresPermission: "security", requiresSubscription: true },
+  { id: "ai-activity", label: "AI Activity", group: GROUP_ORGANIZATION, requiresPermission: "ai-activity", requiresSubscription: true },
   { id: "integrations", label: "Integrations", group: GROUP_ORGANIZATION, requiresPermission: "organization", requiresSubscription: true },
   { id: "payments", label: "Payments", group: GROUP_ORGANIZATION, requiresPermission: "payments", requiresSubscription: true },
   { id: "billing", label: "Plan & Billing", group: GROUP_ORGANIZATION, requiresPermission: "billing" },

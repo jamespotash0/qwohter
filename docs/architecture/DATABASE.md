@@ -479,6 +479,8 @@ cascade on proposal delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoti
 | `change_orders` | See Back Office above; ships with push 1 |
 | `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
 | `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
+| `ai_prompts` | Dashboard and proposal-style prompts: who (`user_id`, plus `user_name` kept for deleted accounts), `surface`, prompt, reply, `failed`. Owner/Admin read; only the service role writes |
+| `ai_actions` | Each change the AI proposed for a prompt: type, summary, params, `state` (proposed → confirmed → done or failed; or cancelled), `changes` as "Field: old → new" lines, and the proposal it changed. Moved on only by `decide_ai_action()`, by the person who prompted |
 
 Tenant guards (`20261202000001`): `proposals_id_org_key (id, organization_id)`; children use composite FKs
 `(proposal_id, organization_id)` to `proposals` (and `(variation_id, organization_id)` to `proposal_variations`);
@@ -494,6 +496,10 @@ contact (with or without an email); two or more create a new one and return `amb
 the caller shows ("There are 2 John Smiths. I made a new one; merge if it's the same person."). A linked contact with
 no company gets the company. Push 1 drops `contacts_emails_not_empty`, so `emails` may be empty. Invoker rights plus a
 membership check; serialized per org with an advisory lock. Tests: `supabase/scripts/verify_proposal_quoting.sql` (rolled back; local or a scratch copy only).
+
+
+`proposal_messages.reply_to` links an answer to its prompt. `list_ai_activity()` is the company feed
+(Owner/Admin); `proposal_ai_history()` is one proposal's, for any active member, without dashboard prompts.
 
 Also: `proposal_ai_usage` + `call`; `change_orders.from_version_id` / `to_version_id` → `proposal_versions`.
 

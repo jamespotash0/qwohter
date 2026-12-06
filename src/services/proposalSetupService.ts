@@ -6,6 +6,8 @@ import type { AskTurn, ProposedAction } from '@shared/ask/run.ts';
 import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
 import { MAX_SAMPLES, MAX_SAMPLE_BYTES } from '@shared/proposal-setup/prompt.ts';
 import { functionError } from '@/services/bidsService';
+import { withActivity, type ActionResult } from '@/services/aiActivityService';
+import { changeLines, textChanges } from '@/lib/askActions';
 
 export type { AskTurn, ProposedAction };
 export interface KitTerms { depositPct?: number; validityDays?: number; paymentTerms?: string }
@@ -64,19 +66,29 @@ async function saveKit(orgId: string, patch: { rules_md?: string; locked_blocks?
   if (error) throw error;
 }
 
-/** Runs a confirmed card. params may carry the dealer's edits (e.g. edited rules). */
-export async function runSetupAction(type: string, p: Record<string, unknown>, orgId: string): Promise<string> {
+type SetupResult = ActionResult & { message: string };
+const STYLE = { href: '/settings?tab=proposals', label: 'Proposal style' };
+const num = (n: number | undefined, unit: string) => (n === undefined ? null : `${n}${unit}`);
+
+/** Runs a confirmed card and logs it. params may carry the dealer's edits (e.g. edited rules). */
+export const runSetupAction = (id: string, type: string, p: Record<string, unknown>, orgId: string): Promise<SetupResult> =>
+  withActivity(id, () => run(type, p, orgId));
+
+async function run(type: string, p: Record<string, unknown>, orgId: string): Promise<SetupResult> {
   const errors = setupActionErrors(type, p);
   if (errors.length) throw new Error(errors.join(' '));
   switch (type) {
-    case 'save_rules':
-      await saveKit(orgId, { rules_md: String(p.rules_md).trim() });
-      return 'Rules saved.';
+    case 'save_rules': {
+      const { kit } = await fetchKit(orgId);
+      const rules = String(p.rules_md).trim();
+      await saveKit(orgId, { rules_md: rules });
+      return { ...STYLE, message: 'Rules saved.', changes: textChanges(kit.rules_md, rules) };
+    }
     case 'save_locked_block': {
       // Merge into what is saved now, not what the page loaded: two cards may be confirmed back to back.
       const { kit } = await fetchKit(orgId);
       await saveKit(orgId, { locked_blocks: { ...kit.locked_blocks, [String(p.name)]: String(p.html) } });
-      return `Saved the ${String(p.name)} text.`;
+      return { ...STYLE, message: `Saved the ${String(p.name)} text.`, changes: textChanges(kit.locked_blocks[String(p.name)] ?? '', String(p.html)) };
     }
     case 'set_terms': {
       const { kit } = await fetchKit(orgId);
@@ -85,16 +97,19 @@ export async function runSetupAction(type: string, p: Record<string, unknown>, o
       if (p.validityDays !== undefined) terms.validityDays = p.validityDays as number;
       if (p.paymentTerms !== undefined) terms.paymentTerms = String(p.paymentTerms).trim();
       await saveKit(orgId, { terms: terms as Json });
-      return 'Terms saved.';
+      return { ...STYLE, message: 'Terms saved.', changes: changeLines([
+        ['Deposit', num(kit.terms.depositPct, '%'), num(terms.depositPct, '%')], ['Valid for', num(kit.terms.validityDays, ' days'), num(terms.validityDays, ' days')],
+        ['Payment terms', kit.terms.paymentTerms, terms.paymentTerms],
+      ]) };
     }
     case 'remove_sample': {
       const { data, error } = await supabase.from('proposal_kit_samples').delete()
-        .eq('organization_id', orgId).eq('id', String(p.id)).select('storage_path');
+        .eq('organization_id', orgId).eq('id', String(p.id)).select('storage_path, filename');
       if (error) throw error;
       if (!data?.length) throw new Error('That sample is already gone.');
       const rm = await supabase.storage.from(BUCKET).remove(data.map(d => d.storage_path));
       if (rm.error) throw new Error(`The sample is off the list, but its file could not be deleted: ${rm.error.message}`);
-      return 'Sample removed.';
+      return { ...STYLE, message: 'Sample removed.', changes: data.map(d => `Sample removed: ${d.filename}`) };
     }
     default:
       throw new Error(`"${type}" is not something I can save.`);

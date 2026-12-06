@@ -57,6 +57,14 @@ export const shapeWork = (w: R) => ({
   site: w.site_name ?? null, href: hrefFor('project', String(w.project_id)),
 });
 
+// Rows join project_tasks to its assignee and, through the project, its proposal.
+export const shapeTask = (t: R & { assignee?: R | null; project?: { proposals?: R | null } | null }) => ({
+  id: t.id, name: t.title, label: labelOf(t.reference, t.title, 'Task'), status: t.status, priority: t.priority, due_date: t.due_date ?? null,
+  assigned_to: t.assignee?.full_name ?? t.assignee?.email ?? null,
+  project: t.project?.proposals ? labelOf(t.project.proposals.proposal_number, t.project.proposals.project_name) : null,
+  href: `/task-board?task=${encodeURIComponent(String(t.reference ?? t.id))}`,
+});
+
 // Escapes characters that break a PostgREST or() filter or an ilike pattern.
 export const likePattern = (q: string) => `%${q.replace(/[%_\\,()*]/g, ' ').trim()}%`;
 
