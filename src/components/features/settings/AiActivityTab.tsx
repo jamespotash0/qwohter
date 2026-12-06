@@ -13,7 +13,7 @@ import { useOrganizationMembers } from '@/hooks/queries/useOrganization';
 import { AI_ACTIVITY_PAGE, fetchAiActivity, type AiActionState, type AiActivityAction, type AiActivityEntry, type AiSurface } from '@/services/aiActivityService';
 import { isAppHref } from '@shared/ask/tools.ts';
 
-const SURFACES: Record<AiSurface, string> = { dashboard: 'Dashboard', proposal: 'Proposal chat', proposal_style: 'Proposal style' };
+const SURFACES: Record<AiSurface, string> = { dashboard: 'Dashboard', proposal: 'Proposal chat', document: 'Document', proposal_style: 'Proposal style' };
 const STATES: Record<AiActionState, { text: string; tone: Tone }> = {
   proposed: { text: 'Not confirmed', tone: 'neutral' }, confirmed: { text: 'Confirmed, result unknown', tone: 'warn' },
   done: { text: 'Done', tone: 'success' }, failed: { text: 'Failed', tone: 'danger' }, cancelled: { text: 'Cancelled', tone: 'neutral' },
@@ -49,6 +49,7 @@ function Entry({ entry: e }: { entry: AiActivityEntry }) {
       </div>
       <p className="whitespace-pre-wrap break-words text-sm text-[var(--content-header-text)]">{e.prompt}</p>
       {e.failed && <p className="text-sm text-red-600">The assistant couldn't answer.</p>}
+      {e.surface === 'document' && !e.failed && !e.actions.length && <p className={`text-sm ${muted}`}>No change</p>}
       {e.actions.length > 0 && <ul className="space-y-2">{e.actions.map(a => <Action key={a.id} action={a} asker={e.user_name} />)}</ul>}
       {e.reply && (
         <details className="text-sm">

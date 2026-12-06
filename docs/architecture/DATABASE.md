@@ -115,6 +115,7 @@ proposal_renders         (append-only rendered documents; not proposal_documents
 ├── version (unique per proposal; a racing second insert fails and the caller retries)
 ├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with)
 ├── locked_overrides (JSONB {name: {html, reason}} - this proposal's own edits to locked blocks)
+├── variation_id, proposal_version_id (quote proposals: what it was written from; null on legacy renders)
 ├── source ('draft' | 'patch' | 'refill'), instruction
 ├── model, input_tokens, output_tokens, cost_usd (of the call that produced this version)
 └── created_by, created_at
@@ -146,6 +147,7 @@ proposal_signing_tokens
 ├── reminder_config (JSONB - {enabled, interval_days, max_reminders})
 ├── last_reminder_sent_at (timestamptz)
 ├── reminder_count (integer, default 0)
+├── proposal_version_id, variation_id, render_id, total_cents (quote proposals: exactly what was sent; all set or all null, null on legacy links)
 └── created_at (timestamptz)
 
 proposal_signing_activity
@@ -479,7 +481,7 @@ cascade on proposal delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoti
 | `change_orders` | See Back Office above; ships with push 1 |
 | `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
 | `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
-| `ai_prompts` | Dashboard and proposal-style prompts: who (`user_id`, plus `user_name` kept for deleted accounts), `surface`, prompt, reply, `failed`. Owner/Admin read; only the service role writes |
+| `ai_prompts` | Dashboard, proposal-style and document prompts: who (`user_id`, plus `user_name` kept for deleted accounts), `surface`, prompt, reply, `failed`. A `document` prompt also has `proposal_id` and `render_id` (the `proposal_renders` row it made; null = no change), both tied to the same org and proposal. Owner/Admin read; members read `document` rows only; only the service role writes |
 | `ai_actions` | Each change the AI proposed for a prompt: type, summary, params, `state` (proposed → confirmed → done or failed; or cancelled), `changes` as "Field: old → new" lines, and the proposal it changed. Moved on only by `decide_ai_action()`, by the person who prompted |
 
 Tenant guards (`20261202000001`): `proposals_id_org_key (id, organization_id)`; children use composite FKs
@@ -513,6 +515,22 @@ doing the same is refused. `change_orders` with a `proposal_id` can only be crea
 reopened on a `Won` proposal. `proposals_status_guard` (BEFORE UPDATE OF status, flow): a quote proposal leaves
 `Won`, `Paid` or `Rejected` only while a change order is open (Won → Paid is allowed: it stays locked) and no proposal's
 `flow` ever changes after insert. Legacy proposals are not constrained. Deleting a proposal still cascades.
+
+Send and sign (`20261206400000`): a send is a `proposal_signing_tokens` row pinned to a version, variation, document and
+total. The references are `(x_id, proposal_id)` composite FKs, so they stay inside the proposal. A sent version,
+variation or document can't be deleted on its own; deleting the proposal removes everything. Two service-role-only
+functions do the writes, each locking the proposal, then its links:
+
+- `record_quote_send(p jsonb) → (token_id, access_token, is_new)`: Draft/Submitted and the current version only. The same
+  document to the same customer returns their open link (`is_new = false`). Otherwise it revokes links on other versions
+  and that customer's earlier link for the variation, adds the new one and sets `Submitted`.
+- `accept_quote_signature(p jsonb) → 'ok' | 'already_signed' | 'revoked' | 'expired' | 'closed'`: `ok` stores the signature,
+  sets `Won`, `won_variation_id` and `current_version_id` to what was signed, and revokes the other open links. Anything
+  else writes nothing (`closed` = the proposal isn't `Submitted`).
+
+Trigger `proposal_signing_tokens_quote_guard` applies to members' direct writes only (its `WHEN` tests `current_user`): on
+a quote proposal they can't insert a link, change what it points at, or set any status but `Revoked`. Legacy links are
+unaffected. Tests: `supabase/scripts/verify_send_and_sign.sql`.
 
 RLS: `proposals` keeps its production policies. `proposal_variations`, `proposal_lines`, `manufacturer_profiles` -
 members select/insert/update, Owner/Admin delete. `proposal_files` - members select only (inserts via service

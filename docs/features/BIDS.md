@@ -31,7 +31,7 @@ screens; a draft's status is checked again when it saves.
 Who asked the AI for what, and what changed:
 
 - **History tab** in the proposal workspace (`HistoryPanel`), for every active member: each chat prompt with the
-  version it led to, its totals and who applied it, plus changes made to the proposal from the dashboard (who and
+  version it led to, its totals and who applied it, each document wording request with the document it made, plus changes made to the proposal from the dashboard (who and
   what, never the dashboard prompt).
 - **Settings → AI Activity** (`AiActivityTab`), Owner/Admin only, enforced by RLS: every prompt across the company,
   filtered by person, type and date, with each proposed change and its outcome.
