@@ -191,7 +191,7 @@ the page. Each one floats as a card or pins into the right dock.
   rows as the Analytics page. Its charts are plain HTML bars, so Recharts stays out
   of the shell bundle.
 - Phones always float (`useIsMobile`), pinned or not.
-- The bell's "Open panel" and `/notifications` call `show('notifications')`.
+- The bell toggles the notifications card, which always opens floating; "Pin panel" inside it docks it. `/notifications` calls `show('notifications')`.
 
 ### Motion
 

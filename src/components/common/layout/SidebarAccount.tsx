@@ -3,7 +3,7 @@
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
 import { Bell } from "@phosphor-icons/react";
 import { useSidebar } from "@/components/ui/sidebar";
-import { NotificationBell } from "@/components/common/NotificationBell";
+import { useBell } from "@/components/common/NotificationBell";
 import { cn } from "@/lib/utils";
 import { AccountAvatar, ProfileMenu, useAccountSummary } from "./ProfileMenu";
 import { SLIDE } from "./sidebarMotion";
@@ -17,32 +17,24 @@ function useFade() {
   return state === "collapsed" ? "opacity-0 -translate-x-1" : "opacity-100 translate-x-0";
 }
 
-const BellRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button"> & { unread: number }>(
-  ({ unread, ...props }, ref) => {
-    const { state } = useSidebar();
-    // Expanded: a square box beside the account box. Collapsed: stacked above it, icon on the rail axis.
-    const shape = state === "collapsed" ? "pl-[15px]" : "order-last w-12 flex-shrink-0 justify-center p-0";
-    return (
-      <button
-        ref={ref}
-        type="button"
-        aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
-        className={cn(BOX, shape)}
-        {...props}
-      >
-        <span className="relative flex-shrink-0">
-          <Bell size={18} weight={unread > 0 ? "fill" : "regular"} className="text-[var(--sidebar-icon-default)] group-hover/item:text-[var(--sidebar-icon-hover)]" />
-          {unread > 0 && (
-            <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sidebar-user-avatar-bg)] px-1 text-[10px] font-semibold leading-none tabular-nums text-white ring-2 ring-[var(--sidebar-bg)]">
-              {unread > 9 ? "9+" : unread}
-            </span>
-          )}
-        </span>
-      </button>
-    );
-  }
-);
-BellRow.displayName = "BellRow";
+function BellRow() {
+  const { state } = useSidebar();
+  const { unread, badge, buttonProps } = useBell();
+  // Expanded: a square beside the account. Collapsed: stacked above it, icon on the rail axis.
+  const shape = state === "collapsed" ? "pl-[15px]" : "order-last w-12 flex-shrink-0 justify-center p-0";
+  return (
+    <button className={cn(BOX, shape)} {...buttonProps}>
+      <span className="relative flex-shrink-0">
+        <Bell size={18} weight={unread > 0 ? "fill" : "regular"} className="text-[var(--sidebar-icon-default)] group-hover/item:text-[var(--sidebar-icon-hover)]" />
+        {unread > 0 && (
+          <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--sidebar-user-avatar-bg)] px-1 text-[10px] font-semibold leading-none tabular-nums text-white ring-2 ring-[var(--sidebar-bg)]">
+            {badge}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
 
 const AccountRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">>((props, ref) => {
   const { state } = useSidebar();
@@ -65,7 +57,7 @@ export function SidebarAccount({ onLogout, onMenuOpenChange }: { onLogout: () =>
   const { state } = useSidebar();
   return (
     <div className={`flex gap-2 px-2 pb-3 pt-2 ${state === "collapsed" ? "flex-col" : "items-center"}`}>
-      <NotificationBell side="right" align="end" onOpenChange={onMenuOpenChange} trigger={(unread) => <BellRow unread={unread} />} />
+      <BellRow />
       <ProfileMenu onLogout={onLogout} side="right" align="end" onOpenChange={onMenuOpenChange} trigger={<AccountRow />} />
     </div>
   );

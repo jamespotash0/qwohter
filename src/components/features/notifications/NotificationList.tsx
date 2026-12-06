@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
-import { Bell, X } from '@phosphor-icons/react';
+import { Bell, PushPin, X } from '@phosphor-icons/react';
 import { useUser } from '@/auth';
 import {
   useNotifications,
@@ -13,7 +13,9 @@ import {
   useClearAllNotifications,
   useUnreadNotificationCount,
 } from '@/hooks/useNotifications';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { getNotificationIcon } from '@/lib/notificationDisplay';
+import { usePanels } from '@/stores/ui/panelsStore';
 import type { Notification } from '@/lib/types/notifications';
 
 type Filter = 'all' | 'unread';
@@ -25,6 +27,10 @@ export function NotificationList() {
   const navigate = useNavigate();
   const userId = useUser()?.id;
   const [filter, setFilter] = useState<Filter>('all');
+  const setPinned = usePanels((s) => s.setPinned);
+  const pinned = usePanels((s) => s.panels.notifications.pinned);
+  const isPhone = useIsMobile();
+  const canPin = !pinned && !isPhone; // phones have no room for a dock
 
   const { data: notifications = [], isLoading } = useNotifications(userId);
   const { data: unreadCount = 0 } = useUnreadNotificationCount(userId);
@@ -110,6 +116,16 @@ export function NotificationList() {
           ))
         )}
       </div>
+
+      {canPin && (
+        <button
+          type="button"
+          onClick={() => setPinned('notifications', true)}
+          className="flex flex-shrink-0 items-center justify-center gap-1.5 border-t border-[var(--line)] py-3 text-sm font-medium text-[var(--brand-coral-ink)] transition-colors hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+        >
+          <PushPin size={16} aria-hidden /> Pin panel
+        </button>
+      )}
     </div>
   );
 }
