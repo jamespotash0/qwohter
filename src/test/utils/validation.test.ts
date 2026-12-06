@@ -86,9 +86,8 @@ describe('validators', () => {
 
   describe('password', () => {
     it('should accept valid passwords', () => {
-      expect(validators.password('password1').isValid).toBe(true);
-      expect(validators.password('MySecure123').isValid).toBe(true);
-      expect(validators.password('a1bcdefgh').isValid).toBe(true);
+      expect(validators.password('MySecure123!').isValid).toBe(true);
+      expect(validators.password('a1Bcdefg#').isValid).toBe(true);
     });
 
     it('should reject empty password', () => {
@@ -111,15 +110,23 @@ describe('validators', () => {
     });
 
     it('should reject password without numbers', () => {
-      const result = validators.password('abcdefgh');
+      const result = validators.password('Abcdefgh!');
       expect(result.isValid).toBe(false);
-      expect(result.error).toBe('Password must contain at least one letter and one number');
+      expect(result.error).toBe('Password must contain at least one number');
     });
 
-    it('should reject password without letters', () => {
-      const result = validators.password('12345678');
+    it('should reject password without both letter cases', () => {
+      for (const password of ['12345678!', 'abcdefg1!', 'ABCDEFG1!']) {
+        const result = validators.password(password);
+        expect(result.isValid).toBe(false);
+        expect(result.error).toBe('Password must contain both uppercase and lowercase letters');
+      }
+    });
+
+    it('should reject password without a special character', () => {
+      const result = validators.password('MySecure123');
       expect(result.isValid).toBe(false);
-      expect(result.error).toBe('Password must contain at least one letter and one number');
+      expect(result.error).toBe('Password must contain at least one special character (!@#$%&*)');
     });
 
     it('should reject common weak passwords', () => {

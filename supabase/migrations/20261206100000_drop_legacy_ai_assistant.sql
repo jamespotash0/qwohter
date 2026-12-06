@@ -1,7 +1,7 @@
 -- Drop the retired AI assistant ("Ada" / ai-workflow-agent). Its UI was never mounted after the
 -- dashboard assistant and proposal chat replaced it; those log to proposal_ai_usage instead.
--- Run by hand after the new frontend is live (DEPLOY_BID_QUOTING.md step 6), then delete the
--- ai-workflow-agent and ai-scheduled-analysis functions. Not a migration, so db push never carries it.
+-- Safe before the new frontend ships: main has the assistant commented out and reads none of this.
+-- Afterwards delete the ai-workflow-agent and ai-scheduled-analysis functions (DEPLOY_BID_QUOTING.md step 3).
 
 DROP VIEW IF EXISTS public.proposals_needing_ai_attention;
 DROP VIEW IF EXISTS public.ai_feedback_analytics;

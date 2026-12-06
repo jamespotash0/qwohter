@@ -4,7 +4,7 @@
  * Tests for document numbering configuration utilities.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   formatProposalNumber,
   parseProposalNumber,
@@ -13,6 +13,9 @@ import {
   SUGGESTED_DOCUMENT_TYPES,
   type NumberingConfig,
 } from '@/services/numberingConfigService';
+
+// Only pure helpers are tested; the real client throws without env vars.
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 
 describe('numberingConfigService', () => {
   describe('formatProposalNumber', () => {

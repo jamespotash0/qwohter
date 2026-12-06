@@ -34,384 +34,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      ai_agent_runs: {
-        Row: {
-          agent_type: string
-          completed_at: string | null
-          created_at: string | null
-          duration_ms: number | null
-          error_message: string | null
-          estimated_cost_usd: number | null
-          id: string
-          input_data: Json | null
-          organization_id: string
-          output_data: Json | null
-          proposal_id: string | null
-          started_at: string | null
-          status: string | null
-          suggestions_generated: number | null
-          total_tokens: number | null
-          trigger_event: string
-          triggered_by: string | null
-        }
-        Insert: {
-          agent_type: string
-          completed_at?: string | null
-          created_at?: string | null
-          duration_ms?: number | null
-          error_message?: string | null
-          estimated_cost_usd?: number | null
-          id?: string
-          input_data?: Json | null
-          organization_id: string
-          output_data?: Json | null
-          proposal_id?: string | null
-          started_at?: string | null
-          status?: string | null
-          suggestions_generated?: number | null
-          total_tokens?: number | null
-          trigger_event: string
-          triggered_by?: string | null
-        }
-        Update: {
-          agent_type?: string
-          completed_at?: string | null
-          created_at?: string | null
-          duration_ms?: number | null
-          error_message?: string | null
-          estimated_cost_usd?: number | null
-          id?: string
-          input_data?: Json | null
-          organization_id?: string
-          output_data?: Json | null
-          proposal_id?: string | null
-          started_at?: string | null
-          status?: string | null
-          suggestions_generated?: number | null
-          total_tokens?: number | null
-          trigger_event?: string
-          triggered_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ai_agent_runs_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_agent_runs_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_agent_runs_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      ai_capability_gaps: {
-        Row: {
-          category: string | null
-          created_at: string | null
-          id: string
-          organization_id: string
-          reason: string
-          resolution_notes: string | null
-          resolved: boolean | null
-          resolved_at: string | null
-          suggested_workaround: string | null
-          user_id: string | null
-          user_request: string
-        }
-        Insert: {
-          category?: string | null
-          created_at?: string | null
-          id?: string
-          organization_id: string
-          reason: string
-          resolution_notes?: string | null
-          resolved?: boolean | null
-          resolved_at?: string | null
-          suggested_workaround?: string | null
-          user_id?: string | null
-          user_request: string
-        }
-        Update: {
-          category?: string | null
-          created_at?: string | null
-          id?: string
-          organization_id?: string
-          reason?: string
-          resolution_notes?: string | null
-          resolved?: boolean | null
-          resolved_at?: string | null
-          suggested_workaround?: string | null
-          user_id?: string | null
-          user_request?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ai_capability_gaps_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_capability_gaps_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_capability_gaps_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "unverified_profiles_to_cleanup"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      ai_messages: {
-        Row: {
-          content: string
-          created_at: string | null
-          id: string
-          is_proactive: boolean | null
-          model_used: string | null
-          organization_id: string
-          proposal_id: string
-          role: string
-          suggestion_id: string | null
-          tokens_used: number | null
-          user_id: string | null
-        }
-        Insert: {
-          content: string
-          created_at?: string | null
-          id?: string
-          is_proactive?: boolean | null
-          model_used?: string | null
-          organization_id: string
-          proposal_id: string
-          role: string
-          suggestion_id?: string | null
-          tokens_used?: number | null
-          user_id?: string | null
-        }
-        Update: {
-          content?: string
-          created_at?: string | null
-          id?: string
-          is_proactive?: boolean | null
-          model_used?: string | null
-          organization_id?: string
-          proposal_id?: string
-          role?: string
-          suggestion_id?: string | null
-          tokens_used?: number | null
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ai_messages_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_messages_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_messages_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_messages_suggestion_id_fkey"
-            columns: ["suggestion_id"]
-            isOneToOne: false
-            referencedRelation: "ai_suggestions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      ai_suggestions: {
-        Row: {
-          applied_at: string | null
-          completion_tokens: number | null
-          confidence_score: number | null
-          content: string
-          created_at: string | null
-          dismissed_at: string | null
-          dismissed_reason: string | null
-          email_recipient: string | null
-          email_subject: string | null
-          expires_at: string | null
-          id: string
-          model_used: string | null
-          organization_id: string
-          prompt_tokens: number | null
-          proposal_id: string
-          reasoning: string | null
-          status: string | null
-          suggestion_type: string
-          title: string
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          applied_at?: string | null
-          completion_tokens?: number | null
-          confidence_score?: number | null
-          content: string
-          created_at?: string | null
-          dismissed_at?: string | null
-          dismissed_reason?: string | null
-          email_recipient?: string | null
-          email_subject?: string | null
-          expires_at?: string | null
-          id?: string
-          model_used?: string | null
-          organization_id: string
-          prompt_tokens?: number | null
-          proposal_id: string
-          reasoning?: string | null
-          status?: string | null
-          suggestion_type: string
-          title: string
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          applied_at?: string | null
-          completion_tokens?: number | null
-          confidence_score?: number | null
-          content?: string
-          created_at?: string | null
-          dismissed_at?: string | null
-          dismissed_reason?: string | null
-          email_recipient?: string | null
-          email_subject?: string | null
-          expires_at?: string | null
-          id?: string
-          model_used?: string | null
-          organization_id?: string
-          prompt_tokens?: number | null
-          proposal_id?: string
-          reasoning?: string | null
-          status?: string | null
-          suggestion_type?: string
-          title?: string
-          updated_at?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ai_suggestions_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_suggestions_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_suggestions_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      ai_user_feedback: {
-        Row: {
-          comment: string | null
-          context_type: string | null
-          created_at: string | null
-          feedback_type: string | null
-          id: string
-          message_content: string | null
-          message_id: string | null
-          organization_id: string | null
-          rating: number | null
-          suggestion_id: string | null
-          user_correction: string | null
-          user_id: string
-        }
-        Insert: {
-          comment?: string | null
-          context_type?: string | null
-          created_at?: string | null
-          feedback_type?: string | null
-          id?: string
-          message_content?: string | null
-          message_id?: string | null
-          organization_id?: string | null
-          rating?: number | null
-          suggestion_id?: string | null
-          user_correction?: string | null
-          user_id: string
-        }
-        Update: {
-          comment?: string | null
-          context_type?: string | null
-          created_at?: string | null
-          feedback_type?: string | null
-          id?: string
-          message_content?: string | null
-          message_id?: string | null
-          organization_id?: string | null
-          rating?: number | null
-          suggestion_id?: string | null
-          user_correction?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ai_user_feedback_message_id_fkey"
-            columns: ["message_id"]
-            isOneToOne: false
-            referencedRelation: "ai_messages"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_user_feedback_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ai_user_feedback_suggestion_id_fkey"
-            columns: ["suggestion_id"]
-            isOneToOne: false
-            referencedRelation: "ai_suggestions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       attachments: {
         Row: {
           created_at: string
@@ -796,13 +418,6 @@ export type Database = {
             columns: ["proposal_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "proposals"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "change_orders_proposal_org_fkey"
-            columns: ["proposal_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id", "organization_id"]
           },
           {
@@ -2273,13 +1888,6 @@ export type Database = {
             referencedRelation: "proposals"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "project_tasks_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
         ]
       }
       project_workflow_columns: {
@@ -2379,13 +1987,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "projects_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "projects_quote_id_fkey"
             columns: ["quote_id"]
             isOneToOne: false
@@ -2441,13 +2042,6 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: false
             referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "proposal_ai_usage_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id"]
           },
         ]
@@ -2508,13 +2102,6 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: false
             referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "proposal_approval_requests_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id"]
           },
           {
@@ -2603,13 +2190,6 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: false
             referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "proposal_documents_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id"]
           },
           {
@@ -2713,13 +2293,6 @@ export type Database = {
             columns: ["proposal_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "proposals"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
-            foreignKeyName: "proposal_files_proposal_org_fkey"
-            columns: ["proposal_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id", "organization_id"]
           },
           {
@@ -2914,13 +2487,6 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "proposal_lines_proposal_org_fkey"
-            columns: ["proposal_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
             foreignKeyName: "proposal_lines_source_document_id_fkey"
             columns: ["source_document_id"]
             isOneToOne: false
@@ -3021,13 +2587,6 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
-            foreignKeyName: "proposal_messages_proposal_org_fkey"
-            columns: ["proposal_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id", "organization_id"]
-          },
-          {
             foreignKeyName: "proposal_messages_version_id_fkey"
             columns: ["version_id"]
             isOneToOne: false
@@ -3103,13 +2662,6 @@ export type Database = {
             referencedRelation: "proposals"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "proposal_renders_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
         ]
       }
       proposal_signatures: {
@@ -3183,13 +2735,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "proposal_signatures_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "proposal_signatures_signing_token_id_fkey"
             columns: ["signing_token_id"]
             isOneToOne: false
@@ -3245,13 +2790,6 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: false
             referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "proposal_signing_activity_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id"]
           },
           {
@@ -3357,13 +2895,6 @@ export type Database = {
             referencedRelation: "proposals"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "proposal_signing_tokens_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id"]
-          },
         ]
       }
       proposal_status_transitions: {
@@ -3453,13 +2984,6 @@ export type Database = {
             referencedRelation: "proposals"
             referencedColumns: ["id", "organization_id"]
           },
-          {
-            foreignKeyName: "proposal_variations_proposal_org_fkey"
-            columns: ["proposal_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id", "organization_id"]
-          },
         ]
       }
       proposal_versions: {
@@ -3537,19 +3061,10 @@ export type Database = {
             referencedRelation: "proposals"
             referencedColumns: ["id", "organization_id"]
           },
-          {
-            foreignKeyName: "proposal_versions_proposal_org_fkey"
-            columns: ["proposal_id", "organization_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
-            referencedColumns: ["id", "organization_id"]
-          },
         ]
       }
       proposals: {
         Row: {
-          ai_last_analyzed_at: string | null
-          ai_pending_suggestions_count: number | null
           archived: boolean | null
           archived_at: string | null
           client_company: string | null
@@ -3589,8 +3104,6 @@ export type Database = {
           won_variation_id: string | null
         }
         Insert: {
-          ai_last_analyzed_at?: string | null
-          ai_pending_suggestions_count?: number | null
           archived?: boolean | null
           archived_at?: string | null
           client_company?: string | null
@@ -3630,8 +3143,6 @@ export type Database = {
           won_variation_id?: string | null
         }
         Update: {
-          ai_last_analyzed_at?: string | null
-          ai_pending_suggestions_count?: number | null
           archived?: boolean | null
           archived_at?: string | null
           client_company?: string | null
@@ -3848,13 +3359,6 @@ export type Database = {
             columns: ["proposal_id"]
             isOneToOne: false
             referencedRelation: "proposals"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "quickbooks_desktop_invoice_sync_quote_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: false
-            referencedRelation: "proposals_needing_ai_attention"
             referencedColumns: ["id"]
           },
         ]
@@ -5254,30 +4758,6 @@ export type Database = {
       }
     }
     Views: {
-      ai_feedback_analytics: {
-        Row: {
-          avg_rating: number | null
-          context_type: string | null
-          corrections_count: number | null
-          count: number | null
-          feedback_date: string | null
-          feedback_type: string | null
-          helpful_count: number | null
-          incorrect_count: number | null
-          not_helpful_count: number | null
-          organization_id: string | null
-          rating: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ai_user_feedback_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       project_activity: {
         Row: {
           actor_id: string | null
@@ -5331,65 +4811,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "proposal_ai_usage_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      proposals_needing_ai_attention: {
-        Row: {
-          ai_last_analyzed_at: string | null
-          ai_pending_suggestions_count: number | null
-          client_name: string | null
-          created_at: string | null
-          days_since_submission: number | null
-          days_since_update: number | null
-          id: string | null
-          needs_analysis: boolean | null
-          organization_id: string | null
-          project_name: string | null
-          proposal_number: string | null
-          status: string | null
-          total_value: number | null
-          updated_at: string | null
-        }
-        Insert: {
-          ai_last_analyzed_at?: string | null
-          ai_pending_suggestions_count?: number | null
-          client_name?: string | null
-          created_at?: string | null
-          days_since_submission?: never
-          days_since_update?: never
-          id?: string | null
-          needs_analysis?: never
-          organization_id?: string | null
-          project_name?: string | null
-          proposal_number?: string | null
-          status?: string | null
-          total_value?: number | null
-          updated_at?: string | null
-        }
-        Update: {
-          ai_last_analyzed_at?: string | null
-          ai_pending_suggestions_count?: number | null
-          client_name?: string | null
-          created_at?: string | null
-          days_since_submission?: never
-          days_since_update?: never
-          id?: string | null
-          needs_analysis?: never
-          organization_id?: string | null
-          project_name?: string | null
-          proposal_number?: string | null
-          status?: string | null
-          total_value?: number | null
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "proposals_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -5767,10 +5188,6 @@ export type Database = {
         Returns: {
           user_id: string
         }[]
-      }
-      get_organization_pending_ai_suggestions: {
-        Args: { org_id: string }
-        Returns: number
       }
       get_remaining_org_creations: {
         Args: { p_user_id: string }
