@@ -47,7 +47,10 @@ BEGIN
     INSERT INTO t_ids VALUES (name || '.' || var, i);
   END LOOP;
   FOR ver IN 1..2 LOOP
-    INSERT INTO public.proposal_versions (organization_id, proposal_id, number, snapshot) VALUES (org, p, ver, '{}') RETURNING id INTO i;
+    INSERT INTO public.proposal_versions (organization_id, proposal_id, number, snapshot, totals) VALUES (org, p, ver, '{}',
+      jsonb_build_object('variations', jsonb_build_array(
+        jsonb_build_object('variationId', pg_temp.id(name || '.a'), 'sellCents', 5798571, 'lines', '[]'::jsonb),
+        jsonb_build_object('variationId', pg_temp.id(name || '.b'), 'sellCents', 4000005, 'lines', '[]'::jsonb)))) RETURNING id INTO i;
     INSERT INTO t_ids VALUES (name || '.v' || ver, i);
     FOREACH var IN ARRAY ARRAY['a', 'b', 'a+'] LOOP
       n := n + 1;
@@ -56,13 +59,13 @@ BEGIN
       INSERT INTO t_ids VALUES (name || '.v' || ver || var, i);
     END LOOP;
   END LOOP;
-  UPDATE public.proposals SET current_version_id = pg_temp.id(name || '.v2') WHERE id = p;
+  UPDATE public.proposals SET current_version_id = pg_temp.id(name || '.v2'), total_value = 57985.71 WHERE id = p;
   RETURN p;
 END $$;
 
 CREATE FUNCTION pg_temp.payload(name text, ver text, var text, email text) RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_object('proposal_id', pg_temp.id(name), 'variation_id', pg_temp.id(name || '.' || left(var, 1)),
-    'version_id', pg_temp.id(name || '.' || ver), 'render_id', pg_temp.id(name || '.' || ver || var), 'total_cents', 5798571,
+    'version_id', pg_temp.id(name || '.' || ver), 'render_id', pg_temp.id(name || '.' || ver || var), 'total_cents', CASE left(var, 1) WHEN 'a' THEN 5798571 ELSE 4000005 END,
     'client_email', email, 'client_name', 'Jane', 'client_company', 'Hartwell', 'pdf_path', 'x/' || ver || var || '.pdf', 'pdf_hash', 'abc',
     'signature_positions', NULL, 'expires_at', now() + interval '30 days', 'sent_by', pg_temp.id('user')) $$;
 CREATE FUNCTION pg_temp.send(name text, ver text, var text, email text, OUT token_id uuid, OUT access_token uuid, OUT is_new boolean)
@@ -77,7 +80,7 @@ CREATE FUNCTION pg_temp.token_status(token uuid) RETURNS text LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.definer_touch(token uuid) RETURNS void LANGUAGE sql SECURITY DEFINER AS $$
   UPDATE public.proposal_signing_tokens SET unsigned_pdf_hash = 'set by definer' WHERE id = token $$;
 
-SELECT pg_temp.make_quote(n, pg_temp.id('org')) FROM unnest(ARRAY['q', 'rej', 'exp', 'guard', 'old', 'never']) n;
+SELECT pg_temp.make_quote(n, pg_temp.id('org')) FROM unnest(ARRAY['q', 'rej', 'exp', 'guard', 'old', 'never', 'draft']) n;
 SELECT pg_temp.make_quote('foreign', pg_temp.id('other_org'));
 
 DO $$
@@ -127,6 +130,21 @@ BEGIN
   ASSERT again.is_new AND pg_temp.token_status(d.token_id) = 'Revoked', 'an expired link is replaced';
   d := again;
 
+  -- "The same send" is the same variation too, even for a link wrongly recorded against another one's document.
+  INSERT INTO public.proposal_signing_tokens (organization_id, proposal_id, client_email, total_cents, variation_id, proposal_version_id, render_id)
+  VALUES (pg_temp.id('org'), pg_temp.id('q'), 'third@customer.test', 1, pg_temp.id('q.b'), pg_temp.id('q.v2'), pg_temp.id('q.v2a')) RETURNING id INTO t;
+  SELECT * INTO again FROM pg_temp.send('q', 'v2', 'a', 'third@customer.test');
+  ASSERT again.is_new AND again.token_id <> t, 'another variation''s link is not the same send';
+
+  -- The document and the total must be that version and variation's own.
+  p := pg_temp.payload('q', 'v2', 'a', 'x@y.test');
+  FOREACH k IN ARRAY ARRAY['q.v2b', 'q.v1a', 'guard.v2a'] LOOP
+    PERFORM pg_temp.refused('document ' || k, format('SELECT public.record_quote_send(%L)', p || jsonb_build_object('render_id', pg_temp.id(k))), 'document does not match');
+  END LOOP;
+  FOREACH k IN ARRAY ARRAY['4000005', '5798572', NULL] LOOP
+    PERFORM pg_temp.refused('total ' || coalesce(k, 'null'), format('SELECT public.record_quote_send(%L)', p || jsonb_build_object('total_cents', k)), 'total does not match');
+  END LOOP;
+
   PERFORM pg_temp.refused('stale version', format('SELECT public.record_quote_send(%L)', pg_temp.payload('q', 'v1', 'a', 'jane@hartwell.test')), 'stale version');
   UPDATE public.proposals SET current_version_id = NULL WHERE id = pg_temp.id('never');
   PERFORM pg_temp.refused('never priced', format('SELECT public.record_quote_send(%L)',
@@ -144,6 +162,7 @@ BEGIN
   ASSERT pg_temp.sign(b.token_id) = 'ok', 'signed';
   SELECT * INTO r FROM public.proposals WHERE id = pg_temp.id('q');
   ASSERT r.status = 'Won' AND r.won_at IS NOT NULL AND r.won_variation_id = pg_temp.id('q.b') AND r.current_version_id = pg_temp.id('q.v2'), 'Won with the signed variation and version';
+  ASSERT r.total_value = 40000.05, 'worth what was signed, not the dearer variation';
   SELECT * INTO r FROM public.proposal_signing_tokens WHERE id = b.token_id;
   ASSERT r.status = 'Signed' AND r.signed_at IS NOT NULL, 'link signed';
   ASSERT pg_temp.token_status(c.token_id) = 'Revoked' AND pg_temp.token_status(d.token_id) = 'Revoked', 'the other links are closed';
@@ -154,6 +173,25 @@ BEGIN
   ASSERT r.n = 1 AND r.token = b.token_id AND r.org = pg_temp.id('org') AND r.email = 'jane@hartwell.test' AND r.pdf = 'x/signed.pdf'
     AND r.ip = '203.0.113.9', 'exactly one signature, on the winning link';
   PERFORM pg_temp.refused('send on Won', format('SELECT public.record_quote_send(%L)', pg_temp.payload('q', 'v2', 'a', 'jane@hartwell.test')), 'This proposal is locked (won/rejected).');
+
+  -- Marked won by hand, so its link is still open: without the status check the same send would just hand it back.
+  PERFORM pg_temp.send('foreign', 'v2', 'a', 'jane@hartwell.test');
+  UPDATE public.proposals SET status = 'Won' WHERE id = pg_temp.id('foreign');
+  UPDATE public.proposals SET status = 'Paid' WHERE id = pg_temp.id('foreign');
+  PERFORM pg_temp.refused('send on Paid', format('SELECT public.record_quote_send(%L)', pg_temp.payload('foreign', 'v2', 'a', 'jane@hartwell.test')), 'This proposal is locked (won/rejected).');
+
+  -- Back to Draft: the link stays open but can't be signed until the proposal is sent again, and then it's the same link.
+  SELECT * INTO a FROM pg_temp.send('draft', 'v2', 'a', 'jane@hartwell.test');
+  PERFORM pg_temp.as_member();
+  UPDATE public.proposals SET status = 'Draft' WHERE id = pg_temp.id('draft');
+  PERFORM pg_temp.as_service();
+  ASSERT pg_temp.token_status(a.token_id) = 'Pending', 'Draft leaves the link open';
+  ASSERT pg_temp.sign(a.token_id) = 'closed', 'Draft can''t be signed';
+  ASSERT pg_temp.token_status(a.token_id) = 'Pending' AND NOT EXISTS (SELECT 1 FROM public.proposal_signatures WHERE proposal_id = pg_temp.id('draft')), 'and nothing was written';
+  SELECT * INTO again FROM pg_temp.send('draft', 'v2', 'a', 'jane@hartwell.test');
+  ASSERT NOT again.is_new AND again.token_id = a.token_id, 'same link again';
+  ASSERT (SELECT status FROM public.proposals WHERE id = pg_temp.id('draft')) = 'Submitted', 'resending the same document submits it';
+  ASSERT pg_temp.sign(a.token_id) = 'ok', 'and the link works';
 
   -- Repriced but not resent: the customer's link still stands, and what they signed becomes current.
   UPDATE public.proposals SET current_version_id = pg_temp.id('old.v1') WHERE id = pg_temp.id('old');
@@ -186,7 +224,26 @@ BEGIN
       pg_temp.id('org'), pg_temp.id('exp'), p->>'variation_id', p->>'proposal_version_id', p->>'render_id'), 'violates foreign key');
   END LOOP;
   PERFORM pg_temp.refused('partly pinned', format('INSERT INTO public.proposal_signing_tokens (organization_id, proposal_id, client_email, variation_id)
-    VALUES (%L, %L, ''x@y.test'', %L)', pg_temp.id('org'), pg_temp.id('exp'), pg_temp.id('exp.a')), 'proposal_signing_tokens_quote_pin_check');
+    VALUES (%L, %L, ''x@y.test'', %L)', pg_temp.id('org'), pg_temp.id('exp'), pg_temp.id('exp.a')), 'A signing link names');
+  -- Even the service role: the legacy send function can't put its kind of link on a quote, or the reverse.
+  PERFORM pg_temp.refused('unpinned link on a quote', format('INSERT INTO public.proposal_signing_tokens (organization_id, proposal_id, client_email)
+    VALUES (%L, %L, ''x@y.test'')', pg_temp.id('org'), pg_temp.id('exp')), 'A signing link names');
+  PERFORM pg_temp.refused('pinned link on a legacy proposal', format('INSERT INTO public.proposal_signing_tokens
+    (organization_id, proposal_id, client_email, total_cents, variation_id, proposal_version_id, render_id) VALUES (%L, %L, ''x@y.test'', 1, %L, %L, %L)',
+    pg_temp.id('org'), legacy, pg_temp.id('exp.a'), pg_temp.id('exp.v2'), pg_temp.id('exp.v2a')), 'A signing link names');
+  SELECT * INTO again FROM pg_temp.send('exp', 'v2', 'a', 'unpin@customer.test');
+  PERFORM pg_temp.refused('unpinning a quote link', format('UPDATE public.proposal_signing_tokens
+    SET proposal_version_id = NULL, variation_id = NULL, render_id = NULL, total_cents = NULL WHERE id = %L', again.token_id), 'A signing link names');
+
+  -- A finished link stays finished, whoever writes: this is the late page view.
+  FOREACH k IN ARRAY ARRAY['Revoked', 'Signed', 'Expired'] LOOP
+    SELECT * INTO again FROM pg_temp.send('exp', 'v2', 'a', k || '@customer.test');
+    UPDATE public.proposal_signing_tokens SET status = k WHERE id = again.token_id;
+    FOREACH s IN ARRAY ARRAY['Pending', 'Viewed', 'Signed', 'Expired', 'Revoked'] LOOP
+      CONTINUE WHEN s = k;
+      PERFORM pg_temp.refused(k || ' -> ' || s, format('UPDATE public.proposal_signing_tokens SET status = %L, last_viewed_at = now() WHERE id = %L', s, again.token_id), 'This link is already');
+    END LOOP;
+  END LOOP;
   PERFORM pg_temp.refused('render on another proposal''s variation', format('UPDATE public.proposal_renders SET variation_id = %L WHERE id = %L',
     pg_temp.id('guard.a'), pg_temp.id('exp.v2a')), 'violates foreign key');
   PERFORM pg_temp.refused('render on another proposal''s version', format('UPDATE public.proposal_renders SET proposal_version_id = %L WHERE id = %L',
@@ -216,14 +273,16 @@ BEGIN
   FOREACH stmt IN ARRAY ARRAY[
     format('proposal_version_id = %L', pg_temp.id('guard.v1')), format('variation_id = %L', pg_temp.id('guard.b')),
     format('render_id = %L', pg_temp.id('guard.v2b')), 'total_cents = 1', 'unsigned_pdf_path = ''x/evil.pdf''', 'unsigned_pdf_url = ''https://evil.test/x.pdf''',
-    'unsigned_pdf_hash = NULL', 'access_token = gen_random_uuid()', 'status = ''Signed''', 'status = ''Expired''',
+    'unsigned_pdf_hash = NULL', 'access_token = gen_random_uuid()', 'status = ''Signed''', 'status = ''Expired''', 'status = ''Viewed''',
+    'expires_at = NULL', 'client_email = ''evil@y.test''', 'signature_positions = ''{}''', 'sent_by = NULL', 'sent_at = now() - interval ''1 day''',
+    'signed_at = now()', 'status = ''Revoked'', expires_at = NULL',
     'proposal_version_id = NULL, variation_id = NULL, render_id = NULL, total_cents = NULL',
     format('proposal_version_id = NULL, variation_id = NULL, render_id = NULL, total_cents = NULL, proposal_id = %L', legacy)] LOOP
     PERFORM pg_temp.refused('member: ' || stmt, format('UPDATE public.proposal_signing_tokens SET %s WHERE id = %L', stmt, a.token_id), 'A sent link can''t be changed');
   END LOOP;
 
   -- Cancelling a link and its reminders is theirs to do; bringing it back isn't.
-  UPDATE public.proposal_signing_tokens SET reminder_config = '{"enabled":false}' WHERE id = a.token_id;
+  UPDATE public.proposal_signing_tokens SET reminder_config = '{"enabled":false}', reminder_count = 1, last_reminder_sent_at = now() WHERE id = a.token_id;
   UPDATE public.proposal_signing_tokens SET status = 'Revoked' WHERE id = a.token_id;
   ASSERT pg_temp.token_status(a.token_id) = 'Revoked', 'a member can cancel a link';
   PERFORM pg_temp.refused('member reopens a link', format('UPDATE public.proposal_signing_tokens SET status = ''Pending'' WHERE id = %L', a.token_id), 'A sent link can''t be changed');
@@ -235,7 +294,7 @@ BEGIN
   -- Legacy links: a member inserts and changes anything, as before.
   INSERT INTO public.proposal_signing_tokens (organization_id, proposal_id, client_email, unsigned_pdf_path, unsigned_pdf_hash)
   VALUES (pg_temp.id('org'), legacy, 'old@customer.test', 'x/1.pdf', 'a') RETURNING id INTO t;
-  UPDATE public.proposal_signing_tokens SET unsigned_pdf_path = 'x/2.pdf', unsigned_pdf_url = 'https://x.test/2.pdf', unsigned_pdf_hash = 'b',
+  UPDATE public.proposal_signing_tokens SET expires_at = NULL, client_email = 'new@customer.test', sent_at = now(), unsigned_pdf_path = 'x/2.pdf', unsigned_pdf_url = 'https://x.test/2.pdf', unsigned_pdf_hash = 'b',
     access_token = gen_random_uuid(), status = 'Signed' WHERE id = t;
   UPDATE public.proposal_signing_tokens SET status = 'Pending' WHERE id = t;
   ASSERT (SELECT status = 'Pending' AND unsigned_pdf_path = 'x/2.pdf' AND num_nulls(proposal_version_id, variation_id, render_id, total_cents) = 4
