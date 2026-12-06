@@ -36,5 +36,6 @@ export type PricingOp = { variationId?: string } & (
   | { type: 'round'; scope: Scope; toCents: number } | { type: 'target_total'; totalCents: number; adjust: Scope }
   | { type: 'override_line'; lineId: string; sellCents: number } | { type: 'tax'; pct: number; scope?: Scope });
 export interface PricedLine { key: string; lineId: string | null; label: string; category: Category; costCents: number; sellCents: number; opIndex: number | null }
+/** sellCents is what the customer pays: it already includes taxCents. Never add the two. */
 export interface PricedVariation { variationId: string; lines: PricedLine[]; costCents: number; sellCents: number; taxCents: number; profitCents: number; margin: number }
 export interface Priced { variations: PricedVariation[] }

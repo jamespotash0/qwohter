@@ -63,7 +63,7 @@ export default function BidWorkspacePage() {
   const sendingSummary = !version ? 'Nothing is priced yet' : `Version ${version.number}: ` + variations
     .map((v, i) => {
       const t = stored?.variations.find(x => x.variationId === v.id);
-      return `${variations.length > 1 ? `${data?.bid.proposal_number}.${i + 1} ` : ''}${t ? fmtCents(t.sellCents + t.taxCents) : 'not priced'}`;
+      return `${variations.length > 1 ? `${data?.bid.proposal_number}.${i + 1} ` : ''}${t ? fmtCents(t.sellCents) : 'not priced'}`;
     })
     .join(', ');
 

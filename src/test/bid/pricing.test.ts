@@ -88,6 +88,9 @@ describe('price', () => {
     const before = v(spec(), [markup(30)]);
     const r = v(spec(), [markup(30), { type: 'tax', pct: 8.25 }]);
     expect(r.taxCents).toBe(435328);
+    // The customer's total: tax is one of the priced lines, so adding taxCents again would charge it twice.
+    expect(r.sellCents).toBe(r.lines.reduce((n, l) => n + l.sellCents, 0));
+    expect(r.sellCents - r.taxCents).toBe(r.lines.filter(l => l.category !== 'tax').reduce((n, l) => n + l.sellCents, 0));
     expect(r.lines.find(l => l.category === 'tax')?.sellCents).toBe(435328);
     expect(r.sellCents).toBe(before.sellCents + 435328);
     expect(r.profitCents).toBe(before.profitCents);
