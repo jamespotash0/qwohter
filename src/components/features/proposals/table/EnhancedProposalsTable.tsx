@@ -1161,7 +1161,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               value={String(table.getState().pagination.pageSize)}
               onValueChange={(value) => table.setPageSize(Number(value))}
             >
-              <SelectTrigger className="w-16 h-8 text-[13.5px]">
+              <SelectTrigger className="w-20 h-8 text-[13.5px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

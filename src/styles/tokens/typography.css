@@ -16,8 +16,8 @@
     --font-bold: 700;
 
     /* Font Sizes */
-    --text-xs: 0.75rem;      /* 12px - Small labels, badges */
-    --text-sm: 0.875rem;     /* 14px - Body text, descriptions */
+    --text-xs: 0.875rem;     /* 14px - Small labels, badges (matches Tailwind text-xs) */
+    --text-sm: 0.9375rem;    /* 15px - Body text, descriptions (matches Tailwind text-sm) */
     --text-base: 1rem;       /* 16px - Default body text */
     --text-lg: 1.125rem;     /* 18px - Subheadings */
     --text-xl: 1.25rem;      /* 20px - Card titles */

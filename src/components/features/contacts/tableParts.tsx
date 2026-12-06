@@ -110,7 +110,7 @@ export function TableFooter({ total, page, pageSize, onPage, onPageSize }: Foote
       <div className="text-[13.5px] text-gray-500">Showing {from} to {to} of {total} results</div>
       <div className="flex items-center gap-2">
         <Select value={String(pageSize)} onValueChange={v => onPageSize(Number(v))}>
-          <SelectTrigger className="w-16 h-8 text-[13.5px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-20 h-8 text-[13.5px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {[10, 20, 30, 50, 100].map(s => <SelectItem key={s} value={String(s)}>{s}</SelectItem>)}
           </SelectContent>
