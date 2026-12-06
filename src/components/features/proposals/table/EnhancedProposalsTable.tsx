@@ -808,6 +808,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
             showArchived={showArchived}
             archivedCount={archivedCount}
             onToggleArchive={onToggleArchive}
+            onArchiveOrRestore={showArchived ? onUnarchiveProposal : onArchiveProposal}
             versionSelection={versionSelection}
             setVersionSelection={setVersionSelection}
             onCreateProposal={onCreateProposal}

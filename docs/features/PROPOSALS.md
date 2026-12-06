@@ -177,7 +177,7 @@ groupProposals(proposals) → Map<baseNumber, Proposal[]>
 | **Data density** | Compact / Comfortable / Spacious toggle |
 | **Pagination** | 10 / 20 / 30 / 50 / 100 rows per page |
 | **Advanced search** | Fuse.js powered with suggestions |
-| **Bulk operations** | Select multiple, bulk delete, bulk status change |
+| **Bulk operations** | Select one or more rows: change status, archive (restore in the archived view), export, delete |
 | **Export** | CSV and PDF export with formatting |
 | **Version groups** | Collapsed by default, expandable |
 | **Column visibility** | Toggle which columns show |
