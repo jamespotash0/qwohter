@@ -94,6 +94,36 @@ Rules:
 - [ ] Tests first with fake deps: first call drafts once; a price-only new version refills with zero model calls and a new `renderId`; a second variation patches from the first; locked overrides survive; unpriced and locked make no model call; the existing legacy tests pass unchanged apart from the deps shape.
 - [ ] Implement, commit "Let the engine write quote proposals".
 
+### Task 3b: Code writes every row
+
+Review of Task 3 showed that a model placing one slot per item and per price can leave rows out, mislabel them, or run out of room on a long quote. For quote proposals the model now writes the look of **one** row, and code repeats it. Legacy templates keep today's language.
+
+**Files:** Create `_shared/proposal-engine/repeat.ts` and `src/test/proposal-engine/repeat.test.ts`. Modify `slots.ts`, `validate.ts`, `leftovers.ts`, `generate.ts`, `patch.ts`, `prompt.ts`, `quote-view.ts` (adds `pricing.rows`), `types.ts`, and their tests.
+
+**Template language, quote proposals only:**
+- `data-each="items"` on one element: it is repeated for every item in order, with `{{item.<field>}}` inside.
+- `data-each="pricing"` on one element: it is repeated for `view.pricing.rows`, with `{{row.label}}` and `{{row.amount}}`. Code builds the rows and their labels: every section, then Subtotal and Tax when there is tax, then Total. Each repeated element gets `data-kind="section|subtotal|tax|total"` so CSS can style it.
+- `data-if="<path>"` on any element: the element is left out when that value is ''. Every slot that can be '' must be inside an element with a matching `data-if`.
+- Repeats don't nest. `{{items.<id>…}}`, `{{pricing.sections…}}`, `{{pricing.subtotal}}` and `{{pricing.tax}}` are refused. `{{pricing.total}}` is allowed in prose.
+- A template must contain exactly one of each repeat, with `item.name`, `row.label` and `row.amount` in them. CSS may not hide any of it (`display: none`, `visibility`, zero size or opacity, text the colour of its background, off-page positions).
+
+**What follows from that:**
+- Adding, removing, reordering or repricing anything is a refill with no model call. The model runs for a first draft, a user's instruction, a kit change the template can't satisfy, or leftovers in prose.
+- Reply size doesn't depend on the number of lines. A 200-line quote drafts like a 5-line one.
+- The model is shown a sample of at most 12 items and the count, never all of them.
+
+**Numbers in prose (quote only):** refuse every `\p{N}` character, entity or CSS form of one, and number words from two up, hundred, thousand, half, quarter, dozen, percent and dollars. "One" is allowed except before a unit of money, time or quantity. Durations, warranties and percentages belong in closing text or terms.
+
+**Leftovers:** a manufacturer matches on any distinctive word of its name ("Hufcor" from "Hufcor, Inc."), ignoring words such as Company, Door, Systems and Products. Section names no longer on the proposal are checked too, including ordinary ones like Installation.
+
+**Closing text:** an edit must keep every number and slot in the same order and can't be empty. A request to change a number gets a note: `Numbers in your closing text are set in Settings → Proposals.` `lockedChanges` gains `before` and `after` as plain text, so the dealer sees the wording, not the model's description of it. A variation's own closing edit is checked for leftovers again when its products change.
+
+**Also:** archived variations are refused (404). A failure says what happened: too long, declined, or failed checks, and whether an earlier document still stands. A whole request must finish within 140 seconds, or stop with a clear message before the platform cuts it off. `deps.ts` gets tests for access filters, the logo path and the conflict mapping.
+
+- [ ] Every scenario in the Task 3 review becomes a failing test first, with the review's own scripted replies.
+- [ ] Live, at most four model calls, local and invented data: a 120-line draft (time, cost, and every line present), tax added (no call), a second variation, and one instruction.
+- [ ] Commit "Code writes every item and price row".
+
 ### Task 4: Documents as PDFs
 
 **Files:** Create `api/render-pdf.ts`, `supabase/functions/_shared/proposal-engine/print.ts`, `src/test/proposal-engine/print.test.ts`, `scripts/render-pdf-local.mjs` (serves the same handler on :8787 with `CHROME_PATH`). Modify `package.json`, `vercel.json` (memory/duration for this function only), `docs/reference/ENVIRONMENT.md`, `docs/guides/LOCAL_DEV.md`.
