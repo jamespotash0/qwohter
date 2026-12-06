@@ -6,6 +6,7 @@ import { price } from '../../../supabase/functions/_shared/bid/pricing.ts';
 import { fmtCents } from '../../../supabase/functions/_shared/bid/money.ts';
 import type { PricingOp, SnapLine, Snapshot } from '../../../supabase/functions/_shared/bid/types.ts';
 import { orgRow } from './fixtures/proposal';
+import { rowsToDrafts } from '../../../supabase/functions/_shared/bid/sheet.ts';
 
 const line = (id: string, over: Partial<SnapLine>): SnapLine => ({
   id, variationId: 'v1', manufacturer: 'Acme', partNumber: `PN-${id}`, description: `Item ${id}`, options: [], tag: null,
@@ -275,5 +276,46 @@ describe('manufacturer text', () => {
     expect(html).toContain('Hinge &lt;i&gt;x&lt;/i&gt;<br>Closer');
     expect(html).not.toContain('<b>bold');
     expect(html).not.toContain(orgRow().name);
+  });
+});
+
+describe('discounts and deducts on an imported quote', () => {
+  // Import rows -> lines -> price() -> view, as a real upload goes.
+  const upload = (rows: string[][], ops: PricingOp[]) => {
+    const drafts = rowsToDrafts(rows, { model_number: 0, description: 1, quantity: 2, unit_cost: 3 });
+    const snap: Snapshot = { variations: vars, lines: drafts.map((d, i) => line(`r${i}`, { partNumber: d.partNumber, description: d.description, quantity: d.quantity, netUnitCents: d.netUnitCents, netExtCents: d.netExtCents, category: d.category })) };
+    return { ...build(snap, ops), cats: drafts.map((d) => d.category) };
+  };
+  const wall = [['W100', 'Wall system', '1', '67650.00'], ['', 'Dealer discount 40% off list', '1', '-27060.00'], ['', 'Freight', '1', '1500.00']];
+  const doors = [['D102', 'Door 102', '1', '5000.00'], ['D103', 'Door 103', '1', '5000.00'], ['', 'Deduct: omit Door 103', '1', '-5000.00']];
+  const margin: PricingOp = { type: 'target_margin_pct', scope: { kind: 'all_product' }, pct: 20 };
+
+  it('marks up what is left after a dealer discount', () => {
+    const { view, cats } = upload(wall, [markup]);
+    expect(cats).toEqual(['product', 'product', 'freight']);
+    expect(view.pricing.total).toBe('$54,267.00'); // (67,650 - 27,060) x 1.3 + 1,500
+    expect(view.pricing.sections.products.total).toBe('$52,767.00');
+    expect(view.items.r0.price).toBe('');
+    expect(JSON.stringify(view)).not.toMatch(/Dealer discount/);
+  });
+
+  it('marks up what is left after a deduct', () => {
+    const { view } = upload(doors, [markup]);
+    expect(view.pricing.total).toBe('$6,500.00');
+    expect(view.itemOrder).toEqual(['r0', 'r1']);
+    expect(JSON.stringify(view)).not.toMatch(/Deduct/);
+  });
+
+  it('takes the same credits into a target margin', () => {
+    expect(upload(wall, [margin]).view.pricing.total).toBe('$52,237.50');
+    expect(upload(doors, [margin]).view.pricing.total).toBe('$6,250.00');
+  });
+
+  it('keeps labels that differ only by punctuation apart', () => {
+    const a: PricingOp = { type: 'fixed_line', label: `Lift 10'`, sellCents: 1_000 };
+    const b: PricingOp = { type: 'fixed_line', label: 'Lift 10"', sellCents: 2_000 };
+    const { view } = build(clean(), [a, b]);
+    expect(view.pricing.sections[keyOf(view, `Lift 10'`)].total).toBe('$10.00');
+    expect(view.pricing.sections[keyOf(view, 'Lift 10"')].total).toBe('$20.00');
   });
 });

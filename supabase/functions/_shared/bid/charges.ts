@@ -9,17 +9,22 @@ const HEADS: Record<Exclude<Category, 'product' | 'other'>, string[]> = {
   tax: ['sales', 'use', 'tax', 'taxes', 'vat', 'gst', 'hst'],
   freight: ['freight', 'shipping', 'delivery', 'handling', 'transportation', 'fuel', 'frt'],
   fee: ['crating', 'crate', 'packaging', 'restocking', 'discount', 'discounts', 'rebate', 'credit', 'refund', 'allowance', 'adjustment', 'dealer', 'volume', 'trade', 'off', 'list', 'less'],
-  labor: ['installation', 'install', 'labor', 'labour'],
+  labor: ['installation', 'install', 'labor', 'labour', 'inst'],
 };
 const ORDER = ['tax', 'freight', 'fee', 'labor'] as const; // "Sales tax on freight" is tax
 
-const words = (s: string): string[] => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// Letters and digits split apart so a code like "TAX01" or "FRT-1" reads as its word.
+const words = (s: string): string[] => s.toLowerCase().match(/[a-z]+|\d+/g) ?? [];
 const isNumber = (w: string) => /^\d+$/.test(w);
+// Qualifiers ("Trade", "List", "Allowance") never make a charge on their own; at least one word must name one.
+const NAMES = new Set(['tax', 'taxes', 'vat', 'gst', 'hst', 'freight', 'shipping', 'delivery', 'handling', 'transportation', 'frt', 'fuel',
+  'crating', 'packaging', 'restocking', 'discount', 'discounts', 'rebate', 'credit', 'refund', 'installation', 'install', 'inst', 'labor', 'labour',
+  'fee', 'fees', 'charge', 'charges', 'surcharge', 'surcharges']);
 
-// The one kind a short text is made only of charge words from, or null.
+// The one kind a short text is made only of charge words from (at least one naming), or null.
 function kindOf(text: string): Exclude<Category, 'product' | 'other'> | null {
   const ws = words(text).filter(w => !STOP.has(w) && !isNumber(w));
-  if (!ws.length || ws.length > 5) return null;
+  if (!ws.length || ws.length > 5 || !ws.some(w => NAMES.has(w))) return null;
   const kinds = new Set<(typeof ORDER)[number]>();
   for (const w of ws) {
     if (GENERIC.has(w)) continue;
@@ -32,10 +37,10 @@ function kindOf(text: string): Exclude<Category, 'product' | 'other'> | null {
 
 export function chargeCategory(l: { description: string; partNumber: string | null; netExtCents: number }): Category | null {
   const kind = kindOf(l.description);
-  // A credit is never a product, whatever it says.
-  if (l.netExtCents < 0) return kind ?? 'fee';
+  // A credit lowers the cost markup applies to, so it stays product, unless it is a freight or tax credit.
+  if (l.netExtCents < 0) return kind === 'freight' || kind === 'tax' ? kind : 'product';
   if (!kind) return null;
-  // A real part number means a real product; a charge's "part number" is just the charge word again.
+  // A real part number means a real product; a code that only names the charge ("TAX01") does not.
   const pn = (l.partNumber ?? '').trim();
   return pn && !kindOf(pn) ? null : kind;
 }

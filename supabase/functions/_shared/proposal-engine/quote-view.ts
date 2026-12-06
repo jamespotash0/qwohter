@@ -48,7 +48,7 @@ const SHOWS_PRICING = new RegExp(
 const shown = (label: string | undefined, neutral: string): string => (label?.trim() && !SHOWS_PRICING.test(label) ? label.trim() : neutral);
 
 // Short stable hash so labels that sanitize alike ("A & B", "A / B") keep distinct keys.
-const hash = (s: string): string => { let h = 5381; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 5); };
+const hash = (s: string): string => { let h = 5381; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
 
 type Kind = 'products' | 'freight' | 'labor' | 'charge' | 'discount';
 interface Sec { kind: Kind; name: string; total: number }
@@ -85,7 +85,8 @@ export function buildQuoteView(input: Input): ProposalView {
       const snap = snapById.get(l.key);
       // Saved versions may hold charges filed as product; the import check catches them again here.
       const cat = l.category === 'product' && snap ? chargeCategory(snap) ?? 'product' : l.category;
-      (cat === 'product' ? products : cat === 'freight' ? freight : absorbed).push(l);
+      // A credit on the quote lowers the dealer's cost, so it is folded in, never shown as an item.
+      (cat === 'product' && (snap?.netExtCents ?? 0) >= 0 ? products : cat === 'freight' ? freight : absorbed).push(l);
     }
   }
 
