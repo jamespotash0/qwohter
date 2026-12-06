@@ -21,7 +21,7 @@ function itemView(p: any, price: number): ItemView {
     trackType: s(r.track?.type), stacking: s(r.stacking?.configuration),
     sealsTop: s(r.seals?.top), sealsBottom: s(r.seals?.bottom),
     panelCount: r.panelCount == null ? '' : counted(r.panelCount),
-    price: money(price),
+    price: money(price), options: '', tag: '',
   };
 }
 
@@ -65,6 +65,7 @@ export function buildView(row: ProposalRow, org: OrgRow): ProposalView {
     itemOrder: products.map((p) => key(p.id)),
     items: Object.fromEntries(products.map((p) => [key(p.id), itemView(p, linkedPrice(p))])),
     itemCount: { words: counted(products.length) },
+    terms: { depositPct: '', depositAmount: '', balanceAmount: '', validityDays: '', paymentTerms: '' },
     pricing: {
       subtotal: money(summary.subtotal), tax: money(summary.totalTax), total: money(summary.grandTotal),
       sections: Object.fromEntries(sections.map((sec) => [key(sec.id), {

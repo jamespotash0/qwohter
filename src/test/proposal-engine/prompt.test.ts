@@ -64,3 +64,12 @@ describe('parsing', () => {
     expect(parsePatch('{"replace": 1}')).toEqual({ error: expect.any(String) });
   });
 });
+
+describe('SYSTEM_RULES', () => {
+  it('describes a dealer of manufactured products and the quote fields', () => {
+    expect(SYSTEM_RULES).toMatch(/furnishes and installs manufactured products/);
+    expect(SYSTEM_RULES).not.toMatch(/operable wall dealer/);
+    expect(SYSTEM_RULES).toMatch(/terms\.depositAmount/);
+    expect(SYSTEM_RULES).toMatch(/leave out whatever is empty/);
+  });
+});
