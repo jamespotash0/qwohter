@@ -41,13 +41,13 @@
 - All three references are same-proposal composite foreign keys: `proposal_variations`, `proposal_versions` and `proposal_renders` each get a guarded `UNIQUE (id, proposal_id)` if missing. Deleting a whole proposal must still cascade.
 - `record_quote_send(p jsonb) RETURNS TABLE(token_id uuid, access_token uuid, is_new boolean)`, service role only. `p`: `proposal_id, variation_id, version_id, render_id, total_cents, client_email, client_name, client_company, pdf_path, pdf_hash, signature_positions, expires_at, sent_by`. Locks the proposal row, then:
   1. raises `not a quote proposal` unless `flow = 'quote'`; `This proposal is locked (won/rejected).` unless status is Draft or Submitted; `stale version` unless `version_id = current_version_id`;
-  2. if a Pending/Viewed token exists for the same version, variation and lower(email), returns it with `is_new = false` and changes nothing;
-  3. sets every other Pending/Viewed token on this proposal whose version differs to `Revoked`;
+  2. if a Pending/Viewed, unexpired token exists for the same **render**, variation and lower(email), returns it with `is_new = false` and changes nothing;
+  3. sets to `Revoked` every other Pending/Viewed token on this proposal that is on a different version, or is for the same variation and lower(email) (a reworded or expired copy);
   4. inserts the token and sets status `Submitted` (and `submitted_at` if null).
 - `accept_quote_signature(p jsonb) RETURNS text`, service role only. `p`: `token_id, signer_name, signer_email, signer_company, signature_type, signature_data, signature_font, signed_pdf_path, ip_address, user_agent`. Locks proposal then token; returns `'already_signed' | 'revoked' | 'expired' | 'closed'` without writing a signature, or `'ok'` after: inserting `proposal_signatures`, token `Signed`, proposal `Won` with `won_variation_id`, `won_at` and `current_version_id = ` the signed version, and every other open token on the proposal `Revoked`. `closed` means status is not `Submitted`.
 - A trigger so members can't change a quote token's `proposal_version_id, variation_id, render_id, total_cents, unsigned_pdf_path, unsigned_pdf_hash, access_token` or set it to `Signed`; the two functions and the service role can. Members also can't insert a token on a quote proposal directly. Legacy tokens are unaffected.
 
-- [ ] Write `verify_send_and_sign.sql` first (runs in a transaction, rolls back, raises on failure). Cases: a send moves Draft to Submitted; the same send twice returns the same token with `is_new = false`; a newer version's send revokes the older link but not another variation on the same version; stale version refused; Rejected refused; sign moves to Won with the right variation and version and revokes the rest; second sign on another link returns `revoked`; expired returns `expired`; sign after a member set Rejected returns `closed` and leaves no signature; a member cannot insert a quote token, swap its PDF, or mark it Signed, and cannot call either function; a legacy token still inserts and updates as a member; a token cannot reference another proposal's version, variation or render; deleting the proposal removes everything.
+- [ ] Write `verify_send_and_sign.sql` first (runs in a transaction, rolls back, raises on failure). Cases: a send moves Draft to Submitted; the same send twice returns the same token with `is_new = false`; a newer version's send revokes the older link but not another variation or another customer on the same version; a reworded document to the same customer replaces that customer's link; stale version refused; Rejected refused; sign moves to Won with the right variation and version and revokes the rest; second sign on another link returns `revoked`; expired returns `expired`; sign after a member set Rejected returns `closed` and leaves no signature; a member cannot insert a quote token, swap its PDF, or mark it Signed, and cannot call either function; a legacy token still inserts and updates as a member; a token cannot reference another proposal's version, variation or render; deleting the proposal removes everything.
 - [ ] Run it, see it fail, write the migration, `supabase migration up --local`, see it pass. Re-run the migration file inside `BEGIN … ROLLBACK`: no errors.
 - [ ] Report what `handle_proposal_status_change`, `sync_project_on_proposal_status_change` and `normalize_proposal_status` do on these transitions.
 - [ ] Commit "Record sends and signatures for quote proposals".
@@ -103,12 +103,12 @@ Rules:
 
 **Files:** Create `supabase/functions/send-quote/index.ts`, `supabase/functions/_shared/signing/pdf.ts` (moved from `send-for-signature`: `computePdfHash`, `scanPdfForSignatureMarkers`, `prepareUnsignedPdf`), `supabase/functions/_shared/signing/email.ts` (moved: `sendSigningEmail`), `supabase/functions/_shared/signing/status.ts`, `src/test/signing/status.test.ts`. Modify `send-for-signature`, `submit-signature`, `get-signing-data`, `track-signing-view`, `signature-reminders`, `supabase/config.toml`, `docs/guides/EDGE_FUNCTIONS.md`, `docs/features/PROPOSALS.md`.
 
-**Interfaces (produces):** `POST send-quote` `{ proposalId, variationId, versionId, client: { name, email, company? }, message?, expiresInDays? }` → 200 `{ tokenId, signingUrl, emailSent, emailError, resent }`.
+**Interfaces (produces):** `POST send-quote` `{ proposalId, variationId, versionId, renderId, client: { name, email, company? }, message?, expiresInDays? }` → 200 `{ tokenId, signingUrl, emailSent, emailError, resent }`.
 
 Order inside `send-quote`:
 1. The caller's own client loads the proposal (404 if RLS hides it); 409 `LOCKED` unless Draft/Submitted; 409 if `versionId` isn't current or the variation isn't in its snapshot.
 2. Recompute blockers on the server with `bidBlockers` and compare live lines with the version (`diffVersions`); 409 `{ error, issues }` if anything is open.
-3. Get the render pinned to this version and variation; 409 `Open the document once before sending.` if there is none.
+3. Load render `renderId`; 409 `The document changed. Look it over again before sending.` unless it is the newest one for this version and variation. What the dealer looked at is what goes out.
 4. Rebuild HTML from the stored template and view; 422 `Your closing text has no signature line. Add one in Settings → Proposals.` without a marker.
 5. `printDocument` → `PDF_RENDER_URL` with `PDF_RENDER_SECRET` → scan → prepare → hash → upload to the private `proposal-documents` bucket. 422 if the scan can't find the marker in the finished PDF. Store the path, never a public URL.
 6. `record_quote_send`. If it raises or returns `is_new = false`, delete the PDF just uploaded.
@@ -142,7 +142,7 @@ Signing side:
 
 - **Send for Submission** opens the dialog after the checks already in `checkAndSend`; the separate "Send This Proposal?" confirm goes away, since the dialog is the confirm.
 - Fields: variation (only when there is more than one; shows number and total), customer name, email, company (prefilled from the proposal's contact), message, link expiry (default: the kit's validity days, else 30). It names the version, total and deposit being sent. Primary button: "Send to jane@hartwell.com".
-- If the document for this version and variation doesn't exist yet, the dialog prepares it first and offers "Look it over" before Send.
+- Opening the dialog asks the engine for the document (no AI call unless it has never been written or its structure changed), so its date is today's and its `renderId` is the one sent. "Look it over" opens it in the Document tab.
 - After sending: the link with Copy, and whether the email went out. Email failed: say so plainly, keep the link, offer Try Again.
 - Submitted proposals show **Sent**: each link's customer, variation, version, total, status (Sent / Viewed / Signed / Replaced / Expired), dates, Copy link, Cancel link (sets `Revoked`), and Send again. Signed ones open the signed PDF through a short-lived signed URL.
 
