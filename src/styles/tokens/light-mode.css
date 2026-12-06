@@ -56,6 +56,11 @@
     --status-won-bg: #E1F0E6;      --status-won-text: #1F6B45;
     --status-lost-bg: #F6E2E0;     --status-lost-text: #973131;
 
+    /* Chart series: brand-derived, fixed order, validated (dataviz validator) against white. Never cycle past 5. */
+    --chart-1: #D95B3C;  --chart-2: #2F6FAD;  --chart-3: #C48A12;  --chart-4: #8A5BB0;  --chart-5: #2E9466;
+    --chart-neutral: #948A83;   /* drafts, trend lines: present but not a series */
+    --chart-grid: #F0EBE3;
+
     /* Content Backgrounds */
     --content-bg: #FFFFFF;
 

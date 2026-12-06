@@ -54,6 +54,11 @@
     --status-won-bg: rgba(74, 160, 112, 0.18);      --status-won-text: #8FD1AC;
     --status-lost-bg: rgba(200, 80, 80, 0.18);      --status-lost-text: #EBA0A0;
 
+    /* Chart series: same hues stepped for the dark card (hsl 20 12% 10%), validated separately. */
+    --chart-1: #EE6C4D;  --chart-2: #4F8FCF;  --chart-3: #BC8722;  --chart-4: #9F7DCC;  --chart-5: #3FA77A;
+    --chart-neutral: #7A726C;
+    --chart-grid: #2A2622;
+
     /* Content Backgrounds */
     --content-bg: #0F1419;                        /* Deep dark blue-gray */
 
