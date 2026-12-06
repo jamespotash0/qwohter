@@ -171,7 +171,7 @@ the page. Each one floats as a card or pins into the right dock.
 | Piece | File | Responsibility |
 |-------|------|----------------|
 | `usePanels` | `panelsStore.ts` | Per panel: `open`, `pinned`, floating `pos` (persisted as `qwohter:panels`); z-order; active dock tab; where each card was opened from (not persisted) |
-| `PANELS` | `panelRegistry.tsx` | Title, icon, optional count badge and body per id. Add a panel here |
+| `PANELS` | `panelRegistry.tsx` | Title, icon, optional count badge, body and floating height per id. Add a panel here |
 | `PanelHost` | `PanelHost.tsx` | Rendered by `MainLayout` after `<main>`: the dock in the row, floating cards portaled. Keeps leaving cards mounted for their exit |
 | `FloatingPanel` | `FloatingPanel.tsx` | Drag by the header, drop on the right 56px to pin (dashed coral hint) |
 | `PanelDock` | `PanelDock.tsx` | One 384px column for all pinned panels; tabs (icon + label) when two or more |
@@ -183,6 +183,13 @@ the page. Each one floats as a card or pins into the right dock.
 - Pinned panels share **one** dock, so the page is never squeezed by more than
   one column. Unpinning a tab turns it back into a floating card; closing the
   last tab removes the dock.
+- Floating cards are 560px tall; a panel with `height: 'auto'` in the registry
+  (Analytics) fits its content instead. Both are capped to the viewport. The dock
+  is always full height.
+- The Analytics panel (`AnalyticsPanelBody`, `AnalyticsPanelCharts`) shows four KPIs,
+  value quoted over the last 6 months and proposals by status, from the same merged
+  rows as the Analytics page. Its charts are plain HTML bars, so Recharts stays out
+  of the shell bundle.
 - Phones always float (`useIsMobile`), pinned or not.
 - The bell's "Open panel" and `/notifications` call `show('notifications')`.
 

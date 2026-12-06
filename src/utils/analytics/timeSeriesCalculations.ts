@@ -321,6 +321,16 @@ export const calculateTotalsOverTime = (
   return dataPoints;
 };
 
+/** Value quoted per calendar month, oldest first, ending with this month. */
+export const calculateQuotedByMonth = (proposals: Proposal[], months = 6) => {
+  const thisMonth = startOfMonth(new Date());
+  return Array.from({ length: months }, (_, i) => {
+    const month = subMonths(thisMonth, months - 1 - i);
+    const { totalValueQuoted, proposalCount } = computePeriodTotals(proposals, month, endOfMonth(month));
+    return { month, value: totalValueQuoted, count: proposalCount };
+  });
+};
+
 // ─── Won vs Rejected Over Time ──────────────────────────────────────
 
 export const calculateWonRejectedOverTime = (

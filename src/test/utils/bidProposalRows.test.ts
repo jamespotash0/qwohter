@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { render } from '@testing-library/react';
 import { BidVariationRows } from '@/components/features/proposals/table/BidVariationRows';
 import { customerAmbiguityNote, withAllQuoteDetails, withQuoteDetails } from '@/utils/bidProposalRows';
-import { calculatePipelineValue } from '@/utils/analytics/velocityCalculations';
+import { calculatePipelineValue, calculateQuotedByMonth } from '@/utils/analyticsCalculations';
 import { groupProposalsByVersion, groupKey } from '@/utils/proposalVersionGrouping';
 import { createMockProposal } from '@/test/fixtures/proposals';
 import type { BidListRow } from '@/services/bidsService';
@@ -41,6 +41,17 @@ describe('withAllQuoteDetails', () => {
     const rows = withAllQuoteDetails([legacy, quote({ status: 'Draft', total_value: null })], [detail()]);
     expect(rows.map((r) => r.total_value)).toEqual([1000, 61880]);
     expect(calculatePipelineValue(rows)).toBe(62880);
+  });
+
+  it('buckets value quoted into six months ending now, dropping older rows', () => {
+    const now = new Date();
+    const at = (monthsAgo: number) => new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1, 12).toISOString();
+    const rows = withAllQuoteDetails([
+      createMockProposal({ id: 'p1', flow: 'legacy', total_value: 1000, created_at: at(5) }),
+      createMockProposal({ id: 'p2', flow: 'legacy', total_value: 9999, created_at: at(6) }),
+      quote({ total_value: null, created_at: at(0) }),
+    ], [detail()]);
+    expect(calculateQuotedByMonth(rows).map((m) => m.value)).toEqual([1000, 0, 0, 0, 0, 61880]);
   });
 });
 

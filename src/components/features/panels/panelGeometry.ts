@@ -11,12 +11,13 @@ export const FLIGHT_MS = 200;
 
 export const cardWidth = () => Math.min(PANEL_WIDTH, window.innerWidth - EDGE * 2);
 export const cardHeight = () => Math.min(560, window.innerHeight - EDGE * 2);
+export const maxCardHeight = () => window.innerHeight - EDGE * 2;
 export const canPin = () => window.innerWidth >= 768;
 
-export function clamp({ x, y }: Point): Point {
+export function clamp({ x, y }: Point, height = cardHeight()): Point {
   return {
     x: Math.min(Math.max(EDGE, x), window.innerWidth - cardWidth() - EDGE),
-    y: Math.min(Math.max(EDGE, y), window.innerHeight - cardHeight() - EDGE),
+    y: Math.min(Math.max(EDGE, y), window.innerHeight - height - EDGE),
   };
 }
 
