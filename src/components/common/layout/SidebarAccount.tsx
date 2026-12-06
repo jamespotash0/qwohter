@@ -33,7 +33,9 @@ const BellRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">
         <span className="relative flex-shrink-0">
           <Bell size={18} weight={unread > 0 ? "fill" : "regular"} className="text-[var(--sidebar-icon-default)] group-hover/item:text-[var(--sidebar-icon-hover)]" />
           {unread > 0 && (
-            <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[var(--brand-coral)] ring-2 ring-[var(--sidebar-bg)]" />
+            <span aria-hidden className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand-coral-ink)] px-1 text-[10px] font-semibold leading-none tabular-nums text-white ring-2 ring-[var(--sidebar-bg)]">
+              {unread > 9 ? "9+" : unread}
+            </span>
           )}
         </span>
       </button>
