@@ -28,8 +28,8 @@ the sidebar runs the full height, with the logo on top and a dock at the bottom.
 While a dock menu is open the sidebar stays expanded in hover mode, because the
 menu renders outside it and moving into the menu would otherwise collapse it.
 
-`--shell-top` is the space above the content panel: 3.5rem on phones (top bar),
-0.5rem on desktop. Pages that size to the viewport use
+`--shell-top` is the space above the content panel: 3.5rem on phones (top bar), 0 on desktop (the panel runs full height).
+Pages that size to the viewport use
 `calc(100dvh - var(--shell-top) - <their own padding>)`, never a hard-coded bar height.
 
 On `/settings` the app sidebar is replaced by `SettingsSidebar`: a Back button
