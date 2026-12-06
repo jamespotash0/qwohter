@@ -216,9 +216,23 @@ Chart colours are the `--chart-1`…`--chart-5` and `--chart-neutral` tokens in
 `light-mode.css` / `dark-mode.css`: brand-derived (coral, blue, ochre, plum,
 green), fixed order, validated for colour-blind separation and contrast in
 both modes. Charts with more categories fold the tail into "Other"
-(`foldToSlots`). Use `var(--content-card-bg)` rather than `hsl(var(--card))`
-or `--popover` for chart surfaces: `index.css` pins those shadcn tokens to
-light values in `:root`, so they stay light in dark mode.
+(`foldToSlots`). Chart surfaces use `var(--content-card-bg)`, the same as the
+cards around them.
+
+### Light and dark tokens
+
+The shadcn tokens (`--background`, `--foreground`, `--card`, `--popover`,
+`--muted`, `--accent`, `--border`, `--input`, `--ring`…) are defined once per
+mode, in `src/styles/tokens/light-mode.css` (`:root`) and `dark-mode.css`
+(`.dark`), as bare HSL triplets (`0 0% 100%`) because `tailwind.config.ts`
+wraps them in `hsl(var(--x))`. Dark values are the triplets of the dark content
+tokens (`--content-bg`, `--content-card-bg`, `--line`…). Don't redefine them in
+`index.css`: a later `:root` rule ties with `.dark` on specificity and wins, which
+is what used to keep cards, menus and tabs light in dark mode. `.dark` also sets
+`color-scheme: dark` so native checkboxes and scrollbars follow.
+
+`uiStore` still forces light mode (`setTheme` is stubbed), so dark only shows
+with the `dark` class set on `<html>` by hand.
 
 ## Single-tenant
 

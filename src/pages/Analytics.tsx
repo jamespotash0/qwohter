@@ -18,7 +18,7 @@ import { AnalyticsPipelineTab } from "@/components/features/analytics/AnalyticsP
 import { AnalyticsProductsTab } from "@/components/features/analytics/AnalyticsProductsTab";
 import { AnalyticsSourcesTab } from "@/components/features/analytics/AnalyticsSourcesTab";
 
-// Page tokens, not shadcn's --muted/--card: index.css pins those to light values, so dark mode lost the selected tab.
+// Content tokens, so the tab bar matches the cards below it.
 const tabClass = '';
 
 // Analytics: Overview, Pipeline, Products and Sources tabs over the main version of each proposal.

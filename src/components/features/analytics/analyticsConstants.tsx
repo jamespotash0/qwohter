@@ -14,7 +14,7 @@ export const STATUS_COLORS: Record<string, string> = {
 };
 
 export const CHART_TOOLTIP_STYLE: CSSProperties = {
-  // index.css pins --card/--popover to light values in :root, so the shadcn tokens can't be trusted in dark.
+  // Content tokens, like the cards these charts sit on.
   backgroundColor: 'var(--content-card-bg)',
   color: 'var(--content-body-text)',
   border: '1px solid var(--line)',

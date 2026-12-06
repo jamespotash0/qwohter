@@ -48,62 +48,14 @@
 
 @layer base {
   /* Additional Tailwind/Shadcn compatibility overrides */
+  /* shadcn tokens (--background, --card, --muted…) live only in tokens/light-mode.css and
+     dark-mode.css: redefining them in :root here outranked .dark and pinned dark mode light. */
   :root {
-    /* Core System (for Shadcn/ui components) */
-    --background: hsl(40 12% 97.6%); /* #F9F9F8 - Main page background */
-    --foreground: hsl(20 14% 12.2%); /* #1F1F1F - Primary text */
-
-    /* Card System */
-    --card: #F7F9FB; /* Card content background */
-    --card-foreground: hsl(210 20% 8%);/* Card text */
-
-    /* Form Elements */
-    --border: 40 15% 90%; /* Border color */
-    --input: 40 15% 88%; /* Input background */
-    --ring: 12 83% 62%; /* Focus rings: coral */
-
-    /* Border Radius */
-    --radius: 0.5rem; /* 8px lg, 6px md (buttons, inputs), 4px sm: precise, not pillowy */
     --radius-card: 2rem; /* Card-specific radius */
-
-    /* Colors */
-    --primary: 12 83% 62%; /* #EE6C4D coral: the one primary colour */
-    --primary-foreground: 0 0% 100%; /* White text on primary */
-
-    --secondary: 40 25% 95%; /* Soft cream */
-    --secondary-foreground: 20 14% 12.2%; /* Dark text on secondary */
-
-    --muted: 40 20% 93%; /* Muted background */
-    --muted-foreground: 20 8% 45%; /* Muted text */
-
-    --accent: 210 8% 91%; /* #E8E9EA - Sidebar hover grayish blue */
-    --accent-foreground: 0 0% 0%; /* Black text on accent */
-
-    --destructive: 0 75% 55%; /* Red */
-    --destructive-foreground: 0 0% 100%; /* White text on red */
-
-    /* Popover */
-    --popover: 0 0% 100%; /* White */
-    --popover-foreground: 20 14% 12.2%; /* Dark text */
-
-    /* Custom Design Tokens */
-    --quote-bg: 30 20% 98%; /* #FFF8F2 - Warm white for quote cards */
-    --shadow-soft: 0 2px 20px hsla(20, 14%, 12%, 0.08);
-    --shadow-medium: 0 8px 40px hsla(20, 14%, 12%, 0.12);
-    --shadow-large: 0 20px 60px hsla(20, 14%, 12%, 0.15);
-
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(218, 100%, 62%), hsl(218, 85%, 70%));
-    --gradient-accent: linear-gradient(135deg, hsl(46, 100%, 52%), hsl(46, 85%, 65%));
-    --gradient-subtle: linear-gradient(180deg, hsl(40, 12%, 97.6%), hsl(40, 15%, 95%));
-
-    /* Typography */
     --font-serif: 'Crimson Text', serif;
     --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
-
-    /* App-specific */
     --sidebar-background: hsl(210 20% 98%); /* #F9FAFB */
-    --sidebar-border: hsl(220 13% 91%); /* #E5E7EB */ --brand: oklch(0.623 0.214 259.815);
+    --brand: oklch(0.623 0.214 259.815);
   }
   .dark {
     --brand: oklch(0.707 0.165 254.624);
