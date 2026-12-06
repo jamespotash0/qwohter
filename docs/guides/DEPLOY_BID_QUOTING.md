@@ -68,9 +68,10 @@ only); that's the one removal, and it only loosens.
 
 Push 2 is on production (2026-12-06), so files 9 to 11 are frozen: changes need a new migration.
 
-### Push 3: AI activity
+### Push 3: AI activity, send and sign
 
 12. `20261206300000_ai_activity.sql` (`ai_prompts`, `ai_actions`, `proposal_messages.reply_to`, `decide_ai_action`, `list_ai_activity`, `proposal_ai_history`)
+13. `20261206400000_send_quote_proposals.sql` (what each signing link and document was made from, `record_quote_send`, `accept_quote_signature`, and a guard on members' edits to quote links; legacy links are unaffected)
 
 ### What push 2 does
 
