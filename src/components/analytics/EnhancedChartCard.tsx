@@ -136,13 +136,14 @@ export const EnhancedChartCard = ({
   return (
     <Card
       className={cn(
-        'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800',
-        'shadow-sm hover:shadow-md transition-shadow',
-        isEnlarged ? 'flex flex-col h-full' : '',
+        // Enlarged, the dialog is the frame: a second border inside it collided with the close button.
+        isEnlarged
+          ? 'flex h-full flex-col !border-0 !bg-transparent !shadow-none hover:!shadow-none !rounded-none'
+          : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md transition-shadow',
         className
       )}
     >
-      <CardHeader className="pb-3">
+      <CardHeader className={cn('pb-3', isEnlarged && 'px-0 pt-0 pr-10')}>
         {/* Top row: Title/Subtitle on left, Controls on right */}
         <div className="flex items-start justify-between gap-4">
           {/* Title and subtitle */}
@@ -226,7 +227,7 @@ export const EnhancedChartCard = ({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40">
-                  {onExpand && (
+                  {onExpand && !isEnlarged && (
                     <DropdownMenuItem onClick={onExpand} className="text-sm">
                       <Maximize2 className="h-3.5 w-3.5 mr-2" />
                       Enlarge
@@ -326,7 +327,7 @@ export const EnhancedChartCard = ({
         )}
       </CardHeader>
 
-      <CardContent className={cn('pt-2', isEnlarged ? 'flex-1 min-h-0' : height)}>
+      <CardContent className={cn('pt-2', isEnlarged ? 'flex-1 min-h-0 px-0 pb-0' : height)}>
         {typeof children === 'function' ? children(timePeriod, periodOffset) : children}
       </CardContent>
     </Card>

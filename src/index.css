@@ -63,7 +63,7 @@
     --ring: 12 83% 62%; /* Focus rings: coral */
 
     /* Border Radius */
-    --radius: 1rem; /* Standard radius */
+    --radius: 0.5rem; /* 8px lg, 6px md (buttons, inputs), 4px sm: precise, not pillowy */
     --radius-card: 2rem; /* Card-specific radius */
 
     /* Colors */
