@@ -6,7 +6,7 @@ import { useUser } from '@/auth';
 import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
 import { useProposals, type Proposal } from '@/hooks/queries/useProposals';
 import { useBidsList } from '@/hooks/queries/useBids';
-import { withQuoteDetails } from '@/utils/bidProposalRows';
+import { withAllQuoteDetails } from '@/utils/bidProposalRows';
 import { filterMainVersionProposals } from '@/utils/analyticsCalculations';
 import { StatusChip } from '@/components/common/backoffice';
 import { PROPOSAL_STATUS_TONES } from '@/components/features/proposals/table/components/ProposalStatusMenu';
@@ -25,8 +25,7 @@ export function ProposalsPanelBody() {
 
   // Same rows as the Proposals table: active main versions, quote rows priced from their variations.
   const rows = useMemo(() => {
-    const byId = new Map(quoteDetails.map((d) => [d.id, d]));
-    return filterMainVersionProposals(proposals.filter((p) => !p.archived)).map((p) => withQuoteDetails(p, byId.get(p.id)));
+    return filterMainVersionProposals(withAllQuoteDetails(proposals.filter((p) => !p.archived), quoteDetails));
   }, [proposals, quoteDetails]);
 
   const visible = useMemo(() => {

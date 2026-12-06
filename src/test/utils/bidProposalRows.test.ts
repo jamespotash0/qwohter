@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { render } from '@testing-library/react';
 import { BidVariationRows } from '@/components/features/proposals/table/BidVariationRows';
-import { customerAmbiguityNote, withQuoteDetails } from '@/utils/bidProposalRows';
+import { customerAmbiguityNote, withAllQuoteDetails, withQuoteDetails } from '@/utils/bidProposalRows';
+import { calculatePipelineValue } from '@/utils/analytics/velocityCalculations';
 import { groupProposalsByVersion, groupKey } from '@/utils/proposalVersionGrouping';
 import { createMockProposal } from '@/test/fixtures/proposals';
 import type { BidListRow } from '@/services/bidsService';
@@ -30,6 +31,16 @@ describe('withQuoteDetails', () => {
       { id: 'v2', number: '1001.2', name: 'Glass', totalValue: 61880 },
     ]);
     expect(withQuoteDetails(quote(), detail({ variations: [{ id: 'v1', name: 'Fabric', sellCents: 100 }] })).variations).toBeUndefined();
+  });
+});
+
+describe('withAllQuoteDetails', () => {
+  it('lets analytics count legacy rows at total_value and quote rows at their version total', () => {
+    const legacy = createMockProposal({ id: 'p1', proposal_number: '900', flow: 'legacy', status: 'Submitted', total_value: 1000 });
+    // Quote rows carry no total_value; without the merge they'd count as $0.
+    const rows = withAllQuoteDetails([legacy, quote({ status: 'Draft', total_value: null })], [detail()]);
+    expect(rows.map((r) => r.total_value)).toEqual([1000, 61880]);
+    expect(calculatePipelineValue(rows)).toBe(62880);
   });
 });
 

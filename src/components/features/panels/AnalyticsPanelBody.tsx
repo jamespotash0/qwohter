@@ -4,7 +4,7 @@ import { useUser } from '@/auth';
 import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
 import { useProposals } from '@/hooks/queries/useProposals';
 import { useBidsList } from '@/hooks/queries/useBids';
-import { withQuoteDetails } from '@/utils/bidProposalRows';
+import { withAllQuoteDetails } from '@/utils/bidProposalRows';
 import { filterMainVersionProposals, formatCurrency } from '@/utils/analyticsCalculations';
 import { PanelFooterLink } from './PanelFooterLink';
 
@@ -18,8 +18,7 @@ export function AnalyticsPanelBody() {
 
   const stats = useMemo(() => {
     // Quote-flow rows carry their price on the variations, as on the Proposals page.
-    const byId = new Map(quoteDetails.map((d) => [d.id, d]));
-    const main = filterMainVersionProposals(proposals).map((p) => withQuoteDetails(p, byId.get(p.id)));
+    const main = filterMainVersionProposals(withAllQuoteDetails(proposals, quoteDetails));
     if (main.length === 0) return null;
     const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const thisMonth = (d?: string | null) => !!d && new Date(d) >= monthStart;

@@ -3,6 +3,8 @@ import { PageContent } from "@/components/common/layout";
 import { OpenAsPanelButton } from "@/components/features/panels/OpenAsPanelButton";
 import { FileText } from "lucide-react";
 import { useProposals } from "@/hooks/queries/useProposals";
+import { useBidsList } from "@/hooks/queries/useBids";
+import { withAllQuoteDetails } from "@/utils/bidProposalRows";
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { useUser } from "@/auth";
 import { filterMainVersionProposals } from "@/utils/analyticsCalculations";
@@ -23,12 +25,15 @@ const tabClass = 'text-[var(--content-muted-text)] data-[state=active]:bg-[var(-
 const Analytics = () => {
   const user = useUser();
   const { organization: currentOrganization } = useCurrentOrganization(user?.id || '');
-  const { data: proposals = [], isLoading: proposalsLoading } = useProposals(currentOrganization?.id);
+  const { data: proposals = [], isLoading: rowsLoading } = useProposals(currentOrganization?.id);
+  // Quote-flow rows keep their money on the current version, not total_value.
+  const { data: quoteDetails = [], isLoading: detailsLoading } = useBidsList(currentOrganization?.id);
+  const proposalsLoading = rowsLoading || detailsLoading;
   const [searchParams] = useSearchParams();
 
   const mainVersionProposals = useMemo(() => {
-    return filterMainVersionProposals(proposals);
-  }, [proposals]);
+    return filterMainVersionProposals(withAllQuoteDetails(proposals, quoteDetails));
+  }, [proposals, quoteDetails]);
 
   return (
     <PageContent

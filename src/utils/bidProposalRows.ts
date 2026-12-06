@@ -32,3 +32,9 @@ export function withQuoteDetails(p: Proposal, detail?: BidListRow): Proposal {
       : undefined,
   };
 }
+
+/** withQuoteDetails over a list: every view that totals proposals (table, panels, Analytics) prices quote rows this way. */
+export function withAllQuoteDetails(proposals: Proposal[], details: BidListRow[]): Proposal[] {
+  const byId = new Map(details.map((d) => [d.id, d]));
+  return proposals.map((p) => withQuoteDetails(p, byId.get(p.id)));
+}
