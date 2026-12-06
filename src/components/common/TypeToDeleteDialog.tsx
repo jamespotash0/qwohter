@@ -56,8 +56,7 @@ export function TypeToDeleteDialog({
         </AlertDialogHeader>
 
         <p className="text-sm font-semibold text-[var(--content-header-text)]">
-          {reference && <span className="mr-1.5">{reference}:</span>}
-          {name}
+          {reference ? `${reference}: ${name}` : name}
         </p>
 
         <div className="space-y-2">

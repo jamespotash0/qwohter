@@ -7,9 +7,10 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { FileText, CheckCircle, Warning, Spinner, PenNib, X, Signature } from '@phosphor-icons/react';
+import { FileText, CheckCircle, Warning, Spinner, PenNib, Signature } from '@phosphor-icons/react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -292,51 +293,27 @@ export function ProposalSigningPage() {
         </div>
       </div>
 
-      {/* Signature Modal */}
-      {showSignatureModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="font-semibold text-gray-900">Add Your Signature</h3>
-              <button
-                onClick={() => setShowSignatureModal(false)}
-                className="p-1 hover:bg-gray-100 rounded"
-              >
-                <X className="w-5 h-5 text-gray-500" />
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="p-4">
-              <SignatureCanvas
-                onChange={setSignatureData}
-                width={360}
-                height={120}
-                defaultName={signerName}
-              />
-            </div>
-
-            {/* Modal Footer */}
-            <div className="flex gap-2 p-4 border-t bg-gray-50">
-              <Button
-                variant="outline"
-                onClick={() => setShowSignatureModal(false)}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => setShowSignatureModal(false)}
-                disabled={!signatureData}
-                className="flex-1"
-              >
-                Done
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog open={showSignatureModal} onOpenChange={setShowSignatureModal}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Add your signature</DialogTitle>
+          </DialogHeader>
+          <SignatureCanvas
+            onChange={setSignatureData}
+            width={360}
+            height={120}
+            defaultName={signerName}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSignatureModal(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setShowSignatureModal(false)} disabled={!signatureData}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

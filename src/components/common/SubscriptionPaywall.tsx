@@ -183,37 +183,33 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
           : 'lapsed';
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171717]/50 backdrop-blur-sm p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-scrim)] p-4">
         {/* Pricing Card Modal */}
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden">
+        <div className="w-full max-w-md overflow-hidden rounded-[var(--radius-overlay)] border border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]">
           {/* Header section */}
-          <div className="px-8 pt-8 pb-6 text-center border-b border-[#171717]/5">
+          <div className="px-8 pt-8 pb-6 text-center border-b border-[var(--line)]">
             <h1
-              className="text-2xl font-bold text-[#171717] mb-1"
-              style={{ fontFamily: 'Urbanist, sans-serif' }}
+              className="text-2xl font-bold text-[var(--content-header-text)] mb-1"
             >
               Pro Plan
             </h1>
             <p
-              className="text-sm text-[#171717]/50"
-              style={{ fontFamily: 'Urbanist, sans-serif' }}
+              className="text-sm text-[var(--content-muted-text)]"
             >
               Built for growing teams
             </p>
           </div>
 
           {/* Pricing section */}
-          <div className="px-8 py-6 bg-[#f7f2e9]/30">
+          <div className="px-8 py-6 bg-[var(--accent-cream)]">
             <div className="flex items-end justify-center gap-1.5">
               <span
-                className="text-4xl font-bold text-[#ee6c4d]"
-                style={{ fontFamily: 'Urbanist, sans-serif' }}
+                className="text-4xl font-bold text-[var(--brand-coral)]"
               >
                 $20
               </span>
               <span
-                className="text-[#171717]/50 mb-1.5 text-sm"
-                style={{ fontFamily: 'Urbanist, sans-serif' }}
+                className="text-[var(--content-muted-text)] mb-1.5 text-sm"
               >
                 per user / month
               </span>
@@ -225,10 +221,9 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
             <div className="grid grid-cols-2 gap-3">
               {PLAN_FEATURES.map((feature, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-[#ee6c4d] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[var(--brand-coral)] flex-shrink-0" />
                   <span
-                    className="text-sm text-[#171717]/70"
-                    style={{ fontFamily: 'Urbanist, sans-serif' }}
+                    className="text-sm text-[var(--content-muted-text)]"
                   >
                     {feature}
                   </span>
@@ -244,8 +239,7 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
                 onClick={handleLogout}
                 disabled={isLoggingOut}
                 variant="outline"
-                className="flex-1 h-12 rounded-full border-[#171717]/15 text-[#171717]/70 hover:text-[#171717] hover:bg-[#171717]/5 font-medium text-sm"
-                style={{ fontFamily: 'Urbanist, sans-serif' }}
+                className="flex-1 h-12 rounded-full border-[var(--line)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] font-medium text-sm"
               >
                 {isLoggingOut ? 'Signing out...' : 'Sign Out'}
               </Button>
@@ -254,7 +248,6 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
                 <Button
                   onClick={() => navigate('/settings?tab=billing')}
                   className="flex-1 h-12 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold text-sm"
-                  style={{ fontFamily: 'Urbanist, sans-serif' }}
                 >
                   {blockKind === 'payment'
                     ? 'Update Payment'
@@ -264,8 +257,7 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
                 </Button>
               ) : (
                 <div
-                  className="flex-1 h-12 rounded-full bg-[#f7f2e9] flex items-center justify-center text-[#171717]/50 text-sm font-medium"
-                  style={{ fontFamily: 'Urbanist, sans-serif' }}
+                  className="flex-1 h-12 rounded-full bg-[var(--accent-cream)] flex items-center justify-center text-[var(--content-muted-text)] text-sm font-medium"
                 >
                   Contact admin
                 </div>
