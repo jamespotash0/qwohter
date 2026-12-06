@@ -11,7 +11,7 @@ export function PanelDock({ ids, leaving }: { ids: PanelId[]; leaving: boolean }
     <aside
       data-panel-dock
       data-leaving={leaving || undefined}
-      className="panel-dock ml-2 hidden w-[384px] flex-shrink-0 flex-col overflow-hidden rounded-tl-lg border-l border-[var(--line)] bg-[var(--content-bg)] md:flex"
+      className="panel-dock hidden w-[384px] flex-shrink-0 flex-col overflow-hidden border-l border-[var(--line)] bg-[var(--content-bg)] md:flex"
       aria-label={ids.length > 1 ? 'Pinned panels' : title}
     >
       <PanelHeader id={active} pinned tabs={ids.length > 1 ? ids : undefined} />

@@ -19,7 +19,7 @@ import { AnalyticsProductsTab } from "@/components/features/analytics/AnalyticsP
 import { AnalyticsSourcesTab } from "@/components/features/analytics/AnalyticsSourcesTab";
 
 // Page tokens, not shadcn's --muted/--card: index.css pins those to light values, so dark mode lost the selected tab.
-const tabClass = 'text-[var(--content-muted-text)] data-[state=active]:bg-[var(--content-card-bg)] data-[state=active]:text-[var(--content-header-text)] data-[state=active]:shadow-sm';
+const tabClass = '';
 
 // Analytics: Overview, Pipeline, Products and Sources tabs over the main version of each proposal.
 const Analytics = () => {
@@ -54,7 +54,7 @@ const Analytics = () => {
         </div>
       ) : (
         <Tabs defaultValue={searchParams.get("tab") ?? "overview"} className="w-full [container-type:inline-size]" onValueChange={(tab) => trackEvent('analytics_tab_viewed', { tab })}>
-          <TabsList className="mb-4 bg-[var(--accent-cream)]">
+          <TabsList className="mb-6">
             <TabsTrigger value="overview" className={tabClass}>Overview</TabsTrigger>
             <TabsTrigger value="pipeline" className={tabClass}>Pipeline</TabsTrigger>
             <TabsTrigger value="products" className={tabClass}>Products</TabsTrigger>
