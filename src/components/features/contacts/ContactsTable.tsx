@@ -28,7 +28,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, mutedDash, typeTone, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from './tableParts';
+import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, RowCheckbox, BulkBar, downloadCsv, mutedDash, typeTone, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from './tableParts';
 import { Contact, CONTACT_TYPES } from '@/lib/types/contacts';
 import { formatPhoneNumber } from '@/lib/utils/contactUtils';
 import {
@@ -121,8 +121,6 @@ export const ContactsTable = ({
   };
 
   const exportContactsToCSV = (contactsList: Contact[], filename: string) => {
-    if (contactsList.length === 0) return;
-
     const headers = ['Name', 'Email', 'Phone', 'Company', 'Type', 'Address', 'Notes'];
     const rows = contactsList.map(contact => [
       contact.full_name || '',
@@ -134,17 +132,7 @@ export const ContactsTable = ({
       contact.notes || '',
     ]);
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${(cell || '').replace(/"/g, '""')}"`).join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `${filename}_${new Date().toISOString().split('T')[0]}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    downloadCsv(filename, headers, rows);
   };
 
   // Handle bulk delete
@@ -227,31 +215,13 @@ export const ContactsTable = ({
         <SearchBox value={searchQuery} onChange={changeSearch} placeholder="Search by name, email, or company..." />
 
         {selectedContacts.size > 0 ? (
-          <div className="flex h-9 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--accent-cream)] pl-3 pr-1">
-            <span className="mr-2 text-[13.5px] font-medium text-[var(--content-header-text)] whitespace-nowrap">
-              {selectedContacts.size} selected
-            </span>
-            <Button variant="ghost" size="sm" onClick={clearSelection} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--brand-coral-ink)]">
-              <X className="w-3 h-3 mr-1" />
-              Clear
-            </Button>
-            <Button variant="ghost" size="sm" onClick={handleExportSelected} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-white/60 hover:text-[var(--content-header-text)]" title="Export selected">
-              <Download className="w-4 h-4 mr-1.5" />
-              Export
-            </Button>
-            {onBulkDelete && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleBulkDelete}
-                disabled={isDeletingBulk}
-                className="h-7 px-2 text-[13px] border-red-300 text-red-700 hover:bg-red-50 hover:text-red-700"
-              >
-                <Trash2 className="w-4 h-4 mr-1.5" />
-                {isDeletingBulk ? 'Deleting...' : 'Delete'}
-              </Button>
-            )}
-          </div>
+          <BulkBar
+            count={selectedContacts.size}
+            onClear={clearSelection}
+            onExport={handleExportSelected}
+            onDelete={onBulkDelete ? handleBulkDelete : undefined}
+            deleting={isDeletingBulk}
+          />
         ) : (
           <>
             <Select value={filterType} onValueChange={changeFilter}>
@@ -317,15 +287,7 @@ export const ContactsTable = ({
               <thead className={theadClass}>
                 <tr>
                   <th className="w-10 px-1 py-1 h-10">
-                    <div className="flex items-center justify-center">
-                      <input
-                        type="checkbox"
-                        checked={isAllSelected}
-                        onChange={e => handleSelectAll(e.target.checked)}
-                        aria-label="Select all contacts"
-                        className="h-[18px] w-[18px] rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
-                      />
-                    </div>
+                    <RowCheckbox checked={isAllSelected} onChange={handleSelectAll} label="Select all contacts" />
                   </th>
                   <HeadCell sortDir={dirFor('full_name')} onSort={() => handleSort('full_name')}>Name</HeadCell>
                   <HeadCell width="22%">Email</HeadCell>
@@ -339,16 +301,7 @@ export const ContactsTable = ({
                 {pageContacts.map(contact => (
                   <tr key={contact.id} className={`${trClass} ${selectedContacts.has(contact.id) ? 'bg-[var(--content-table-row-hover)]' : ''}`}>
                     <td className="px-1 py-1.5">
-                      <div className="flex items-center justify-center">
-                        <input
-                          type="checkbox"
-                          checked={selectedContacts.has(contact.id)}
-                          onChange={e => handleSelectContact(contact.id, e.target.checked)}
-                          onClick={e => e.stopPropagation()}
-                          aria-label={`Select ${contact.full_name}`}
-                          className="h-[18px] w-[18px] rounded border-[var(--line)] accent-[var(--brand-coral)] cursor-pointer"
-                        />
-                      </div>
+                      <RowCheckbox checked={selectedContacts.has(contact.id)} onChange={v => handleSelectContact(contact.id, v)} label={`Select ${contact.full_name}`} />
                     </td>
                     <td className={tdClass}>
                       <div className="flex items-center gap-1.5 min-w-0">
@@ -377,7 +330,7 @@ export const ContactsTable = ({
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white dark:bg-gray-800 border shadow-lg z-50">
+                        <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => onEdit(contact)}>
                             <Pencil className="mr-2 h-4 w-4" />
                             Edit

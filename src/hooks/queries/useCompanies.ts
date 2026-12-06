@@ -14,6 +14,7 @@ import {
   searchCompanies,
   createCompany,
   updateCompany,
+  deleteCompanies,
   type Company,
   type CreateCompanyInput,
   type UpdateCompanyInput,
@@ -98,6 +99,18 @@ export function useUpdateCompany() {
     onSuccess: company => {
       queryClient.invalidateQueries({ queryKey: companiesQueryKeys.all });
       queryClient.setQueryData(companiesQueryKeys.detail(company.id), company);
+    },
+  });
+}
+
+export function useDeleteCompanies() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => deleteCompanies(ids),
+    // Linked contacts lose their company_id, so their lists refresh too.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: companiesQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
     },
   });
 }

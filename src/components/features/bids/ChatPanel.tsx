@@ -190,7 +190,7 @@ function FileChip({ doc, name, quote }: { doc: BidDocument; name: string; quote:
   const Icon = status.icon;
   return (
     <div className="flex justify-end">
-      <div className="flex w-full max-w-sm items-start gap-3 rounded-2xl border border-[var(--line)] bg-white px-4 py-3 dark:bg-gray-900">
+      <div className="flex w-full max-w-sm items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--content-bg)] px-4 py-3">
         <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[var(--brand-coral-ink)]" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="truncate whitespace-nowrap text-sm font-medium text-[var(--content-header-text)]" title={name}>{name}</p>

@@ -1,7 +1,7 @@
-// Card, search, header cell and footer shared by the People and Companies tables; mirrors the Proposals table.
+// Card, search, header cell, selection, bulk bar and footer shared by the People and Companies tables; mirrors the Proposals table.
 
 import type { ReactNode } from 'react';
-import { ArrowUpDown, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, ChevronUp, Download, Search, Trash2, X } from 'lucide-react';
 import type { Tone } from '@/components/common/backoffice/tones';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -123,4 +123,56 @@ export function TableFooter({ total, page, pageSize, onPage, onPageSize }: Foote
       </div>
     </div>
   );
+}
+
+/** The 18px selection checkbox used in both tables' header and rows. */
+export function RowCheckbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <div className="flex items-center justify-center">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={e => onChange(e.target.checked)}
+        onClick={e => e.stopPropagation()}
+        aria-label={label}
+        className="h-[18px] w-[18px] cursor-pointer rounded border-[var(--line)] accent-[var(--brand-coral)]"
+      />
+    </div>
+  );
+}
+
+/** Replaces the toolbar's filters while rows are selected. */
+export function BulkBar({ count, onClear, onExport, onDelete, deleting }: {
+  count: number; onClear: () => void; onExport: () => void; onDelete?: () => void; deleting?: boolean;
+}) {
+  return (
+    <div className="flex h-9 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--accent-cream)] pl-3 pr-1">
+      <span className="mr-2 whitespace-nowrap text-[13.5px] font-medium text-[var(--content-header-text)]">{count} selected</span>
+      <Button variant="ghost" size="sm" onClick={onClear} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--brand-coral-ink)]">
+        <X className="mr-1 h-3 w-3" />
+        Clear
+      </Button>
+      <Button variant="ghost" size="sm" onClick={onExport} className="h-7 px-2 text-[13px] text-[var(--content-header-text)] hover:bg-white/60 hover:text-[var(--content-header-text)]" title="Export selected">
+        <Download className="mr-1.5 h-4 w-4" />
+        Export
+      </Button>
+      {onDelete && (
+        <Button variant="outline" size="sm" onClick={onDelete} disabled={deleting} className="h-7 border-red-300 px-2 text-[13px] text-red-700 hover:bg-red-50 hover:text-red-700">
+          <Trash2 className="mr-1.5 h-4 w-4" />
+          {deleting ? 'Deleting...' : 'Delete'}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Downloads rows as a dated CSV. */
+export function downloadCsv(filename: string, headers: string[], rows: string[][]) {
+  if (!rows.length) return;
+  const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${(c ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  link.download = `${filename}_${new Date().toISOString().split('T')[0]}.csv`;
+  link.click();
+  URL.revokeObjectURL(link.href);
 }

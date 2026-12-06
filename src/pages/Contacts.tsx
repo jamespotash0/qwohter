@@ -40,6 +40,8 @@ export default function ContactsPage() {
 
   const [showContactDialog, setShowContactDialog] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | undefined>(undefined);
+  // Set when "Add person" starts from a company's row, so the new contact arrives linked.
+  const [newForCompany, setNewForCompany] = useState<{ id: string; name: string } | undefined>(undefined);
   const [deletingContactId, setDeletingContactId] = useState<string | null>(null);
   const [bulkDeleteIds, setBulkDeleteIds] = useState<string[]>([]);
 
@@ -61,6 +63,7 @@ export default function ContactsPage() {
 
   const handleAddContact = () => {
     setEditingContact(undefined);
+    setNewForCompany(undefined);
     setShowContactDialog(true);
   };
 
@@ -123,7 +126,16 @@ export default function ContactsPage() {
       }
     >
       {kind === 'company' ? (
-        <CompaniesPanel organizationId={organization.id} />
+        <CompaniesPanel
+          organizationId={organization.id}
+          contacts={contacts}
+          onOpenContact={handleEditContact}
+          onAddPerson={company => {
+            setEditingContact(undefined);
+            setNewForCompany({ id: company.id, name: company.name });
+            setShowContactDialog(true);
+          }}
+        />
       ) : (
       <ContactsTable
         contacts={filteredContacts}
@@ -146,7 +158,8 @@ export default function ContactsPage() {
         onOpenChange={setShowContactDialog}
         organizationId={organization.id}
         contact={editingContact}
-        onSuccess={() => setEditingContact(undefined)}
+        defaultCompany={newForCompany}
+        onSuccess={() => { setEditingContact(undefined); setNewForCompany(undefined); }}
       />
 
       {/* Delete Confirmation Dialog */}
