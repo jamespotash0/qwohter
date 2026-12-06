@@ -39,7 +39,7 @@ import { sendProposalToProjectBoard, removeProposalFromProjectBoard } from "@/se
 import { toast } from '@/components/ui/sonner';
 import { invalidateQueries } from "@/lib/queryClient";
 import { ProposalsTableToolbar } from './components/ProposalsTableToolbar';
-import { ProposalStatusMenu } from './components/ProposalStatusMenu';
+import { PROPOSAL_STATUS_TONES, ProposalStatusMenu } from './components/ProposalStatusMenu';
 import { BidVariationRows } from './BidVariationRows';
 import { StatusChip } from '@/components/common/backoffice';
 import { groupProposalsByVersion, groupKey, getBaseProposalNumber, type ProposalVersionGroup } from '@/utils/proposalVersionGrouping';
@@ -71,7 +71,6 @@ interface EnhancedProposalsTableProps {
   onStatusChange: (id: string, status: string) => void;
   onCreateVersion?: (id: string) => void;
   onCreateProposal?: () => void;
-  onImportProposal?: () => void;
   onArchiveProposal?: (id: string) => void;
   onUnarchiveProposal?: (id: string) => void;
   showArchived?: boolean;
@@ -117,7 +116,6 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
   onStatusChange,
   onCreateVersion,
   onCreateProposal,
-  onImportProposal,
   onArchiveProposal,
   onUnarchiveProposal,
   showArchived = false,
@@ -566,7 +564,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
 
         // A bid's status changes in its workspace, not here.
         if (proposal.source === 'bid') {
-          return <StatusChip tone={status === 'Won' ? 'success' : status === 'Rejected' ? 'danger' : 'neutral'} size="sm" dot>{status}</StatusChip>;
+          return <StatusChip tone={PROPOSAL_STATUS_TONES[status] ?? 'neutral'} size="sm" dot>{status}</StatusChip>;
         }
 
         // Pending Approval: Show static badge with approve button for Admin/Owner
@@ -819,7 +817,6 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
             versionSelection={versionSelection}
             setVersionSelection={setVersionSelection}
             onCreateProposal={onCreateProposal}
-            onImportProposal={onImportProposal}
             onBulkDelete={onBulkDelete}
             onBulkStatusChange={onBulkStatusChange}
             onCreateVersion={onCreateVersion}
@@ -840,7 +837,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 tableLayout: 'fixed',
               }}
             >
-              <thead className="sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--card-header-bg)] dark:bg-[var(--content-card-bg)]">
+              <thead className="sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--table-header-bg)] dark:bg-[var(--content-card-bg)]">
                 {table.getHeaderGroups().map(headerGroup => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {

@@ -12,8 +12,11 @@ import {
   calculateTotalsOverTime,
   calculateWonRejectedOverTime,
   makeTotalsCumulative,
+  calculatePercentageChange,
+  getTrendDirection,
+  winRateByMonth,
+  pipelineByMonth,
 } from '@/utils/analytics';
-import { calculatePipelineValue } from '@/utils/analytics/velocityCalculations';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   ComposedChart, Bar, Line, PieChart, Pie, Cell,
@@ -70,6 +73,12 @@ export const AnalyticsOverviewTab = ({ proposals }: AnalyticsOverviewTabProps) =
 
   const mainVersionProposals = useMemo(() => filterMainVersionProposals(proposals), [proposals]);
   const analytics = useMemo(() => generateAnalyticsSummary(mainVersionProposals, 'monthly'), [mainVersionProposals]);
+
+  const winRate = useMemo(() => winRateByMonth(mainVersionProposals), [mainVersionProposals]);
+  const pipeline = useMemo(() => pipelineByMonth(mainVersionProposals), [mainVersionProposals]);
+  // Points, not percent: 50% to 60% is +10 pts. No badge without both months.
+  const winRateChange = winRate.current !== null && winRate.previous !== null ? winRate.current - winRate.previous : null;
+  const pipelineChange = pipeline.previous ? calculatePercentageChange(pipeline.current ?? 0, pipeline.previous) : null;
 
   const valueQuotedData = useMemo(() => {
     const raw = calculateTotalsOverTime(mainVersionProposals, quotedPeriod, 12, quotedOffset);
@@ -231,23 +240,36 @@ export const AnalyticsOverviewTab = ({ proposals }: AnalyticsOverviewTabProps) =
           subtitle="All time, won proposals"
         />
         <KPICard
-          title="This Week's Revenue"
+          title="This Month's Revenue"
           value={analytics.totalRevenue.formattedValue}
           trend={{
             value: analytics.totalRevenue.trend,
             direction: analytics.totalRevenue.trendDirection,
-            label: 'vs last week',
+            label: 'vs last month',
           }}
         />
         <KPICard
           title="Win Rate"
-          value={`${calculateWinRate(mainVersionProposals).toFixed(1)}%`}
-          subtitle="Won of decided"
+          value={winRate.current === null ? '—' : `${winRate.current.toFixed(1)}%`}
+          info={`Won proposals as a share of those won or rejected this month, compared with last month. All time: ${calculateWinRate(mainVersionProposals).toFixed(1)}%.`}
+          trend={winRateChange === null ? undefined : {
+            value: winRateChange,
+            direction: getTrendDirection(winRateChange),
+            unit: ' pts',
+            label: 'vs last month',
+          }}
+          subtitle={winRate.current === null ? 'No decisions yet this month' : winRateChange === null ? 'No decisions last month' : undefined}
         />
         <KPICard
           title="Open Pipeline"
-          value={formatCurrency(calculatePipelineValue(proposals))}
-          subtitle="Draft and submitted"
+          value={formatCurrency(pipeline.current ?? 0)}
+          info="Total value of draft and submitted proposals right now, compared with those open at the end of last month, at today's prices."
+          trend={pipelineChange === null ? undefined : {
+            value: pipelineChange,
+            direction: getTrendDirection(pipelineChange),
+            label: 'vs last month',
+          }}
+          subtitle={pipelineChange === null ? 'Nothing open last month' : undefined}
         />
       </div>
 

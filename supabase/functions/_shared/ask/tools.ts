@@ -14,6 +14,7 @@ export const READ_TOOLS: ToolDef[] = [
     status: { type: 'string', enum: ['Draft', 'Submitted', 'Won', 'Rejected'], description: 'Draft = still being priced, Submitted = out with the customer' },
     due_before: str('ISO date'),
   }),
+  tool('bid_stats', 'Counts since a date: proposals sent, won, lost, win rate, plus how many are out or in draft now. Use for any how-many or win-rate question.', { since: str('ISO date') }, ['since']),
   tool('get_bid', 'One bid with variations, lines and current version totals.', { id: str('Bid id') }, ['id']),
   tool('list_jobs', 'List jobs in flight.', { late: bool('Only late jobs') }),
   tool('get_schedule', 'Scheduled work between two dates.', { from: str('ISO date'), to: str('ISO date') }, ['from', 'to']),

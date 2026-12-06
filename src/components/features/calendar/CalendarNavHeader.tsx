@@ -8,6 +8,7 @@
 import React from 'react';
 import { CaretLeft, CaretRight, CalendarBlank } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export type CalendarViewType = 'day' | 'week' | 'month' | 'year';
 
@@ -90,21 +91,24 @@ export const CalendarNavHeader: React.FC<CalendarNavHeaderProps> = ({
     </div>
 
     {/* Right: View Switcher */}
-    <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
-      {VIEW_OPTIONS.map((opt) => (
-        <button
-          key={opt.value}
-          onClick={() => onViewChange(opt.value)}
-          className={cn(
-            'px-3 py-1.5 text-xs font-medium rounded-md transition-all',
-            view === opt.value
-              ? 'bg-coral text-white shadow-sm'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300',
-          )}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
+    <Tabs value={view} onValueChange={v => onViewChange(v as CalendarViewType)}>
+      {/* Same pill as the People / Companies switch on Contacts. */}
+      <TabsList className="h-auto w-auto items-center gap-0 rounded-lg border-0 bg-gray-100 p-0.5 dark:bg-gray-800">
+        {VIEW_OPTIONS.map(opt => (
+          <TabsTrigger
+            key={opt.value}
+            value={opt.value}
+            className={cn(
+              'mb-0 h-auto rounded-md border-0 px-3 py-1.5 transition-all',
+              'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300',
+              'data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm',
+              'dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white',
+            )}
+          >
+            {opt.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   </div>
 );

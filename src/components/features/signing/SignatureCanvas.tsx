@@ -213,12 +213,12 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({
   return (
     <div className={cn('space-y-2', className)}>
       <Tabs value={mode} onValueChange={handleModeChange}>
-        <TabsList className="grid grid-cols-2">
-          <TabsTrigger value="draw" className="flex items-center gap-1.5 text-xs data-[state=active]:bg-blue-500 data-[state=active]:text-white">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="draw" className="flex items-center gap-1.5 text-xs">
             <PencilSimple className="w-3.5 h-3.5" />
             Draw
           </TabsTrigger>
-          <TabsTrigger value="type" className="flex items-center gap-1.5 text-xs data-[state=active]:bg-blue-500 data-[state=active]:text-white">
+          <TabsTrigger value="type" className="flex items-center gap-1.5 text-xs">
             <TextT className="w-3.5 h-3.5" />
             Type
           </TabsTrigger>

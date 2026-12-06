@@ -51,8 +51,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.manage-seats]
 verify_jwt = false
-[functions.parse-quote]
-verify_jwt = false
 [functions.process-notification-retry]
 verify_jwt = false
 [functions.qb-desktop-setup]

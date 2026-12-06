@@ -118,7 +118,7 @@ export function CompleteWorkOrderDialog({
         ) : (
           <div className="overflow-x-auto rounded-[var(--radius-menu)] border border-[var(--line)]">
             <table className="w-full min-w-[460px] text-sm">
-              <thead className="bg-[var(--accent-cream)] text-left text-xs uppercase tracking-wide text-[var(--content-muted-text)]">
+              <thead className="bg-[var(--table-header-bg)] dark:bg-[var(--content-card-bg)] text-left text-xs uppercase tracking-wide text-[var(--content-muted-text)]">
                 <tr>
                   <th className="px-3 py-2.5">Work</th>
                   <th className="px-3 py-2.5 text-right">Planned</th>

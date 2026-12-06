@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 export const tableCardClass =
   'border border-gray-200 bg-white dark:bg-[var(--content-card-bg)] dark:border-[var(--content-card-border)] shadow-sm overflow-hidden';
 export const tableCardStyle = { borderRadius: 'var(--radius-quotes-table, 8px)' };
-export const theadClass = 'sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--card-header-bg)] dark:bg-[var(--content-card-bg)]';
+export const theadClass = 'sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--table-header-bg)] dark:bg-[var(--content-card-bg)]';
 export const tbodyClass = 'divide-y divide-[var(--content-table-border)]';
 export const trClass = 'group transition-colors h-11 hover:bg-[var(--content-table-row-hover)]';
 export const tdClass = 'px-3 py-1.5 text-[13.5px] text-[var(--content-header-text)]';

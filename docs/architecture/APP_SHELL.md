@@ -20,7 +20,7 @@ the sidebar runs the full height, with the logo on top and a dock at the bottom.
 | `MainLayout` | `MainLayout.tsx` | Auth/membership gating, version polling, paywall, frame; sets `--shell-top` |
 | `AppSidebar` | `AppSidebar.tsx` | Brand slot, primary navigation, dock |
 | `SidebarBrand` | `SidebarBrand.tsx` | Logo; hovering it swaps in the mode toggle |
-| `SidebarAccount` | `SidebarAccount.tsx` | Dock: notifications row and account row; menus open to the right |
+| `SidebarAccount` | `SidebarAccount.tsx` | Dock: account card with the bell beside it (stacked above the avatar when collapsed); menus open to the right |
 | `ProfileMenu` | `ProfileMenu.tsx` | Account menu (trial status, profile, settings, sign out) and `useAccountSummary` |
 | `AppTopBar` | `AppTopBar.tsx` | Phones only (`md:hidden`): menu button, logo, bell, avatar |
 | `SidebarModeToggle` | `SidebarModeToggle.tsx` | Cycles the sidebar display mode |

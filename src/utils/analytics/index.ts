@@ -12,6 +12,7 @@ export * from './coreCalculations';
 export * from './timeSeriesCalculations';
 export * from './breakdownCalculations';
 export * from './velocityCalculations';
+export * from './monthOverMonth';
 
 // Import what we need for generateAnalyticsSummary
 import {

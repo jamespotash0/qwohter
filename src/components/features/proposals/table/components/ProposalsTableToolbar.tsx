@@ -8,7 +8,7 @@ import { Table } from '@tanstack/react-table';
 import {
   Plus, Archive, ArchiveRestore,
   SlidersHorizontal, Eye, Download, ChevronDown, Trash2,
-  Copy, FileSpreadsheet, FileText, FileUp
+  Copy, FileSpreadsheet, FileText
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Proposal } from "@/services/proposalsService";
 import { trackEvent } from '@/lib/analytics';
+import { StatusOption } from './ProposalStatusMenu';
 
 interface ProposalsTableToolbarProps {
   table: Table<Proposal>;
@@ -32,7 +33,6 @@ interface ProposalsTableToolbarProps {
   versionSelection: Record<string, boolean>;
   setVersionSelection: (selection: Record<string, boolean>) => void;
   onCreateProposal?: () => void;
-  onImportProposal?: () => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkStatusChange?: (ids: string[], status: string) => void;
   onCreateVersion?: (id: string) => void;
@@ -54,7 +54,6 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   versionSelection,
   setVersionSelection,
   onCreateProposal,
-  onImportProposal,
   onBulkDelete,
   onBulkStatusChange,
   onCreateVersion,
@@ -89,15 +88,16 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="bg-[var(--brand-coral)] text-[var(--content-header-text)] hover:bg-[var(--brand-coral)]/85 hover:text-[var(--content-header-text)] px-3">
+              <Button variant="outline" size="sm" className="border-[var(--line)] bg-transparent text-[var(--content-header-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] px-3">
                 Change Status
                 <ChevronDown className="w-3 h-3 ml-1" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
+            <DropdownMenuContent align="start" className="w-40">
               {['Draft', 'Submitted', 'Won', 'Rejected'].map(status => (
                 <DropdownMenuItem
                   key={status}
+                  className="gap-2"
                   onClick={() => {
                     if (onBulkStatusChange) {
                       onBulkStatusChange(allSelectedIds, status);
@@ -105,7 +105,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
                     }
                   }}
                 >
-                  Set to {status}
+                  <StatusOption status={status} />
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -286,34 +286,15 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Create Proposal Dropdown */}
-          {(onCreateProposal || onImportProposal) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  className="h-9 px-4 gap-2 bg-coral hover:bg-coral-dark text-white text-[14px] border-0 shadow-none"
-                >
-                  <Plus className="w-4 h-4" />
-                  New Proposal
-                  <ChevronDown className="w-4 h-4 -ml-0.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                {onCreateProposal && (
-                  <DropdownMenuItem onClick={onCreateProposal} className="cursor-pointer">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Start from a quote
-                  </DropdownMenuItem>
-                )}
-                {onImportProposal && (
-                  <DropdownMenuItem onClick={onImportProposal} className="cursor-pointer">
-                    <FileUp className="w-4 h-4 mr-2" />
-                    Import from File
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {onCreateProposal && (
+            <Button
+              size="sm"
+              onClick={onCreateProposal}
+              className="h-9 px-4 gap-2 bg-coral hover:bg-coral-dark text-white text-[14px] border-0 shadow-none"
+            >
+              <Plus className="w-4 h-4" />
+              New Proposal
+            </Button>
           )}
         </div>
       )}

@@ -19,7 +19,7 @@ export const DataTable = ({ columns, rows, large = false }: DataTableProps) => {
   return (
     <div className="h-full overflow-auto">
       <table className={cn('w-full', large ? 'text-base' : 'text-sm')}>
-        <thead className="sticky top-0 bg-[var(--accent-cream)]">
+        <thead className="sticky top-0 bg-[var(--table-header-bg)] dark:bg-[var(--content-card-bg)]">
           <tr>
             {columns.map((c) => (
               <th
