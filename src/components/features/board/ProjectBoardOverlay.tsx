@@ -85,25 +85,25 @@ export function ProjectBoardOverlay({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/30 backdrop-blur-[2px] z-40 animate-in fade-in-0 duration-150"
+        className="fixed inset-0 bg-[var(--overlay-scrim)] z-40 animate-in fade-in-0 duration-150"
         onClick={onClose}
       />
 
       {/* Sidebar Panel */}
-      <div className="fixed top-0 right-0 h-full w-[40%] min-w-[400px] max-w-[95vw] bg-white shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-200">
+      <div className="fixed top-0 right-0 h-full w-[40%] min-w-[400px] max-w-[95vw] rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)] z-50 flex flex-col animate-in slide-in-from-right duration-200">
         {/* Header */}
-        <div className="flex-shrink-0 border-b border-gray-100 px-5 py-3">
+        <div className="flex-shrink-0 border-b border-[var(--line)] px-5 py-3">
           <div className="flex items-start justify-between">
             <div className="flex-1 min-w-0">
-              <h2 className="text-sm font-semibold text-gray-900 truncate">
+              <h2 className="text-sm font-semibold text-[var(--content-header-text)] truncate">
                 {project.proposal?.project_name || 'Untitled Project'}
               </h2>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-xs font-mono text-gray-400 uppercase">
+                <span className="text-xs font-mono text-[var(--content-muted-text)] uppercase">
                   {project.proposal?.proposal_number || 'No #'}
                 </span>
-                <span className="text-gray-300">·</span>
-                <span className="text-xs text-gray-500">{project.workflow_status}</span>
+                <span className="text-[var(--content-muted-text)]">·</span>
+                <span className="text-xs text-[var(--content-muted-text)]">{project.workflow_status}</span>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -111,13 +111,14 @@ export function ProjectBoardOverlay({
                   actually lives — deliveries, crews, changes, activity. */}
               <a
                 href={`/projects/${project.id}`}
-                className="rounded-md px-2 py-1 text-xs font-medium text-[#ee6c4d] hover:bg-orange-50 transition-colors"
+                className="rounded-[var(--radius-menu-item)] px-2 py-1 text-xs font-medium text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors"
               >
                 Open full project →
               </a>
               <button
                 onClick={onClose}
-                className="p-1.5 hover:bg-gray-100 rounded-md text-gray-400 hover:text-gray-600 transition-colors"
+                aria-label="Close"
+                className="p-1.5 hover:bg-[var(--accent-cream)] rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors"
               >
                 <XIcon className="w-4 h-4" />
               </button>
@@ -130,12 +131,12 @@ export function ProjectBoardOverlay({
             <select
               value={project.priority || ''}
               onChange={(e) => { trackEvent('project_field_edited', { field: 'priority' }); handleUpdate({ priority: (e.target.value as ProjectPriority) || null }); }}
-              className={`h-6 text-xs px-2 rounded-md border-0 bg-gray-50 hover:bg-gray-100 cursor-pointer ${
+              className={`h-6 text-xs px-2 rounded-[var(--radius-menu-item)] border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] cursor-pointer ${
                 project.priority === 'High' || project.priority === 'Highest'
                   ? 'text-red-600'
                   : project.priority === 'Medium'
                   ? 'text-amber-600'
-                  : 'text-gray-600'
+                  : 'text-[var(--content-muted-text)]'
               }`}
             >
               <option value="">Priority</option>
@@ -151,7 +152,7 @@ export function ProjectBoardOverlay({
               type="date"
               value={project.completion_date || ''}
               onChange={(e) => { trackEvent('project_field_edited', { field: 'completion_date' }); handleUpdate({ completion_date: e.target.value || null }); }}
-              className="h-6 text-xs w-28 border-0 bg-gray-50 hover:bg-gray-100 px-2"
+              className="h-6 text-xs w-28 border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] px-2"
               placeholder="Due date"
             />
 
@@ -159,7 +160,7 @@ export function ProjectBoardOverlay({
             {project.proposal?.id && (
               <button
                 onClick={() => { window.location.href = `/proposals/${project.proposal!.id}/edit`; }}
-                className="h-6 px-2.5 text-xs rounded-md bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition-colors flex items-center gap-1"
+                className="h-6 px-2.5 text-xs rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors flex items-center gap-1"
               >
                 <FileIcon className="w-3 h-3" />
                 Proposal
@@ -178,11 +179,11 @@ export function ProjectBoardOverlay({
                 className="w-full flex items-center gap-1.5 mb-2 group"
               >
                 {collapsedSections.has('summary') ? (
-                  <CaretRightIcon className="w-3 h-3 text-gray-400" />
+                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 ) : (
-                  <CaretDownIcon className="w-3 h-3 text-gray-400" />
+                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 )}
-                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
                   Project Details
                 </span>
               </button>
@@ -190,26 +191,26 @@ export function ProjectBoardOverlay({
                 <div className="space-y-1.5 pl-4">
                   {project.proposal?.client_name && (
                     <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-gray-400 w-20 flex-shrink-0">Client</span>
-                      <span className="text-gray-700">{project.proposal.client_name}</span>
+                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Client</span>
+                      <span className="text-[var(--content-muted-text)]">{project.proposal.client_name}</span>
                     </div>
                   )}
                   {project.proposal?.client_company && (
                     <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-gray-400 w-20 flex-shrink-0">Company</span>
-                      <span className="text-gray-700">{project.proposal.client_company}</span>
+                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Company</span>
+                      <span className="text-[var(--content-muted-text)]">{project.proposal.client_company}</span>
                     </div>
                   )}
                   {project.proposal?.job_location && (
                     <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-gray-400 w-20 flex-shrink-0">Location</span>
-                      <span className="text-gray-700">{project.proposal.job_location}</span>
+                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Location</span>
+                      <span className="text-[var(--content-muted-text)]">{project.proposal.job_location}</span>
                     </div>
                   )}
                   {project.proposal?.total_value && (
                     <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-gray-400 w-20 flex-shrink-0">Value</span>
-                      <span className="text-gray-900 font-semibold">{formatCurrency(project.proposal.total_value)}</span>
+                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Value</span>
+                      <span className="text-[var(--content-header-text)] font-semibold">{formatCurrency(project.proposal.total_value)}</span>
                     </div>
                   )}
                 </div>
@@ -223,11 +224,11 @@ export function ProjectBoardOverlay({
                 className="w-full flex items-center gap-1.5 mb-2 group"
               >
                 {collapsedSections.has('timeline') ? (
-                  <CaretRightIcon className="w-3 h-3 text-gray-400" />
+                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 ) : (
-                  <CaretDownIcon className="w-3 h-3 text-gray-400" />
+                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 )}
-                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
                   Timeline
                 </span>
               </button>
@@ -251,11 +252,11 @@ export function ProjectBoardOverlay({
                 className="w-full flex items-center gap-1.5 mb-2 group"
               >
                 {collapsedSections.has('tasks') ? (
-                  <CaretRightIcon className="w-3 h-3 text-gray-400" />
+                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 ) : (
-                  <CaretDownIcon className="w-3 h-3 text-gray-400" />
+                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 )}
-                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
                   Tasks
                 </span>
               </button>
@@ -278,11 +279,11 @@ export function ProjectBoardOverlay({
                   className="w-full flex items-center gap-1.5 mb-2 group"
                 >
                   {collapsedSections.has('payments') ? (
-                    <CaretRightIcon className="w-3 h-3 text-gray-400" />
+                    <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                   ) : (
-                    <CaretDownIcon className="w-3 h-3 text-gray-400" />
+                    <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                   )}
-                  <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
                     Payments
                   </span>
                 </button>
@@ -305,11 +306,11 @@ export function ProjectBoardOverlay({
                 className="w-full flex items-center gap-1.5 mb-2 group"
               >
                 {collapsedSections.has('documents') ? (
-                  <CaretRightIcon className="w-3 h-3 text-gray-400" />
+                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 ) : (
-                  <CaretDownIcon className="w-3 h-3 text-gray-400" />
+                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
                 )}
-                <span className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
                   Documents
                 </span>
               </button>

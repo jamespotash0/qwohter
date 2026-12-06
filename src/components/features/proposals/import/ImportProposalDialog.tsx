@@ -323,11 +323,11 @@ export function ImportProposalDialog({ open, onOpenChange }: ImportProposalDialo
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileUp className="w-5 h-5" />
-            Import Proposal from File
+            Import proposal from file
           </DialogTitle>
           <DialogDescription>
             {state.step === 'upload' &&
@@ -373,7 +373,7 @@ export function ImportProposalDialog({ open, onOpenChange }: ImportProposalDialo
                       manual: { ...prev.manual, projectName: e.target.value },
                     }))
                   }
-                  placeholder="Enter project name"
+                  placeholder="e.g. Hartwell Hall ballroom divider"
                 />
               </div>
 
@@ -522,7 +522,7 @@ export function ImportProposalDialog({ open, onOpenChange }: ImportProposalDialo
               </div>
 
               {/* Extracted Data Summary */}
-              <div className="rounded-lg border p-4 bg-muted/50">
+              <div className="rounded-[var(--radius-menu)] border p-4 bg-muted/50">
                 <h4 className="font-medium mb-2">Extracted Data</h4>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   {state.extractedData.client.company && (

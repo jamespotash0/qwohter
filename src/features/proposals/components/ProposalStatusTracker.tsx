@@ -187,12 +187,12 @@ function ReminderIndicator({ info, onStopped }: { info: ReminderInfo; onStopped?
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
             <BellRinging className="w-3.5 h-3.5 text-amber-500" weight="fill" />
-            <span className="text-xs font-medium text-gray-900 dark:text-gray-100">
+            <span className="text-xs font-medium text-[var(--content-header-text)]">
               Auto-reminders
             </span>
           </div>
 
-          <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+          <div className="text-xs text-[var(--content-muted-text)] space-y-1">
             <p>Every {info.intervalDays} day{info.intervalDays > 1 ? 's' : ''}</p>
             <p>{info.sentCount} of {info.maxReminders} sent</p>
             <p>{lastSentLabel}</p>

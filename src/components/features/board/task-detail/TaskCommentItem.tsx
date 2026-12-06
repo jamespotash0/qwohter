@@ -157,7 +157,7 @@ export function TaskCommentItem({
   const getAvatarColor = (userId?: string) => {
     const colors = [
       'from-violet-100 to-purple-100 text-violet-700',
-      'from-blue-100 to-indigo-100 text-blue-700',
+      'from-blue-100 to-indigo-100 text-indigo-700',
       'from-emerald-100 to-teal-100 text-emerald-700',
       'from-amber-100 to-orange-100 text-amber-700',
       'from-rose-100 to-pink-100 text-rose-700',
@@ -184,7 +184,7 @@ export function TaskCommentItem({
         return (
           <span
             key={index}
-            className="inline-flex items-center px-1 py-0.5 rounded bg-indigo-50 text-indigo-600 font-medium text-xs cursor-default"
+            className="inline-flex items-center px-1 py-0.5 rounded bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] font-medium text-xs cursor-default"
             title={name}
           >
             @{name}
@@ -251,14 +251,14 @@ export function TaskCommentItem({
         <div className="flex-1 min-w-0">
           {/* Header Row - Name, Time, Reply, Menu inline */}
           <div className="flex items-center gap-1.5 mb-0.5">
-            <span className={cn('font-medium text-gray-800', isReply ? 'text-xs' : 'text-xs')}>
+            <span className={cn('font-medium text-[var(--content-header-text)]', isReply ? 'text-xs' : 'text-xs')}>
               {displayName}
             </span>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-[var(--content-muted-text)]">
               {timeAgo}
             </span>
             {comment.is_edited && (
-              <span className="text-xs text-gray-400">(edited)</span>
+              <span className="text-xs text-[var(--content-muted-text)]">(edited)</span>
             )}
 
             {/* Inline Actions - Next to time, always visible */}
@@ -267,7 +267,7 @@ export function TaskCommentItem({
                 {/* Reply button - always available for infinite nesting */}
                 <button
                   onClick={() => setIsReplying(!isReplying)}
-                  className="p-0.5 rounded hover:bg-gray-100 text-gray-400 hover:text-indigo-600 transition-colors"
+                  className="p-0.5 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)] transition-colors"
                   title="Reply"
                 >
                   <ChatCircle className="w-3 h-3" />
@@ -277,7 +277,7 @@ export function TaskCommentItem({
                 {isOwner && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="p-0.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
+                      <button className="p-0.5 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors">
                         <DotsThree className="w-3 h-3" weight="bold" />
                       </button>
                     </DropdownMenuTrigger>
@@ -338,7 +338,7 @@ export function TaskCommentItem({
           ) : (
             <div
               className={cn(
-                'text-gray-600 whitespace-pre-wrap break-words leading-relaxed',
+                'text-[var(--content-muted-text)] whitespace-pre-wrap break-words leading-relaxed',
                 isReply ? 'text-xs' : 'text-xs'
               )}
             >
@@ -392,7 +392,7 @@ export function TaskCommentItem({
               {/* Thread collapse toggle */}
               <button
                 onClick={() => setIsThreadCollapsed(!isThreadCollapsed)}
-                className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 transition-colors mb-1.5 py-0.5"
+                className="flex items-center gap-1 text-xs text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors mb-1.5 py-0.5"
               >
                 {isThreadCollapsed ? (
                   <>

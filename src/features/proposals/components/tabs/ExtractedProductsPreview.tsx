@@ -99,13 +99,13 @@ export function ExtractedProductsPreview({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkle className="w-5 h-5 text-purple-600" />
-            AI Extracted Products
+            Extracted products
             {fileName && (
-              <span className="text-sm font-normal text-gray-500">
+              <span className="text-sm font-normal text-[var(--content-muted-text)]">
                 from {fileName}
               </span>
             )}
@@ -113,9 +113,9 @@ export function ExtractedProductsPreview({
         </DialogHeader>
 
         {/* Summary Bar */}
-        <div className="flex items-center justify-between py-2 px-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+        <div className="flex items-center justify-between py-2 px-3 bg-[var(--accent-cream)] rounded-[var(--radius-menu)]">
           <div className="flex items-center gap-3">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
+            <span className="text-sm text-[var(--content-muted-text)]">
               {selectedCount} of {products.length} selected
             </span>
             <div className="flex gap-1">
@@ -126,14 +126,14 @@ export function ExtractedProductsPreview({
                 </Badge>
               )}
               {simpleCount > 0 && (
-                <Badge variant="secondary" className="bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                <Badge variant="secondary" className="bg-[var(--accent-cream)] text-[var(--content-muted-text)]">
                   <ListBullets className="w-3 h-3 mr-1" />
                   {simpleCount} line items
                 </Badge>
               )}
             </div>
             {summary?.confidence && (
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-[var(--content-muted-text)]">
                 {Math.round(summary.confidence * 100)}% confidence
               </span>
             )}
@@ -149,7 +149,7 @@ export function ExtractedProductsPreview({
         </div>
 
         {/* Human-in-the-loop hint */}
-        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 rounded-[var(--radius-menu)] border border-amber-200 dark:border-amber-800">
           <PencilSimple className="w-4 h-4 text-amber-600" />
           <span className="text-xs text-amber-700 dark:text-amber-300">
             Click the expand arrow to review and edit extracted fields. Changes are preserved when you confirm.

@@ -43,13 +43,13 @@ export const ManageRemindersDialog: React.FC<ManageRemindersDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <BellRinging className="w-5 h-5 text-amber-500" weight="fill" />
-            Manage Reminders
+            Reminders
             {proposalNumber && (
-              <span className="text-sm font-normal text-gray-500">- {proposalNumber}</span>
+              <span className="text-sm font-normal text-[var(--content-muted-text)]">- {proposalNumber}</span>
             )}
           </DialogTitle>
         </DialogHeader>
@@ -60,9 +60,9 @@ export const ManageRemindersDialog: React.FC<ManageRemindersDialogProps> = ({
           </div>
         ) : activeTokens.length === 0 ? (
           <div className="text-center py-8">
-            <Envelope className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">No active signing requests</p>
-            <p className="text-xs text-gray-500 mt-1">
+            <Envelope className="w-10 h-10 text-[var(--content-muted-text)] mx-auto mb-3" />
+            <p className="text-sm font-medium text-[var(--content-muted-text)]">No active signing requests</p>
+            <p className="text-xs text-[var(--content-muted-text)] mt-1">
               Send a proposal for signature first to manage reminders.
             </p>
           </div>
@@ -109,19 +109,19 @@ function TokenReminderCard({ token, onUpdated }: { token: SigningToken; onUpdate
     : 'No reminders sent yet';
 
   return (
-    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 space-y-2">
+    <div className="border border-[var(--line)] rounded-[var(--radius-menu)] p-3 space-y-2">
       {/* Header: email + toggle */}
       <div className="flex items-center justify-between">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+          <p className="text-sm font-medium text-[var(--content-header-text)] truncate">
             {token.client_email}
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--content-muted-text)]">
             {token.status} · Sent {formatRelativeTime(token.sent_at)}
           </p>
         </div>
         <div className="flex items-center gap-2 ml-3">
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-[var(--content-muted-text)]">
             {config.enabled ? 'On' : 'Off'}
           </span>
           <Switch
@@ -138,11 +138,11 @@ function TokenReminderCard({ token, onUpdated }: { token: SigningToken; onUpdate
       {config.enabled && (
         <div className="flex items-center gap-3 pt-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-gray-500">Every</span>
+            <span className="text-xs text-[var(--content-muted-text)]">Every</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50"
+                  className="flex items-center gap-1 text-xs font-medium text-[var(--content-muted-text)] bg-[var(--accent-cream)] px-2 py-1 rounded hover:bg-[var(--line)] disabled:opacity-50"
                   disabled={updating}
                 >
                   {config.intervalDays} day{config.intervalDays > 1 ? 's' : ''}
@@ -154,7 +154,7 @@ function TokenReminderCard({ token, onUpdated }: { token: SigningToken; onUpdate
                   <DropdownMenuItem
                     key={days}
                     onClick={() => handleUpdate({ ...config, intervalDays: days })}
-                    className={config.intervalDays === days ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                    className={config.intervalDays === days ? 'bg-[var(--accent-cream)]' : ''}
                   >
                     {days} day{days > 1 ? 's' : ''}
                   </DropdownMenuItem>
@@ -164,11 +164,11 @@ function TokenReminderCard({ token, onUpdated }: { token: SigningToken; onUpdate
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-gray-500">up to</span>
+            <span className="text-xs text-[var(--content-muted-text)]">up to</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50"
+                  className="flex items-center gap-1 text-xs font-medium text-[var(--content-muted-text)] bg-[var(--accent-cream)] px-2 py-1 rounded hover:bg-[var(--line)] disabled:opacity-50"
                   disabled={updating}
                 >
                   {config.maxReminders} time{config.maxReminders > 1 ? 's' : ''}
@@ -180,7 +180,7 @@ function TokenReminderCard({ token, onUpdated }: { token: SigningToken; onUpdate
                   <DropdownMenuItem
                     key={count}
                     onClick={() => handleUpdate({ ...config, maxReminders: count })}
-                    className={config.maxReminders === count ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                    className={config.maxReminders === count ? 'bg-[var(--accent-cream)]' : ''}
                   >
                     {count} time{count > 1 ? 's' : ''}
                   </DropdownMenuItem>
@@ -192,7 +192,7 @@ function TokenReminderCard({ token, onUpdated }: { token: SigningToken; onUpdate
       )}
 
       {/* Status info */}
-      <div className="flex items-center gap-3 text-xs text-gray-400">
+      <div className="flex items-center gap-3 text-xs text-[var(--content-muted-text)]">
         {config.enabled ? (
           <>
             <span>{sentCount} of {config.maxReminders} sent</span>

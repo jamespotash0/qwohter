@@ -622,9 +622,9 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
                           <Info className="w-3.5 h-3.5 text-gray-400" />
                         </button>
                       </TooltipTrigger>
-                      <TooltipContent side="bottom" className="max-w-xs bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 shadow-xl">
+                      <TooltipContent side="bottom" className="max-w-xs">
                         <p className="font-medium">Form Structure Preview</p>
-                        <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">
+                        <p className="text-[var(--content-muted-text)] text-xs mt-1">
                           Define field names and layout here. Values will be entered when creating proposals.
                         </p>
                       </TooltipContent>
@@ -724,18 +724,18 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
       <AlertDialog open={showExitConfirmation} onOpenChange={setShowExitConfirmation}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
+            <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
             <AlertDialogDescription>
-              You have unsaved changes. Are you sure you want to leave? Your changes will be lost.
+              Your unsaved changes will be lost.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={forceClose}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Confirm
+              Discard changes
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

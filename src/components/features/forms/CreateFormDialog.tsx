@@ -107,16 +107,16 @@ export function CreateFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto !bg-white [&>button]:hidden">
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold text-gray-900">New Form Template</DialogTitle>
+            <DialogTitle>New form template</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-5 py-4">
             {/* Warning: No document types configured */}
             {hasNoConfiguredTypes && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-amber-200 bg-amber-50">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-menu-item)] border border-amber-200 bg-amber-50">
                 <Warning className="w-4 h-4 text-amber-600 flex-shrink-0" weight="fill" />
                 <span className="text-xs text-amber-700">
                   No document sequences configured.
@@ -140,7 +140,7 @@ export function CreateFormDialog({
                 id="form-name"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
-                placeholder="e.g., Emergency Repair Requests"
+                placeholder="e.g. Site survey"
                 required
                 autoFocus
                 disabled={hasNoConfiguredTypes}
@@ -150,13 +150,13 @@ export function CreateFormDialog({
             {/* Form Description - compact single line */}
             <div className="space-y-1.5">
               <Label htmlFor="form-description">
-                Description <span className="text-gray-400 font-normal">(optional)</span>
+                Description <span className="text-[var(--content-muted-text)] font-normal">(optional)</span>
               </Label>
               <Input
                 id="form-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Brief description..."
+                placeholder="e.g. Opening sizes and ceiling details from the walk"
                 disabled={hasNoConfiguredTypes}
               />
             </div>
@@ -167,12 +167,12 @@ export function CreateFormDialog({
                 Document Type <span className="text-red-500">*</span>
               </Label>
               {isLoadingTypes ? (
-                <div className="h-10 rounded-md border border-gray-200 bg-gray-50 flex items-center px-3">
-                  <span className="text-sm text-gray-500">Loading document types...</span>
+                <div className="h-10 rounded-[var(--radius-menu-item)] border border-[var(--line)] bg-[var(--accent-cream)] flex items-center px-3">
+                  <span className="text-sm text-[var(--content-muted-text)]">Loading document types...</span>
                 </div>
               ) : hasNoConfiguredTypes ? (
-                <div className="h-10 rounded-md border border-gray-200 bg-gray-100 flex items-center px-3">
-                  <span className="text-sm text-gray-400">No document types available</span>
+                <div className="h-10 rounded-[var(--radius-menu-item)] border border-[var(--line)] bg-[var(--accent-cream)] flex items-center px-3">
+                  <span className="text-sm text-[var(--content-muted-text)]">No document types available</span>
                 </div>
               ) : (
                 <Select
@@ -191,7 +191,7 @@ export function CreateFormDialog({
                   </SelectContent>
                 </Select>
               )}
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[var(--content-muted-text)]">
                 Linked to <span className="font-medium">Settings → Document Sequences</span>
               </p>
               {!hasNoConfiguredTypes && (
@@ -204,14 +204,14 @@ export function CreateFormDialog({
             {/* Workflow Status Information */}
             {!hasNoConfiguredTypes && (
               <div className="pt-3">
-                <p className="text-sm font-medium text-gray-700 mb-2">Default Workflow</p>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
+                <p className="text-sm font-medium text-[var(--content-muted-text)] mb-2">Default Workflow</p>
+                <div className="flex items-center gap-2 text-sm text-[var(--content-muted-text)]">
                   <span>Draft</span>
-                  <span className="text-gray-400">→</span>
+                  <span className="text-[var(--content-muted-text)]">→</span>
                   <span>Submitted</span>
-                  <span className="text-gray-400">→</span>
+                  <span className="text-[var(--content-muted-text)]">→</span>
                   <span>Won / Rejected</span>
-                  <span className="text-gray-400">→</span>
+                  <span className="text-[var(--content-muted-text)]">→</span>
                   <span>Paid</span>
                 </div>
               </div>
@@ -224,7 +224,7 @@ export function CreateFormDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isLoading}
-              className="text-gray-700 border-gray-300 hover:bg-gray-50"
+              className="text-[var(--content-muted-text)] border-[var(--line)] hover:bg-[var(--accent-cream)]"
             >
               Cancel
             </Button>

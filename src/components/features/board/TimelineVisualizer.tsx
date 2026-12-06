@@ -190,27 +190,27 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
                 {/* Connecting Line */}
                 {!isLast && (
                   <div className={`w-0.5 flex-1 ${
-                    item.completed ? 'bg-green-200' : item.isOverdue ? 'bg-orange-200' : 'bg-gray-200'
+                    item.completed ? 'bg-green-200' : item.isOverdue ? 'bg-orange-200' : 'bg-[var(--line)]'
                   }`} style={{ minHeight: '40px' }} />
                 )}
               </div>
 
               {/* Milestone Card */}
               <div className={`flex-1 pb-6 ${isLast ? 'pb-0' : ''}`}>
-                <div className={`rounded-lg border p-3 transition-all ${
+                <div className={`rounded-[var(--radius-menu)] border p-3 transition-all ${
                   item.isToday
                     ? 'bg-orange-50 border-orange-300 shadow-sm'
                     : item.isOverdue
                       ? 'bg-orange-50 border-orange-200'
                       : item.completed
                         ? 'bg-green-50 border-green-200'
-                        : 'bg-gray-50 border-gray-200'
+                        : 'bg-[var(--accent-cream)] border-[var(--line)]'
                 }`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       {/* Label */}
                       <div className="flex items-center gap-2">
-                        <h4 className="font-medium text-gray-900 text-sm">
+                        <h4 className="font-medium text-[var(--content-header-text)] text-sm">
                           {item.label}
                         </h4>
                         {item.isToday && (
@@ -222,8 +222,8 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
 
                       {/* Date */}
                       <div className="flex items-center gap-1.5 mt-1">
-                        <Calendar className="w-3 h-3 text-gray-400" />
-                        <span className="text-xs text-gray-600">
+                        <Calendar className="w-3 h-3 text-[var(--content-muted-text)]" />
+                        <span className="text-xs text-[var(--content-muted-text)]">
                           {formatLocalDate(item.date)}
                         </span>
                       </div>
@@ -240,7 +240,7 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
                               {item.completed ? (
                                 <CheckCircle2 className="w-4 h-4 text-green-600 cursor-pointer" />
                               ) : (
-                                <Circle className="w-4 h-4 text-gray-400 cursor-pointer" />
+                                <Circle className="w-4 h-4 text-[var(--content-muted-text)] cursor-pointer" />
                               )}
                             </button>
                           )}
@@ -255,7 +255,7 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
                             ) : item.isToday ? (
                               <span className="text-orange-600 font-medium">Today</span>
                             ) : (
-                              <span className="text-gray-500">
+                              <span className="text-[var(--content-muted-text)]">
                                 {item.daysUntil === 1 ? 'Tomorrow' : `In ${item.daysUntil} days`}
                               </span>
                             )}
@@ -265,8 +265,8 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
 
                       {/* Notes */}
                       {item.notes && (
-                        <div className="mt-2 pt-2 border-t border-gray-200">
-                          <p className="text-xs text-gray-600">{item.notes}</p>
+                        <div className="mt-2 pt-2 border-t border-[var(--line)]">
+                          <p className="text-xs text-[var(--content-muted-text)]">{item.notes}</p>
                         </div>
                       )}
                     </div>
@@ -278,25 +278,25 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
                         onOpenChange={(open) => setEditingId(open ? item.id : null)}
                       >
                         <PopoverTrigger asChild>
-                          <button className="p-1.5 hover:bg-gray-100 rounded transition-colors">
-                            <Edit2 className="w-3.5 h-3.5 text-gray-400 hover:text-gray-600" />
+                          <button className="p-1.5 hover:bg-[var(--accent-cream)] rounded transition-colors">
+                            <Edit2 className="w-3.5 h-3.5 text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]" />
                           </button>
                         </PopoverTrigger>
                         <PopoverContent className="w-80 p-4" align="end">
                           <div className="space-y-3">
                             <div className="space-y-1.5">
-                              <label className="text-xs font-medium text-gray-700">Milestone Name</label>
+                              <label className="text-xs font-medium text-[var(--content-muted-text)]">Milestone Name</label>
                               <Input
                                 type="text"
                                 value={item.label}
                                 onChange={(e) => handleUpdateMilestone(item.id, { label: e.target.value })}
                                 className="text-sm"
-                                placeholder="e.g., Design Review"
+                                placeholder="e.g. Panels delivered"
                               />
                             </div>
 
                             <div className="space-y-1.5">
-                              <label className="text-xs font-medium text-gray-700">Date</label>
+                              <label className="text-xs font-medium text-[var(--content-muted-text)]">Date</label>
                               <Input
                                 type="date"
                                 value={item.date}
@@ -306,12 +306,12 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
                             </div>
 
                             <div className="space-y-1.5">
-                              <label className="text-xs font-medium text-gray-700">Notes</label>
+                              <label className="text-xs font-medium text-[var(--content-muted-text)]">Notes</label>
                               <textarea
                                 value={item.notes || ''}
                                 onChange={(e) => handleUpdateMilestone(item.id, { notes: e.target.value })}
-                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                                placeholder="Add notes about this milestone..."
+                                className="w-full px-3 py-2 text-sm border border-[var(--line)] rounded-[var(--radius-menu-item)] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                                placeholder="e.g. Track is up; waiting on the ceiling grid"
                                 rows={3}
                               />
                             </div>
@@ -320,7 +320,7 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
                               {item.date && (
                                 <button
                                   onClick={() => handleUpdateMilestone(item.id, { date: null })}
-                                  className="flex-1 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50 rounded border"
+                                  className="flex-1 px-3 py-1.5 text-xs text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)] rounded border"
                                 >
                                   Clear Date
                                 </button>
@@ -349,7 +349,7 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
       {hiddenCount > 0 && (
         <button
           onClick={() => setShowAllMilestones(!showAllMilestones)}
-          className="w-full flex items-center justify-center gap-1.5 py-1 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors -mt-2"
+          className="w-full flex items-center justify-center gap-1.5 py-1 text-xs text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] rounded transition-colors -mt-2"
         >
           {showAllMilestones ? (
             <>
@@ -368,21 +368,21 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
       {/* Add Milestone Form */}
       {isAddingMilestone && (
         <div className="pt-2">
-          <div className="rounded-lg border border-gray-300 bg-white p-4 space-y-3">
+          <div className="rounded-[var(--radius-menu)] border border-[var(--line)] bg-[var(--content-bg)] p-4 space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-700">Milestone Name</label>
+              <label className="text-xs font-medium text-[var(--content-muted-text)]">Milestone Name</label>
               <Input
                 type="text"
                 value={newMilestoneLabel}
                 onChange={(e) => setNewMilestoneLabel(e.target.value)}
-                placeholder="e.g., Design Review"
+                placeholder="e.g. Panels delivered"
                 className="text-sm"
                 autoFocus
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-700">Date</label>
+              <label className="text-xs font-medium text-[var(--content-muted-text)]">Date</label>
               <Input
                 type="date"
                 value={newMilestoneDate}
@@ -392,12 +392,12 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-gray-700">Notes</label>
+              <label className="text-xs font-medium text-[var(--content-muted-text)]">Notes</label>
               <textarea
                 value={newMilestoneNotes}
                 onChange={(e) => setNewMilestoneNotes(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                placeholder="Add notes about this milestone..."
+                className="w-full px-3 py-2 text-sm border border-[var(--line)] rounded-[var(--radius-menu-item)] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                placeholder="e.g. Track is up; waiting on the ceiling grid"
                 rows={3}
               />
             </div>
@@ -436,7 +436,7 @@ export const TimelineVisualizer: React.FC<TimelineVisualizerProps> = ({
             onClick={() => setIsAddingMilestone(true)}
             size="sm"
             variant="outline"
-            className="flex-1 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            className="flex-1 text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)]"
           >
             <Plus className="w-4 h-4 mr-1" />
             Add

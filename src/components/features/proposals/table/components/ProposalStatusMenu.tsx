@@ -50,7 +50,7 @@ export function ProposalStatusMenu({ status, options, onChange }: ProposalStatus
             >
               <span className={cn('h-2 w-2 rounded-full', TONE_SOLID[tone])} />
               <span className="flex-1">{option}</span>
-              {option === status && <Check className="h-4 w-4 text-gray-500" />}
+              {option === status && <Check className="h-4 w-4 text-[var(--content-muted-text)]" />}
             </DropdownMenuItem>
           );
         })}

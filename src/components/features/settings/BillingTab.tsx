@@ -1220,24 +1220,24 @@ export const BillingTab: React.FC<BillingTabProps> = ({
       {/* <Dialog open={showCompareModal} onOpenChange={setShowCompareModal}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Compare Plans</DialogTitle>
+            <DialogTitle>Compare plans</DialogTitle>
           </DialogHeader>
           <div className="mt-4">
             {/* Plans comparison table */}
             {/* <div className={`grid gap-4`} style={{ gridTemplateColumns: `minmax(150px, 1fr) repeat(${plans.length}, 1fr)` }}>
               {/* Header Row */}
-              {/* <div className="font-semibold text-gray-900 dark:text-white">Features</div>
+              {/* <div className="font-semibold text-[var(--content-header-text)] dark:text-white">Features</div>
               {plans.sort((a, b) => a.sort_order - b.sort_order).map((plan) => (
                 <div key={plan.id} className="text-center">
-                  <h3 className="font-bold text-lg text-gray-900 dark:text-white">{plan.display_name}</h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  <h3 className="font-bold text-lg text-[var(--content-header-text)] dark:text-white">{plan.display_name}</h3>
+                  <p className="text-sm text-[var(--content-muted-text)] mt-1">
                     ${plan.price_per_month} / user / month
                   </p>
                 </div>
               ))}
 
               {/* Divider */}
-              {/* <div className="border-b border-gray-200 dark:border-gray-700 my-2" style={{ gridColumn: `1 / -1` }}></div>
+              {/* <div className="border-b border-[var(--line)] my-2" style={{ gridColumn: `1 / -1` }}></div>
 
               {/* Feature Rows */}
               {/* {(() => {
@@ -1253,7 +1253,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({
 
                 if (allFeatures.size === 0) {
                   return (
-                    <div className="text-sm text-gray-500 dark:text-gray-400 text-center py-4" style={{ gridColumn: '1 / -1' }}>
+                    <div className="text-sm text-[var(--content-muted-text)] text-center py-4" style={{ gridColumn: '1 / -1' }}>
                       No features found for comparison
                     </div>
                   );
@@ -1261,7 +1261,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({
 
                 return Array.from(allFeatures).map((feature, idx) => (
                   <React.Fragment key={idx}>
-                    <div className="text-sm text-gray-700 dark:text-gray-300 py-2">{feature}</div>
+                    <div className="text-sm text-[var(--content-muted-text)] py-2">{feature}</div>
                     {plans.sort((a, b) => a.sort_order - b.sort_order).map((plan) => {
                       const planFeatures = Array.isArray(plan.features?.features) ? plan.features.features : [];
                       const hasFeature = planFeatures.includes(feature);
@@ -1270,7 +1270,7 @@ export const BillingTab: React.FC<BillingTabProps> = ({
                           {hasFeature ? (
                             <Check className="w-5 h-5 text-green-500" />
                           ) : (
-                            <X className="w-5 h-5 text-gray-300 dark:text-gray-600" />
+                            <X className="w-5 h-5 text-[var(--content-muted-text)]" />
                           )}
                         </div>
                       );

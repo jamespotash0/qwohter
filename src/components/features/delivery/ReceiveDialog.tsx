@@ -100,7 +100,7 @@ export function ReceiveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Receive delivery</DialogTitle>
           <DialogDescription>
@@ -127,7 +127,7 @@ export function ReceiveDialog({
                 id="rcv-carrier"
                 value={carrier}
                 onChange={e => setCarrier(e.target.value)}
-                placeholder="ABF, Estes…"
+                placeholder="e.g. ABF, Estes"
                 className="h-9"
               />
             </div>
@@ -137,7 +137,7 @@ export function ReceiveDialog({
                 id="rcv-bol"
                 value={billOfLading}
                 onChange={e => setBillOfLading(e.target.value)}
-                placeholder="What a claim is filed with"
+                placeholder="e.g. 4471-0932"
                 className="h-9"
               />
             </div>
@@ -152,14 +152,14 @@ export function ReceiveDialog({
                 id="rcv-damage"
                 value={damageNotes}
                 onChange={e => setDamageNotes(e.target.value)}
-                placeholder="What was wrong with it"
+                placeholder="e.g. Two panels with crushed edges"
                 className="h-9"
               />
             </div>
           )}
 
           {totals.damaged > 0 && (
-            <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-3">
+            <div className="rounded-[var(--radius-menu)] border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-3">
               <div className="flex items-start gap-2">
                 <Warning className="w-4 h-4 mt-0.5 text-red-600 dark:text-red-400 shrink-0" />
                 <p className="text-sm text-red-800 dark:text-red-300">
@@ -178,9 +178,9 @@ export function ReceiveDialog({
         <InlineError message={createReceipt.error?.message} />
 
         <DialogFooter className="items-center gap-3 sm:justify-between">
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-[var(--content-muted-text)]">
             <Package className="inline w-4 h-4 mr-1.5 -mt-0.5" />
-            <span className="tabular-nums font-medium text-gray-900 dark:text-gray-100">
+            <span className="tabular-nums font-medium text-[var(--content-header-text)]">
               {totals.quantity}
             </span>{' '}
             received

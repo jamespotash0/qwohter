@@ -47,6 +47,7 @@
     --brand-cream: #F7F2E9;
     --brand-charcoal: #2A2828;
     --line: #2A2D38;
+    --accent-cream: rgba(247, 242, 233, 0.06);  /* light cream would glare on dark hovers */
     --status-draft-bg: rgba(247, 242, 233, 0.08);  --status-draft-text: #D6CFC6;
     --status-pending-bg: rgba(238, 108, 77, 0.18);  --status-pending-text: #F4A28D;
     --status-sent-bg: rgba(96, 145, 196, 0.18);     --status-sent-text: #9CC0E4;

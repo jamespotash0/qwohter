@@ -228,9 +228,9 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl p-8" aria-describedby={undefined}>
+        <DialogContent className="max-w-2xl" aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle className="text-xl">{editing ? `Edit ${editing.name}` : 'Add a crew'}</DialogTitle>
+            <DialogTitle>{editing ? `Edit ${editing.name}` : 'Add a crew'}</DialogTitle>
           </DialogHeader>
 
           <div className="grid gap-5 py-2">
@@ -266,7 +266,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                 <Label htmlFor="crew-size" className="text-sm">
                   People
                 </Label>
-                <Input
+                <Input placeholder="e.g. 3"
                   id="crew-size"
                   type="number"
                   min={1}
@@ -285,7 +285,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                   step="0.01"
                   value={form.hourly_cost}
                   onChange={e => set('hourly_cost', e.target.value)}
-                  placeholder="Leave blank if unknown"
+                  placeholder="e.g. 48"
                 />
               </div>
             </div>
@@ -293,7 +293,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
             <div className="grid grid-cols-2 gap-5">
               <div className="space-y-2">
                 <Label htmlFor="crew-lead" className="text-sm">Lead</Label>
-                <Input
+                <Input placeholder="e.g. Marcus Bell"
                   id="crew-lead"
                   value={form.lead_name}
                   onChange={e => set('lead_name', e.target.value)}
@@ -307,7 +307,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                   id="crew-phone"
                   value={form.lead_phone}
                   onChange={e => set('lead_phone', e.target.value)}
-                  placeholder="So a PM can reach the site"
+                  placeholder="(813) 555-0142"
                 />
               </div>
             </div>

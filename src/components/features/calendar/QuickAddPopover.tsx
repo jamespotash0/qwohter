@@ -103,14 +103,14 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
         {children}
       </PopoverTrigger>
       <PopoverContent
-        className="w-80 p-0 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl bg-white dark:bg-gray-900"
+        className="w-80 p-0"
         align="start"
         sideOffset={8}
         onClick={(e) => e.stopPropagation()}
       >
         <form onSubmit={handleSubmit} className="p-4 space-y-3.5">
           {/* Date label */}
-          <p className="text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+          <p className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wide">
             {format(date, 'EEE, MMM d')}
           </p>
 
@@ -118,13 +118,13 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Event title"
+            placeholder="e.g. Site walk at Hartwell Hall"
             autoFocus
             className={cn(
-              'h-10 text-sm font-medium rounded-lg',
-              'border-gray-200 dark:border-gray-700',
-              'bg-gray-50/50 dark:bg-gray-800/50',
-              'placeholder:text-gray-400',
+              'h-10 text-sm font-medium rounded-[var(--radius-menu)]',
+              'border-[var(--line)]',
+              'bg-[var(--accent-cream)]',
+              'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
           />
@@ -134,12 +134,12 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
           <Input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Description (optional)"
+            placeholder="e.g. Bring the panel finish samples"
             className={cn(
-              'h-10 text-sm rounded-lg',
-              'border-gray-200 dark:border-gray-700',
-              'bg-gray-50/50 dark:bg-gray-800/50',
-              'placeholder:text-gray-400',
+              'h-10 text-sm rounded-[var(--radius-menu)]',
+              'border-[var(--line)]',
+              'bg-[var(--accent-cream)]',
+              'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
           />
@@ -157,8 +157,8 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
                   className={cn(
                     'flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-all border',
                     isSelected
-                      ? 'bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white'
-                      : 'bg-gray-50 dark:bg-gray-800/60 border-transparent text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50',
+                      ? 'bg-[var(--content-bg)] shadow-sm text-[var(--content-header-text)] dark:text-white'
+                      : 'bg-[var(--accent-cream)] border-transparent text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)]',
                   )}
                   style={{ borderColor: isSelected ? `${typeColor}40` : undefined }}
                 >
@@ -176,11 +176,11 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-gray-400" />
-                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Time</span>
+                <Clock className="w-3.5 h-3.5 text-[var(--content-muted-text)]" />
+                <span className="text-xs text-[var(--content-muted-text)] font-medium">Time</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-gray-500 dark:text-gray-400 select-none">All day</span>
+                <span className="text-xs text-[var(--content-muted-text)] select-none">All day</span>
                 <Switch
                   checked={allDay}
                   onCheckedChange={setAllDay}
@@ -194,14 +194,14 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-8 text-xs border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 rounded-lg flex-1"
+                  className="h-8 text-xs border-[var(--line)] bg-[var(--content-bg)] rounded-[var(--radius-menu)] flex-1"
                 />
-                <span className="text-xs text-gray-400">–</span>
+                <span className="text-xs text-[var(--content-muted-text)]">–</span>
                 <Input
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="h-8 text-xs border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 rounded-lg flex-1"
+                  className="h-8 text-xs border-[var(--line)] bg-[var(--content-bg)] rounded-[var(--radius-menu)] flex-1"
                 />
               </div>
             )}
@@ -212,7 +212,7 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
             type="submit"
             disabled={createEvent.isPending || !title.trim()}
             className={cn(
-              'w-full h-9 rounded-lg text-sm text-white font-medium',
+              'w-full h-9 rounded-[var(--radius-menu)] text-sm text-white font-medium',
               'transition-all duration-150 active:scale-[0.98]',
               'disabled:opacity-40 disabled:cursor-not-allowed',
             )}

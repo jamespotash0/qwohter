@@ -566,9 +566,9 @@ export function PresentationBuilderConfig() {
 
       {/* Add Template Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Document Template</DialogTitle>
+            <DialogTitle>Add document template</DialogTitle>
             <DialogDescription>
               Select a Google Doc from your connected Drive to use as a proposal template.
             </DialogDescription>
@@ -585,7 +585,7 @@ export function PresentationBuilderConfig() {
                 templateOnly
               />
               {selectedFile && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-[var(--content-muted-text)]">
                   Selected: {selectedFile.name}
                 </p>
               )}
@@ -598,11 +598,11 @@ export function PresentationBuilderConfig() {
               <Label htmlFor="template-name">Template Name</Label>
               <Input
                 id="template-name"
-                placeholder="e.g., Formal Proposal"
+                placeholder="e.g. Operable wall proposal"
                 value={templateName}
                 onChange={e => setTemplateName(e.target.value)}
               />
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[var(--content-muted-text)]">
                 This name will be shown when selecting templates
               </p>
             </div>
@@ -613,7 +613,7 @@ export function PresentationBuilderConfig() {
                 id="is-default"
                 checked={isDefault}
                 onChange={e => setIsDefault(e.target.checked)}
-                className="rounded border-gray-300"
+                className="rounded border-[var(--line)]"
               />
               <Label htmlFor="is-default" className="text-sm font-normal">
                 Set as default template for this form
@@ -652,7 +652,7 @@ export function PresentationBuilderConfig() {
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Template</AlertDialogTitle>
+            <AlertDialogTitle>Delete template?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete "{templateToDelete?.name}"? This action
               cannot be undone.
@@ -663,9 +663,9 @@ export function PresentationBuilderConfig() {
             <AlertDialogAction
               onClick={handleDeleteTemplate}
               disabled={isSaving}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isSaving ? 'Deleting...' : 'Delete'}
+              {isSaving ? 'Deleting...' : 'Delete template'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

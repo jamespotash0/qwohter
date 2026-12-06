@@ -172,19 +172,15 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[540px] p-0 gap-0 overflow-hidden !rounded-2xl border-0 shadow-2xl [&>button]:top-4 [&>button]:right-4">
+      <DialogContent className="p-0 gap-0 overflow-hidden">
         {/* ── Header ── */}
         <div className="px-6 pt-5 pb-1">
-          <DialogTitle className="text-[17px] font-semibold text-gray-900 dark:text-white">
-            {isEditing ? 'Edit Event' : 'New Event'}
+          <DialogTitle>
+            {isEditing ? 'Edit event' : 'New event'}
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-gray-500 dark:text-gray-400 mt-0.5">
-            {defaultDate && !isEditing
-              ? format(defaultDate, 'EEEE, MMMM d, yyyy')
-              : isEditing
-                ? 'Update the event details below'
-                : 'Add a new event to your calendar'}
-          </DialogDescription>
+          {defaultDate && !isEditing && (
+            <DialogDescription className="mt-1">{format(defaultDate, 'EEEE, MMMM d, yyyy')}</DialogDescription>
+          )}
         </div>
 
         {/* ── Form ── */}
@@ -195,14 +191,14 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
             id="event-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Event title"
+            placeholder="e.g. Site walk at Hartwell Hall"
             autoFocus
             required
             className={cn(
-              'h-12 text-[15px] font-medium rounded-xl transition-all',
-              'border-gray-200 dark:border-gray-700',
-              'bg-gray-50/50 dark:bg-gray-800/50',
-              'placeholder:text-gray-400 dark:placeholder:text-gray-500',
+              'h-12 text-[15px] font-medium rounded-[var(--radius-menu)] transition-all',
+              'border-[var(--line)]',
+              'bg-[var(--accent-cream)]',
+              'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
           />
@@ -212,20 +208,20 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
             id="event-desc"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add a description..."
+            placeholder="e.g. Measure the opening before the track goes up"
             rows={2}
             className={cn(
-              'text-sm rounded-xl resize-none transition-all',
-              'border-gray-200 dark:border-gray-700',
-              'bg-gray-50/50 dark:bg-gray-800/50',
-              'placeholder:text-gray-400 dark:placeholder:text-gray-500',
+              'text-sm rounded-[var(--radius-menu)] resize-none transition-all',
+              'border-[var(--line)]',
+              'bg-[var(--accent-cream)]',
+              'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
           />
 
           {/* ── Event Type pills ── */}
           <div className="space-y-2.5">
-            <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-[0.08em]">
+            <span className="text-xs font-semibold text-[var(--content-muted-text)] uppercase tracking-[0.08em]">
               Event Type
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -240,8 +236,8 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                     className={cn(
                       'flex items-center gap-1.5 px-3 py-[7px] rounded-full text-xs font-medium transition-all duration-150 border outline-none',
                       isSelected
-                        ? 'bg-white dark:bg-gray-700 shadow-sm text-gray-900 dark:text-white'
-                        : 'bg-gray-50 dark:bg-gray-800/60 border-transparent text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-700 dark:hover:text-gray-300',
+                        ? 'bg-[var(--content-bg)] shadow-sm text-[var(--content-header-text)] dark:text-white'
+                        : 'bg-[var(--accent-cream)] border-transparent text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)]',
                     )}
                     style={{
                       borderColor: isSelected ? `${typeColor}40` : undefined,
@@ -261,12 +257,12 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-gray-100 dark:border-gray-700/50" />
+          <div className="border-t border-[var(--line)]" />
 
           {/* ── Schedule section ── */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-[0.08em] flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-[var(--content-muted-text)] uppercase tracking-[0.08em] flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
                 Schedule
               </span>
@@ -274,7 +270,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                 <div className="flex items-center gap-2">
                   <Label
                     htmlFor="multi-day-toggle"
-                    className="text-xs text-gray-500 dark:text-gray-400 cursor-pointer select-none"
+                    className="text-xs text-[var(--content-muted-text)] cursor-pointer select-none"
                   >
                     Multi-day
                   </Label>
@@ -291,7 +287,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                 <div className="flex items-center gap-2">
                   <Label
                     htmlFor="all-day-toggle"
-                    className="text-xs text-gray-500 dark:text-gray-400 cursor-pointer select-none"
+                    className="text-xs text-[var(--content-muted-text)] cursor-pointer select-none"
                   >
                     All day
                   </Label>
@@ -305,11 +301,11 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
               </div>
             </div>
 
-            <div className="bg-gray-50/80 dark:bg-gray-800/40 rounded-xl p-4 border border-gray-100 dark:border-gray-700/50 space-y-3">
+            <div className="bg-[var(--accent-cream)] rounded-[var(--radius-menu)] p-4 border border-[var(--line)] space-y-3">
               {/* Start row */}
               <div>
                 {hasEndDate && (
-                  <Label className="text-xs text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1.5 block">
+                  <Label className="text-xs text-[var(--content-muted-text)] font-semibold uppercase tracking-wider mb-1.5 block">
                     Start
                   </Label>
                 )}
@@ -318,7 +314,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                   style={{ gridTemplateColumns: allDay ? '1fr' : '1fr 1fr' }}
                 >
                   <div className="space-y-1.5">
-                    <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                    <Label className="text-xs text-[var(--content-muted-text)] font-medium">
                       Date
                     </Label>
                     <Input
@@ -331,12 +327,12 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                         }
                       }}
                       required
-                      className="h-9 text-sm border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-lg"
+                      className="h-9 text-sm border-[var(--line)] bg-[var(--content-bg)] rounded-[var(--radius-menu)]"
                     />
                   </div>
                   {!allDay && (
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1">
+                      <Label className="text-xs text-[var(--content-muted-text)] font-medium flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         Time
                       </Label>
@@ -344,7 +340,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                         type="time"
                         value={startTime}
                         onChange={(e) => setStartTime(e.target.value)}
-                        className="h-9 text-sm border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-lg"
+                        className="h-9 text-sm border-[var(--line)] bg-[var(--content-bg)] rounded-[var(--radius-menu)]"
                       />
                     </div>
                   )}
@@ -354,7 +350,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
               {/* End row */}
               {hasEndDate && (
                 <div>
-                  <Label className="text-xs text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1.5 block">
+                  <Label className="text-xs text-[var(--content-muted-text)] font-semibold uppercase tracking-wider mb-1.5 block">
                     End
                   </Label>
                   <div
@@ -362,7 +358,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                     style={{ gridTemplateColumns: allDay ? '1fr' : '1fr 1fr' }}
                   >
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                      <Label className="text-xs text-[var(--content-muted-text)] font-medium">
                         Date
                       </Label>
                       <Input
@@ -370,12 +366,12 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                         value={endDate}
                         onChange={(e) => setEndDate(e.target.value)}
                         min={startDate}
-                        className="h-9 text-sm border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-lg"
+                        className="h-9 text-sm border-[var(--line)] bg-[var(--content-bg)] rounded-[var(--radius-menu)]"
                       />
                     </div>
                     {!allDay && (
                       <div className="space-y-1.5">
-                        <Label className="text-xs text-gray-500 dark:text-gray-400 font-medium flex items-center gap-1">
+                        <Label className="text-xs text-[var(--content-muted-text)] font-medium flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           Time
                         </Label>
@@ -383,7 +379,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                           type="time"
                           value={endTime}
                           onChange={(e) => setEndTime(e.target.value)}
-                          className="h-9 text-sm border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-lg"
+                          className="h-9 text-sm border-[var(--line)] bg-[var(--content-bg)] rounded-[var(--radius-menu)]"
                         />
                       </div>
                     )}
@@ -396,7 +392,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
           <InlineError message={(isEditing ? updateEvent : createEvent).error?.message} />
 
           {/* ── Footer ── */}
-          <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700/50">
+          <div className="flex items-center justify-between pt-3 border-t border-[var(--line)]">
             <div>
               {isEditing && (
                 <Button
@@ -405,7 +401,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                   size="sm"
                   onClick={handleDelete}
                   disabled={isDeleting || isSaving}
-                  className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 gap-1.5 h-9 px-3 rounded-lg"
+                  className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 gap-1.5 h-9 px-3 rounded-[var(--radius-menu)]"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span className="text-xs font-medium">
@@ -421,7 +417,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                 size="sm"
                 onClick={() => onOpenChange(false)}
                 disabled={isSaving || isDeleting}
-                className="h-9 px-4 rounded-lg border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                className="h-9 px-4 rounded-[var(--radius-menu)] border-[var(--line)] text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)]"
               >
                 Cancel
               </Button>
@@ -429,7 +425,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                 type="submit"
                 disabled={isSubmitDisabled}
                 className={cn(
-                  'inline-flex items-center justify-center h-9 px-5 rounded-lg',
+                  'inline-flex items-center justify-center h-9 px-5 rounded-[var(--radius-menu)]',
                   'text-sm text-white font-medium shadow-sm',
                   'transition-all duration-150 active:scale-[0.98]',
                   'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',

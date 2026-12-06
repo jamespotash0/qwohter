@@ -396,7 +396,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDisconnect}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Disconnect
             </AlertDialogAction>

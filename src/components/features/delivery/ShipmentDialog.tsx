@@ -151,7 +151,7 @@ export function ShipmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Record shipment</DialogTitle>
           <DialogDescription>
@@ -197,7 +197,7 @@ export function ShipmentDialog({
                   id="shp-other"
                   value={otherCarrier}
                   onChange={e => setOtherCarrier(e.target.value)}
-                  placeholder="As the paperwork names them"
+                  placeholder="e.g. Southeastern Freight Lines"
                   className="h-9"
                 />
               </div>
@@ -216,7 +216,7 @@ export function ShipmentDialog({
           </div>
 
           {isManual ? (
-            <p className="rounded-lg border border-dashed border-gray-300 dark:border-gray-700 px-3 py-2.5 text-xs text-gray-500">
+            <p className="rounded-[var(--radius-menu)] border border-dashed border-[var(--line)] px-3 py-2.5 text-xs text-[var(--content-muted-text)]">
               This carrier has no tracking service to ask, so its status is
               yours to move by hand. Recording it here still puts the delivery on
               the job, the schedule, and the receiving screen.
@@ -225,14 +225,14 @@ export function ShipmentDialog({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="shp-pro" className="text-xs">
-                  PRO number{isFreight && <span className="text-gray-400"> · freight</span>}
+                  PRO number{isFreight && <span className="text-[var(--content-muted-text)]"> · freight</span>}
                 </Label>
                 <Input
                   id="shp-pro"
                   value={proNumber}
                   onChange={e => setProNumber(e.target.value)}
                   onBlur={handleDetect}
-                  placeholder="What the freight line answers to"
+                  placeholder="e.g. 0982-114567"
                   className="h-9"
                 />
               </div>
@@ -243,7 +243,7 @@ export function ShipmentDialog({
                   value={trackingNumber}
                   onChange={e => setTrackingNumber(e.target.value)}
                   onBlur={handleDetect}
-                  placeholder="Parcel"
+                  placeholder="e.g. 1Z999AA10123456784"
                   className="h-9"
                 />
               </div>
@@ -253,7 +253,7 @@ export function ShipmentDialog({
                   id="shp-bol"
                   value={billOfLading}
                   onChange={e => setBillOfLading(e.target.value)}
-                  placeholder="What a claim is filed with"
+                  placeholder="e.g. 4471-0932"
                   className="h-9"
                 />
               </div>
@@ -261,7 +261,7 @@ export function ShipmentDialog({
           )}
 
           {detect.isPending && (
-            <p className="flex items-center gap-1.5 text-xs text-gray-500">
+            <p className="flex items-center gap-1.5 text-xs text-[var(--content-muted-text)]">
               <MagicWand className="w-3.5 h-3.5" />
               Working out who has it…
             </p>
@@ -277,7 +277,7 @@ export function ShipmentDialog({
                   min={1}
                   value={pieceCount}
                   onChange={e => setPieceCount(e.target.value)}
-                  placeholder="Cartons or pallets on the BOL"
+                  placeholder="e.g. 6"
                   className="h-9 tabular-nums"
                 />
               </div>
@@ -298,7 +298,7 @@ export function ShipmentDialog({
           <div className="space-y-1.5">
             <p className="text-xs font-medium">
               What the vendor says is on it
-              <span className="ml-1.5 font-normal text-gray-400">
+              <span className="ml-1.5 font-normal text-[var(--content-muted-text)]">
                 optional — receiving counts it again anyway
               </span>
             </p>
@@ -309,11 +309,11 @@ export function ShipmentDialog({
         <InlineError message={createShipment.error?.message} />
 
         <DialogFooter className="items-center gap-3 sm:justify-between">
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-[var(--content-muted-text)]">
             <Truck className="inline w-4 h-4 mr-1.5 -mt-0.5" />
             {totals.quantity > 0 ? (
               <>
-                <span className="tabular-nums font-medium text-gray-900 dark:text-gray-100">
+                <span className="tabular-nums font-medium text-[var(--content-header-text)]">
                   {totals.quantity}
                 </span>{' '}
                 across {totals.lineCount} line{totals.lineCount === 1 ? '' : 's'}

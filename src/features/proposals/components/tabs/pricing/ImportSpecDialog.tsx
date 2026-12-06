@@ -142,7 +142,7 @@ export function ImportSpecDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Import a specification</DialogTitle>
           <DialogDescription>
@@ -155,24 +155,24 @@ export function ImportSpecDialog({
         {!parsed ? (
           <button
             onClick={() => fileInput.current?.click()}
-            className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 py-14 transition-colors hover:border-gray-400 dark:hover:border-gray-600"
+            className="flex w-full flex-col items-center gap-2 rounded-[var(--radius-menu)] border border-dashed border-[var(--line)] py-14 transition-colors hover:border-gray-400"
           >
-            <UploadSimple className="h-6 w-6 text-gray-400" />
-            <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+            <UploadSimple className="h-6 w-6 text-[var(--content-muted-text)]" />
+            <span className="text-sm font-medium text-[var(--content-header-text)]">
               Choose a specification file
             </span>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-[var(--content-muted-text)]">
               Comma, tab, semicolon, or pipe delimited
             </span>
           </button>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-menu)] border border-[var(--line)] p-3">
               <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                <p className="text-sm font-medium text-[var(--content-header-text)]">
                   {fileName}
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-[var(--content-muted-text)]">
                   {parsed.rows.length} rows ·{' '}
                   {parsed.delimiter === '\t'
                     ? 'tab'
@@ -194,7 +194,7 @@ export function ImportSpecDialog({
 
             {/* Mapping */}
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--content-muted-text)]">
                 Column mapping
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -241,7 +241,7 @@ export function ImportSpecDialog({
 
             {mapping.dealer_discount_percent === undefined &&
               mapping.unit_cost === undefined && (
-                <div className="flex flex-wrap items-end gap-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
+                <div className="flex flex-wrap items-end gap-3 rounded-[var(--radius-menu)] border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="imp-disc" className="text-xs text-amber-800 dark:text-amber-300">
                       Discount off list for this file
@@ -253,7 +253,7 @@ export function ImportSpecDialog({
                       max={100}
                       value={fallbackDiscount}
                       onChange={e => setFallbackDiscount(e.target.value)}
-                      placeholder="55"
+                      placeholder="e.g. 55"
                       className="h-8 w-28"
                     />
                   </div>
@@ -264,9 +264,9 @@ export function ImportSpecDialog({
                 </div>
               )}
 
-            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+            <div className="flex flex-wrap items-end gap-3 rounded-[var(--radius-menu)] border border-[var(--line)] p-3">
               <div className="space-y-1.5">
-                <Label htmlFor="imp-markup" className="text-xs text-gray-600 dark:text-gray-300">
+                <Label htmlFor="imp-markup" className="text-xs text-[var(--content-muted-text)]">
                   Markup on every line
                 </Label>
                 <Input
@@ -275,11 +275,11 @@ export function ImportSpecDialog({
                   min={0}
                   value={markupPercent}
                   onChange={e => setMarkupPercent(e.target.value)}
-                  placeholder="0"
+                  placeholder="e.g. 0"
                   className="h-8 w-28"
                 />
               </div>
-              <p className="flex-1 text-sm text-gray-600 dark:text-gray-400">
+              <p className="flex-1 text-sm text-[var(--content-muted-text)]">
                 A specification file says what product costs, never what it sells
                 for. Left at zero every line quotes at cost — which is what you
                 want if you mark up per section afterwards, and expensive if you
@@ -302,14 +302,14 @@ export function ImportSpecDialog({
                 ].map(tile => (
                   <div
                     key={tile.label}
-                    className="rounded-lg border border-gray-200 dark:border-gray-700 p-3"
+                    className="rounded-[var(--radius-menu)] border border-[var(--line)] p-3"
                   >
-                    <p className="text-xs uppercase tracking-wide text-gray-500">
+                    <p className="text-xs uppercase tracking-wide text-[var(--content-muted-text)]">
                       {tile.label}
                     </p>
                     <p
                       className={cn(
-                        'mt-0.5 text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-100',
+                        'mt-0.5 text-lg font-semibold tabular-nums text-[var(--content-header-text)]',
                         tile.warn && 'text-amber-600 dark:text-amber-400'
                       )}
                     >
@@ -322,9 +322,9 @@ export function ImportSpecDialog({
 
             {/* Preview */}
             {result && result.lines.length > 0 && (
-              <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+              <div className="overflow-x-auto rounded-[var(--radius-menu)] border border-[var(--line)]">
                 <table className="w-full min-w-[720px] text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-800/50 text-left text-xs uppercase tracking-wide text-gray-500">
+                  <thead className="bg-[var(--accent-cream)] text-left text-xs uppercase tracking-wide text-[var(--content-muted-text)]">
                     <tr>
                       <th className="px-3 py-2 w-10">#</th>
                       <th className="px-3 py-2">Manufacturer</th>
@@ -338,22 +338,22 @@ export function ImportSpecDialog({
                     {result.lines.slice(0, 8).map(line => (
                       <tr
                         key={line.line_number}
-                        className="border-t border-gray-100 dark:border-gray-700/50"
+                        className="border-t border-[var(--line)]"
                       >
-                        <td className="px-3 py-2 text-xs text-gray-400 tabular-nums">
+                        <td className="px-3 py-2 text-xs text-[var(--content-muted-text)] tabular-nums">
                           {line.line_number}
                         </td>
-                        <td className="px-3 py-2 text-gray-600 dark:text-gray-300">
+                        <td className="px-3 py-2 text-[var(--content-muted-text)]">
                           {line.manufacturer_name ?? (
                             <span className="text-amber-600 dark:text-amber-400">
                               None
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-gray-900 dark:text-gray-100">
+                        <td className="px-3 py-2 text-[var(--content-header-text)]">
                           {line.description}
                           {line.option_string && (
-                            <span className="block text-xs text-gray-500">
+                            <span className="block text-xs text-[var(--content-muted-text)]">
                               {line.option_string}
                             </span>
                           )}
@@ -361,7 +361,7 @@ export function ImportSpecDialog({
                         <td className="px-3 py-2 text-right tabular-nums">
                           {line.quantity}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-gray-500">
+                        <td className="px-3 py-2 text-right tabular-nums text-[var(--content-muted-text)]">
                           {line.list_price === null ? '—' : formatCurrency(line.list_price)}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">
@@ -372,7 +372,7 @@ export function ImportSpecDialog({
                   </tbody>
                 </table>
                 {result.lines.length > 8 && (
-                  <p className="border-t border-gray-100 dark:border-gray-700/50 px-3 py-2 text-xs text-gray-500">
+                  <p className="border-t border-[var(--line)] px-3 py-2 text-xs text-[var(--content-muted-text)]">
                     and {result.lines.length - 8} more
                   </p>
                 )}
@@ -381,7 +381,7 @@ export function ImportSpecDialog({
 
             {/* Never silent */}
             {result && result.rejected.length > 0 && (
-              <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
+              <div className="rounded-[var(--radius-menu)] border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3">
                 <div className="flex items-start gap-2">
                   <Warning className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                   <div className="min-w-0 text-sm text-amber-800 dark:text-amber-300">

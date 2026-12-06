@@ -310,20 +310,20 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
                   {analytics.sourceMetrics.length > 0 ? (
                     <div className="flex-1 overflow-auto">
                       <table className="w-full text-base">
-                        <thead className="bg-gray-50 dark:bg-gray-800 sticky top-0">
+                        <thead className="bg-[var(--accent-cream)] sticky top-0">
                           <tr>
-                            <th className="px-6 py-4 text-left font-semibold text-gray-700 dark:text-gray-300">Source</th>
-                            <th className="px-6 py-4 text-right font-semibold text-gray-700 dark:text-gray-300">Proposals</th>
-                            <th className="px-6 py-4 text-right font-semibold text-gray-700 dark:text-gray-300">Avg Value</th>
-                            <th className="px-6 py-4 text-right font-semibold text-gray-700 dark:text-gray-300">Conv. Rate</th>
+                            <th className="px-6 py-4 text-left font-semibold text-[var(--content-muted-text)]">Source</th>
+                            <th className="px-6 py-4 text-right font-semibold text-[var(--content-muted-text)]">Proposals</th>
+                            <th className="px-6 py-4 text-right font-semibold text-[var(--content-muted-text)]">Avg Value</th>
+                            <th className="px-6 py-4 text-right font-semibold text-[var(--content-muted-text)]">Conv. Rate</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                        <tbody className="divide-y divide-[var(--line)]">
                           {analytics.sourceMetrics.map((source, idx) => (
-                            <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                              <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{source.source}</td>
-                              <td className="px-6 py-4 text-right text-gray-600 dark:text-gray-400">{source.proposalCount}</td>
-                              <td className="px-6 py-4 text-right text-gray-600 dark:text-gray-400">{formatCurrency(source.averageValue)}</td>
+                            <tr key={idx} className="hover:bg-[var(--accent-cream)]">
+                              <td className="px-6 py-4 font-medium text-[var(--content-header-text)] dark:text-white">{source.source}</td>
+                              <td className="px-6 py-4 text-right text-[var(--content-muted-text)]">{source.proposalCount}</td>
+                              <td className="px-6 py-4 text-right text-[var(--content-muted-text)]">{formatCurrency(source.averageValue)}</td>
                               <td className="px-6 py-4 text-right">
                                 <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
                                   source.conversionRate >= 50
@@ -341,7 +341,7 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
                       </table>
                     </div>
                   ) : (
-                    <div className="flex-1 flex items-center justify-center text-gray-500 dark:text-gray-400">
+                    <div className="flex-1 flex items-center justify-center text-[var(--content-muted-text)]">
                       No source data available
                     </div>
                   )}
@@ -495,15 +495,15 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
                   {analytics.workClassificationMetrics.length > 0 ? (
                     <div className="flex-1 overflow-auto">
                       <table className="w-full text-base">
-                        <thead className="bg-gray-50 dark:bg-gray-800 sticky top-0">
+                        <thead className="bg-[var(--accent-cream)] sticky top-0">
                           <tr>
-                            <th className="px-6 py-4 text-left font-semibold text-gray-700 dark:text-gray-300">Classification</th>
-                            <th className="px-6 py-4 text-right font-semibold text-gray-700 dark:text-gray-300">Proposals</th>
-                            <th className="px-6 py-4 text-right font-semibold text-gray-700 dark:text-gray-300">Won</th>
-                            <th className="px-6 py-4 text-right font-semibold text-gray-700 dark:text-gray-300">Revenue</th>
+                            <th className="px-6 py-4 text-left font-semibold text-[var(--content-muted-text)]">Classification</th>
+                            <th className="px-6 py-4 text-right font-semibold text-[var(--content-muted-text)]">Proposals</th>
+                            <th className="px-6 py-4 text-right font-semibold text-[var(--content-muted-text)]">Won</th>
+                            <th className="px-6 py-4 text-right font-semibold text-[var(--content-muted-text)]">Revenue</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                        <tbody className="divide-y divide-[var(--line)]">
                           {analytics.workClassificationMetrics.map((item, idx) => {
                             const label = item.isUnion && item.isPrevailingWage
                               ? 'Union + Prevailing Wage'
@@ -513,17 +513,17 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
                               ? 'Prevailing Wage'
                               : 'Standard';
                             return (
-                              <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                                <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">
+                              <tr key={idx} className="hover:bg-[var(--accent-cream)]">
+                                <td className="px-6 py-4 font-medium text-[var(--content-header-text)] dark:text-white">
                                   <span className={`inline-flex items-center gap-2 ${
                                     item.isUnion || item.isPrevailingWage ? 'text-amber-600 dark:text-amber-400' : ''
                                   }`}>
                                     {label}
                                   </span>
                                 </td>
-                                <td className="px-6 py-4 text-right text-gray-600 dark:text-gray-400">{item.proposalCount}</td>
-                                <td className="px-6 py-4 text-right text-gray-600 dark:text-gray-400">{item.wonCount}</td>
-                                <td className="px-6 py-4 text-right text-gray-600 dark:text-gray-400">{formatCurrency(item.revenue)}</td>
+                                <td className="px-6 py-4 text-right text-[var(--content-muted-text)]">{item.proposalCount}</td>
+                                <td className="px-6 py-4 text-right text-[var(--content-muted-text)]">{item.wonCount}</td>
+                                <td className="px-6 py-4 text-right text-[var(--content-muted-text)]">{formatCurrency(item.revenue)}</td>
                               </tr>
                             );
                           })}
@@ -531,7 +531,7 @@ export const AnalyticsSourcesTab = ({ proposals }: AnalyticsSourcesTabProps) => 
                       </table>
                     </div>
                   ) : (
-                    <div className="flex-1 flex items-center justify-center text-gray-500 dark:text-gray-400">
+                    <div className="flex-1 flex items-center justify-center text-[var(--content-muted-text)]">
                       No work classification data available
                     </div>
                   )}

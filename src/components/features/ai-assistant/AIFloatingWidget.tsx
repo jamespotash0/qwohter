@@ -105,14 +105,14 @@ export const AIFloatingWidget: React.FC<AIFloatingWidgetProps> = ({
           <div className="p-4 border-b bg-gradient-to-r from-purple-50 to-blue-50">
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-purple-600" />
-              <h3 className="font-semibold text-gray-900">AI Suggestions</h3>
+              <h3 className="font-semibold text-[var(--content-header-text)]">AI Suggestions</h3>
               {pendingCount > 0 && (
                 <Badge variant="secondary" className="ml-auto">
                   {pendingCount} pending
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-[var(--content-muted-text)] mt-1">
               AI-powered insights for your proposals
             </p>
           </div>
@@ -121,9 +121,9 @@ export const AIFloatingWidget: React.FC<AIFloatingWidgetProps> = ({
           <div className="max-h-80 overflow-y-auto">
             {pendingCount === 0 ? (
               <div className="p-6 text-center">
-                <Bell className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                <p className="text-sm text-gray-500">No pending suggestions</p>
-                <p className="text-xs text-gray-400 mt-1">
+                <Bell className="w-10 h-10 text-[var(--content-muted-text)] mx-auto mb-3" />
+                <p className="text-sm text-[var(--content-muted-text)]">No pending suggestions</p>
+                <p className="text-xs text-[var(--content-muted-text)] mt-1">
                   AI will notify you when there are actions to take
                 </p>
               </div>
@@ -132,16 +132,16 @@ export const AIFloatingWidget: React.FC<AIFloatingWidgetProps> = ({
                 {/* By Type */}
                 {summary?.by_type && summary.by_type.length > 0 && (
                   <div className="p-3 border-b">
-                    <p className="text-xs font-medium text-gray-500 uppercase mb-2">
+                    <p className="text-xs font-medium text-[var(--content-muted-text)] uppercase mb-2">
                       By Type
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {summary.by_type.map(({ type, count }) => (
                         <div
                           key={type}
-                          className="flex items-center gap-1 px-2 py-1 bg-gray-100 rounded text-xs"
+                          className="flex items-center gap-1 px-2 py-1 bg-[var(--accent-cream)] rounded text-xs"
                         >
-                          <span className="text-gray-600">
+                          <span className="text-[var(--content-muted-text)]">
                             {SUGGESTION_TYPE_LABELS[type] || type}
                           </span>
                           <Badge variant="secondary" className="h-4 px-1 text-xs">
@@ -156,7 +156,7 @@ export const AIFloatingWidget: React.FC<AIFloatingWidgetProps> = ({
                 {/* By Proposal */}
                 {summary?.by_proposal && summary.by_proposal.length > 0 && (
                   <div className="p-3">
-                    <p className="text-xs font-medium text-gray-500 uppercase mb-2">
+                    <p className="text-xs font-medium text-[var(--content-muted-text)] uppercase mb-2">
                       Proposals with Suggestions
                     </p>
                     <div className="space-y-1">
@@ -167,21 +167,21 @@ export const AIFloatingWidget: React.FC<AIFloatingWidgetProps> = ({
                             onProposalClick?.(proposal_id);
                             setIsOpen(false);
                           }}
-                          className="w-full flex items-center justify-between p-2 rounded hover:bg-gray-50 transition-colors text-left"
+                          className="w-full flex items-center justify-between p-2 rounded hover:bg-[var(--accent-cream)] transition-colors text-left"
                         >
-                          <span className="text-sm text-gray-700 truncate flex-1">
+                          <span className="text-sm text-[var(--content-muted-text)] truncate flex-1">
                             {proposal_name}
                           </span>
                           <div className="flex items-center gap-1 flex-shrink-0">
                             <Badge variant="outline" className="h-5 px-1.5 text-xs">
                               {count}
                             </Badge>
-                            <ChevronRight className="w-4 h-4 text-gray-400" />
+                            <ChevronRight className="w-4 h-4 text-[var(--content-muted-text)]" />
                           </div>
                         </button>
                       ))}
                       {summary.by_proposal.length > 5 && (
-                        <p className="text-xs text-gray-400 text-center pt-2">
+                        <p className="text-xs text-[var(--content-muted-text)] text-center pt-2">
                           +{summary.by_proposal.length - 5} more proposals
                         </p>
                       )}
@@ -193,8 +193,8 @@ export const AIFloatingWidget: React.FC<AIFloatingWidgetProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="p-3 border-t bg-gray-50/50">
-            <p className="text-xs text-gray-400 text-center">
+          <div className="p-3 border-t bg-[var(--accent-cream)]">
+            <p className="text-xs text-[var(--content-muted-text)] text-center">
               Click a proposal to view suggestions
             </p>
           </div>

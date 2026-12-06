@@ -241,8 +241,8 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({
         </SheetHeader>
 
         {/* Quick Actions */}
-        <div className="px-6 py-3 border-b bg-gray-50/50 flex-shrink-0">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+        <div className="px-6 py-3 border-b bg-[var(--accent-cream)] flex-shrink-0">
+          <p className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider mb-2">
             Quick Actions
           </p>
           <div className="flex flex-wrap gap-2">
@@ -315,10 +315,10 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({
               {(!conversation || conversation.length === 0) && suggestions?.length === 0 && (
                 <div className="text-center py-8">
                   <Sparkles className="w-12 h-12 text-purple-300 mx-auto mb-4" />
-                  <p className="text-gray-500 text-sm font-medium">
+                  <p className="text-[var(--content-muted-text)] text-sm font-medium">
                     Hi! I'm your AI assistant.
                   </p>
-                  <p className="text-gray-400 text-xs mt-1">
+                  <p className="text-[var(--content-muted-text)] text-xs mt-1">
                     Ask me questions, request tasks, or use the quick actions above.
                   </p>
                 </div>
@@ -345,7 +345,7 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({
                 <div className="space-y-3 mt-4">
                   {(suggestions?.length || 0) > 0 && (
                     <div className="border-t pt-4 -mx-4 px-4">
-                      <p className="text-xs text-gray-400 text-center mb-4">Conversation</p>
+                      <p className="text-xs text-[var(--content-muted-text)] text-center mb-4">Conversation</p>
                     </div>
                   )}
                   {conversation.map((message, index) => (
@@ -385,12 +385,12 @@ export const AIAssistantPanel: React.FC<AIAssistantPanelProps> = ({
         />
 
         {/* Footer */}
-        <div className="px-6 py-2 border-t bg-gray-50/50 flex-shrink-0 flex items-center justify-between">
-          <p className="text-xs text-gray-500">
+        <div className="px-6 py-2 border-t bg-[var(--accent-cream)] flex-shrink-0 flex items-center justify-between">
+          <p className="text-xs text-[var(--content-muted-text)]">
             Powered by GPT-4o-mini
           </p>
           <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-            <Settings className="w-3.5 h-3.5 text-gray-400" />
+            <Settings className="w-3.5 h-3.5 text-[var(--content-muted-text)]" />
           </Button>
         </div>
       </SheetContent>

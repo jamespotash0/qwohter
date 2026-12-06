@@ -101,7 +101,7 @@ function Field({ label, required, tooltip, children }: FieldProps) {
                   <Info className="w-3 h-3 text-gray-400 dark:text-gray-500" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="right" className="max-w-xs bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700">
+              <TooltipContent side="right" className="max-w-xs">
                 <p className="text-xs">{tooltip}</p>
               </TooltipContent>
             </Tooltip>

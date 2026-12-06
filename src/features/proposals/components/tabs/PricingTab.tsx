@@ -183,23 +183,23 @@ function CalculatorPopover() {
         <div className="space-y-3">
           {/* Header */}
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">Calculator</span>
+            <span className="text-sm font-semibold text-[var(--content-muted-text)]">Calculator</span>
             <button
               onClick={clear}
-              className="text-xs px-2 py-0.5 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="text-xs px-2 py-0.5 rounded text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)]"
             >
               Clear
             </button>
           </div>
 
           {/* Display */}
-          <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-2 space-y-1">
+          <div className="bg-[var(--accent-cream)] rounded-[var(--radius-menu)] p-2 space-y-1">
             <Input
               ref={inputRef}
               value={expression}
               onChange={(e) => setExpression(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Enter expression..."
+              placeholder="e.g. 1240 * 1.35"
               className="h-9 text-base font-mono border-0 bg-transparent shadow-none focus-visible:ring-0 px-1"
             />
             {result !== null && (
@@ -272,8 +272,8 @@ function CalculatorPopover() {
 
           {/* History */}
           {history.length > 0 && (
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-2">
-              <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">History</p>
+            <div className="border-t border-[var(--line)] pt-2">
+              <p className="text-xs text-[var(--content-muted-text)] uppercase tracking-wide mb-1">History</p>
               <div className="space-y-0.5 max-h-16 overflow-y-auto">
                 {history.map((item, idx) => (
                   <button
@@ -283,7 +283,7 @@ function CalculatorPopover() {
                       const parts = item.split(' = ');
                       if (parts[0]) setExpression(parts[0]);
                     }}
-                    className="block w-full text-left text-xs font-mono text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 truncate"
+                    className="block w-full text-left text-xs font-mono text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] truncate"
                   >
                     {item}
                   </button>
@@ -1288,37 +1288,37 @@ export function PricingTab({ mode }: PricingTabProps) {
                             </PopoverTrigger>
                             <PopoverContent align="start" className="w-56 p-3">
                               <div className="space-y-2">
-                                <div className="flex items-center gap-2 pb-2 border-b border-gray-100 dark:border-gray-700">
+                                <div className="flex items-center gap-2 pb-2 border-b border-[var(--line)]">
                                   <Package className="w-4 h-4 text-purple-500" />
-                                  <span className="text-xs font-medium text-gray-900 dark:text-gray-100">
+                                  <span className="text-xs font-medium text-[var(--content-header-text)]">
                                     Linked Product
                                   </span>
                                 </div>
                                 <div className="space-y-1.5 text-xs">
                                   <div className="flex justify-between">
-                                    <span className="text-gray-500">Name:</span>
+                                    <span className="text-[var(--content-muted-text)]">Name:</span>
                                     <span className="font-medium text-right max-w-[120px] truncate">{linkedProduct.name || '—'}</span>
                                   </div>
                                   {linkedProduct.rawData?.model && (
                                     <div className="flex justify-between">
-                                      <span className="text-gray-500">Model #:</span>
+                                      <span className="text-[var(--content-muted-text)]">Model #:</span>
                                       <span className="font-mono font-medium">{String(linkedProduct.rawData.model)}</span>
                                     </div>
                                   )}
                                   {linkedProduct.rawData?.sku && (
                                     <div className="flex justify-between">
-                                      <span className="text-gray-500">SKU:</span>
+                                      <span className="text-[var(--content-muted-text)]">SKU:</span>
                                       <span className="font-mono font-medium">{String(linkedProduct.rawData.sku)}</span>
                                     </div>
                                   )}
                                   {linkedProduct.description && (
-                                    <div className="pt-1.5 border-t border-gray-100 dark:border-gray-700">
-                                      <span className="text-gray-500">Description:</span>
-                                      <p className="mt-0.5 text-gray-700 dark:text-gray-300 line-clamp-2">{linkedProduct.description}</p>
+                                    <div className="pt-1.5 border-t border-[var(--line)]">
+                                      <span className="text-[var(--content-muted-text)]">Description:</span>
+                                      <p className="mt-0.5 text-[var(--content-muted-text)] line-clamp-2">{linkedProduct.description}</p>
                                     </div>
                                   )}
                                 </div>
-                                <p className="text-xs text-gray-400 pt-1 italic">
+                                <p className="text-xs text-[var(--content-muted-text)] pt-1 italic">
                                   Edit in Products tab
                                 </p>
                               </div>
@@ -1489,11 +1489,11 @@ export function PricingTab({ mode }: PricingTabProps) {
                           </PopoverTrigger>
                           <PopoverContent align="end" className="w-56 p-3">
                             <div className="space-y-2">
-                              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                              <p className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wide">
                                 Price Breakdown
                               </p>
                               <div className="space-y-1 text-xs">
-                                <div className="flex justify-between text-gray-700 dark:text-gray-300">
+                                <div className="flex justify-between text-[var(--content-muted-text)]">
                                   <span>{item.quantity} × {formatCurrency(item.unitCost)}</span>
                                   <span className="font-mono">{formatCurrency(baseCost)}</span>
                                 </div>
@@ -1504,22 +1504,22 @@ export function PricingTab({ mode }: PricingTabProps) {
                                   </div>
                                 )}
                                 {discountAmount > 0 && (
-                                  <div className="flex justify-between text-gray-700 dark:text-gray-300">
+                                  <div className="flex justify-between text-[var(--content-muted-text)]">
                                     <span>− Discount ({discountType === 'percent' ? `${item.discountValue}%` : 'Flat'})</span>
                                     <span className="font-mono">−{formatCurrency(discountAmount)}</span>
                                   </div>
                                 )}
-                                <div className="flex justify-between pt-1 border-t border-gray-200 dark:border-gray-600 font-medium">
-                                  <span className="text-gray-700 dark:text-gray-200">Sell Price</span>
-                                  <span className="font-mono text-gray-900 dark:text-gray-100">{formatCurrency(sellPrice)}</span>
+                                <div className="flex justify-between pt-1 border-t border-[var(--line)] font-medium">
+                                  <span className="text-[var(--content-muted-text)]">Sell Price</span>
+                                  <span className="font-mono text-[var(--content-header-text)]">{formatCurrency(sellPrice)}</span>
                                 </div>
                                 {item.isTaxable && salesTaxPercent > 0 && (
                                   <>
-                                    <div className="flex justify-between text-blue-500 dark:text-blue-400">
+                                    <div className="flex justify-between text-blue-500">
                                       <span>+ Tax ({formatTaxRate(salesTaxPercent)}%)</span>
                                       <span className="font-mono">+{formatCurrency(itemTax)}</span>
                                     </div>
-                                    <div className="flex justify-between font-medium text-gray-900 dark:text-gray-100">
+                                    <div className="flex justify-between font-medium text-[var(--content-header-text)]">
                                       <span>Total w/ Tax</span>
                                       <span className="font-mono">{formatCurrency(taxAdjustedPrice)}</span>
                                     </div>
@@ -1588,26 +1588,26 @@ export function PricingTab({ mode }: PricingTabProps) {
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-56 p-3">
                     <div className="space-y-2">
-                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                      <p className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wide">
                         Selling Price Breakdown
                       </p>
                       {sectionBreakdown.length === 0 ? (
-                        <p className="text-xs text-gray-400">No items yet</p>
+                        <p className="text-xs text-[var(--content-muted-text)]">No items yet</p>
                       ) : (
                         <div className="space-y-1">
                           {sectionBreakdown.map((section, idx) => (
                             <div key={idx} className="flex justify-between text-xs">
-                              <span className="text-gray-600 dark:text-gray-300 truncate mr-2">
+                              <span className="text-[var(--content-muted-text)] truncate mr-2">
                                 {section.name}
                               </span>
-                              <span className="font-mono text-gray-700 dark:text-gray-200">
+                              <span className="font-mono text-[var(--content-muted-text)]">
                                 {formatCurrency(section.total)}
                               </span>
                             </div>
                           ))}
-                          <div className="flex justify-between text-xs pt-1 border-t border-gray-200 dark:border-gray-600">
-                            <span className="font-medium text-gray-700 dark:text-gray-200">Total Selling Price</span>
-                            <span className="font-mono font-medium text-gray-900 dark:text-gray-100">
+                          <div className="flex justify-between text-xs pt-1 border-t border-[var(--line)]">
+                            <span className="font-medium text-[var(--content-muted-text)]">Total Selling Price</span>
+                            <span className="font-mono font-medium text-[var(--content-header-text)]">
                               {formatCurrency(subtotal)}
                             </span>
                           </div>
@@ -1658,31 +1658,31 @@ export function PricingTab({ mode }: PricingTabProps) {
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-64 p-3">
                     <div className="space-y-2">
-                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                      <p className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wide">
                         Taxable Items ({formatTaxRate(salesTaxPercent)}%)
                       </p>
                       {taxableBreakdown.length === 0 ? (
-                        <p className="text-xs text-gray-400">No taxable items</p>
+                        <p className="text-xs text-[var(--content-muted-text)]">No taxable items</p>
                       ) : (
                         <div className="space-y-1">
                           {taxableBreakdown.map((item, idx) => (
                             <div key={idx} className="flex justify-between text-xs">
-                              <span className="text-gray-600 dark:text-gray-300 truncate mr-2">
+                              <span className="text-[var(--content-muted-text)] truncate mr-2">
                                 {item.name}
                               </span>
-                              <span className="font-mono text-gray-700 dark:text-gray-200">
+                              <span className="font-mono text-[var(--content-muted-text)]">
                                 {formatCurrency(item.amount)}
                               </span>
                             </div>
                           ))}
-                          <div className="flex justify-between text-xs pt-1 border-t border-gray-200 dark:border-gray-600">
-                            <span className="font-medium text-gray-700 dark:text-gray-200">Taxable Total</span>
-                            <span className="font-mono font-medium text-gray-900 dark:text-gray-100">
+                          <div className="flex justify-between text-xs pt-1 border-t border-[var(--line)]">
+                            <span className="font-medium text-[var(--content-muted-text)]">Taxable Total</span>
+                            <span className="font-mono font-medium text-[var(--content-header-text)]">
                               {formatCurrency(taxableAmount)}
                             </span>
                           </div>
                           <div className="flex justify-between text-xs">
-                            <span className="text-gray-500 dark:text-gray-400">Tax ({formatTaxRate(salesTaxPercent)}%)</span>
+                            <span className="text-[var(--content-muted-text)]">Tax ({formatTaxRate(salesTaxPercent)}%)</span>
                             <span className="font-mono text-coral font-medium">
                               {formatCurrency(taxAmount)}
                             </span>

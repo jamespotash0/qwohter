@@ -120,9 +120,9 @@ export function DriveFilePicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[400px] p-0" align="start">
-        <div className="p-2 border-b border-gray-200 dark:border-gray-700">
+        <div className="p-2 border-b border-[var(--line)]">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--content-muted-text)]" />
             <Input
               placeholder="Search documents..."
               value={searchQuery}
@@ -134,9 +134,9 @@ export function DriveFilePicker({
         </div>
 
         {/* Folder indicator with refresh button */}
-        <div className="px-3 py-2 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
+        <div className="px-3 py-2 border-b border-[var(--line)] bg-[var(--accent-cream)]">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-2 text-xs text-[var(--content-muted-text)]">
               <FolderOpen className="h-3.5 w-3.5" />
               <span>
                 {templateOnly
@@ -152,10 +152,10 @@ export function DriveFilePicker({
               type="button"
               onClick={handleRefresh}
               disabled={isRefreshing || isLoading}
-              className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+              className="p-1 rounded hover:bg-[var(--line)] transition-colors disabled:opacity-50"
               title="Refresh file list"
             >
-              <RefreshCw className={cn('h-3.5 w-3.5 text-gray-500', (isRefreshing || isLoading) && 'animate-spin')} />
+              <RefreshCw className={cn('h-3.5 w-3.5 text-[var(--content-muted-text)]', (isRefreshing || isLoading) && 'animate-spin')} />
             </button>
           </div>
         </div>
@@ -165,19 +165,19 @@ export function DriveFilePicker({
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-5 w-5 animate-spin" />
-              <span className="ml-2 text-sm text-gray-500">Loading documents...</span>
+              <span className="ml-2 text-sm text-[var(--content-muted-text)]">Loading documents...</span>
             </div>
           ) : error ? (
             <div className="p-4 text-center">
               <p className="text-sm text-red-500">Failed to load documents</p>
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="text-xs text-[var(--content-muted-text)] mt-1">
                 {error instanceof Error ? error.message : 'Unknown error'}
               </p>
             </div>
           ) : files.length === 0 ? (
             <div className="p-6 text-center">
-              <GoogleLogo className="h-8 w-8 mx-auto text-gray-300 dark:text-gray-600" weight="bold" />
-              <p className="text-sm text-gray-500 mt-2">
+              <GoogleLogo className="h-8 w-8 mx-auto text-[var(--content-muted-text)]" weight="bold" />
+              <p className="text-sm text-[var(--content-muted-text)] mt-2">
                 {searchQuery
                   ? 'No documents found'
                   : templateOnly
@@ -187,7 +187,7 @@ export function DriveFilePicker({
                       : 'No Google Docs in this folder'}
               </p>
               {templateOnly ? (
-                <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-left">
+                <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-[var(--radius-menu)] text-left">
                   <p className="text-xs font-medium text-amber-800 dark:text-amber-300 mb-1">
                     Template Naming Convention
                   </p>
@@ -199,11 +199,11 @@ export function DriveFilePicker({
                   </p>
                 </div>
               ) : excludeTemplates ? (
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-[var(--content-muted-text)] mt-1">
                   Generate a proposal document first, or check your folder
                 </p>
               ) : !folderId && (
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-[var(--content-muted-text)] mt-1">
                   Connect a specific folder in Settings for better organization
                 </p>
               )}
@@ -215,29 +215,29 @@ export function DriveFilePicker({
                   key={file.id}
                   onClick={() => handleSelect(file)}
                   className={cn(
-                    'w-full px-3 py-2 flex items-start gap-3 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-left',
-                    value === file.id && 'bg-blue-50 dark:bg-blue-900/20'
+                    'w-full px-3 py-2 flex items-start gap-3 hover:bg-[var(--accent-cream)] transition-colors text-left',
+                    value === file.id && 'bg-[var(--accent-cream)]'
                   )}
                 >
                   <div className="flex-shrink-0 mt-0.5">
                     <FileText className={cn(
                       'h-4 w-4',
-                      value === file.id ? 'text-blue-600' : 'text-gray-400'
+                      value === file.id ? 'text-[var(--brand-coral-ink)]' : 'text-[var(--content-muted-text)]'
                     )} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className={cn(
                         'text-sm font-medium truncate',
-                        value === file.id ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'
+                        value === file.id ? 'text-[var(--brand-coral-ink)]' : 'text-[var(--content-header-text)] dark:text-white'
                       )}>
                         {file.name}
                       </span>
                       {value === file.id && (
-                        <Check className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
+                        <Check className="h-3.5 w-3.5 text-[var(--brand-coral-ink)] flex-shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    <p className="text-xs text-[var(--content-muted-text)] mt-0.5">
                       Modified {formatTimestamp(file.modifiedTime, { month: 'short', day: 'numeric', year: 'numeric' })}
                     </p>
                   </div>
@@ -246,10 +246,10 @@ export function DriveFilePicker({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="flex-shrink-0 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded"
+                    className="flex-shrink-0 p-1 hover:bg-[var(--line)] rounded"
                     title="Open in Google Docs"
                   >
-                    <ExternalLink className="h-3.5 w-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300" />
+                    <ExternalLink className="h-3.5 w-3.5 text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]" />
                   </a>
                 </button>
               ))}
@@ -259,8 +259,8 @@ export function DriveFilePicker({
 
         {/* Footer with manual entry option */}
         {!isLoading && files.length > 0 && (
-          <div className="p-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-            <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
+          <div className="p-2 border-t border-[var(--line)] bg-[var(--accent-cream)]">
+            <p className="text-xs text-[var(--content-muted-text)] text-center">
               {files.length} document{files.length !== 1 ? 's' : ''} found
             </p>
           </div>

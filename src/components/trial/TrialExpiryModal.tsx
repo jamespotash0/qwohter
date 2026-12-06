@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, TrendingUp, CheckCircle, X } from 'lucide-react';
+import { Clock, TrendingUp, CheckCircle } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -69,25 +70,17 @@ export const TrialExpiryModal: React.FC<TrialExpiryModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent>
         <DialogHeader>
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-orange-100 to-red-100 flex items-center justify-center">
-              <Clock className="w-8 h-8 text-orange-600" />
-            </div>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-900/30">
+            <Clock className="h-5 w-5 text-orange-600" />
           </div>
 
-          <DialogTitle className="text-2xl font-bold text-gray-900">
-            Your Trial Ends in {daysRemaining} Days
+          <DialogTitle>
+            Your trial ends in {daysRemaining} days
           </DialogTitle>
 
-          <DialogDescription className="text-base text-gray-600 mt-2">
+          <DialogDescription>
             You've made great progress! Add a payment method now to ensure uninterrupted access to all features.
           </DialogDescription>
         </DialogHeader>
@@ -95,39 +88,39 @@ export const TrialExpiryModal: React.FC<TrialExpiryModalProps> = ({
         <div className="space-y-6 mt-6">
           {/* Value Metrics */}
           {metrics && (
-            <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-6 border border-blue-100">
-              <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-blue-600" />
-                Your Progress So Far
+            <div className="bg-[var(--accent-cream)] rounded-[var(--radius-menu)] p-6 border border-[var(--line)]">
+              <h3 className="text-sm font-semibold text-[var(--content-muted-text)] mb-4 flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-[var(--brand-coral-ink)]" />
+                Your progress so far
               </h3>
               <div className="grid grid-cols-3 gap-4">
                 {metrics.proposalsCreated !== undefined && (
                   <div className="text-center">
-                    <div className="text-3xl font-bold text-blue-600">
+                    <div className="text-2xl font-semibold text-[var(--content-header-text)]">
                       {metrics.proposalsCreated}
                     </div>
-                    <div className="text-xs text-gray-600 mt-1">
-                      Proposals Created
+                    <div className="text-xs text-[var(--content-muted-text)] mt-1">
+                      Proposals created
                     </div>
                   </div>
                 )}
                 {metrics.totalRevenue !== undefined && (
                   <div className="text-center">
-                    <div className="text-3xl font-bold text-green-600">
+                    <div className="text-2xl font-semibold text-[var(--content-header-text)]">
                       ${metrics.totalRevenue.toLocaleString()}
                     </div>
-                    <div className="text-xs text-gray-600 mt-1">
-                      Total Value
+                    <div className="text-xs text-[var(--content-muted-text)] mt-1">
+                      Total value
                     </div>
                   </div>
                 )}
                 {metrics.teamMembers !== undefined && (
                   <div className="text-center">
-                    <div className="text-3xl font-bold text-purple-600">
+                    <div className="text-2xl font-semibold text-[var(--content-header-text)]">
                       {metrics.teamMembers}
                     </div>
-                    <div className="text-xs text-gray-600 mt-1">
-                      Team Members
+                    <div className="text-xs text-[var(--content-muted-text)] mt-1">
+                      Team members
                     </div>
                   </div>
                 )}
@@ -137,8 +130,8 @@ export const TrialExpiryModal: React.FC<TrialExpiryModalProps> = ({
 
           {/* Benefits Reminder */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-gray-700">
-              What You'll Keep With Your Subscription:
+            <h3 className="text-sm font-semibold text-[var(--content-muted-text)]">
+              What you keep with a subscription
             </h3>
             <div className="space-y-2">
               {[
@@ -150,14 +143,14 @@ export const TrialExpiryModal: React.FC<TrialExpiryModalProps> = ({
               ].map((benefit, index) => (
                 <div key={index} className="flex items-center gap-3">
                   <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-                  <span className="text-sm text-gray-700">{benefit}</span>
+                  <span className="text-sm text-[var(--content-muted-text)]">{benefit}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* No Charge Notice */}
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+          <div className="bg-green-50 border border-green-200 rounded-[var(--radius-menu)] p-4">
             <p className="text-sm text-green-800 font-medium text-center">
               💳 No charge until your trial ends on Day 14
             </p>
@@ -167,24 +160,17 @@ export const TrialExpiryModal: React.FC<TrialExpiryModalProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button
-              onClick={handleAddPayment}
-              className="flex-1 bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-semibold py-6 text-base"
-            >
-              Add Payment Method Now
+          <DialogFooter>
+            <Button onClick={handleRemindLater} variant="outline">
+              Remind me tomorrow
             </Button>
-            <Button
-              onClick={handleRemindLater}
-              variant="outline"
-              className="flex-1 py-6"
-            >
-              Remind Me Tomorrow
+            <Button onClick={handleAddPayment}>
+              Add payment method
             </Button>
-          </div>
+          </DialogFooter>
 
           {/* Footer Note */}
-          <p className="text-xs text-center text-gray-500">
+          <p className="text-xs text-center text-[var(--content-muted-text)]">
             Questions? Contact our support team anytime
           </p>
         </div>

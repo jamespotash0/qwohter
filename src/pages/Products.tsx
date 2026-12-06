@@ -270,7 +270,7 @@ export default function ProductsPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Product</AlertDialogTitle>
+            <AlertDialogTitle>Delete product?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete this product? This action cannot
               be undone.
@@ -280,9 +280,9 @@ export default function ProductsPage() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              Delete product
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

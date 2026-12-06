@@ -404,11 +404,11 @@ export function ProductsTab({ mode, onDirtyChange }: ProductsTabProps) {
       {/* Edit dialog for any non-manual product — extracted, or picked from
           the product library before that was removed. */}
       <Dialog open={aiEditDialogOpen} onOpenChange={(open) => { if (!open) handleCloseAiEditDialog(); }}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <PencilSimple className="w-5 h-5 text-purple-600" />
-              Edit Product
+              Edit product
             </DialogTitle>
           </DialogHeader>
           {editingAiProduct && (() => {

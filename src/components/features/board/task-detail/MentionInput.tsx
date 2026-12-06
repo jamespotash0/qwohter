@@ -193,10 +193,10 @@ export function MentionInput({
         disabled={disabled}
         autoFocus={autoFocus}
         className={cn(
-          'w-full resize-none rounded-sm border border-gray-200 bg-gray-50/50',
+          'w-full resize-none rounded-[var(--radius-menu-item)] border border-[var(--line)] bg-[var(--accent-cream)]',
           'px-3 py-2.5 text-sm leading-6',
-          'placeholder:text-gray-400',
-          'focus:border-indigo-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100',
+          'placeholder:text-[var(--content-muted-text)]',
+          'focus:border-[var(--line)] focus:bg-[var(--content-bg)] focus:outline-none focus:ring-2 focus:ring-indigo-100',
           'disabled:cursor-not-allowed disabled:opacity-50',
           'transition-all duration-200',
           className
@@ -210,7 +210,7 @@ export function MentionInput({
           ref={suggestionsRef}
           className={cn(
             'absolute left-0 z-50 mt-1 w-64',
-            'rounded-lg border border-gray-200 bg-white shadow-lg',
+            'rounded-[var(--radius-menu)] border border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--menu-shadow)]',
             'max-h-48 overflow-y-auto',
             'animate-in fade-in-0 zoom-in-95 duration-150'
           )}
@@ -222,11 +222,11 @@ export function MentionInput({
                 type="button"
                 onClick={() => insertMention(member)}
                 className={cn(
-                  'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-left',
+                  'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius-menu-item)] text-left',
                   'transition-colors duration-100',
                   index === suggestionIndex
-                    ? 'bg-indigo-50 text-indigo-900'
-                    : 'hover:bg-gray-50 text-gray-700'
+                    ? 'bg-[var(--accent-cream)] text-[var(--content-header-text)]'
+                    : 'hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)]'
                 )}
               >
                 <Avatar className="h-7 w-7 ring-2 ring-white">
@@ -234,8 +234,8 @@ export function MentionInput({
                     className={cn(
                       'text-xs font-medium',
                       index === suggestionIndex
-                        ? 'bg-indigo-100 text-indigo-700'
-                        : 'bg-gray-100 text-gray-600'
+                        ? 'bg-[var(--accent-cream)] text-[var(--brand-coral-ink)]'
+                        : 'bg-[var(--accent-cream)] text-[var(--content-muted-text)]'
                     )}
                   >
                     {getInitials(member.display)}

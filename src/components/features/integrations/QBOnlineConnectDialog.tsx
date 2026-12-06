@@ -136,7 +136,7 @@ export const QBOnlineConnectDialog: React.FC<QBOnlineConnectDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <img
@@ -158,19 +158,19 @@ export const QBOnlineConnectDialog: React.FC<QBOnlineConnectDialogProps> = ({
         <div className="space-y-4 py-4">
           {/* Connection Steps */}
           <div className="space-y-3">
-            <h4 className="text-sm font-medium text-gray-900 dark:text-white">
+            <h4 className="text-sm font-medium text-[var(--content-header-text)] dark:text-white">
               What you'll get:
             </h4>
             <ul className="space-y-2">
-              <li className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
+              <li className="flex items-start gap-2 text-sm text-[var(--content-muted-text)]">
                 <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
                 <span>Create invoices from quotes with one click</span>
               </li>
-              <li className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
+              <li className="flex items-start gap-2 text-sm text-[var(--content-muted-text)]">
                 <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
                 <span>Automatic customer and item synchronization</span>
               </li>
-              <li className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
+              <li className="flex items-start gap-2 text-sm text-[var(--content-muted-text)]">
                 <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
                 <span>Real-time updates between systems</span>
               </li>
@@ -187,7 +187,7 @@ export const QBOnlineConnectDialog: React.FC<QBOnlineConnectDialogProps> = ({
 
           {/* Connecting State */}
           {isConnecting && (
-            <Alert className="bg-blue-50 border-blue-200 text-blue-900">
+            <Alert className="bg-[var(--accent-cream)] border-[var(--line)] text-blue-900">
               <Loader2 className="h-4 w-4 animate-spin" />
               <AlertDescription>
                 Please complete the authentication in the popup window...

@@ -170,7 +170,7 @@ export const WorkflowSettingsSection: React.FC<WorkflowSettingsSectionProps> = (
                         <DropdownMenuItem
                           key={days}
                           onClick={() => updateReminderDefaults({ ...reminderConfig, intervalDays: days })}
-                          className={reminderConfig.intervalDays === days ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                          className={reminderConfig.intervalDays === days ? 'bg-[var(--accent-cream)]' : ''}
                         >
                           {days} day{days > 1 ? 's' : ''}
                         </DropdownMenuItem>
@@ -196,7 +196,7 @@ export const WorkflowSettingsSection: React.FC<WorkflowSettingsSectionProps> = (
                         <DropdownMenuItem
                           key={count}
                           onClick={() => updateReminderDefaults({ ...reminderConfig, maxReminders: count })}
-                          className={reminderConfig.maxReminders === count ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                          className={reminderConfig.maxReminders === count ? 'bg-[var(--accent-cream)]' : ''}
                         >
                           {count} time{count > 1 ? 's' : ''}
                         </DropdownMenuItem>

@@ -184,7 +184,7 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
                 id="co-title"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
-                placeholder="Add 12 guest chairs to reception"
+                placeholder="e.g. Add a pass door to the east wall"
                 autoFocus
               />
             </div>
@@ -195,7 +195,7 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
                   id="co-number"
                   value={number}
                   onChange={e => setNumber(e.target.value)}
-                  placeholder="CO-001"
+                  placeholder="e.g. CO-001"
                 />
               </div>
               <div className="space-y-1.5">
@@ -204,7 +204,7 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
                   id="co-by"
                   value={requestedBy}
                   onChange={e => setRequestedBy(e.target.value)}
-                  placeholder="Who asked"
+                  placeholder="e.g. Dana Ruiz, GC"
                 />
               </div>
             </div>
@@ -215,7 +215,7 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 rows={3}
-                placeholder="What they asked for, and why"
+                placeholder="e.g. Owner wants a pass door so the room can split without closing the hall"
               />
             </div>
           </div>

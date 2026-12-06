@@ -122,7 +122,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="sm:max-w-[420px] w-[420px] p-0 border-l border-gray-200 dark:border-gray-700 overflow-y-auto"
+        className="sm:max-w-[420px] w-[420px] p-0 border-l border-[var(--line)] overflow-y-auto"
       >
         {/* ── Color accent strip ── */}
         <div
@@ -154,8 +154,8 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                     : item.status === 'Submitted' ||
                         item.status === 'In Progress' ||
                         item.status === 'Pending'
-                      ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400'
-                      : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
+                      ? 'bg-[var(--accent-cream)] text-[var(--brand-coral-ink)]'
+                      : 'bg-[var(--accent-cream)] text-[var(--content-muted-text)]',
                 )}
               >
                 {item.status}
@@ -163,7 +163,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
             )}
           </div>
 
-          <SheetTitle className="text-xl font-bold text-gray-900 dark:text-white leading-tight">
+          <SheetTitle className="leading-tight text-[var(--content-header-text)]">
             {item.title}
           </SheetTitle>
           <SheetDescription className="sr-only">
@@ -174,7 +174,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
         {/* ── Content ── */}
         <div className="px-6 pb-6 space-y-5">
           {/* Date / time card */}
-          <div className="rounded-xl bg-gray-50 dark:bg-gray-800/40 p-4 space-y-3">
+          <div className="rounded-[var(--radius-menu)] bg-[var(--accent-cream)] p-4 space-y-3">
             <MetaRow icon={CalendarBlank} label="Date" value={formattedDate} />
             {formattedTime && (
               <MetaRow icon={Clock} label="Time" value={formattedTime} />
@@ -188,7 +188,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
             )}
             {item.allDay && (
               <div className="flex items-center gap-2 pt-0.5">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 uppercase tracking-wider">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-[var(--radius-menu-item)] text-xs font-semibold bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] uppercase tracking-wider">
                   All Day
                 </span>
               </div>
@@ -202,7 +202,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                 className="w-3 h-3 rounded-full flex-shrink-0"
                 style={{ backgroundColor: item.color }}
               />
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              <span className="text-sm font-medium text-[var(--content-muted-text)]">
                 {item.calendarEvent.event_type}
               </span>
             </div>
@@ -211,10 +211,10 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {/* Description */}
           {item.description && (
             <div>
-              <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
+              <p className="text-xs font-semibold text-[var(--content-muted-text)] uppercase tracking-wider mb-2">
                 Description
               </p>
-              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+              <p className="text-sm text-[var(--content-muted-text)] leading-relaxed">
                 {item.description}
               </p>
             </div>
@@ -224,7 +224,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {item.source === 'proposal' && (
             <>
               <div className="pt-1">
-                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                <p className="text-xs font-semibold text-[var(--content-muted-text)] uppercase tracking-wider mb-3">
                   Proposal Details
                 </p>
               </div>
@@ -236,7 +236,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                   <Skeleton className="h-5 w-2/3" />
                 </div>
               ) : proposal ? (
-                <div className="rounded-xl bg-gray-50 dark:bg-gray-800/40 p-4 space-y-3">
+                <div className="rounded-[var(--radius-menu)] bg-[var(--accent-cream)] p-4 space-y-3">
                   {proposal.proposal_number && (
                     <MetaRow
                       icon={FileText}
@@ -288,11 +288,11 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {item.source === 'task_deadline' && item.status && (
             <>
               <div className="pt-1">
-                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                <p className="text-xs font-semibold text-[var(--content-muted-text)] uppercase tracking-wider mb-3">
                   Task Details
                 </p>
               </div>
-              <div className="rounded-xl bg-gray-50 dark:bg-gray-800/40 p-4">
+              <div className="rounded-[var(--radius-menu)] bg-[var(--accent-cream)] p-4">
                 <MetaRow icon={CheckSquare} label="Status" value={item.status} />
               </div>
             </>
@@ -302,11 +302,11 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
           {item.source === 'reminder' && item.status && (
             <>
               <div className="pt-1">
-                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                <p className="text-xs font-semibold text-[var(--content-muted-text)] uppercase tracking-wider mb-3">
                   Reminder Details
                 </p>
               </div>
-              <div className="rounded-xl bg-gray-50 dark:bg-gray-800/40 p-4">
+              <div className="rounded-[var(--radius-menu)] bg-[var(--accent-cream)] p-4">
                 <MetaRow icon={Bell} label="Status" value={item.status} />
               </div>
             </>
@@ -320,9 +320,9 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                   onClick={onEdit}
                   disabled={isDeleting}
                   className={cn(
-                    'w-full h-10 rounded-xl text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
-                    'bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100',
-                    'text-white dark:text-gray-900',
+                    'w-full h-10 rounded-[var(--radius-menu)] text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
+                    'bg-gray-900 hover:bg-gray-800',
+                    'text-white',
                     'active:scale-[0.98]',
                     'disabled:opacity-50 disabled:cursor-not-allowed',
                   )}
@@ -335,7 +335,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                 <button
                   onClick={onAssignCrew}
                   className={cn(
-                    'w-full h-10 rounded-xl text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
+                    'w-full h-10 rounded-[var(--radius-menu)] text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
                     'bg-coral hover:bg-coral-dark text-white',
                     'active:scale-[0.98]',
                   )}
@@ -348,10 +348,10 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                 <button
                   onClick={handleNavigate}
                   className={cn(
-                    'w-full h-10 rounded-xl text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
+                    'w-full h-10 rounded-[var(--radius-menu)] text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
                     item.source === 'calendar_event'
-                      ? 'border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
-                      : 'bg-gray-900 hover:bg-gray-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900',
+                      ? 'border border-[var(--line)] text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)]'
+                      : 'bg-gray-900 hover:bg-gray-800 text-white',
                     'active:scale-[0.98]',
                   )}
                 >
@@ -364,7 +364,7 @@ export const CalendarItemDetailSheet: React.FC<CalendarItemDetailSheetProps> = (
                   onClick={onDelete}
                   disabled={isDeleting}
                   className={cn(
-                    'w-full h-10 rounded-xl text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
+                    'w-full h-10 rounded-[var(--radius-menu)] text-sm font-medium transition-all inline-flex items-center justify-center gap-2',
                     'text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20',
                     'active:scale-[0.98]',
                     'disabled:opacity-50 disabled:cursor-not-allowed',
@@ -394,14 +394,14 @@ interface MetaRowProps {
 
 const MetaRow: React.FC<MetaRowProps> = ({ icon: Icon, label, value }) => (
   <div className="flex items-start gap-3">
-    <div className="w-8 h-8 rounded-lg bg-white dark:bg-gray-700 flex items-center justify-center flex-shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-      <Icon size={14} className="text-gray-500 dark:text-gray-400" />
+    <div className="w-8 h-8 rounded-[var(--radius-menu)] bg-[var(--content-bg)] flex items-center justify-center flex-shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+      <Icon size={14} className="text-[var(--content-muted-text)]" />
     </div>
     <div className="min-w-0 flex-1 pt-0.5">
-      <span className="text-xs text-gray-400 dark:text-gray-500 font-medium uppercase tracking-wider block leading-none mb-1">
+      <span className="text-xs text-[var(--content-muted-text)] font-medium uppercase tracking-wider block leading-none mb-1">
         {label}
       </span>
-      <span className="text-sm text-gray-900 dark:text-white font-medium block break-words leading-snug">
+      <span className="text-sm text-[var(--content-header-text)] dark:text-white font-medium block break-words leading-snug">
         {value}
       </span>
     </div>
