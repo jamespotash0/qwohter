@@ -490,7 +490,7 @@ export default function Proposals() {
       title="Proposals"
       showPageHeader
       // Fit the viewport (top bar 3.5rem + frame padding 3rem) so only the table scrolls.
-      className="!h-[calc(100dvh-6.5rem)]"
+      className="!h-[calc(100dvh-var(--shell-top)-3rem)]"
     >
       {/* Loading State */}
       {isLoading ? (

@@ -110,8 +110,8 @@ export default {
 			// snapping at breakpoints. Each clamp() reaches its max around 1280px
 			// so the 1440px desktop design renders at its original sizes.
 			fontSize: {
-				// One step up from Tailwind's 12/14px: Inter at those sizes read small across the app.
-				xs: ['0.8125rem', { lineHeight: '1.125rem' }],
+				// Above Tailwind's 12/14px: small text read too small, more so in IBM Plex. xs went 13 → 14px (2026-12-04).
+				xs: ['0.875rem', { lineHeight: '1.25rem' }],
 				sm: ['0.9375rem', { lineHeight: '1.375rem' }],
 				'fluid-sm': ['clamp(0.875rem, 0.83rem + 0.22vw, 1rem)', { lineHeight: '1.5' }],
 				'fluid-base': ['clamp(1rem, 0.95rem + 0.24vw, 1.125rem)', { lineHeight: '1.65' }],

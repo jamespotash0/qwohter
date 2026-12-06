@@ -254,7 +254,7 @@ const Calendar = () => {
       title="Calendar"
       showPageHeader
       // Top bar (3.5rem) + content frame padding (pt-4 pb-8 = 3rem): fits with no page scroll.
-      className="!h-[calc(100dvh-6.5rem)]"
+      className="!h-[calc(100dvh-var(--shell-top)-3rem)]"
       headerActions={
         <Button
           onClick={() => setShowCreateDialog(true)}

@@ -13,7 +13,7 @@ function inline(text: string): ReactNode[] {
     out.push(text.slice(last, m.index));
     const k = m.index;
     if (m[1]) out.push(<strong key={k} className="font-semibold">{inline(m[1])}</strong>);
-    else if (m[2]) out.push(<code key={k} className="rounded bg-[var(--accent-cream)] px-1 py-0.5 font-mono text-[13px]">{m[2]}</code>);
+    else if (m[2]) out.push(<code key={k} className="rounded bg-[var(--accent-cream)] px-1 py-0.5 font-mono text-[0.875em]">{m[2]}</code>);
     // Model-supplied: only an in-app path becomes a link; anything else stays plain text.
     else if (isAppHref(m[4])) out.push(<Link key={k} to={m[4]} className="font-medium text-[var(--brand-coral-ink)] underline underline-offset-2">{m[3]}</Link>);
     else out.push(m[3]);
@@ -42,7 +42,7 @@ export function AskMarkdown({ text }: { text: string }) {
   }
 
   return (
-    <div className="space-y-3 text-[15px] leading-[1.6] text-[var(--content-header-text)]">
+    <div className="space-y-4 text-base leading-7 text-[var(--content-header-text)]">
       {blocks.filter(b => b.lines.length).map((b, i) => {
         if (b.kind === 'p') return <p key={i}>{withBreaks(b.lines)}</p>;
         const marker = b.kind === 'ul' ? BULLET : NUMBER;

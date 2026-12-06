@@ -226,7 +226,7 @@ export function PresentationBuilderConfig() {
   }, []);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-200px)] min-h-[600px] -mx-6 -mt-6 overflow-auto">
+    <div className="flex flex-col h-[calc(100vh-var(--shell-top)-144px)] min-h-[600px] -mx-6 -mt-6 overflow-auto">
       <div className="max-w-4xl mx-auto w-full p-6 space-y-8">
         {/* Header */}
         <div className="flex items-center gap-3">

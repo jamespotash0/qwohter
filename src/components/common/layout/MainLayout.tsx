@@ -290,13 +290,13 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
   );
 
   return (
-      <div className="h-screen flex flex-col w-full overflow-hidden bg-[var(--sidebar-bg)]">
-        {/* Top bar spans the full width: logo and sidebar toggle on the left,
-            notifications and profile on the right */}
+      // --shell-top: space above the content panel. Pages that size to the viewport subtract it.
+      <div className="h-screen flex flex-col w-full overflow-hidden bg-[var(--sidebar-bg)] [--shell-top:3.5rem] md:[--shell-top:0.5rem]">
+        {/* Phones only: the sidebar is hidden there, so the bell and account menu need a home. */}
         <AppTopBar onLogout={handleLogout} />
 
-        <div className="flex-1 flex overflow-hidden min-h-0">
-          <AppSidebar />
+        <div className="flex-1 flex overflow-hidden min-h-0 md:pt-2">
+          <AppSidebar onLogout={handleLogout} />
 
           {/* Secondary sidebar, flush against the app sidebar. Rendered here
               rather than inside the page so it reaches the shell edge. */}

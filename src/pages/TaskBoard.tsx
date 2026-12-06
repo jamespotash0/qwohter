@@ -792,7 +792,7 @@ export default function TaskBoard() {
               )}
 
               <div
-                className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col max-h-[calc(100vh-10rem)] ${
+                className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col max-h-[calc(100vh-var(--shell-top)-6.5rem)] ${
                   isCollapsed ? 'w-12' : 'w-72'
                 } ${draggedColumnId === column.id ? 'opacity-40 bg-gray-200 border-2 border-dashed border-gray-400' : 'bg-gray-50'} ${
                   isDragOver && !draggedColumnId ? 'ring-2 ring-blue-400 bg-blue-50/50' : ''

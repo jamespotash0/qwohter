@@ -43,7 +43,7 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, onRetry, renderExtra
         {turns.map(t =>
           t.role === 'user' ? (
             <div key={t.id} className="ask-enter flex flex-col items-end gap-1">
-              <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-[var(--accent-cream)] px-4 py-2.5 text-[15px] leading-[1.6] text-[var(--content-header-text)]">
+              <p className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-[var(--accent-cream)] px-5 py-2.5 text-base leading-7 text-[var(--content-header-text)]">
                 {t.content}
               </p>
               {t.error && (

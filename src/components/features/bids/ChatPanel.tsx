@@ -111,7 +111,7 @@ export function ChatPanel({ bid, messages, versions, documents, lines, fileNames
               <FileChip key={d.id} doc={d} name={docName(d, fileNames)} quote={quoteLabel(d.variation_id)} />
             ) : !m ? null : m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
-                <p className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-[var(--accent-cream)] px-4 py-2 text-sm text-[var(--content-header-text)]">{m.content}</p>
+                <p className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-[var(--accent-cream)] px-5 py-2.5 text-base leading-7 text-[var(--content-header-text)]">{m.content}</p>
               </div>
             ) : (
               <Assistant key={m.id}>

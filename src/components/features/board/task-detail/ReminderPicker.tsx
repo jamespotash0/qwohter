@@ -740,7 +740,7 @@ export function ReminderPicker({
                     setCustomTime(newTime);
                   }}
                 >
-                  <SelectTrigger className="h-7 w-14 text-xs">
+                  <SelectTrigger className="h-7 w-16 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="z-[200]">
@@ -758,7 +758,7 @@ export function ReminderPicker({
                     setCustomTime(newTime);
                   }}
                 >
-                  <SelectTrigger className="h-7 w-14 text-xs">
+                  <SelectTrigger className="h-7 w-16 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="z-[200] max-h-48">
@@ -904,7 +904,7 @@ export function ReminderPicker({
                       setCustomTime(newTime);
                     }}
                   >
-                    <SelectTrigger className="h-7 w-14 text-xs">
+                    <SelectTrigger className="h-7 w-16 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="z-[200]">
@@ -922,7 +922,7 @@ export function ReminderPicker({
                       setCustomTime(newTime);
                     }}
                   >
-                    <SelectTrigger className="h-7 w-14 text-xs">
+                    <SelectTrigger className="h-7 w-16 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="z-[200] max-h-48">
