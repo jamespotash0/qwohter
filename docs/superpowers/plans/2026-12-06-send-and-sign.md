@@ -62,7 +62,7 @@
 - `ItemView` gains `options: string` and `tag: string` ('' for legacy). `ProposalView` gains `terms: { depositPct: string; depositAmount: string; balanceAmount: string; validityDays: string; paymentTerms: string }` ('' values for legacy).
 
 Rules:
-- Items are the variation's `product` snapshot lines, in snapshot order; price is that line's sell. Everything else priced (labor, freight, fees, tax excluded) is a pricing section named by its label, after one first section for the product named by the variation. `subtotal` = variation `sellCents`, `tax` = `taxCents`, `total` = their sum.
+- Items are the variation's `product` snapshot lines, in snapshot order; price is that line's sell. Everything else priced (labor, freight, fees, tax excluded) is a pricing section named by its label, after one first section for the product named by the variation. `total` = variation `sellCents`, which already includes tax; `tax` = `taxCents`; `subtotal` = the difference. A send's `total_cents` is `sellCents`.
 - `proposal.number` is the proposal number, plus `.{n}` when the snapshot has more than one variation (n = 1-based position by `sort`), matching the Proposals list. `validUntil` = `today` + `validityDays`, '' if unset. `depositAmount` = deposit percent of total, rounded half away from zero in cents; `balanceAmount` = total minus deposit.
 - `info` carries `projectName`, `jobLocation`, `clientName`, `clientCompany` under the names the legacy view already uses (read `infoView` and the fixture).
 - The prompt describes "a dealer that furnishes and installs manufactured products" instead of an operable wall dealer, and explains the new fields. Wall-only fields are '' and the prompt tells the model to leave out empty ones.
