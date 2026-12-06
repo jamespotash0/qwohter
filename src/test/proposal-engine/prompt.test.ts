@@ -73,6 +73,8 @@ describe('quote and legacy rules', () => {
     expect(sys(true)).toMatch(/terms\.depositAmount/);
     expect(sys(true)).toMatch(/leave out whatever is empty/);
     expect(sys(true)).toMatch(/price is "" when/);
+    expect(sys(true)).toMatch(/keyed "products", when there is one/);
+    expect(sys(true)).not.toMatch(/the first is the products/);
   });
   it('leaves legacy prompts as they were', () => {
     expect(sys()).toBe(SYSTEM_RULES);

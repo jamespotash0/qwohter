@@ -25,7 +25,7 @@ export const QUOTE_SYSTEM_RULES = SYSTEM_RULES.replace('for an operable wall dea
 
 Slot values for this proposal (any may be "": leave out whatever is empty, with its label and punctuation):
 - items.<id>: name is the manufacturer's line description; options is its option lines (newline-separated); tag is the quote tag; manufacturer, model (part number), quantity and unit describe it. price is "" when the products are priced as one total: then show only pricing.sections. The wall-only fields (width, height, stc, finish and the like) are "".
-- pricing.sections: the first is the products, named for the quote variation; then freight, then each added charge (installation, fees, a discount; a discount total is negative). Their totals add up to pricing.subtotal. pricing.tax is "" when there is no tax; pricing.total includes tax.
+- pricing.sections: the section keyed "products", when there is one, comes first and is named for the quote variation; then freight, then each added charge (installation, fees, a discount; a discount total is negative). Their totals add up to pricing.subtotal. pricing.tax is "" when there is no tax; pricing.total includes tax.
 - terms.depositPct (a number, write the % yourself), terms.depositAmount, terms.balanceAmount, terms.validityDays, terms.paymentTerms, and proposal.validUntil come from the company's default terms.`;
 
 const PATCH_INSTRUCTIONS = `Return only the blocks that must change, as JSON:

@@ -26,6 +26,7 @@ const build = (snap: Snapshot, ops: PricingOp[], o: { variationId?: string; term
   return { view, totals, snap };
 };
 const cents = (x: string) => Math.round(Number(x.replace(/[^\d.]/g, '')) * 100) * (x.startsWith('−') ? -1 : 1);
+const keyOf = (v: ReturnType<typeof build>['view'], name: string) => v.pricing.sectionOrder.find((k) => v.pricing.sections[k].name === name)!;
 const names = (v: ReturnType<typeof build>['view']) => v.pricing.sectionOrder.map((k) => v.pricing.sections[k].name);
 
 describe('buildQuoteView figures', () => {
@@ -34,12 +35,10 @@ describe('buildQuoteView figures', () => {
   it('prices items, sections and total as literals', () => {
     expect(view.items.a).toMatchObject({ price: '$32,500.00', quantity: '2', unit: 'EA', model: 'PN-a', manufacturer: 'Acme', tag: 'D-1' });
     expect(view.items.b).toMatchObject({ price: '$20,267.00', model: 'PN-b' });
-    expect(view.pricing.sectionOrder).toEqual(['products', 'freight', 'labor-installation']);
-    expect(view.pricing.sections).toEqual({
-      products: { name: 'Base bid', total: '$52,767.00' },
-      freight: { name: 'Freight', total: '$1,234.57' },
-      'labor-installation': { name: 'Installation', total: '$2,000.00' },
-    });
+    expect(view.pricing.sectionOrder.slice(0, 2)).toEqual(['products', 'freight']);
+    expect(Object.values(view.pricing.sections)).toEqual([
+      { name: 'Base bid', total: '$52,767.00' }, { name: 'Freight', total: '$1,234.57' }, { name: 'Installation', total: '$2,000.00' },
+    ]);
     expect(view.pricing).toMatchObject({ subtotal: '$56,001.57', tax: '', total: '$56,001.57' });
     expect(view.pricing.total).toBe(fmtCents(totals.variations[0].sellCents));
     expect(view.itemCount.words).toBe('TWO (2)');
@@ -98,6 +97,7 @@ describe('deposit and dates', () => {
   });
 
   it('refuses a bad today with a clear message', () => {
+    expect(() => build(clean(), [], { today: '2026-02-31' })).toThrow(/YYYY-MM-DD/);
     expect(() => build(clean(), [], { today: 'Dec 6' })).toThrow(/YYYY-MM-DD/);
     expect(() => build(clean(), [], { today: '2026-13-45' })).toThrow(/YYYY-MM-DD/);
   });
@@ -126,27 +126,50 @@ describe('sections and labels', () => {
   it('labels freight "Freight" and a plain discount "Discount", negative', () => {
     const { view } = build(clean(), [markup, { type: 'discount', scope: { kind: 'all_product' }, pct: 5 }]);
     expect(names(view)).toEqual(['Base bid', 'Freight', 'Discount']);
-    expect(view.pricing.sections['discount-discount'].total).toBe('−$2,638.35');
+    expect(view.pricing.sections[keyOf(view, 'Discount')].total).toBe('−$2,638.35');
     expect(names(build(clean(), [{ type: 'discount', scope: { kind: 'all_product' }, amountCents: 100, label: 'Volume discount' }]).view)).toContain('Volume discount');
   });
 
-  it('never prints how labor was priced', () => {
-    const labelOf = (l?: string, o: object = {}) => names(build(clean(), [labor(l, o)]).view).at(-1);
-    expect(labelOf()).toBe('Installation');
-    expect(labelOf('Demolition')).toBe('Demolition');
-    for (const l of ['$900/day', '2 × 3 days', 'Crew of 2', 'Install at 25% markup', 'per day']) expect(labelOf(l)).toBe('Installation');
+  it('shows a dealer label only when it names the work', () => {
+    const shownAs = (op: PricingOp) => names(build(clean(), [op]).view).at(-1);
+    const L = (label?: string) => labor(label);
+    const fixed = (label: string): PricingOp => ({ type: 'fixed_line', label, sellCents: 5_000 });
+    const unit = (label: string): PricingOp => ({ type: 'per_unit_charge', scope: { kind: 'all_product' }, amountPerUnitCents: 100, label });
+    const disc = (label: string): PricingOp => ({ type: 'discount', scope: { kind: 'all_product' }, amountCents: 100, label });
+    const hidden = ['Labor plus markup', 'Installation at cost', 'Two installers, three days', 'Labor: 5 installers × 3 days at $200', 'Overhead and profit 15%',
+      'Reduce margin to 20%', '$900/day', 'Crew of 2', 'Install at 25% markup', 'per day', 'Net of list', 'Three men for 2 days', 'Cost-plus work', '8 hrs', 'Wholesale less 10', 'Dealer mark up', 'Install fifty percent over', 'Install: $45 an hour', 'Installation 3d', 'Installation 15 pct'];
+    for (const l of hidden) {
+      expect([shownAs(L(l)), shownAs(fixed(l)), shownAs(unit(l)), shownAs(disc(l))]).toEqual(['Installation', 'Additional work', 'Additional charge', 'Discount']);
+    }
+    for (const l of ['Demolition and removal', 'Union installation', 'Network cabling', 'Permits / fees', 'Courtesy discount', 'Phase 2 tear-out', 'Rated door hardware']) {
+      expect([shownAs(L(l)), shownAs(fixed(l)), shownAs(unit(l)), shownAs(disc(l))]).toEqual([l, l, l, l]);
+    }
+    expect(shownAs(L())).toBe('Installation');
   });
 
-  it('keys sections by kind and label, not op position, and keeps duplicates apart', () => {
+  it('keys sections by kind and label, not op position', () => {
     const fee: PricingOp = { type: 'fixed_line', label: 'Permit fee', sellCents: 5_000 };
     const one = build(clean(), [labor(), fee]).view.pricing;
     const two = build(clean(), [fee, labor()]).view.pricing;
-    expect(one.sections['charge-permit_fee']).toEqual({ name: 'Permit fee', total: '$50.00' });
-    expect(two.sections['charge-permit_fee']).toEqual(one.sections['charge-permit_fee']);
-    expect(two.sections['labor-installation']).toEqual(one.sections['labor-installation']);
-    const dup = build(clean(), [labor(), labor(undefined, { days: 1 })]).view.pricing;
-    expect(dup.sectionOrder.slice(-2)).toEqual(['labor-installation', 'labor-installation-2']);
-    expect(dup.sections['labor-installation-2'].total).toBe('$1,000.00');
+    for (const k of one.sectionOrder) expect(two.sections[k]).toEqual(one.sections[k]);
+    expect(one.sectionOrder.length).toBe(4);
+  });
+
+  it('keeps labels that sanitize alike apart, whatever the order', () => {
+    const a: PricingOp = { type: 'fixed_line', label: 'Permits & fees', sellCents: 1_000 };
+    const b: PricingOp = { type: 'fixed_line', label: 'Permits / fees', sellCents: 2_000 };
+    for (const ops of [[a, b], [b, a]]) {
+      const p = build(clean(), ops).view.pricing;
+      expect(p.sections[keyOf(build(clean(), ops).view, 'Permits & fees')].total).toBe('$10.00');
+      expect(p.sections[keyOf(build(clean(), ops).view, 'Permits / fees')].total).toBe('$20.00');
+    }
+  });
+
+  it('merges identical labels into one section', () => {
+    const { view } = build(clean(), [labor(), labor(undefined, { days: 1 })]);
+    expect(names(view).filter((n) => n === 'Installation')).toHaveLength(1);
+    expect(view.pricing.sections[keyOf(view, 'Installation')].total).toBe('$3,000.00');
+    expect(view.pricing.subtotal).toBe(fmtCents(cents(view.pricing.total)));
   });
 
   it('hides zero freight', () => {
@@ -156,7 +179,9 @@ describe('sections and labels', () => {
 
   it('has no product section and says "NO" for no product lines', () => {
     const { view } = build(clean([]), [{ type: 'fixed_line', label: 'Setup', sellCents: 1001 }]);
-    expect(view.pricing.sectionOrder).toEqual(['charge-setup']);
+    expect(names(view)).toEqual(['Additional work'.replace('Additional work', 'Setup')]);
+    expect(view.pricing.sectionOrder).toHaveLength(1);
+    expect(view.pricing.sections.products).toBeUndefined();
     expect(view.itemCount.words).toBe('NO');
   });
 });
@@ -175,6 +200,20 @@ describe('manufacturer charges stay hidden', () => {
     expect(view.items.b.price).toBe('');
     expect(JSON.stringify(view)).not.toMatch(/Sales tax|Dealer discount|Crating/);
     expect(view.pricing.total).toBe('$53,500.29');
+  });
+
+  it('treats saved product lines that are really charges as charges', () => {
+    const rows = [
+      line('x', { description: 'Dealer discount 40% off list', netExtCents: -3_517_800, partNumber: null }),
+      line('y', { description: 'Sales tax 8.25%', netExtCents: 435_328, partNumber: null }),
+      line('z', { description: 'Shipping & handling', netExtCents: 50_000, partNumber: null }),
+    ];
+    const { view } = build(clean([A, B, ...rows]), [markup]);
+    expect(names(view)).toEqual(['Base bid', 'Freight']);
+    expect(view.itemOrder).toEqual(['a', 'b']);
+    expect(view.items.a.price).toBe('');
+    expect(view.pricing.sections.freight.total).toBe('$650.00'); // saved sell: the 30% markup had already reached it
+    expect(JSON.stringify(view)).not.toMatch(/Dealer discount|Sales tax|Shipping/);
   });
 
   it('keeps the sum when only manufacturer charges exist', () => {

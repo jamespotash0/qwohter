@@ -3,6 +3,7 @@ import { cell, guessMapping, missingRequired, parseNumber } from '../sif/columns
 import type { ColumnMapping, MappableField } from '../sif/columns.ts';
 import { looksLikeHeader } from '../sif/parse.ts';
 import { extCents, roundHalfAway, toCents } from './money.ts';
+import { chargeCategory } from './charges.ts';
 import type { LineDraft } from './types.ts';
 
 // Classic SIF: CODE=VALUE per line, a new record at each PN=.
@@ -52,12 +53,14 @@ export function rowsToDrafts(rows: string[][], mapping: ColumnMapping, sourceKey
     if (!description && unit === null) return;
     const option = cell(row, mapping.option_string);
     const quantity = parseNumber(cell(row, mapping.quantity)) ?? 1;
+    const netExtCents = extCents(quantity, unit ?? 0);
+    const partNumber = cell(row, mapping.model_number);
     drafts.push({
-      manufacturer: cell(row, mapping.manufacturer_name), partNumber: cell(row, mapping.model_number),
+      manufacturer: cell(row, mapping.manufacturer_name), partNumber,
       description, options: option ? [option] : [], tag: cell(row, mapping.area), quantity, unit: null,
-      listUnitCents, discountPct, netUnitCents: unit ?? 0, netExtCents: extCents(quantity, unit ?? 0),
+      listUnitCents, discountPct, netUnitCents: unit ?? 0, netExtCents,
       // No cost: confidence 0 flags it rather than letting a $0 line pass.
-      category: 'product', confidence: unit === null ? 0 : 1, source: { [sourceKey]: i + 1 },
+      category: chargeCategory({ description, partNumber, netExtCents }) ?? 'product', confidence: unit === null ? 0 : 1, source: { [sourceKey]: i + 1 },
     });
   });
   return drafts;

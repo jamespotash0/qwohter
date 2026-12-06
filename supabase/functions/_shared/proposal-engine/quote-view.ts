@@ -1,6 +1,7 @@
 // A priced, frozen quote version -> the formatted view a template fills from.
 // Only sell figures go in: cost, profit, margin and list prices never reach the view or the model.
 import type { PricedLine, PricingOp, Snapshot, SnapLine, Priced } from '../bid/types.ts';
+import { chargeCategory } from '../bid/charges.ts';
 import { fmtCents, roundHalfAway } from '../bid/money.ts';
 import { counted, fmtDate } from './format.ts';
 import { key } from './view.ts';
@@ -28,22 +29,35 @@ function itemView(l: SnapLine, price: string): ItemView {
   };
 }
 
+const isoRoundTrips = (iso: string): boolean => {
+  try { return new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso; } catch { return false; }
+};
+
 const addDays = (iso: string, days: number): string => {
   const t = new Date(`${iso}T00:00:00Z`);
   t.setUTCDate(t.getUTCDate() + days);
   return t.toISOString().slice(0, 10);
 };
 
-// Labor labels that reveal how it was priced (amounts, rates, crew sizes) fall back to a plain word.
-const SHOWS_PRICING = /[$×*%\d]|\b(crew|per|rate|hourly)\b|\/\s*(day|hr|hour)/i;
-const laborLabel = (l?: string): string => (l && l.trim() && !SHOWS_PRICING.test(l) ? l.trim() : 'Installation');
+// A dealer's label shows only if it says what the work is, never how it was priced.
+const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|dozen|couple)';
+const UNITS = '(?:days?|hrs?|hours?|man|men|workers?|installers?|techs?|technicians?|people|persons?|crews?)';
+const SHOWS_PRICING = new RegExp(
+  [`[$%×*]`, `\\b(?:markup|mark\\s*-?\\s*up|percent|percentage|pct|margin|profit|overhead|costs?|net|list|wholesale|crews?|rates?|hourly|per)\\b`,
+    `/\\s*(?:day|hr|hour)`, `\\b(?:an|each|every|a)\\s+(?:hour|day)\\b`, `\\d\\s*(?:d|h)\\b`, `\\b${NUM}\\s*-?\\s*${UNITS}\\b`, `\\b${UNITS}\\s*(?:of|x|:)?\\s*${NUM}\\b`, `\\d\\s*x\\s*\\d`].join('|'), 'i');
+const shown = (label: string | undefined, neutral: string): string => (label?.trim() && !SHOWS_PRICING.test(label) ? label.trim() : neutral);
+
+// Short stable hash so labels that sanitize alike ("A & B", "A / B") keep distinct keys.
+const hash = (s: string): string => { let h = 5381; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 5); };
 
 type Kind = 'products' | 'freight' | 'labor' | 'charge' | 'discount';
 interface Sec { kind: Kind; name: string; total: number }
 
 export function buildQuoteView(input: Input): ProposalView {
   const { proposal, client, version, variationId, terms, today, org } = input;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || Number.isNaN(new Date(`${today}T00:00:00Z`).getTime())) {
+  // Round-trip catches 2026-02-31, which Date would silently roll into March.
+  const real = /^\d{4}-\d{2}-\d{2}$/.test(today) && isoRoundTrips(today);
+  if (!real) {
     throw new Error(`"today" must be a YYYY-MM-DD date, got "${today}".`);
   }
   const variations = [...version.snapshot.variations].sort((a, b) => a.sort - b.sort);
@@ -63,13 +77,16 @@ export function buildQuoteView(input: Input): ProposalView {
       const op = l.opIndex === null ? undefined : version.ops[l.opIndex];
       if (l.category === 'tax') continue; // our own tax line: reported as `tax`
       if (l.category === 'freight') freight.push(l);
-      else if (op?.type === 'labor') added.push({ kind: 'labor', name: laborLabel(op.label), total: l.sellCents });
-      else if (op?.type === 'discount') added.push({ kind: 'discount', name: op.label?.trim() || 'Discount', total: l.sellCents });
-      else added.push({ kind: 'charge', name: l.label, total: l.sellCents });
+      else if (op?.type === 'labor') added.push({ kind: 'labor', name: shown(op.label, 'Installation'), total: l.sellCents });
+      else if (op?.type === 'discount') added.push({ kind: 'discount', name: shown(op.label, 'Discount'), total: l.sellCents });
+      else added.push({ kind: 'charge', name: shown(l.label, op?.type === 'per_unit_charge' ? 'Additional charge' : 'Additional work'), total: l.sellCents });
     // Anything else on the manufacturer's quote is a pass-through cost; its own label would give away the dealer's net.
-    } else if (l.category === 'product') products.push(l);
-    else if (l.category === 'freight') freight.push(l);
-    else absorbed.push(l);
+    } else {
+      const snap = snapById.get(l.key);
+      // Saved versions may hold charges filed as product; the import check catches them again here.
+      const cat = l.category === 'product' && snap ? chargeCategory(snap) ?? 'product' : l.category;
+      (cat === 'product' ? products : cat === 'freight' ? freight : absorbed).push(l);
+    }
   }
 
   const secs: Sec[] = [];
@@ -79,14 +96,14 @@ export function buildQuoteView(input: Input): ProposalView {
   if (sumOf(freight) !== 0) secs.push({ kind: 'freight', name: 'Freight', total: sumOf(freight) });
   secs.push(...added);
 
-  const used = new Set<string>();
-  const sections = secs.map((x) => {
-    const base = x.kind === 'products' || x.kind === 'freight' ? x.kind : key(`${x.kind}-${x.name.toLowerCase()}`);
-    let id = base;
-    for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
-    used.add(id);
-    return { id, ...x };
-  });
+  // Same kind and shown label is one section, so reordering steps can't move an amount between headings.
+  const merged = new Map<string, Sec & { id: string }>();
+  for (const x of secs) {
+    const id = x.kind === 'products' || x.kind === 'freight' ? x.kind : `${x.kind}-${key(x.name.toLowerCase())}-${hash(x.name)}`;
+    const m = merged.get(id);
+    if (m) m.total += x.total; else merged.set(id, { id, ...x });
+  }
+  const sections = [...merged.values()];
   const sub = sections.reduce((a, x) => a + x.total, 0);
   const total = sub + priced.taxCents;
 

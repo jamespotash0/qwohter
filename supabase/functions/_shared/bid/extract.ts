@@ -1,4 +1,5 @@
 // Prompts and parsers for classifying and extracting manufacturer quote files.
+import { chargeCategory } from './charges.ts';
 import type { ModelCall } from '../proposal-engine/types.ts';
 import type { Category, Extraction, LineDraft } from './types.ts';
 import { toCents } from './money.ts';
@@ -146,7 +147,10 @@ export function parseExtraction(text: string): Extraction | { error: string } {
       options: Array.isArray(l.options) ? l.options.filter((o): o is string => typeof o === 'string') : [],
       tag: s(l.tag), quantity: l.quantity, unit: s(l.unit),
       listUnitCents: toCents(l.listUnit as string), discountPct: typeof l.discountPct === 'number' ? l.discountPct : null,
-      netUnitCents: net.netUnit, netExtCents: net.netExt, category: l.category as Category, confidence: l.confidence,
+      netUnitCents: net.netUnit, netExtCents: net.netExt,
+      // The model still files some charges as product; the same check the spreadsheet paths use catches them.
+      category: l.category === 'product' ? chargeCategory({ description: s(l.description) ?? '', partNumber: s(l.partNumber), netExtCents: net.netExt }) ?? 'product' : l.category as Category,
+      confidence: l.confidence,
       source: { ...(typeof l.page === 'number' ? { page: l.page } : {}), ...(s(l.quote) ? { quote: s(l.quote)! } : {}) },
     });
   }

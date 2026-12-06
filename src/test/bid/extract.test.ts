@@ -18,6 +18,10 @@ describe('parseExtraction', () => {
     expect(r.lines[0].source).toEqual({ page: 2, quote: 'M900 14 2,010.00' });
     expect(r.totals.totalCents).toBe(2814000);
   });
+  it('refiles a charge the model called product', () => {
+    const r = parseExtraction(doc([line(), line({ partNumber: null, description: 'Freight', netUnit: '100.00', netExt: '100.00', quantity: 1 })])) as any;
+    expect(r.lines.map((l: any) => l.category)).toEqual(['product', 'freight']);
+  });
   it('rejects an unparseable amount', () => {
     expect(parseExtraction(doc([line({ netExt: 'TBD' })]))).toEqual({ error: 'Line 1: "TBD" is not an amount.' });
   });
