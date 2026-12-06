@@ -161,6 +161,48 @@ has its own inner sidebar (see [SETTINGS.md](../features/SETTINGS.md)).
   `useTrialStatus` (`src/hooks/useTrialStatus.ts`). Menu items: Profile,
   Settings, Sign out.
 
+## Panels
+
+> **Location:** `src/components/features/panels/`, state in `src/stores/ui/panelsStore.ts`
+
+Notifications, Proposals and Analytics can open as side panels without leaving
+the page. Each one floats as a card or pins into the right dock.
+
+| Piece | File | Responsibility |
+|-------|------|----------------|
+| `usePanels` | `panelsStore.ts` | Per panel: `open`, `pinned`, floating `pos` (persisted as `qwohter:panels`); z-order; active dock tab; where each card was opened from (not persisted) |
+| `PANELS` | `panelRegistry.tsx` | Title, icon, optional count badge and body per id. Add a panel here |
+| `PanelHost` | `PanelHost.tsx` | Rendered by `MainLayout` after `<main>`: the dock in the row, floating cards portaled. Keeps leaving cards mounted for their exit |
+| `FloatingPanel` | `FloatingPanel.tsx` | Drag by the header, drop on the right 56px to pin (dashed coral hint) |
+| `PanelDock` | `PanelDock.tsx` | One 384px column for all pinned panels; tabs (icon + label) when two or more |
+| `PanelHeader` | `PanelHeader.tsx` | Grip, title or tabs, count, pin, close |
+| `OpenAsPanelButton` | `OpenAsPanelButton.tsx` | "Open as panel" icon button: sidebar rows (hover, expanded only) and the Proposals/Analytics page headers |
+
+- Several cards can float; the last one touched is on top. A first-time card opens
+  bottom-left and steps 32px up-right past any open card on the same spot.
+- Pinned panels share **one** dock, so the page is never squeezed by more than
+  one column. Unpinning a tab turns it back into a floating card; closing the
+  last tab removes the dock.
+- Phones always float (`useIsMobile`), pinned or not.
+- The bell's "Open panel" and `/notifications` call `show('notifications')`.
+
+### Motion
+
+All in `panels.css`; transforms and opacity only, one curve
+(`cubic-bezier(0.23, 1, 0.32, 1)`), no springs.
+
+| Moment | What moves |
+|--------|-----------|
+| Open | 200ms: opacity 0→1, scale 0.97→1, origin at the trigger (the bell's corner for notifications) |
+| Close | 140ms: opacity out, scale to 0.98 |
+| Drag | The wrapper's `translate3d` is written straight to the element, once per frame, transition off; the card lifts (scale 1.01, deeper shadow) |
+| Drop | 200ms settle to the clamped spot |
+| Pin | The card flies to the dock and fades while the dock slides in (translateX 16px→0); unpin reverses |
+| Reduced motion | Opacity fades only |
+
+`will-change: transform` is set only while dragging or moving, so text stays
+crisp at rest.
+
 ## Single-tenant
 
 Organization switching has been removed from the shell — there is no org

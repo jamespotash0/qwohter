@@ -21,7 +21,7 @@ User Action → notificationService.ts
 | Surface | Location | Notes |
 |---------|----------|-------|
 | Bell dropdown | `src/components/common/NotificationBell.tsx` | The bell row in the sidebar dock (and the phone top bar). A coral dot/count shows unread. Lists the six most recent, with "Mark all read", per-item dismiss, and an "Open panel" footer. |
-| Notifications panel | `src/components/features/notifications/NotificationsPanel.tsx` + `NotificationList.tsx` | Full feed with All/Unread, mark-all-read and clear-all. Floats as a card you drag by its header, pins to the right edge (pin button, or drop it on the edge) as a column beside the page, and closes with X. Open/pinned/position persist (`useNotificationsPanel`, `src/stores/ui/notificationsPanelStore.ts`). Phones always float. |
+| Notifications panel | `src/components/features/notifications/NotificationList.tsx`, hosted by the shared panel host | Full feed with All/Unread, mark-all-read and clear-all. One of the app's side panels (`usePanels`, id `notifications`): floats as a card you drag by its header, pins into the right dock (pin button, or drop it on the edge), shares the dock as a tab when other panels are pinned, and closes with X. The header badge is the unread count. See [Panels](../architecture/APP_SHELL.md#panels). |
 | `/notifications` | `src/pages/Notifications.tsx` | Old links: opens the panel and returns to the last page. |
 
 Type icons come from `src/lib/notificationDisplay.tsx` (Phosphor icons in a small tinted badge: green for wins, red for problems, neutral otherwise).
