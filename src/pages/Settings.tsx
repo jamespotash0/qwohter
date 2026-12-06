@@ -15,6 +15,7 @@ import { NotificationsTab } from "@/components/features/settings/NotificationsTa
 import { CrewsTab } from "@/components/features/settings/CrewsTab";
 import { PaymentsTab } from "@/components/features/settings/PaymentsTab";
 import { QuotingTab } from "@/components/features/settings/QuotingTab";
+import { AiActivityTab } from "@/components/features/settings/AiActivityTab";
 import { hasAdminPermissions } from "@/utils/permissions";
 import { useAvailableSettingsTabs } from "@/components/features/settings/settingsTabs";
 
@@ -88,6 +89,8 @@ const Settings = () => {
             onOrganizationUpdate={refetchOrganization}
           />
         );
+      case 'ai-activity':
+        return <AiActivityTab organizationId={organization?.id} />;
       case 'integrations':
         return (
           <IntegrationsTab

@@ -83,7 +83,7 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
     const sum = (f: (u: typeof turn.usage[number]) => number) => turn.usage.reduce((a, u) => a + f(u), 0);
     const proposed = turn.kind === 'propose';
     const { data: reply, error: replyError } = await admin.from('proposal_messages').insert({
-      organization_id: org, proposal_id: bid.id, role: 'assistant', content: turn.message,
+      organization_id: org, proposal_id: bid.id, role: 'assistant', content: turn.message, reply_to: saved.id,
       proposed_ops: proposed ? turn.ops : null, state: proposed ? 'proposed' : null,
       base_version_id: proposed ? bid.current_version_id : null, proposed_totals: proposed ? turn.priced : null,
       model: turn.usage[0]?.model ?? null, input_tokens: sum(u => u.inputTokens), output_tokens: sum(u => u.outputTokens),

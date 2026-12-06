@@ -12,8 +12,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runAsk, ASK_MODEL } from '../_shared/ask/run.ts';
 import type { AskDeps } from '../_shared/ask/run.ts';
+import { localNow, logFailed, logPrompt, logTurn } from '../_shared/ask/activity.ts';
 import { READ_NAMES } from '../_shared/ask/tools.ts';
-import { bidStats, bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeProject, shapeProposal, shapeWork } from '../_shared/ask/read.ts';
+import { bidStats, bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeProject, shapeProposal, shapeTask, shapeWork } from '../_shared/ask/read.ts';
 import { costUsd } from '../_shared/proposal-engine/generate.ts';
 import type { Usage } from '../_shared/bid/ingest.ts';
 
@@ -33,7 +34,6 @@ const MAX_MESSAGE = 4000;
 // deno-lint-ignore no-explicit-any
 type Client = any;
 type In = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const today = () => new Date().toISOString().slice(0, 10);
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v);
 // deno-lint-ignore no-explicit-any
 const rows = (r: { data: any; error: { message: string } | null }): In[] => {
@@ -49,7 +49,7 @@ async function currentTotals(db: Client, bids: In[]) {
 }
 
 // "Late" rule (also stated in the docs): job = target completion date passed and the proposal not complete.
-function readTools(db: Client, org: string) {
+function readTools(db: Client, org: string, me: string, today: string) {
   const run: Record<string, (i: In) => Promise<unknown>> = {
     async search_records(i) {
       if (typeof i.query !== 'string' || !i.query.trim()) throw new Error('query is required');
@@ -111,8 +111,19 @@ function readTools(db: Client, org: string) {
     async list_jobs(i) {
       let q = db.from('projects').select('id, workflow_status, completion_date, proposals!inner(project_name, proposal_number, client_name, is_complete)')
         .eq('organization_id', org).eq('proposals.is_complete', false);
-      if (i.late === true) q = q.lt('completion_date', today());
+      if (i.late === true) q = q.lt('completion_date', today);
       return cap(rows(await q.order('completion_date', { ascending: true, nullsFirst: false }).limit(25))).map(shapeProject);
+    },
+
+    async list_tasks(i) {
+      let q = db.from('project_tasks').select('id, title, reference, status, priority, due_date, assignee:profiles!project_tasks_assigned_to_fkey(full_name, email), project:projects(proposals(proposal_number, project_name))')
+        .eq('organization_id', org);
+      if (i.everyone !== true) q = q.eq('assigned_to', me);
+      if (i.include_done !== true) q = q.neq('status', 'done');
+      if (isDate(i.due_before)) q = q.lt('due_date', i.due_before);
+      const p = typeof i.query === 'string' ? likePattern(i.query) : '%%';
+      if (p !== '%%') q = q.or(`title.ilike.${p},reference.ilike.${p}`);
+      return cap(rows(await q.order('due_date', { ascending: true, nullsFirst: false }).limit(25))).map(shapeTask);
     },
 
     async get_schedule(i) {
@@ -139,6 +150,7 @@ serve(async (req: Request) => {
   const usage: Usage[] = [];
   let org: string | undefined;
   let admin: Client;
+  let promptId: string | null = null;
   const logUsage = async () => {
     if (!usage.length || !org) return;
     const { error } = await admin.from('proposal_ai_usage').insert(usage.map((u) => ({
@@ -158,7 +170,7 @@ serve(async (req: Request) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) return json({ error: 'Unauthorized' }, 401);
 
-    const body = await req.json().catch(() => null) as { history?: unknown; message?: unknown } | null;
+    const body = await req.json().catch(() => null) as { history?: unknown; message?: unknown; timeZone?: unknown } | null;
     const message = body?.message;
     if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE) {
       return json({ error: `message must be 1 to ${MAX_MESSAGE} characters` }, 400);
@@ -176,10 +188,14 @@ serve(async (req: Request) => {
     //@ts-ignore
     admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
+    promptId = await logPrompt(admin, { org, userId: user.id, surface: 'dashboard', prompt: message.trim() });
+    const now = localNow(body?.timeZone);
+
     //@ts-ignore
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
     const deps: AskDeps = {
-      runReadTool: readTools(supabase, org),
+      now: now.text,
+      runReadTool: readTools(supabase, org, user.id, now.date),
       callModel: async (r) => {
         const msg = await anthropic.messages.create({ model: ASK_MODEL, max_tokens: 4000, system: r.system, messages: r.messages, tools: r.tools });
         // Collected here, not from the turn, so a later failure still bills the calls that happened.
@@ -187,12 +203,12 @@ serve(async (req: Request) => {
         return { content: msg.content, usage: msg.usage, stop_reason: msg.stop_reason };
       },
     };
-    const turn = await runAsk(history, message.trim(), deps);
+    const turn = await logTurn(admin, promptId, await runAsk(history, message.trim(), deps));
     await logUsage();
     return json(turn);
   } catch (error) {
     console.error('[ask]', error);
-    await logUsage().catch(() => {});
+    await Promise.all([logUsage(), logFailed(admin, promptId)]).catch(() => {});
     return json({ error: 'The assistant could not answer just now. Try again.' }, 502);
   }
 });

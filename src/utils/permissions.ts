@@ -103,6 +103,8 @@ export const canAccessSettingsTab = (tabName: string, userRole: string): boolean
       return canManageTeam(userRole); // Admin and Owner can access team management
     case 'security':
       return hasAdminPermissions(userRole); // Admin and Owner can access security
+    case 'ai-activity':
+      return hasAdminPermissions(userRole); // Also enforced by RLS on ai_prompts
     case 'crews':
       // Crew rates are cost data, so crew setup is Owner/Admin.
       return hasAdminPermissions(userRole);

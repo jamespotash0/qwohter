@@ -283,6 +283,31 @@ export async function setBidStatus(bidId: string, status: 'Won' | 'Rejected'): P
   if (!data?.length) throw new Error('That proposal was not found.');
 }
 
+const DRAFT_DETAILS = 'proposal_number, project_name, due_date, job_location, client_name, client_company';
+
+/** Edits a draft's details (not its pricing). Returns them before and after; blank fields are left as they are. */
+export async function editDraftBid(
+  orgId: string, bidId: string, edit: { project_name?: string; due_date?: string; job_location?: string; customer?: CustomerInput }
+) {
+  const draft = () => supabase.from('proposals').select(DRAFT_DETAILS).eq('id', bidId).eq('flow', QUOTE_FLOW).eq('status', 'Draft').maybeSingle();
+  const { data: before, error } = await draft();
+  if (error) return fail('Loading the proposal', error);
+  if (!before) throw new Error('Only draft proposals can be edited.');
+  const c = edit.customer;
+  const found = c && (c.name || c.email || c.company) ? await findOrCreateCustomer(orgId, c) : undefined;
+  const { data: after, error: saveError } = await supabase.from('proposals')
+    .update({
+      ...(edit.project_name && { project_name: edit.project_name }), ...(edit.due_date && { due_date: edit.due_date }), ...(edit.job_location && { job_location: edit.job_location }),
+      // A trigger copies the linked contact's and company's names onto the proposal.
+      ...(found?.refs.contact_id && { contact_id: found.refs.contact_id }), ...(found?.refs.company_id && { company_id: found.refs.company_id }),
+    })
+    // Checked again here: it may have been sent since the card was drawn.
+    .eq('id', bidId).eq('flow', QUOTE_FLOW).eq('status', 'Draft').select(DRAFT_DETAILS).maybeSingle();
+  if (saveError) return fail('Updating the proposal', saveError);
+  if (!after) throw new Error('Only draft proposals can be edited.');
+  return { before, after, note: found?.note };
+}
+
 /** Open bids that can't be sent yet, with what stops each one. */
 export async function listBidBlockers(orgId: string): Promise<{ bid: Bid; blockers: string[] }[]> {
   const { data: bids, error } = await supabase

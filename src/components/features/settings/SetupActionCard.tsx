@@ -10,6 +10,7 @@ import { ActionFrame } from '@/components/features/assistant/ActionFrame';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
 import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
 import { runSetupAction, type KitSample, type ProposedAction } from '@/services/proposalSetupService';
+import { cancelActivity } from '@/services/aiActivityService';
 import { LockedPreview, TermsList } from './KitView';
 
 const TERM_FIELDS = [
@@ -51,7 +52,7 @@ export function SetupActionCard({ action, orgId, samples }: Props) {
     if (!orgId) return setError('Your organization is still loading. Try again in a moment.');
     setState('running');
     try {
-      setDone(await runSetupAction(action.type, p, orgId));
+      setDone((await runSetupAction(action.id, action.type, p, orgId)).message);
       setState('done');
       qc.invalidateQueries({ queryKey: ['proposal-kit', orgId] });
     } catch (e) {
@@ -97,7 +98,7 @@ export function SetupActionCard({ action, orgId, samples }: Props) {
           {editable && state !== 'editing' && (
             <Button size="sm" variant="outline" onClick={() => setState('editing')} disabled={state === 'running'}>Edit</Button>
           )}
-          <Button size="sm" variant="ghost" onClick={() => setState('cancelled')} disabled={state === 'running'}>Cancel</Button>
+          <Button size="sm" variant="ghost" onClick={() => { setState('cancelled'); cancelActivity(action.id); }} disabled={state === 'running'}>Cancel</Button>
         </div>
       )}
       {problems.length > 0 && state !== 'done' && <p className="mt-2 text-sm text-red-600">{problems.join(' ')}</p>}

@@ -845,6 +845,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                       const isActionsColumn = header.id === 'actions';
                       const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
                       const canResize = header.column.getCanResize() && !isSelectColumn && !isActionsColumn;
+                      // Numeric headers put the (often hidden) sort arrow on the left, so the label lines up with the values.
                       const isNumeric = header.id === 'total_value';
 
                       return (
@@ -855,7 +856,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                         >
                           {header.isPlaceholder ? null : (
                             <div
-                              className={`flex items-center ${isSelectColumn ? 'justify-center' : isNumeric ? 'justify-end gap-1' : 'gap-1'} ${header.column.getCanSort() ? 'cursor-pointer select-none hover:text-[var(--content-header-text)] rounded p-1 -m-1' : ''}`}
+                              className={`flex items-center ${isSelectColumn ? 'justify-center' : isNumeric ? 'flex-row-reverse gap-1' : 'gap-1'} ${header.column.getCanSort() ? 'cursor-pointer select-none hover:text-[var(--content-header-text)] rounded p-1 -m-1' : ''}`}
                               onClick={header.column.getToggleSortingHandler()}
                             >
                               {flexRender(header.column.columnDef.header, header.getContext())}
@@ -1050,7 +1051,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                             <td className="px-3 py-1 text-[13.5px] text-[var(--content-body-text)] truncate border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('client_name')?.getSize() }}>
                               {version.client_name || version.client_company || '—'}
                             </td>
-                            <td className="px-3 py-1 text-[13.5px] text-[var(--content-body-text)] border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('total_value')?.getSize() }}>
+                            <td className="px-3 py-1 text-right tabular-nums text-[13.5px] text-[var(--content-body-text)] border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('total_value')?.getSize() }}>
                               {version.total_value != null ? formatCurrency(version.total_value) : '—'}
                             </td>
                             <td className="px-3 py-1 border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('status')?.getSize() }}>

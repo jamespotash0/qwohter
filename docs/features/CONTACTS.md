@@ -183,7 +183,7 @@ useRealtimeSubscription('contacts', ['contacts', organizationId], {
 | **Sorting** | Clickable headers for name, company, type |
 | **Selection** | Bulk checkbox selection with select-all |
 | **Search** | Real-time search across name, emails, company |
-| **Filtering** | Type-based filter dropdown |
+| **Filtering** | Filter icon opens a searchable list: tick any types and companies (`ContactsFilter.tsx`, rules in `src/lib/utils/contactFilters.ts`) |
 | **Display** | Array fields with "+N" hover cards |
 | **Export** | CSV export for selected or all contacts |
 | **Actions** | Edit and delete per-row dropdown |
@@ -212,7 +212,7 @@ Modal form for create/edit:
 - Add/Edit/Delete contact dialogs
 - Bulk delete confirmation
 - Loading and empty states
-- Search and type filter state management
+- Search, type and company filter state management
 
 ## Data Flow
 
@@ -222,7 +222,7 @@ ContactsPage
   │  └─ contactsService.getContacts()
   │
   ├─ ContactsTable
-  │  ├─ Client-side: search filter, type filter
+  │  ├─ Client-side: search filter, type and company filters
   │  ├─ Sort, select, export functionality
   │  └─ Actions → onEdit, onDelete, onBulkDelete
   │

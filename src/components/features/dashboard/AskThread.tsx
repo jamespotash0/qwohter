@@ -14,6 +14,7 @@ import { ActionCard } from './ActionCard';
 import { QwohterMark } from './QwohterMark';
 import { readRecent } from '@/lib/recentItems';
 import { deleteChat, readChats, saveChat, type SavedChat } from '@/lib/askChats';
+import { withCardNotes } from '@/lib/askActions';
 import { cn } from '@/lib/utils';
 
 // James's list: one per thing the assistant can look up.
@@ -39,7 +40,9 @@ const EXAMPLES = [
   'Drop a manufacturer quote to start a proposal',
 ];
 
-type Turn = ChatTurn<Pick<AskTurn, 'actions' | 'links'>>;
+/** cards: each action's summary and what became of it, told to the assistant on the next turn. */
+type Turn = ChatTurn<Pick<AskTurn, 'actions' | 'links'> & { cards?: { id: string; summary: string; outcome: string }[] }>;
+const WAITING = 'waiting for the dealer to confirm';
 
 export function AskThread({ orgId, greeting, subline }: { orgId: string | undefined; greeting: string; subline: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -58,7 +61,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
     if (!orgId || thinking || !chatId) return;
     const first = turns.find(t => t.role === 'user');
     if (!first) return;
-    const saved = turns.map(t => (t.role === 'assistant' ? { ...t, actions: [] } : t));
+    const saved = turns.map(t => (t.role === 'assistant' ? { ...t, actions: [], cards: t.cards?.map(c => (c.outcome === WAITING ? { ...c, outcome: 'never confirmed' } : c)) } : t));
     saveChat<Turn>(orgId, { id: chatId, title: first.content, at: Date.now(), turns: saved });
   }, [orgId, chatId, turns, thinking]);
 
@@ -84,7 +87,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
     const history: AskMessage[] = turns
       .filter(t => t.role === 'assistant' || !t.error)
-      .map(t => ({ role: t.role, content: t.content }));
+      .map(t => ({ role: t.role, content: t.role === 'assistant' ? withCardNotes(t.content, t.cards) : t.content }));
     const id = nextId.current++;
     if (!chatId) setChatId(crypto.randomUUID());
     setTurns(t => [...t, { id, role: 'user', content: message }]);
@@ -94,6 +97,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
       setTurns(t => [
         ...t,
         { id: nextId.current++, role: 'assistant', content: turn.reply || 'Here is what I found.', actions: turn.actions ?? [],
+          cards: (turn.actions ?? []).map(a => ({ id: a.id, summary: a.summary, outcome: WAITING })),
           // Model-supplied: an external or javascript: href must never become a link.
           links: (turn.links ?? []).filter(l => isAppHref(l.href)) },
       ]);
@@ -104,6 +108,10 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
       setThinking(false);
     }
   }
+
+  const setOutcome = (actionId: string, outcome: string) =>
+    setTurns(ts => ts.map(t => (t.role === 'assistant' && t.cards?.some(c => c.id === actionId)
+      ? { ...t, cards: t.cards.map(c => (c.id === actionId ? { ...c, outcome } : c)) } : t)));
 
   function retry(turn: Turn) {
     setTurns(t => t.filter(x => x.id !== turn.id));
@@ -225,7 +233,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
                 ))}
               </div>
             )}
-            {t.actions.map((a, n) => <ActionCard key={`${a.id}-${n}`} action={a} orgId={orgId} />)}
+            {t.actions.map((a, n) => <ActionCard key={`${a.id}-${n}`} action={a} orgId={orgId} onOutcome={outcome => setOutcome(a.id, outcome)} />)}
           </>
         )}
       />

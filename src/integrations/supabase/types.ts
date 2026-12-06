@@ -34,6 +34,110 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_actions: {
+        Row: {
+          changes: string[]
+          created_at: string
+          decided_at: string | null
+          id: string
+          params: Json
+          prompt_id: string
+          proposal_id: string | null
+          record_href: string | null
+          record_label: string | null
+          state: string
+          summary: string
+          type: string
+        }
+        Insert: {
+          changes?: string[]
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          params?: Json
+          prompt_id: string
+          proposal_id?: string | null
+          record_href?: string | null
+          record_label?: string | null
+          state?: string
+          summary: string
+          type: string
+        }
+        Update: {
+          changes?: string[]
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          params?: Json
+          prompt_id?: string
+          proposal_id?: string | null
+          record_href?: string | null
+          record_label?: string | null
+          state?: string
+          summary?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_actions_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: false
+            referencedRelation: "ai_prompts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_actions_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_prompts: {
+        Row: {
+          created_at: string
+          failed: boolean
+          id: string
+          organization_id: string
+          prompt: string
+          reply: string | null
+          surface: string
+          user_id: string | null
+          user_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          failed?: boolean
+          id?: string
+          organization_id: string
+          prompt: string
+          reply?: string | null
+          surface: string
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          failed?: boolean
+          id?: string
+          organization_id?: string
+          prompt?: string
+          reply?: string | null
+          surface?: string
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_prompts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attachments: {
         Row: {
           created_at: string
@@ -2524,6 +2628,7 @@ export type Database = {
           proposal_id: string
           proposed_ops: Json | null
           proposed_totals: Json | null
+          reply_to: string | null
           role: string
           state: string | null
           version_id: string | null
@@ -2542,6 +2647,7 @@ export type Database = {
           proposal_id: string
           proposed_ops?: Json | null
           proposed_totals?: Json | null
+          reply_to?: string | null
           role: string
           state?: string | null
           version_id?: string | null
@@ -2560,6 +2666,7 @@ export type Database = {
           proposal_id?: string
           proposed_ops?: Json | null
           proposed_totals?: Json | null
+          reply_to?: string | null
           role?: string
           state?: string | null
           version_id?: string | null
@@ -2585,6 +2692,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "proposals"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "proposal_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "proposal_messages"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "proposal_messages_version_id_fkey"
@@ -5130,6 +5244,16 @@ export type Database = {
         Args: { p_lines?: Json; p_site_visit: Json }
         Returns: string
       }
+      decide_ai_action: {
+        Args: {
+          p_changes?: string[]
+          p_href?: string
+          p_id: string
+          p_label?: string
+          p_state: string
+        }
+        Returns: undefined
+      }
       email_is_registered: { Args: { p_email: string }; Returns: boolean }
       find_or_create_customer: {
         Args: {
@@ -5238,6 +5362,30 @@ export type Database = {
         Args: { check_user_id: string; folder_name: string }
         Returns: boolean
       }
+      list_ai_activity: {
+        Args: {
+          p_before?: string
+          p_changes_only?: boolean
+          p_from?: string
+          p_limit?: number
+          p_org: string
+          p_surface?: string
+          p_user?: string
+        }
+        Returns: {
+          actions: Json
+          created_at: string
+          failed: boolean
+          id: string
+          prompt: string
+          proposal_id: string
+          proposal_label: string
+          reply: string
+          surface: string
+          user_id: string
+          user_name: string
+        }[]
+      }
       log_invite_attempt: {
         Args: {
           p_error_message?: string
@@ -5278,6 +5426,21 @@ export type Database = {
       process_all_due_notifications: { Args: never; Returns: number }
       process_due_notifications_internal: { Args: never; Returns: number }
       proposal_is_locked: { Args: { p: string }; Returns: boolean }
+      proposal_ai_history: {
+        Args: { p_proposal: string }
+        Returns: {
+          applied_by: string
+          changes: Json
+          created_at: string
+          id: string
+          prompt: string
+          source: string
+          state: string
+          totals: Json
+          user_name: string
+          version_number: number
+        }[]
+      }
       record_auth_attempt: {
         Args: {
           p_attempt_type: string

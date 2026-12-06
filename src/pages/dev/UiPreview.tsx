@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ContactsTable } from '@/components/features/contacts/ContactsTable';
 import type { Contact } from '@/lib/types/contacts';
+import { matchesContactFilters, NO_CONTACT_FILTERS } from '@/lib/utils/contactFilters';
 
 const now = new Date().toISOString();
 const SAMPLE: Contact[] = [
@@ -11,14 +12,14 @@ const SAMPLE: Contact[] = [
 
 export default function UiPreview() {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [filters, setFilters] = useState(NO_CONTACT_FILTERS);
   const noop = () => {};
-  const props = { onEdit: noop, onDelete: noop, onAddContact: noop, searchQuery: search, onSearchChange: setSearch, filterType: filter, onFilterChange: setFilter };
+  const props = { onEdit: noop, onDelete: noop, onAddContact: noop, searchQuery: search, onSearchChange: setSearch, filters, onFiltersChange: setFilters };
 
   return (
     <div className="min-h-screen bg-[var(--content-bg)] p-8 space-y-8">
-      <section id="filled"><ContactsTable contacts={SAMPLE} {...props} /></section>
-      <section id="empty"><ContactsTable contacts={[]} {...props} /></section>
+      <section id="filled"><ContactsTable contacts={SAMPLE.filter(c => matchesContactFilters(c, filters))} allContacts={SAMPLE} {...props} /></section>
+      <section id="empty"><ContactsTable contacts={[]} allContacts={[]} {...props} /></section>
     </div>
   );
 }

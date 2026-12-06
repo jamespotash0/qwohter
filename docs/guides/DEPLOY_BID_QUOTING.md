@@ -66,6 +66,14 @@ only); that's the one removal, and it only loosens.
 10. `20261206100000_drop_legacy_ai_assistant.sql` (drops the `ai_*` tables, their views and functions, and `proposals.ai_last_analyzed_at` / `ai_pending_suggestions_count`)
 11. `20261206200000_proposal_numbers_per_org.sql` (proposal numbers unique per organization, not globally; fixes the `is_on_board` trigger)
 
+Push 2 is on production (2026-12-06), so files 9 to 11 are frozen: changes need a new migration.
+
+### Push 3: AI activity
+
+12. `20261206300000_ai_activity.sql` (`ai_prompts`, `ai_actions`, `proposal_messages.reply_to`, `decide_ai_action`, `list_ai_activity`, `proposal_ai_history`)
+
+### What push 2 does
+
 It copies `project_attachments` rows into `attachments` and leaves the old table
 in place, and links shipment, receipt and site-visit lines to `proposal_lines`.
 
@@ -84,13 +92,8 @@ supabase functions deploy proposal-engine
 supabase functions deploy track-shipment   # now reads shipments.project_id
 ```
 
-Once `20261206100000_drop_legacy_ai_assistant.sql` is pushed, delete the old AI
-assistant's functions. Nothing calls them, and their tables are gone:
-
-```bash
-supabase functions delete ai-workflow-agent
-supabase functions delete ai-scheduled-analysis
-```
+Push `20261206300000_ai_activity.sql` **before** deploying `ask`, `bid-chat` and
+`proposal-setup`: `bid-chat` writes `proposal_messages.reply_to`, which that file adds.
 
 `supabase/config.toml` sets `verify_jwt = false` for the bid, ask and proposal
 functions, because each one checks the user itself. Deploy from the repo so

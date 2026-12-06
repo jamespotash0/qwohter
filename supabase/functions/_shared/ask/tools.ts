@@ -17,6 +17,9 @@ export const READ_TOOLS: ToolDef[] = [
   tool('bid_stats', 'Counts since a date: proposals sent, won, lost, win rate, plus how many are out or in draft now. Use for any how-many or win-rate question.', { since: str('ISO date') }, ['since']),
   tool('get_bid', 'One bid with variations, lines and current version totals.', { id: str('Bid id') }, ['id']),
   tool('list_jobs', 'List jobs in flight.', { late: bool('Only late jobs') }),
+  tool('list_tasks', "List open tasks. The dealer's own unless everyone is set.", {
+    everyone: bool("The whole team's tasks"), include_done: bool('Also finished tasks'), query: str('Words in the title, or a task number like AC-12'), due_before: str('ISO date'),
+  }),
   tool('get_schedule', 'Scheduled work between two dates.', { from: str('ISO date'), to: str('ISO date') }, ['from', 'to']),
 ];
 
@@ -25,6 +28,21 @@ export const ACTION_TOOLS: ToolDef[] = [
     name: str('Proposal name'), customer_name: str('Contact full name'), customer_email: str('Contact email'), company: str('Customer company'),
   }, ['name']),
   action('create_task', 'Propose creating a task.', { title: str('Task title'), due: str('ISO date'), project_id: str('Project id') }, ['title']),
+  action('update_task', 'Propose changing a task. Send only what changes.', {
+    task_id: str('Task id from list_tasks'), status: { type: 'string', enum: ['todo', 'in_progress', 'done'] }, title: str('New title'), due: str('ISO date'),
+    priority: { type: 'string', enum: ['Low', 'Medium', 'High'] },
+  }, ['task_id']),
+  action('set_reminder', 'Propose a reminder for the dealer, on a task or on its own.', {
+    title: str('What to be reminded about'), remind_at: str("Local date and time, YYYY-MM-DDTHH:MM, in the dealer's time zone"), task_id: str('Existing task to remind about'),
+    project_id: str('Project the new task belongs to'),
+  }, ['title', 'remind_at']),
+  action('add_contact', 'Propose adding a person to Contacts.', {
+    name: str('Full name'), email: str('Email'), phone: str('Phone number'), company: str('Company they work for'),
+  }, ['name']),
+  action('edit_bid', "Propose changing a draft proposal's details. Send only what changes. Not for prices.", {
+    bid_id: str('Bid id'), name: str('New proposal name'), due: str('ISO date'), job_location: str('Job site address'),
+    customer_name: str('Contact full name'), customer_email: str('Contact email'), company: str('Customer company'),
+  }, ['bid_id']),
   action('set_bid_status', 'Propose marking a bid won or lost.', { bid_id: str('Bid id'), status: { type: 'string', enum: ['won', 'lost'] } }, ['bid_id', 'status']),
   action('draft_email', 'Propose an email draft. It is never sent.', { to: str('Recipient'), subject: str('Subject'), body: str('Body') }, ['to', 'subject', 'body']),
   action('open_bid_chat', 'Propose opening a bid workspace with an instruction in its chat. Use this for any price change.', { bid_id: str('Bid id'), instruction: str('What to tell the bid chat') }, ['bid_id', 'instruction']),

@@ -432,6 +432,11 @@ persistQueryClient({
         return false;
       }
 
+      // Other people's prompts: owners and admins only, so never left in browser storage.
+      if (queryKey === 'ai-activity') {
+        return false;
+      }
+
       // Only persist successful queries (not pending, error, or loading)
       // This prevents race conditions where queries get cancelled mid-dehydration
       if (query.state.status !== 'success') {

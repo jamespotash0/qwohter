@@ -28,6 +28,7 @@ sidebar item.
 | Notifications | All users | Email preferences per notification type |
 | Integrations | Admin+ | Google Docs, QuickBooks connections |
 | Appearance | All users | Theme settings (light/dark/system) |
+| AI Activity | Owner/Admin | What the team asks the AI and what it changed ([BIDS.md](BIDS.md#ai-activity)) |
 | Proposals (Quoting group) | All users read; Owner/Admin edit | Proposal style set up by chatting with an assistant |
 
 ## Account Settings
