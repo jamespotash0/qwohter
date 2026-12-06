@@ -837,7 +837,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 tableLayout: 'fixed',
               }}
             >
-              <thead className="sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--card-header-bg)] dark:bg-[var(--content-card-bg)]">
+              <thead className="sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--table-header-bg)] dark:bg-[var(--content-card-bg)]">
                 {table.getHeaderGroups().map(headerGroup => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {

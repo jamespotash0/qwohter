@@ -92,8 +92,22 @@ export const CalendarNavHeader: React.FC<CalendarNavHeaderProps> = ({
 
     {/* Right: View Switcher */}
     <Tabs value={view} onValueChange={v => onViewChange(v as CalendarViewType)}>
-      <TabsList>
-        {VIEW_OPTIONS.map(opt => <TabsTrigger key={opt.value} value={opt.value}>{opt.label}</TabsTrigger>)}
+      {/* Same pill as the People / Companies switch on Contacts. */}
+      <TabsList className="h-auto w-auto items-center gap-0 rounded-lg border-0 bg-gray-100 p-0.5 dark:bg-gray-800">
+        {VIEW_OPTIONS.map(opt => (
+          <TabsTrigger
+            key={opt.value}
+            value={opt.value}
+            className={cn(
+              'mb-0 h-auto rounded-md border-0 px-3 py-1.5 transition-all',
+              'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300',
+              'data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm',
+              'dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white',
+            )}
+          >
+            {opt.label}
+          </TabsTrigger>
+        ))}
       </TabsList>
     </Tabs>
   </div>
