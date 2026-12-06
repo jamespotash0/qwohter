@@ -11,7 +11,6 @@ const ICONS: Partial<Record<Notification['type'], { Icon: Icon; tone: string }>>
   task_assigned: { Icon: ClipboardText, tone: 'neutral' },
   task_due: { Icon: CalendarCheck, tone: 'neutral' },
   task_reminder: { Icon: CalendarCheck, tone: 'neutral' },
-  reminder: { Icon: CalendarCheck, tone: 'neutral' },
   reminder_due: { Icon: CalendarCheck, tone: 'neutral' },
   update_mention: { Icon: At, tone: 'neutral' },
   update_reply: { Icon: ChatCircle, tone: 'neutral' },
