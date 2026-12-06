@@ -527,7 +527,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           const totals = versionGroup.versions.map(v => v.total_value).filter((v): v is number => v != null);
           const lo = Math.min(...totals), hi = Math.max(...totals);
           return (
-            <div className="text-right tabular-nums text-sm text-[var(--content-header-text)] truncate">
+            <div className="tabular-nums text-sm text-[var(--content-header-text)] truncate">
               {totals.length === 0 ? '—' : lo === hi ? formatCurrency(lo) : `${formatCurrency(lo)} – ${formatCurrency(hi)}`}
             </div>
           );
@@ -536,14 +536,14 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         if (bidTotals.length > 1) {
           const lo = Math.min(...bidTotals), hi = Math.max(...bidTotals);
           return (
-            <div className="text-right tabular-nums text-sm text-[var(--content-header-text)] truncate">
+            <div className="tabular-nums text-sm text-[var(--content-header-text)] truncate">
               {lo === hi ? formatCurrency(lo) : `${formatCurrency(lo)} – ${formatCurrency(hi)}`}
             </div>
           );
         }
         const total = proposal.total_value;
         return (
-          <div className="text-right tabular-nums text-sm text-[var(--content-header-text)]">
+          <div className="tabular-nums text-sm text-[var(--content-header-text)]">
             {total != null ? formatCurrency(total) : '—'}
           </div>
         );
@@ -845,18 +845,16 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                       const isActionsColumn = header.id === 'actions';
                       const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
                       const canResize = header.column.getCanResize() && !isSelectColumn && !isActionsColumn;
-                      // Numeric headers put the (often hidden) sort arrow on the left, so the label lines up with the values.
-                      const isNumeric = header.id === 'total_value';
 
                       return (
                         <th
                           key={header.id}
-                          className={`relative ${columnPadding} py-1 ${isNumeric ? 'text-right' : 'text-left'} text-sm font-semibold text-[var(--content-muted-text)] whitespace-nowrap ${headerHeight} group`}
+                          className={`relative ${columnPadding} py-1 text-left text-sm font-semibold text-[var(--content-muted-text)] whitespace-nowrap ${headerHeight} group`}
                           style={{ width: header.getSize() }}
                         >
                           {header.isPlaceholder ? null : (
                             <div
-                              className={`flex items-center ${isSelectColumn ? 'justify-center' : isNumeric ? 'flex-row-reverse gap-1' : 'gap-1'} ${header.column.getCanSort() ? 'cursor-pointer select-none hover:text-[var(--content-header-text)] rounded p-1 -m-1' : ''}`}
+                              className={`flex items-center ${isSelectColumn ? 'justify-center' : 'gap-1'} ${header.column.getCanSort() ? 'cursor-pointer select-none hover:text-[var(--content-header-text)] rounded p-1 -m-1' : ''}`}
                               onClick={header.column.getToggleSortingHandler()}
                             >
                               {flexRender(header.column.columnDef.header, header.getContext())}
@@ -1051,7 +1049,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                             <td className="px-3 py-1 text-sm text-[var(--content-body-text)] truncate border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('client_name')?.getSize() }}>
                               {version.client_name || version.client_company || '—'}
                             </td>
-                            <td className="px-3 py-1 text-right tabular-nums text-sm text-[var(--content-body-text)] border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('total_value')?.getSize() }}>
+                            <td className="px-3 py-1 tabular-nums text-sm text-[var(--content-body-text)] border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('total_value')?.getSize() }}>
                               {version.total_value != null ? formatCurrency(version.total_value) : '—'}
                             </td>
                             <td className="px-3 py-1 border-r border-gray-100 dark:border-gray-700" style={{ width: table.getColumn('status')?.getSize() }}>

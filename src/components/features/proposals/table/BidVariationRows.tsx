@@ -27,7 +27,7 @@ export function BidVariationRows({ bid, table, onOpen }: {
               )}
               {col.id === 'project_name' && <span className="truncate block" title={v.name}>{v.name}</span>}
               {col.id === 'total_value' && (
-                <div className="text-right tabular-nums">{v.totalValue === null ? '—' : money(v.totalValue)}</div>
+                <div className="tabular-nums">{v.totalValue === null ? '—' : money(v.totalValue)}</div>
               )}
               {col.id === 'status' && (
                 <StatusChip tone={status === 'Won' ? 'success' : status === 'Rejected' ? 'danger' : 'neutral'} size="sm">{status}</StatusChip>
