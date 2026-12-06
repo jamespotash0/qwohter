@@ -264,24 +264,27 @@
        🎨 TAILWIND/SHADCN COMPATIBILITY
        ======================================== */
 
-    --background: hsl(20 12% 8%);
-    --foreground: hsl(40 12% 95%);
-    --card: 20 12% 10%;
-    --card-foreground: 40 12% 95%;
-    --popover: 20 12% 10%;
-    --popover-foreground: 40 12% 95%;
+    color-scheme: dark; /* native checkboxes, scrollbars and date inputs follow */
+
+    /* HSL triplets of the content tokens above, so shadcn surfaces match the page. */
+    --background: 210 25% 8%;          /* --content-bg #0F1419 */
+    --foreground: 220 14% 96%;         /* --body-text-primary #F3F4F6 */
+    --card: 225 28% 14%;               /* --content-card-bg #1A1F2E */
+    --card-foreground: 220 14% 96%;
+    --popover: 225 28% 14%;
+    --popover-foreground: 220 14% 96%;
     --primary: 12 83% 62%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 20 10% 15%;
-    --secondary-foreground: 40 12% 95%;
-    --muted: 20 10% 15%;
-    --muted-foreground: 40 8% 65%;
-    --accent: 46 100% 60%;
-    --accent-foreground: 20 12% 8%;
+    --secondary: 225 22% 18%;          /* #242938 */
+    --secondary-foreground: 220 14% 96%;
+    --muted: 225 22% 18%;
+    --muted-foreground: 218 11% 65%;   /* --content-muted-text #9CA3AF */
+    --accent: 225 22% 18%;             /* hover rows, like --content-table-row-hover */
+    --accent-foreground: 220 14% 96%;
     --destructive: 0 75% 60%;
     --destructive-foreground: 40 12% 95%;
-    --border: 20 10% 18%;
-    --input: 20 10% 18%;
+    --border: 227 14% 19%;             /* --line #2A2D38 */
+    --input: 227 14% 19%;
     --ring: 12 83% 62%;
     --quote-bg: 20 12% 12%;
     --shadow-soft: 0 2px 20px hsla(0, 0%, 0%, 0.3);

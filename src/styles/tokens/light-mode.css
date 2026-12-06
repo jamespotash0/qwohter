@@ -12,7 +12,7 @@
 
     /* Sidebar Container */
     --sidebar-bg: #FAF8F4;                        /* Barely-warm white: frames the content without competing */
-    --sidebar-border: #EEE8DF;
+    --sidebar-border: #E5E7EB;
 
     /* Navigation Items */
     --sidebar-nav-text: #6F6863;
@@ -266,32 +266,34 @@
        🎨 TAILWIND/SHADCN COMPATIBILITY
        ======================================== */
 
-    --background: 0 0% 100%;
-    --foreground: 0 2% 16%;
+    /* Bare HSL triplets: Tailwind wraps them as hsl(var(--x)). The only copy of these;
+       a :root redefinition elsewhere would also beat .dark and pin dark mode light. */
+    --background: 0 0% 100%;           /* white */
+    --foreground: 0 2% 16%;            /* charcoal #2A2828 */
     --card: 0 0% 100%;
     --card-foreground: 0 2% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 2% 16%;
-    --primary: 12 83% 62%;
-    --primary-foreground: 0 2% 16%;
-    --secondary: 38 41% 94%;
-    --secondary-foreground: 0 2% 16%;
-    --muted: 38 41% 94%;
-    --muted-foreground: 20 5% 41%;
-    --accent: 36 33% 92%;
-    --accent-foreground: 0 2% 16%;
-    --destructive: 0 84.2% 60.2%;
+    --popover-foreground: 20 14% 12.2%;
+    --primary: 12 83% 62%;             /* coral #EE6C4D */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 25% 95%;
+    --secondary-foreground: 20 14% 12.2%;
+    --muted: 40 20% 93%;
+    --muted-foreground: 20 8% 45%;
+    --accent: 210 8% 91%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 75% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 35 27% 88%;
-    --input: 35 27% 85%;
+    --border: 40 15% 90%;
+    --input: 40 15% 88%;
     --ring: 12 83% 62%;
     --radius: 0.5rem;
-    --quote-bg: 0 0% 100%;
-    --shadow-soft: 0 1px 10px hsla(0, 0%, 0%, 0.05);
-    --shadow-medium: 0 4px 20px hsla(0, 0%, 0%, 0.08);
-    --shadow-large: 0 10px 40px hsla(0, 0%, 0%, 0.1);
-    --gradient-primary: linear-gradient(135deg, hsl(217, 91%, 60%), hsl(217, 91%, 70%));
-    --gradient-accent: linear-gradient(135deg, hsl(46, 100%, 50%), hsl(46, 100%, 60%));
-    --gradient-subtle: linear-gradient(180deg, hsl(0, 0%, 100%), hsl(210, 40%, 98%));
+    --quote-bg: 30 20% 98%;
+    --shadow-soft: 0 2px 20px hsla(20, 14%, 12%, 0.08);
+    --shadow-medium: 0 8px 40px hsla(20, 14%, 12%, 0.12);
+    --shadow-large: 0 20px 60px hsla(20, 14%, 12%, 0.15);
+    --gradient-primary: linear-gradient(135deg, hsl(218, 100%, 62%), hsl(218, 85%, 70%));
+    --gradient-accent: linear-gradient(135deg, hsl(46, 100%, 52%), hsl(46, 85%, 65%));
+    --gradient-subtle: linear-gradient(180deg, hsl(40, 12%, 97.6%), hsl(40, 15%, 95%));
   }
 }

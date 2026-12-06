@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { usePanels, type PanelId, type Point } from '@/stores/ui/panelsStore';
 import { PANELS } from './panelRegistry';
 import { PanelHeader } from './PanelHeader';
-import { canPin, cardHeight, cardWidth, clamp, dockPoint, PANEL_WIDTH, SNAP_ZONE, translate } from './panelGeometry';
+import { canPin, cardHeight, cardWidth, clamp, dockPoint, maxCardHeight, PANEL_WIDTH, SNAP_ZONE, translate } from './panelGeometry';
 
 export type Leaving = 'close' | 'dock';
 
@@ -26,13 +26,15 @@ export function FloatingPanel({ id, z, leaving, fromDock: fromDockProp }: Props)
   const [dragging, setDragging] = useState(false);
   const [snapping, setSnapping] = useState(false);
   const [, setViewport] = useState(0);
-  const { Body, title } = PANELS[id];
+  const { Body, title, height } = PANELS[id];
+  const auto = height === 'auto';
 
-  const home = clamp(panel.pos ?? { x: 80, y: 16 });
+  const pos = panel.pos ?? { x: 80, y: 16 };
 
   // Captured once, at mount: where the card grew from.
   const [transformOrigin] = useState(() => {
     if (fromDock) return 'right center';
+    const home = clamp(pos);
     if (origin) return `${Math.round(origin.x - home.x)}px ${Math.round(origin.y - home.y)}px`;
     // The bell lives in the sidebar's bottom dock.
     return id === 'notifications' ? 'left bottom' : 'center';
@@ -44,6 +46,14 @@ export function FloatingPanel({ id, z, leaving, fromDock: fromDockProp }: Props)
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // A fit-to-content card can grow when its data lands; re-clamp so it stays on screen.
+  useEffect(() => {
+    if (!auto || !outerRef.current) return;
+    const ro = new ResizeObserver(() => setViewport((n) => n + 1));
+    ro.observe(outerRef.current);
+    return () => ro.disconnect();
+  }, [auto]);
+
   // Owns the wrapper's transform outside React, so drag frames never re-render the body.
   const first = useRef(true);
   // The spot a drag just dropped on; wins over a store value that may not have caught up yet.
@@ -51,6 +61,7 @@ export function FloatingPanel({ id, z, leaving, fromDock: fromDockProp }: Props)
   useLayoutEffect(() => {
     const el = outerRef.current;
     if (!el || dragging) return;
+    const home = clamp(pos, el.offsetHeight);
     const go = (to: Point) => {
       const t = translate(to);
       if (el.style.transform === t) return;
@@ -103,7 +114,7 @@ export function FloatingPanel({ id, z, leaving, fromDock: fromDockProp }: Props)
       // Position first, then drop the drag state, so no render sees the old spot.
       if (snap) setPinned(id, true);
       else {
-        dropped.current = clamp(at);
+        dropped.current = clamp(at, el.offsetHeight);
         moveTo(id, dropped.current.x, dropped.current.y);
       }
       setSnapping(false);
@@ -127,7 +138,7 @@ export function FloatingPanel({ id, z, leaving, fromDock: fromDockProp }: Props)
         ref={outerRef}
         className="panel-float fixed left-0 top-0"
         data-dragging={dragging || undefined}
-        style={{ zIndex: z, width: cardWidth(), height: cardHeight(), pointerEvents: leaving ? 'none' : undefined }}
+        style={{ zIndex: z, width: cardWidth(), height: auto ? undefined : cardHeight(), pointerEvents: leaving ? 'none' : undefined }}
         onPointerDownCapture={() => focus(id)}
         onTransitionEnd={(e) => { if (e.target === e.currentTarget) delete e.currentTarget.dataset.moving; }}
       >
@@ -138,7 +149,7 @@ export function FloatingPanel({ id, z, leaving, fromDock: fromDockProp }: Props)
           data-lifted={dragging || undefined}
           data-leaving={leaving}
           data-enter={fromDock ? 'dock' : undefined}
-          style={{ transformOrigin }}
+          style={{ transformOrigin, maxHeight: auto ? maxCardHeight() : undefined }}
         >
           <PanelHeader id={id} pinned={panel.pinned} onPointerDown={onPointerDown} />
           <Body />

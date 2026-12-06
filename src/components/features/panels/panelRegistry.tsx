@@ -14,6 +14,8 @@ export interface PanelDef {
   Body: ComponentType;
   /** Optional badge beside the title; renders nothing when there's nothing to count. */
   Count?: ComponentType;
+  /** Floating card height: fixed by default; 'auto' fits the content, up to the viewport. */
+  height?: 'auto';
 }
 
 function UnreadCount() {
@@ -27,5 +29,5 @@ function UnreadCount() {
 export const PANELS: Record<PanelId, PanelDef> = {
   notifications: { title: 'Notifications', Icon: Bell, Body: NotificationList, Count: UnreadCount },
   proposals: { title: 'Proposals', Icon: FileText, Body: ProposalsPanelBody },
-  analytics: { title: 'Analytics', Icon: ChartBar, Body: AnalyticsPanelBody },
+  analytics: { title: 'Analytics', Icon: ChartBar, Body: AnalyticsPanelBody, height: 'auto' },
 };

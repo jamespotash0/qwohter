@@ -4,7 +4,8 @@ The migrations only add: new tables, columns, functions and policies. Everything
 they replace (the product catalog, `project_attachments`, `vendors`) is removed
 later by hand with `supabase/cleanup/remove_superseded_tables.sql`, once the new
 frontend is live. So the migrations can go to production ahead of the code, and
-the live `main` frontend keeps working.
+the live `main` frontend keeps working. The one migration that drops tables removes the
+retired AI assistant, which `main` doesn't mount or read.
 
 Below, `$DB_URL` is the production session-mode connection string (port 5432,
 see [NEW_PROJECT_SETUP.md](NEW_PROJECT_SETUP.md)). The project is linked
@@ -48,8 +49,7 @@ supabase db push --dry-run         # must list exactly the files of the push you
 7. `20261203300000_proposal_lock_and_apply_guard.sql`
 8. `20261203300001_proposal_lock_side_doors.sql`
 
-To push only these while the back-office file is in the repo, move
-`20261204100000_back_office.sql` out of `supabase/migrations/` for the push (or
+To push only these while the push 2 files are in the repo, move them out of `supabase/migrations/` for the push (or
 paste the eight files into the SQL editor in order). The live `main` frontend
 keeps working on push 1. The **new** frontend needs push 2 too (the project pages
 read `project_progress`, `project_activity` and `project_notes`), so the order is:
@@ -63,6 +63,7 @@ only); that's the one removal, and it only loosens.
 ### Push 2: back office
 
 9. `20261204100000_back_office.sql`
+10. `20261206100000_drop_legacy_ai_assistant.sql` (drops the `ai_*` tables, their views and functions, and `proposals.ai_last_analyzed_at` / `ai_pending_suggestions_count`)
 
 It copies `project_attachments` rows into `attachments` and leaves the old table
 in place, and links shipment, receipt and site-visit lines to `proposal_lines`.
@@ -80,6 +81,14 @@ supabase functions deploy ask
 supabase functions deploy proposal-setup
 supabase functions deploy proposal-engine
 supabase functions deploy track-shipment   # now reads shipments.project_id
+```
+
+Once `20261206100000_drop_legacy_ai_assistant.sql` is pushed, delete the old AI
+assistant's functions. Nothing calls them, and their tables are gone:
+
+```bash
+supabase functions delete ai-workflow-agent
+supabase functions delete ai-scheduled-analysis
 ```
 
 `supabase/config.toml` sets `verify_jwt = false` for the bid, ask and proposal
@@ -132,12 +141,3 @@ psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/cleanup/remove_superseded_tables.s
 `pg_dump` fails with "no matching tables" for a table production lacks; drop
 that `-t` and re-run. The cleanup copies `project_attachments` again before
 dropping it, so files uploaded through the old frontend in the meantime are kept.
-
-Then retire the old AI assistant. The new frontend never calls it; the old one
-did, which is why this waits until `main` is live:
-
-```bash
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/cleanup/drop_legacy_ai_assistant.sql
-supabase functions delete ai-workflow-agent
-supabase functions delete ai-scheduled-analysis
-```
