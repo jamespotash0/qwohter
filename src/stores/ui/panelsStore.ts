@@ -55,7 +55,8 @@ export const usePanels = create<PanelsState>()(
       show: (id, from) =>
         set((s) => {
           const p = s.panels[id];
-          const pos = p.pos ?? placeNew(s.panels, id, Math.min(560, window.innerHeight - 32));
+          // Opening always starts beside the sidebar, where it animates from; a dragged spot only lasts while it's open.
+          const pos = (p.open && p.pos) || placeNew(s.panels, id, Math.min(560, window.innerHeight - 32));
           return {
             panels: { ...s.panels, [id]: { ...p, open: true, pos } },
             order: raise(s.order, id),

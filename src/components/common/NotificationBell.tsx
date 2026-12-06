@@ -22,9 +22,9 @@ export function useBell() {
       return;
     }
     const r = e.currentTarget.getBoundingClientRect();
-    // Always starts movable, even if it was pinned when last closed.
-    setPinned('notifications', false);
     show('notifications', { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    // Always starts movable, even if it was pinned when last closed.
+    if (pinned) setPinned('notifications', false);
   };
 
   return {
