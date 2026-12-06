@@ -19,7 +19,7 @@ import type { Notification } from '@/lib/types/notifications';
 type Filter = 'all' | 'unread';
 
 const textButton =
-  'rounded-[var(--radius-menu-item)] px-2 py-1 text-xs font-medium text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40';
+  'rounded-[var(--radius-menu-item)] px-2 py-1 text-xs font-medium text-[var(--content-muted-text)] transition-colors hover:bg-gray-100 dark:hover:bg-white/5 hover:text-[var(--content-header-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40';
 
 export function NotificationList() {
   const navigate = useNavigate();
@@ -46,17 +46,17 @@ export function NotificationList() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-2">
-        <div className="inline-flex gap-0.5 rounded-[var(--radius-menu)] bg-[var(--accent-cream)] p-0.5" role="tablist">
+        <div className="inline-flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800" role="tablist">
           {(['all', 'unread'] as Filter[]).map((value) => (
             <button
               key={value}
               role="tab"
               aria-selected={filter === value}
               onClick={() => setFilter(value)}
-              className={`rounded-[var(--radius-menu-item)] px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+              className={`rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors ${
                 filter === value
-                  ? 'bg-[var(--content-bg)] text-[var(--content-header-text)] shadow-[0_1px_2px_rgba(42,40,40,0.08)]'
-                  : 'text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]'
+                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white'
+                  : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
               }`}
             >
               {value}
@@ -88,7 +88,7 @@ export function NotificationList() {
               tabIndex={0}
               onClick={() => openNotification(n)}
               onKeyDown={(e) => { if (e.key === 'Enter') openNotification(n); }}
-              className="group relative flex cursor-pointer items-start gap-3 border-b border-[var(--line)] px-4 py-3 transition-colors last:border-b-0 hover:bg-[var(--accent-cream)] focus-visible:outline-none focus-visible:bg-[var(--accent-cream)]"
+              className="group relative flex cursor-pointer items-start gap-3 border-b border-[var(--line)] px-4 py-3 transition-colors last:border-b-0 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
             >
               {!n.is_read && <span className="absolute left-1.5 top-[18px] h-1.5 w-1.5 rounded-full bg-[var(--brand-coral)]" aria-label="Unread" />}
               <span className="flex-shrink-0">{getNotificationIcon(n.type)}</span>

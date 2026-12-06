@@ -5,7 +5,7 @@ import { usePanels, type PanelId } from '@/stores/ui/panelsStore';
 import { PANELS } from './panelRegistry';
 
 export const iconButton =
-  'flex h-8 w-8 items-center justify-center rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40';
+  'flex h-8 w-8 items-center justify-center rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] transition-colors hover:bg-gray-100 dark:hover:bg-white/5 hover:text-[var(--content-header-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40';
 
 interface Props {
   id: PanelId;
@@ -40,7 +40,7 @@ export function PanelHeader({ id, pinned, tabs, onPointerDown }: Props) {
                 onClick={() => setActiveTab(tab)}
                 className={`flex h-8 items-center gap-1.5 rounded-[var(--radius-menu-item)] px-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40 ${
                   active
-                    ? 'bg-[var(--accent-cream)] font-medium text-[var(--content-header-text)]'
+                    ? 'bg-gray-100 font-medium dark:bg-gray-700 text-[var(--content-header-text)]'
                     : 'text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]'
                 }`}
               >

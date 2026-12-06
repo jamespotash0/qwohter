@@ -10,13 +10,6 @@ import { Button } from '@/components/ui/button';
 import { ListEmptyState } from '@/components/common/ListEmptyState';
 import { StatusChip } from '@/components/common/backoffice';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
@@ -29,11 +22,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { HeadCell, CellText, SearchBox, TableToolbar, TableFooter, RowCheckbox, BulkBar, downloadCsv, mutedDash, typeTone, tableCardClass, tableCardStyle, theadClass, tbodyClass, trClass, tdClass, iconButtonClass, primaryButtonClass } from './tableParts';
-import { Contact, CONTACT_TYPES } from '@/lib/types/contacts';
+import { ContactsFilter } from './ContactsFilter';
+import type { Contact } from '@/lib/types/contacts';
+import { NO_CONTACT_FILTERS, type ContactFilters } from '@/lib/utils/contactFilters';
 import { formatPhoneNumber } from '@/lib/utils/contactUtils';
 import {
   Download,
-  Filter,
   MoreHorizontal,
   Pencil,
   Search,
@@ -46,28 +40,30 @@ import {
 
 interface ContactsTableProps {
   contacts: Contact[];
+  allContacts: Contact[]; // before search and filters
   onEdit: (contact: Contact) => void;
   onDelete: (contactId: string) => void;
   onBulkDelete?: (contactIds: string[]) => void;
   onAddContact?: () => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  filterType: string;
-  onFilterChange: (type: string) => void;
+  filters: ContactFilters;
+  onFiltersChange: (filters: ContactFilters) => void;
   isLoading?: boolean;
   isDeletingBulk?: boolean;
 }
 
 export const ContactsTable = ({
   contacts,
+  allContacts,
   onEdit,
   onDelete,
   onBulkDelete,
   onAddContact,
   searchQuery,
   onSearchChange,
-  filterType,
-  onFilterChange,
+  filters,
+  onFiltersChange,
   isLoading = false,
   isDeletingBulk = false,
 }: ContactsTableProps) => {
@@ -181,7 +177,7 @@ export const ContactsTable = ({
     );
   };
 
-  const hasActiveFilters = searchQuery !== '' || filterType !== 'all';
+  const hasActiveFilters = searchQuery !== '' || filters.types.length > 0 || filters.companies.length > 0;
   // With nothing to manage, New contact lives in the empty state, not the toolbar.
   const noContacts = !isLoading && contacts.length === 0 && !hasActiveFilters;
 
@@ -195,8 +191,8 @@ export const ContactsTable = ({
     clearSelection();
     setPage(0);
   };
-  const changeFilter = (t: string) => {
-    onFilterChange(t);
+  const changeFilters = (next: ContactFilters) => {
+    onFiltersChange(next);
     clearSelection();
     setPage(0);
   };
@@ -224,18 +220,7 @@ export const ContactsTable = ({
           />
         ) : (
           <>
-            <Select value={filterType} onValueChange={changeFilter}>
-              <SelectTrigger className="w-[150px] h-9 text-[13.5px]">
-                <Filter className="w-4 h-4 mr-2 text-gray-400" />
-                <SelectValue placeholder="Filter by type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                {CONTACT_TYPES.map(type => (
-                  <SelectItem key={type} value={type}>{type}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ContactsFilter contacts={allContacts} filters={filters} onChange={changeFilters} />
             <Button
               variant="outline"
               size="sm"
@@ -268,7 +253,7 @@ export const ContactsTable = ({
               className="h-9"
               onClick={() => {
                 changeSearch('');
-                changeFilter('all');
+                changeFilters(NO_CONTACT_FILTERS);
               }}
             >
               <X className="w-4 h-4 mr-2" />

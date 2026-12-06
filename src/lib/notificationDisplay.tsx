@@ -28,16 +28,16 @@ const ICONS: Partial<Record<Notification['type'], { Icon: Icon; tone: string }>>
 };
 
 const TONE: Record<string, string> = {
-  neutral: 'bg-[var(--accent-cream)] text-[var(--content-muted-text)]',
-  good: 'bg-[var(--status-won-bg)] text-[var(--status-won-text)]',
-  bad: 'bg-[var(--status-lost-bg)] text-[var(--status-lost-text)]',
+  neutral: 'text-[var(--content-muted-text)]',
+  good: 'text-[var(--status-won-text)]',
+  bad: 'text-[var(--status-lost-text)]',
 };
 
 export function getNotificationIcon(type: Notification['type']) {
   const { Icon, tone } = ICONS[type] ?? { Icon: Bell, tone: 'neutral' };
   return (
-    <span className={`flex h-7 w-7 items-center justify-center rounded-[var(--radius-menu)] ${TONE[tone]}`}>
-      <Icon size={15} weight="bold" />
+    <span className={`flex h-5 w-5 items-center justify-center ${TONE[tone]}`}>
+      <Icon size={18} />
     </span>
   );
 }

@@ -21,6 +21,7 @@ import { useContacts, useDeleteContact, useBulkDeleteContacts } from '@/hooks/us
 import { useCurrentOrganization } from '@/hooks/queries';
 import { useUser } from '@/auth';
 import type { Contact } from '@/lib/types/contacts';
+import { matchesContactFilters, NO_CONTACT_FILTERS } from '@/lib/utils/contactFilters';
 
 export default function ContactsPage() {
   const user = useUser();
@@ -36,7 +37,7 @@ export default function ContactsPage() {
     setSearchParams(next === 'company' ? { type: 'company' } : {}, { replace: true });
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState<string>('all');
+  const [filters, setFilters] = useState(NO_CONTACT_FILTERS);
 
   const [showContactDialog, setShowContactDialog] = useState(false);
   const [editingContact, setEditingContact] = useState<Contact | undefined>(undefined);
@@ -54,12 +55,9 @@ export default function ContactsPage() {
         contact.emails.some(email => email.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (contact.company_name?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
 
-      // Type filter
-      const matchesType = filterType === 'all' || contact.contact_type === filterType;
-
-      return matchesSearch && matchesType;
+      return matchesSearch && matchesContactFilters(contact, filters);
     });
-  }, [contacts, searchQuery, filterType]);
+  }, [contacts, searchQuery, filters]);
 
   const handleAddContact = () => {
     setEditingContact(undefined);
@@ -139,14 +137,15 @@ export default function ContactsPage() {
       ) : (
       <ContactsTable
         contacts={filteredContacts}
+        allContacts={contacts}
         onEdit={handleEditContact}
         onDelete={handleDeleteContact}
         onBulkDelete={handleBulkDelete}
         onAddContact={handleAddContact}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        filterType={filterType}
-        onFilterChange={setFilterType}
+        filters={filters}
+        onFiltersChange={setFilters}
         isLoading={isLoading}
         isDeletingBulk={bulkDeleteContacts.isPending}
       />
