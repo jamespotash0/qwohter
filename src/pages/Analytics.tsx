@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { PageContent } from "@/components/common/layout";
+import { OpenAsPanelButton } from "@/components/features/panels/OpenAsPanelButton";
 import { FileText } from "lucide-react";
 import { useProposals } from "@/hooks/queries/useProposals";
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
@@ -38,6 +39,7 @@ const Analytics = () => {
     <PageContent
       title="Analytics"
       showPageHeader={true}
+      headerActions={<OpenAsPanelButton id="analytics" tooltip />}
     >
       {proposalsLoading ? (
         <div className="flex flex-col items-center justify-center py-20">

@@ -25,6 +25,8 @@ import { trackEvent } from "@/lib/analytics";
 import { SidebarBrand } from "./SidebarBrand";
 import { SidebarAccount } from "./SidebarAccount";
 import { SLIDE, LAST_APP_PATH } from "./sidebarMotion";
+import { OpenAsPanelButton } from "@/components/features/panels/OpenAsPanelButton";
+import type { PanelId } from "@/stores/ui/panelsStore";
 
 interface MenuItem {
   title: string;
@@ -32,6 +34,8 @@ interface MenuItem {
   icon: React.ComponentType<any>;
   path: string;
   roles: string[];
+  /** Pages that can also open as a side panel. */
+  panel?: PanelId;
 }
 
 interface MenuGroup {
@@ -60,7 +64,7 @@ const menuGroups: MenuGroup[] = [
   {
     label: "Pipeline",
     items: [
-      { title: "Proposals", icon: FileText, path: "/proposals", roles: ALL_ROLES },
+      { title: "Proposals", icon: FileText, path: "/proposals", roles: ALL_ROLES, panel: "proposals" },
       // A won proposal becomes a job: freight, crews and billing hang off it.
       { title: "Projects", icon: Kanban, path: "/project-board", roles: ALL_ROLES },
     ],
@@ -77,7 +81,7 @@ const menuGroups: MenuGroup[] = [
     items: [
       { title: "Contacts", icon: AddressBook, path: "/contacts", roles: ALL_ROLES },
       // Forms hidden: AI is replacing the wizard. /forms still works; proposal creation links there.
-      { title: "Analytics", icon: ChartBar, path: "/analytics", roles: ALL_ROLES },
+      { title: "Analytics", icon: ChartBar, path: "/analytics", roles: ALL_ROLES, panel: "analytics" },
     ],
   },
 ];
@@ -221,6 +225,13 @@ export function AppSidebar({ onLogout }: { onLogout: () => void }) {
                         {item.title}
                       </span>
                     </SidebarMenuButton>
+                    {/* A sibling, not a child: a button can't sit inside the row's button. */}
+                    {item.panel && !isCollapsed && (
+                      <OpenAsPanelButton
+                        id={item.panel}
+                        className="absolute right-1 top-1 opacity-0 focus-visible:opacity-100 group-hover/menu-item:opacity-100"
+                      />
+                    )}
                   </SidebarMenuItem>
                 );
               })}
