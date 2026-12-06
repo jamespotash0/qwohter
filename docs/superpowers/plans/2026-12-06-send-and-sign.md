@@ -100,7 +100,9 @@ Rules:
 
 **Interfaces (produces):**
 - `printDocument(body: string, title: string): string`: a complete HTML document with the print stylesheet (US Letter, 0.6in margins, repeating table headers, rows and the signature block never split, headings kept with what follows, page numbers).
-- `hasSignatureMarker(html: string): boolean`: true when one text run contains `Signature` followed by at least four underscores, which is what `scanPdfForSignatureMarkers` looks for.
+- `printDocument` also rewrites the customer's signature line into one normalized line of its own (`Signature: ____ Date: ____`, fixed length, no wrapping, no inherited text styles), inside a wrapper that keeps the closing block on one page whatever it is named. The customer's line is the last marker that isn't labelled as the seller's (dealer, contractor, seller, company, submitted by, or the dealer's own name). Only the blank's formatting changes, never the words around it.
+- `hasSignatureMarker(html: string): boolean`: true exactly when `printDocument` would find a customer line to normalize, entities such as `&#95;` included. So a yes here is always found by `scanPdfForSignatureMarkers` in the finished PDF.
+- Nothing is ever clipped: long words wrap, over-wide tables are scaled to fit, and one that would fall below a readable size gets a 422 naming the problem.
 - `POST /api/render-pdf` body `{ html: string }`, header `x-render-secret`. 401 on a missing, unset or wrong secret (constant-time compare), 413 over 2 MB, 504 after 30 s, else `application/pdf`.
 - The page renders with JavaScript off and every network request blocked except `data:` URLs, because the HTML includes text a model wrote and the function runs on our infrastructure.
 
@@ -119,7 +121,7 @@ Order inside `send-quote`:
 2. Recompute blockers on the server with `bidBlockers` and compare live lines with the version (`diffVersions`); 409 `{ error, issues }` if anything is open.
 3. Load render `renderId`; 409 `The document changed. Look it over again before sending.` unless it is the newest one for this version and variation. What the dealer looked at is what goes out.
 4. Rebuild HTML from the stored template and view; 422 `Your closing text has no signature line. Add one in Settings → Proposals.` without a marker.
-5. `printDocument` → `PDF_RENDER_URL` with `PDF_RENDER_SECRET` → scan → prepare → hash → upload to the private `proposal-documents` bucket. 422 if the scan can't find the marker in the finished PDF. Store the path, never a public URL.
+5. `prepareUnsignedPdf` erases only the normalized marker, never the text or borders around it, for quote sends; legacy sends keep today's behaviour. `printDocument` → `PDF_RENDER_URL` with `PDF_RENDER_SECRET` → scan → prepare → hash → upload to the private `proposal-documents` bucket. 422 if the scan can't find the marker in the finished PDF. Store the path, never a public URL.
 6. `record_quote_send`. If it raises or returns `is_new = false`, delete the PDF just uploaded.
 7. Email the link (also when `is_new = false`: that is a retry), log `Sent` activity. An email failure is reported, not thrown.
 - The link's origin is `APP_URL`; a localhost origin from the request is accepted only when `APP_URL` is itself localhost. `message` is escaped. Email is validated. One caller can send at most 20 an hour per organization (count recent tokens).
