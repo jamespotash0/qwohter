@@ -156,7 +156,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `manage-seats` | Seat-based billing | `STRIPE_SECRET_KEY` |
 | `sync-stripe-quantities` | Sync seat counts | `STRIPE_SECRET_KEY` |
 | `ip-tracking` | Rate limiting IP detection | _(none)_ |
-| `dev-impersonate` | Dev-only user impersonation | _(none)_ |
+| `dev-impersonate` | Dev-only user impersonation. Local only: never deploy it, it signs in as any user | `DEV_IMPERSONATE_SECRET` |
 | `export-proposal-pdf` | PDF generation | _(none)_ |
 | `proposal-engine` | AI-written proposal documents (draft, patch, refill) | `ANTHROPIC_API_KEY` |
 | `bid-ingest` | Extract lines from uploaded bid quote files | `ANTHROPIC_API_KEY` |

@@ -60,7 +60,7 @@ memberships
 proposals
 ├── id (uuid, PK)
 ├── organization_id (FK)
-├── proposal_number (e.g., "SR-1005.2")
+├── proposal_number (e.g., "SR-1005.2"; unique per organization)
 ├── form_id (FK → forms)
 ├── form_data (JSONB - all form fields)
 ├── status ('Draft' | 'Submitted' | 'Won' | 'Rejected' | 'Pending Approval')

@@ -64,6 +64,7 @@ only); that's the one removal, and it only loosens.
 
 9. `20261204100000_back_office.sql`
 10. `20261206100000_drop_legacy_ai_assistant.sql` (drops the `ai_*` tables, their views and functions, and `proposals.ai_last_analyzed_at` / `ai_pending_suggestions_count`)
+11. `20261206200000_proposal_numbers_per_org.sql` (proposal numbers unique per organization, not globally; fixes the `is_on_board` trigger)
 
 It copies `project_attachments` rows into `attachments` and leaves the old table
 in place, and links shipment, receipt and site-visit lines to `proposal_lines`.
