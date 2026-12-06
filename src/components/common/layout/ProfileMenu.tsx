@@ -64,11 +64,9 @@ export function ProfileMenu({ onLogout, trigger, side = "bottom", align = "end",
         <div className="flex items-center gap-3 px-2 py-2">
           <AccountAvatar initials={initials} size={36} />
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-baseline gap-1.5 min-w-0">
               <p className="text-sm font-medium truncate">{name}</p>
-              <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md text-xs font-medium uppercase tracking-wide bg-[var(--content-table-row-selected)] text-[var(--sidebar-icon-active)]">
-                {roleLabel}
-              </span>
+              <span className="flex-shrink-0 text-xs font-medium text-[var(--sidebar-icon-active)]">{roleLabel}</span>
             </div>
             <p className="text-xs text-[var(--content-muted-text)] truncate">{email}</p>
           </div>

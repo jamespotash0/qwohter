@@ -13,7 +13,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runAsk, ASK_MODEL } from '../_shared/ask/run.ts';
 import type { AskDeps } from '../_shared/ask/run.ts';
 import { READ_NAMES } from '../_shared/ask/tools.ts';
-import { bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeProject, shapeProposal, shapeWork } from '../_shared/ask/read.ts';
+import { bidStats, bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeProject, shapeProposal, shapeWork } from '../_shared/ask/read.ts';
 import { costUsd } from '../_shared/proposal-engine/generate.ts';
 import type { Usage } from '../_shared/bid/ingest.ts';
 
@@ -84,6 +84,14 @@ function readTools(db: Client, org: string) {
       const bids = cap(rows(await q.order('created_at', { ascending: false }).limit(25)));
       const totals = await currentTotals(db, bids);
       return bids.map((b) => shapeBid(b, totals.get(b.current_version_id) ?? null));
+    },
+
+    async bid_stats(i) {
+      if (!isDate(i.since)) throw new Error('since must be an ISO date');
+      // ponytail: 2000 rows in memory; move to a SQL count if an org outgrows it.
+      const bids = rows(await db.from('proposals').select('status, submitted_at, won_at, rejected_at')
+        .eq('organization_id', org).eq('flow', QUOTE).limit(2000));
+      return bidStats(bids, i.since.slice(0, 10));
     },
 
     async get_bid(i) {

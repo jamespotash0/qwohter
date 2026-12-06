@@ -281,7 +281,7 @@ All tables: RLS on, `is_active_member(auth.uid(), organization_id)` for read/wri
 | Item | Evidence | Action |
 |---|---|---|
 | `quotes` table (old wizard: `wall_details`, `labor_details`) | No `.from('quotes')` in `src/` or functions | Drop |
-| `parse-quote` edge function and `src/services/proposalImport/openAIParser.ts` | Old generic extractor, replaced by `bid-ingest` | Delete after `bid-ingest` ships |
+| `parse-quote` edge function and `src/services/proposalImport/openAIParser.ts` | Old generic extractor, replaced by `bid-ingest` | Deleted 2026-12-06 |
 | `prototypes/proposal-engine/` (early engine prototype) | Superseded by the real engine; the wizard/library prototype was never brought onto this branch | Delete in Sprint 6 |
 | `docs/plans/WALL_CONFIGURATOR_PLAN.md`, `AI_TEMPLATE_AUTHORING_PLAN.md` | Superseded | Delete; update CLAUDE.md index |
 

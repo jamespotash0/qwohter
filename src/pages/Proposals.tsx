@@ -24,7 +24,6 @@ import { createBid } from '@/services/bidsService';
 import { toast } from '@/components/ui/sonner';
 import { PageContent } from '@/components/common/layout';
 import { EnhancedProposalsTable } from '@/components/features/proposals/table/EnhancedProposalsTable';
-import { ImportProposalDialog } from '@/components/features/proposals/import';
 import { groupProposalsByVersion } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
 import { sendProposalToProjectBoard } from '@/services/proposalsService';
@@ -101,7 +100,6 @@ export default function Proposals() {
 
   // Local state
   const [showArchived, setShowArchived] = useState(false);
-  const [showImportDialog, setShowImportDialog] = useState(false);
   const [approvalDialog, setApprovalDialog] = useState<{
     open: boolean;
     proposalIds: string[];
@@ -523,7 +521,6 @@ export default function Proposals() {
             onStatusChange={handleStatusChange}
             onCreateVersion={handleCreateVersion}
             onCreateProposal={startProposal}
-            onImportProposal={() => setShowImportDialog(true)}
             onArchiveProposal={showArchived ? undefined : handleArchiveProposal}
             onUnarchiveProposal={showArchived ? handleUnarchiveProposal : undefined}
             showArchived={showArchived}
@@ -543,11 +540,6 @@ export default function Proposals() {
           </div>
         </>
       )}
-
-      <ImportProposalDialog
-        open={showImportDialog}
-        onOpenChange={setShowImportDialog}
-      />
 
       <ApprovalRequestDialog
         open={approvalDialog.open}

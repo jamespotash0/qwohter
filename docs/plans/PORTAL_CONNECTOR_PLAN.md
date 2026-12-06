@@ -16,7 +16,7 @@ The dealer logs into portals normally. Qwohter never holds a manufacturer passwo
 
 | Need | Already here |
 |---|---|
-| Document → products, pricing, client | `parse-quote` edge function, called by proposal import (`src/services/proposalImport/openAIParser.ts`) |
+| Document → products, pricing, client | `bid-ingest` edge function (`parse-quote` and proposal import were removed 2026-12-06) |
 | Document → configurable products with options and price breakdown | `ai-product-extraction`, called by `src/services/productExtraction.ts` |
 | Flexible product fields | `Product.rawData` is free-form. Keep whatever the document says; don't drop unknown keys |
 | Tolerant field lookup | `findFieldValue` in `productHelpers.ts` |

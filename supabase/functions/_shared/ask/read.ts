@@ -59,3 +59,18 @@ export const shapeWork = (w: R) => ({
 
 // Escapes characters that break a PostgREST or() filter or an ilike pattern.
 export const likePattern = (q: string) => `%${q.replace(/[%_\\,()*]/g, ' ').trim()}%`;
+
+// Counts since a date, by when each step happened; win rate is won over decided (won + lost).
+export function bidStats(bids: R[], since: string) {
+  const after = (d: unknown) => typeof d === 'string' && d >= since;
+  const won = bids.filter((b) => after(b.won_at)).length;
+  const lost = bids.filter((b) => after(b.rejected_at)).length;
+  return {
+    since,
+    sent: bids.filter((b) => after(b.submitted_at)).length,
+    won, lost,
+    win_rate_display: won + lost ? `${Math.round((won / (won + lost)) * 100)}%` : null,
+    out_with_customer_now: bids.filter((b) => b.status === 'Submitted').length,
+    in_draft_now: bids.filter((b) => b.status === 'Draft').length,
+  };
+}

@@ -18,14 +18,15 @@ function useFade() {
 
 const BellRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button"> & { unread: number }>(
   ({ unread, ...props }, ref) => {
-    const fade = useFade();
+    const { state } = useSidebar();
+    // Expanded: a square button beside the account card. Collapsed: a full row above the avatar, icon on the rail axis.
+    const shape = state === "collapsed" ? `${ROW} pl-[15px]` : `${ROW} order-last w-10 flex-shrink-0 justify-center`;
     return (
       <button
         ref={ref}
         type="button"
         aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
-        // Icon left inset keeps the bell centred on the rail's 32px axis, like the nav icons.
-        className={`${ROW} pl-[15px]`}
+        className={shape}
         {...props}
       >
         <span className="relative flex-shrink-0">
@@ -34,12 +35,6 @@ const BellRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">
             <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[var(--brand-coral)] ring-2 ring-[var(--sidebar-bg)]" />
           )}
         </span>
-        <span className={`flex-1 text-sm tracking-tight whitespace-nowrap ${SLIDE} ${fade}`}>Notifications</span>
-        {unread > 0 && (
-          <span className={`rounded-full bg-[var(--brand-coral)] px-1.5 text-xs font-medium leading-5 text-white tabular-nums ${SLIDE} ${fade}`}>
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
       </button>
     );
   }
@@ -51,11 +46,11 @@ const AccountRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"butto
   const { name, initials, roleLabel } = useAccountSummary();
   return (
     // 28px avatar centred on the 32px axis: 15 + 18/2 - 28/2 = 10px inset.
-    <button ref={ref} type="button" aria-label="Account menu" className={`${ROW} h-12 pl-[10px]`} {...props}>
+    <button ref={ref} type="button" aria-label="Account menu" className={`${ROW} h-12 min-w-0 flex-1 pl-[10px]`} {...props}>
       <AccountAvatar initials={initials} size={28} />
       <span className={`min-w-0 flex-1 leading-tight ${SLIDE} ${fade}`}>
         <span className="block truncate text-sm font-medium text-[var(--sidebar-nav-text-hover)]">{name}</span>
-        <span className="block truncate text-xs text-[var(--sidebar-nav-text)]">{roleLabel}</span>
+        <span className="block truncate text-xs text-[var(--sidebar-nav-text)] opacity-80">{roleLabel}</span>
       </span>
     </button>
   );
@@ -63,8 +58,9 @@ const AccountRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"butto
 AccountRow.displayName = "AccountRow";
 
 export function SidebarAccount({ onLogout, onMenuOpenChange }: { onLogout: () => void; onMenuOpenChange: (open: boolean) => void }) {
+  const { state } = useSidebar();
   return (
-    <div className="flex flex-col gap-1 px-2 pb-3 pt-2">
+    <div className={`flex gap-1 px-2 pb-3 pt-2 ${state === "collapsed" ? "flex-col" : "items-center"}`}>
       <NotificationBell side="right" align="end" onOpenChange={onMenuOpenChange} trigger={(unread) => <BellRow unread={unread} />} />
       <ProfileMenu onLogout={onLogout} side="right" align="end" onOpenChange={onMenuOpenChange} trigger={<AccountRow />} />
     </div>

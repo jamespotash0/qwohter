@@ -17,6 +17,16 @@ export const PROPOSAL_STATUS_TONES: Record<string, Tone> = {
   Rejected: 'danger',
 };
 
+// One menu row: the status's colour dot and its name. Shared with the bulk-selection bar.
+export function StatusOption({ status }: { status: string }) {
+  return (
+    <>
+      <span className={cn('h-2 w-2 rounded-full', TONE_SOLID[PROPOSAL_STATUS_TONES[status] ?? 'neutral'])} />
+      <span className="flex-1">{status}</span>
+    </>
+  );
+}
+
 interface ProposalStatusMenuProps {
   status: string;
   options: string[];
@@ -40,20 +50,12 @@ export function ProposalStatusMenu({ status, options, onChange }: ProposalStatus
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40" onClick={e => e.stopPropagation()}>
-        {options.map(option => {
-          const tone = PROPOSAL_STATUS_TONES[option] ?? 'neutral';
-          return (
-            <DropdownMenuItem
-              key={option}
-              onSelect={() => option !== status && onChange(option)}
-              className="gap-2"
-            >
-              <span className={cn('h-2 w-2 rounded-full', TONE_SOLID[tone])} />
-              <span className="flex-1">{option}</span>
-              {option === status && <Check className="h-4 w-4 text-gray-500" />}
-            </DropdownMenuItem>
-          );
-        })}
+        {options.map(option => (
+          <DropdownMenuItem key={option} onSelect={() => option !== status && onChange(option)} className="gap-2">
+            <StatusOption status={option} />
+            {option === status && <Check className="h-4 w-4 text-gray-500" />}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
