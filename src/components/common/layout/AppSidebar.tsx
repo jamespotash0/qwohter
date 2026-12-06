@@ -20,11 +20,11 @@ import {
 } from "@/components/ui/sidebar";
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { useUser } from "@/auth";
-import { useMemo, useCallback, useRef } from "react";
+import { useMemo, useCallback, useRef, useEffect } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { SidebarBrand } from "./SidebarBrand";
 import { SidebarAccount } from "./SidebarAccount";
-import { SLIDE } from "./sidebarMotion";
+import { SLIDE, LAST_APP_PATH } from "./sidebarMotion";
 
 interface MenuItem {
   title: string;
@@ -111,6 +111,11 @@ export function AppSidebar({ onLogout }: { onLogout: () => void }) {
   const isCollapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Settings' Back button returns here.
+  useEffect(() => {
+    try { sessionStorage.setItem(LAST_APP_PATH, location.pathname + location.search); } catch { /* private mode */ }
+  }, [location.pathname, location.search]);
 
   const handleNavigate = useCallback((path: string, title: string, event?: React.MouseEvent) => {
     event?.preventDefault();

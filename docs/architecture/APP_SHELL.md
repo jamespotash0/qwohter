@@ -32,6 +32,10 @@ menu renders outside it and moving into the menu would otherwise collapse it.
 0.5rem on desktop. Pages that size to the viewport use
 `calc(100dvh - var(--shell-top) - <their own padding>)`, never a hard-coded bar height.
 
+On `/settings` the app sidebar is replaced by `SettingsSidebar`: a Back button
+(returns to the last non-settings page, kept in sessionStorage by `AppSidebar`),
+a Settings title, and the grouped sections.
+
 The content panel is rounded on the **top-left corner only** so it meets the
 sidebar with a soft edge and runs flush against the window elsewhere.
 
