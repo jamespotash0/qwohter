@@ -414,7 +414,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           : '';
 
         return (
-          <div className="flex items-center gap-1.5 group/versions">
+          <div className="flex items-center gap-1.5 whitespace-nowrap group/versions">
             {/* Expired indicator - only show for single proposals (version groups show on children) */}
             {!hasMultipleVersions && isExpired && (
               <TooltipProvider>
@@ -442,9 +442,10 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               </TooltipProvider>
             )}
             <div>
-              <div className="tabular-nums text-sm font-medium text-[var(--content-header-text)]">
+              {/* The keyboard's way in; the click itself is handled by the row. */}
+              <button type="button" className="block rounded-sm tabular-nums text-sm font-medium text-[var(--content-header-text)] outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {displayNumber}
-              </div>
+              </button>
               {!proposal.source && <div className="text-xs text-[var(--content-muted-text)]">Legacy</div>}
             </div>
             {bidVariations > 0 && (
@@ -454,7 +455,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                 title={isExpanded ? 'Collapse variations' : `Show ${bidVariations} variations`}
               >
                 <ChevronRight className={`w-3 h-3 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
-                <span className="hover:underline">{bidVariations} variations</span>
+                <span className="hover:underline">{bidVariations} {bidVariations === 1 ? 'variation' : 'variations'}</span>
               </button>
             )}
             {hasMultipleVersions && versionGroup && (
@@ -473,7 +474,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           </div>
         );
       },
-      size: 132,
+      size: 190, // number and "2 variations" on one line
       enableSorting: true,
     }),
     columnHelper.accessor('project_name', {
@@ -635,27 +636,15 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const hasMultipleVersions = groupInfo?.hasMultipleVersions || false;
         const isArchived = proposal.archived;
 
-        if (proposal.source === 'bid') {
-          return (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="h-8 w-8 p-0 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
-                  <MoreHorizontal className="h-4 w-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => onEditProposal(proposal)}>
-                  <Edit3 className="mr-2 h-4 w-4" /> Open
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          );
-        }
+        // Clicking the row opens it, which is all a quote proposal's menu offered.
+        if (proposal.source === 'bid') return null;
 
         return (
+          // Menu clicks bubble here even from its portal; they must not also open the row.
+          <div onClick={e => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="h-8 w-8 p-0 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
+              <button aria-label="Proposal actions" className="h-8 w-8 p-0 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors">
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
@@ -724,6 +713,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         );
       },
       size: 60,
@@ -731,9 +721,13 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
     }),
   ], [proposalGroups, proposalToGroupMap, expanded, versionSelection, handleStatusChangeWithConfirm, onEditProposal, onCreateVersion, onArchiveProposal, onUnarchiveProposal, handleSendToBoard, handleRemoveFromBoard, userRole, onApproveProposal, onManageReminders]);
 
+  // Only legacy proposals have row actions, so a list without any drops the column.
+  const hasLegacy = displayProposals.some(p => p.source !== 'bid');
+  const shownColumns = useMemo(() => (hasLegacy ? columns : columns.filter(c => c.id !== 'actions')), [columns, hasLegacy]);
+
   const table = useReactTable({
     data: displayProposals,
-    columns,
+    columns: shownColumns,
     state: { sorting, globalFilter, columnVisibility, columnSizing, rowSelection, pagination },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
@@ -939,20 +933,24 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                   const versionGroup = proposalToGroupMap.get(proposal.id);
                   const baseNumber = groupKey(proposal);
                   const isExpanded = expanded[baseNumber];
+                  // A version group has no single proposal to open, so it unfolds instead.
+                  const openRow = () => (versionGroup?.hasMultipleVersions ? toggleExpandedRow(baseNumber) : onEditProposal(proposal));
 
                   return (
                     <React.Fragment key={row.id}>
                       {/* Main Row */}
                       <tr
-                        className={`group transition-colors ${rowHeight} hover:bg-[var(--content-table-row-hover)] ${proposal.source === 'bid' ? 'cursor-pointer' : ''}`}
-                        onClick={proposal.source === 'bid' ? () => onEditProposal(proposal) : undefined}
+                        className={`group transition-colors ${rowHeight} hover:bg-[var(--content-table-row-hover)] cursor-pointer`}
+                        onClick={openRow}
                       >
                         {row.getVisibleCells().map((cell) => {
                           const isSelectColumn = cell.column.id === 'select';
                           const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
                           const columnBorder = '';
                           return (
-                            <td key={cell.id} className={`${columnPadding} ${paddingY} text-sm ${columnBorder}`} style={{ width: cell.column.getSize() }}>
+                            <td key={cell.id} className={`${columnPadding} ${paddingY} text-sm ${columnBorder}`} style={{ width: cell.column.getSize() }}
+                              // A near miss on the checkbox shouldn't open the proposal.
+                              onClick={isSelectColumn ? e => e.stopPropagation() : undefined}>
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}
                             </td>
                           );

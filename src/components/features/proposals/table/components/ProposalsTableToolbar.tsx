@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Proposal } from "@/services/proposalsService";
 import { trackEvent } from '@/lib/analytics';
+import { BulkBar, bulkButtonClass } from '@/components/features/contacts/tableParts';
 import { StatusOption } from './ProposalStatusMenu';
 
 interface ProposalsTableToolbarProps {
@@ -76,21 +77,16 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   return (
     <>
       {hasSelections && (
-        <div className="flex items-center gap-3 h-10 px-3 rounded-md border border-[var(--line)] bg-[var(--accent-cream)]">
-          <div className="text-sm font-medium text-[var(--content-header-text)]">
-            {totalSelected} proposal{totalSelected > 1 ? 's' : ''} selected
-            {versionOnlyIds.length > 0 && (
-              <span className="text-xs text-muted-foreground ml-2">
-                ({selectedMainRows} main + {versionOnlyIds.length} version{versionOnlyIds.length > 1 ? 's' : ''})
-              </span>
-            )}
-          </div>
-
+        <BulkBar
+          count={totalSelected}
+          detail={versionOnlyIds.length > 0 ? `${selectedMainRows} main, ${versionOnlyIds.length} version${versionOnlyIds.length > 1 ? 's' : ''}` : undefined}
+          onClear={resetSelections}
+        >
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="border-[var(--line)] bg-transparent text-[var(--content-header-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] px-3">
+              <Button variant="outline" size="sm" className={bulkButtonClass}>
                 Change Status
-                <ChevronDown className="w-3 h-3 ml-1" />
+                <ChevronDown className="h-4 w-4 text-[var(--content-muted-text)]" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-40">
@@ -113,12 +109,12 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="border-[var(--line)] bg-transparent text-[var(--content-header-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] px-3">
+              <Button variant="outline" size="sm" className={bulkButtonClass}>
                 More Actions
-                <ChevronDown className="w-3 h-3 ml-1" />
+                <ChevronDown className="h-4 w-4 text-[var(--content-muted-text)]" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
+            <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => {
                 if (onExportCSV) {
                   const allSelected = [
@@ -167,7 +163,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </BulkBar>
       )}
 
       {!hasSelections && (
