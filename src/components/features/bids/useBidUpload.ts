@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { createBid, uploadBidFiles, type Bid, type UploadResult } from '@/services/bidsService';
+import { fileTitle, NEW_PROPOSAL } from '@shared/bid/jobName.ts';
 import { bidKeys } from '@/hooks/queries/useBids';
 
 // bid_number mirrors proposal_number for the dashboard thread, which still reads it.
@@ -27,7 +28,7 @@ export function useBidUpload(orgId: string | null | undefined, bid?: Pick<Bid, '
     setCreated(null);
     let newBid: Bid | undefined;
     try {
-      if (!bid) newBid = await createBid(orgId!, (files[0]?.name ?? 'New proposal').replace(/\.[^.]+$/, ''));
+      if (!bid) newBid = await createBid(orgId!, files[0] ? fileTitle(files[0].name) : NEW_PROPOSAL);
       const res = await uploadBidFiles(bid ?? newBid!, files, variationId);
       setResults(res);
       qc.invalidateQueries({ queryKey: bidKeys.all });

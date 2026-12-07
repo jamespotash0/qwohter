@@ -1,11 +1,13 @@
 /** About the whole proposal: what it is, where it stands, and getting it out. */
 
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, DownloadSimple, PaperPlaneTilt } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 
 interface Props {
   title: string;
+  /** Click the title to change it. Left out once the proposal can't be renamed. */
+  rename?: (name: string) => Promise<unknown>;
   /** Number and customer. */
   detail: string;
   onBack: () => void;
@@ -14,7 +16,47 @@ interface Props {
   send?: { again: boolean; run: () => void };
 }
 
-export function EditorHeader({ title, detail, onBack, status, download, send }: Props) {
+const titleClass = 'text-base font-semibold leading-6 text-[var(--content-header-text)]';
+
+function Title({ title, rename }: Pick<Props, 'title' | 'rename'>) {
+  const [text, setText] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Enter saves, and then the field closing blurs it.
+  const saving = useRef(false);
+  if (!rename) return <h1 className={`truncate ${titleClass}`}>{title}</h1>;
+  if (text === null) {
+    return (
+      <h1 className="flex min-w-0">
+        <button type="button" aria-label={`Rename ${title}`} title="Rename" onClick={() => setText(title)} className={`-mx-1 truncate rounded px-1 hover:bg-[var(--accent-cream)] ${titleClass}`}>{title}</button>
+      </h1>
+    );
+  }
+  const close = () => { setText(null); setError(null); };
+  async function save() {
+    if (saving.current) return;
+    const name = text!.trim();
+    if (!name || name === title) return close();
+    saving.current = true;
+    try {
+      await rename!(name);
+      close();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The name wasn't saved. Try again.");
+    } finally {
+      saving.current = false;
+    }
+  }
+  return (
+    <>
+      <input autoFocus aria-label="Proposal name" value={text} maxLength={120} onFocus={e => e.target.select()} onChange={e => setText(e.target.value)} onBlur={() => void save()}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void save(); if (e.key === 'Escape') close(); }}
+        className={`-mx-1 block w-72 max-w-full rounded bg-transparent px-1 outline-none ring-1 ring-ring ${titleClass}`} />
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+    </>
+  );
+}
+
+export function EditorHeader({ title, rename, detail, onBack, status, download, send }: Props) {
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--line)] px-4 py-2">
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -22,7 +64,7 @@ export function EditorHeader({ title, detail, onBack, status, download, send }: 
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold leading-6 text-[var(--content-header-text)]">{title}</h1>
+          <Title title={title} {...(rename ? { rename } : {})} />
           <p className="truncate whitespace-nowrap text-xs tabular-nums text-[var(--content-muted-text)]">{detail}</p>
         </div>
         <div className="shrink-0">{status}</div>

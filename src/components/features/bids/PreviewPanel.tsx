@@ -28,8 +28,6 @@ interface Props {
   blocks: Block[];
   onPart: (b: Block | null) => void;
   onBlocks: (b: Block[]) => void;
-  /** Opens the file picker. */
-  onUpload: () => void;
   /** Puts the cursor in the message box. */
   onAsk: () => void;
 }
@@ -38,7 +36,7 @@ const Message = ({ children }: { children: ReactNode }) => (
   <div className="mx-auto max-w-md space-y-4 px-4 py-16 text-center text-sm text-[var(--content-muted-text)]">{children}</div>
 );
 
-export function PreviewPanel({ bid, doc, variationId, versionId, versions, hasLines, priced, active, part, blocks, onPart, onBlocks, onUpload, onAsk }: Props) {
+export function PreviewPanel({ bid, doc, variationId, versionId, versions, hasLines, priced, active, part, blocks, onPart, onBlocks, onAsk }: Props) {
   const qc = useQueryClient();
   const status = bid.status ?? 'Draft';
   const { styleSaved, saved, view, signed, outcome, savedError, slot, run, tried } = doc;
@@ -87,7 +85,7 @@ export function PreviewPanel({ bid, doc, variationId, versionId, versions, hasLi
     if (!editable) return <Message>No document was saved for this proposal.</Message>;
     return hasLines
       ? <Message><p>Your proposal shows here once it has a price.</p><Button size="sm" className="h-10" onClick={onAsk}>Price it in the chat</Button></Message>
-      : <Message><p>Your proposal shows here. Start with the manufacturer's quote.</p><Button size="sm" className="h-10" onClick={onUpload}>Upload a quote</Button></Message>;
+      : <Message><p>Your proposal shows here. Tell the AI about the job in the chat to get started.</p></Message>;
   }
   if (state === 'loading') return <Message>Loading…</Message>;
   if (state === 'no-style') {

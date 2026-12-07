@@ -54,7 +54,7 @@ export async function fetchSavedDocument(proposalId: string, variationId: string
   if (!data) return null;
   const snapshot = data.view_snapshot as unknown as Parameters<typeof renderSaved>[1];
   const logo = snapshot.company?.logo ? await logoOf(orgId) : '';
-  return { renderId: data.id, variationId, proposalVersionId: data.proposal_version_id, html: renderSaved(data.template_html, snapshot, logo) };
+  return { renderId: data.id, variationId, proposalVersionId: data.proposal_version_id, projectName: String(snapshot.info?.projectName ?? ''), html: renderSaved(data.template_html, snapshot, logo) };
 }
 
 /** Writes, edits or (with no instruction) refreshes the document. A refresh costs nothing when nothing changed. */

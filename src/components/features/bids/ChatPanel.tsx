@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { FilePlus, LockSimple, WarningCircle } from '@phosphor-icons/react';
+import { LockSimple, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { bidKeys, useApplyProposal, useRejectProposal, useSendChat } from '@/hooks/queries/useBids';
 import { writeDocument } from '@/hooks/queries/useProposalDocument';
@@ -151,18 +151,6 @@ export function ChatPanel({
                 ? "I've read your files. Tell me how to price it: markup, labor, freight, anything to add or leave out."
                 : "Let's build this quote. **Drop the manufacturer quote** (PDF, Excel or .sif) and I'll pull the lines in, then tell me how you'd like it priced. Or tell me about the job first."}
             />
-            {!hasFiles && !locked && (
-              <button
-                type="button"
-                disabled={upload.busy}
-                onClick={() => picker.current?.click()}
-                className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-[var(--line)] px-4 py-8 text-sm text-[var(--content-muted-text)] transition-colors hover:border-[var(--brand-coral)] hover:bg-[var(--accent-cream)] disabled:opacity-50"
-              >
-                <FilePlus className="h-6 w-6 text-[var(--brand-coral-ink)]" />
-                <span className="font-medium text-[var(--content-header-text)]">Upload quote files</span>
-                <span>Manufacturer quotes, plans, specs or the request email</span>
-              </button>
-            )}
             {hasLines && <Button variant="outline" size="sm" className="h-8" onClick={() => setSeeLines(true)}>See lines</Button>}
             {hasFiles && !messages.length && !locked && (
               <div className="flex flex-wrap gap-2">
