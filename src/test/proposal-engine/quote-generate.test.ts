@@ -171,9 +171,15 @@ describe('a quote document', () => {
     expect(x.calls).toHaveLength(1);
   });
 
+  it('can never hold a claim that a later charge or tax would contradict', async () => {
+    const bad = TEMPLATE.replace('Thank you', 'Installation is by others. Prices do not include sales tax. Thank you');
+    const x = world({ replies: [bad, bad] });
+    expect(await x.run(ask())).toMatchObject({ status: 422, details: expect.arrayContaining([expect.stringMatching(/by others/i), expect.stringMatching(/tax/)]) });
+  });
+
   it('drops a deposit sentence by itself when the deposit is unset', async () => {
     const x = await drafted({ terms: { depositPct: 50 } });
-    expect(visibleText(html(await x.run(ask())))).toContain('A deposit of 50%');
+    expect(visibleText(html(await x.run(ask())))).toContain('The deposit is 50%');
     x.w.terms = {};
     expect(text(await x.run(ask()))).not.toContain('deposit');
     expect(x.calls).toHaveLength(0);
@@ -184,16 +190,16 @@ describe('text about something no longer there', () => {
   const withIntro = (words: string) => TEMPLATE.replace('Thank you for the opportunity.', words);
   it.each<[string, string, PricingOp[], SnapLine[]]>([
     ['a replaced maker', 'Hufcor quality throughout.', [markup(30)], [line('c', 'v1', { manufacturer: 'Southfield Door Company' })]],
-    ['a removed charge, even an ordinary one', 'Installation is included.', [markup(30)], [BASE]],
+    ['a removed charge, even an ordinary one', 'Demolition matters.', [markup(30)], [BASE]],
   ])('brings the model back for %s', async (_, words, ops, lines) => {
-    const x = await drafted({ version: version('ver-1', [markup(30), labor]) }, withIntro(words));
+    const x = await drafted({ version: version('ver-1', [markup(30), labor, demo]) }, withIntro(words));
     x.w.version = version('ver-2', ops, lines);
     x.w.replies = [patch(), patch()];
     expect(await x.run(ask())).toMatchObject({ status: 422 });
     x.w.replies = [patch(intro('Quality throughout.'))];
     const res = await x.run(ask());
     expect(res).toMatchObject({ status: 200, source: 'patch' });
-    expect(text(res)).not.toMatch(/Hufcor|Installation/);
+    expect(text(res)).not.toMatch(/Hufcor|Demolition/);
   });
   it('brings the model back when the variation is renamed, even to a longer name', async () => {
     const x = await drafted({}, withIntro('This is our Base bid.'));
@@ -201,6 +207,12 @@ describe('text about something no longer there', () => {
     v.snapshot.variations[0]!.name = 'Base bid, upgraded';
     x.w.version = v;
     x.w.replies = [patch(intro('This is our offer.'))];
+    expect(await x.run(ask())).toMatchObject({ status: 200, source: 'patch' });
+  });
+  it('knows a maker whose every word is common by the words together', async () => {
+    const x = await drafted({ version: version('ver-1', [markup(30)], [line('o', 'v1', { manufacturer: 'Overhead Door Corporation' })]) }, withIntro('Overhead Door quality.'));
+    x.w.version = version('ver-2', [markup(30)], [line('c', 'v1', { manufacturer: 'Southfield Door Company' })]);
+    x.w.replies = [patch(intro('Quality.'))];
     expect(await x.run(ask())).toMatchObject({ status: 200, source: 'patch' });
   });
   it('does not mind a word makers share', async () => {
@@ -231,7 +243,7 @@ describe('a second variation', () => {
     ['a product without its size', 'A handsome oak&nbsp;veneer door.', /oak veneer door/i],
     ['a maker\'s short name', 'Hufcor products throughout.', /hufcor/i],
     ['an option', 'With brass hinges.', /brass hinges/i],
-    ['a section only it has', 'Includes demolition.', /demolition/i],
+    ['a section only it has', 'Careful demolition.', /demolition/i],
     ['its slots', '{{pricing.sections.charge-demolition.total}}', /not a slot/],
   ])('is refused when the model keeps %s', async (_, words, why) => {
     const x = await drafted();
@@ -331,7 +343,7 @@ describe('a request to change closing text', () => {
     const x = await start();
     x.w.replies = [edit(h)];
     const res = await x.run(ask('v1', say));
-    expect(res).toMatchObject({ status: 200, renderId: 'r1', note: 'Numbers in your closing text are set in Settings → Proposals.' });
+    expect(res).toMatchObject({ status: 200, renderId: 'r1', note: 'Numbers in your closing text are set in Knowledge → Proposal Style.' });
     expect(res).not.toHaveProperty('lockedChanges');
     expect(x.calls).toHaveLength(1);
     expect(x.log.at(-1)).toMatch(/^document log-1 null/);
@@ -341,7 +353,7 @@ describe('a request to change closing text', () => {
     const x = await start();
     x.w.replies = [edit('<p>Net 5</p>', intro('Hello there.'))];
     const res = await x.run(ask('v1', say));
-    expect(res).toMatchObject({ status: 200, renderId: 'r2', note: expect.stringContaining('Settings → Proposals') });
+    expect(res).toMatchObject({ status: 200, renderId: 'r2', note: expect.stringContaining('Knowledge → Proposal Style') });
     expect(text(res)).toContain('Hello there.');
     expect(text(res)).toContain('Late fee 1.5% per month');
   });
@@ -456,7 +468,7 @@ describe('answers that need no model', () => {
     ['{{terms.validityDays}} days', 'a validity period, but none is set. Add it'],
     ['{{terms.paymentTerms}}', 'payment terms, but none are set. Add them'],
   ])('closing text with %s unset', (slot, words) =>
-    none({ kitLocked: { terms: `<p>${slot}</p>` } }, { status: 409, error: `Your closing text mentions ${words} in Settings → Proposals.` }));
+    none({ kitLocked: { terms: `<p>${slot}</p>` } }, { status: 409, error: `Your closing text mentions ${words} in Knowledge → Proposal Style.` }));
 
   it('a variation added after the version was priced', async () => {
     const v = version('ver-1', [], [BASE]);

@@ -58,8 +58,11 @@ supabase/functions/
 
 | Function | Purpose | Auth |
 |----------|---------|------|
-| `send-for-signature` | Create signing token, scan PDF for signature markers, compute hash, send email | JWT required |
-| `submit-signature` | Verify PDF hash, embed signature at detected position, process signing | Token verification |
+| `send-quote` | Send one variation of a quote proposal to one customer for signature; see [below](#send-quote) | JWT required (`getUser`); checks read under the caller's RLS, writes with the service role |
+| `get-signing-data` | What the public signing page shows: names, proposal number, logo and a one-hour PDF link. 400 `{ error, code }` for a link that can't be used | Signing link |
+| `track-signing-view` | Records that a customer opened the page. A finished link is left as it is | Signing link |
+| `send-for-signature` | Legacy (Google Docs) proposals only, 409 for quotes. Create signing token, scan PDF for signature markers, compute hash, send email | JWT required |
+| `submit-signature` | Verify PDF hash, embed signature at detected position, process signing. Quotes: `quote.ts` stores the signed PDF, then `accept_quote_signature` takes the signature and wins the proposal; 409 `{ error, code }` and no file when it refuses | Signing link |
 | `signature-reminders` | Send reminder emails for pending signatures (cron-triggered hourly via pg_cron) | Service role (cron) |
 | `proposal-engine` | Write or update a proposal's document with Claude: refill (value changes, no AI), patch (Haiku), draft (Sonnet). POST `{ proposalId, variationId?, today?, instruction?, selectionBlockId?, redraft? }`; see [below](#proposal-engine). Saves each document to `proposal_renders`, spend to `proposal_ai_usage` and every instruction to `ai_prompts`. Needs a `proposal_kits` row; `organizations.proposal_engine_enabled` applies to legacy proposals only | JWT required (`getUser`); reads under the caller's RLS, writes with the service role |
 | `bid-ingest` | Read an uploaded quote attachment (on a `proposal_source = 'quote'` proposal, entity_type `proposal`) (sif, csv, xlsx, pdf, docx, image, zip): classify, extract lines with a parser or Claude, check totals, write `proposal_files`, `proposal_lines`, `manufacturer_profiles` and `proposal_ai_usage` with the service role. Zip entries get one document each; files already on the bid (same sha256) are skipped and returned in `duplicates` (409 for a single duplicate file); a file whose earlier upload failed replaces that failed document (and its old attachment and storage object when no other document uses them). 409 "This proposal is locked (won/rejected)." on a won bid without an open change order or a rejected bid, checked before any download or model call | JWT required (`getUser`); bid and attachment read under the caller's RLS |
@@ -80,6 +83,12 @@ when a newer price was applied while the document was written, and asking again 
   price row (`data-each="pricing"`, `{{row.label}}`, `{{row.amount}}`); code in `repeat.ts` writes every row and label,
   marking price rows `data-kind="section|subtotal|tax|total"`. `data-if="<path>"` leaves an element out when its value is
   empty. Blocks `items` and `pricing` always exist. Legacy templates keep one block per item (`validate.ts`).
+- **Words beside amounts (quote only):** code's too. Table headings are `{{label.*}}` slots, each over its own value
+  (`quote-amounts.ts`); a price stands alone in its cell; deposit, balance, payment terms and validity appear only as
+  `{{terms.summary}}`, worded in `quote-view.ts`. Slots take no filters. Prose may not mention tax, freight, discounts,
+  what is free, included or by others, or units of time, because those can change without a model call.
+- **Banners (quote only):** `data-band="#rrggbb"` on a top-level element. Code checks white text reaches 4.5:1 and writes
+  the colours with `!important`, which a template's own CSS can't use.
 - **Checks (quote only):** `quote-validate.ts` refuses markup it can't read exactly, typed numbers in digits or words, and
   any template whose rendered page doesn't show every product and price row once and in order. `quote-css.ts` allows a
   short list of CSS (dark text, light backgrounds, no positioning) and drops the rest; attempts to hide text are refused.
@@ -93,6 +102,29 @@ when a newer price was applied while the document was written, and asking again 
 - **Saved documents** (`view_snapshot`) include the closing text as written and a short logo reference. `renderSaved()` in
   `repeat.ts` turns one back into HTML, with the image from `logoFrom()` in `logo.ts` (PNG, JPEG, WebP or a safe SVG under
   1 MB, judged by its bytes). Show it through `printDocument()`, whose CSP blocks loading anything.
+
+### send-quote
+
+POST `{ proposalId, variationId, versionId, renderId, client: { name, email, company? }, message?, expiresInDays? }` (1 to 365 days, default 30)
+→ `{ tokenId, signingUrl, emailSent, emailError, resent }`. Logic is in `_shared/signing/`; the function does the IO.
+
+1. 404 if the caller can't see the proposal. 409 if it is locked, the version isn't current, the variation isn't in it, or
+   anything from the workspace's own checklist is open (`{ error, issues }`).
+2. `renderId` must be the newest document for that version and variation, with the company's current logo; otherwise 409
+   "The document changed. Look it over again before sending." What the dealer looked at is what goes out, and no AI runs.
+3. The saved document goes through `printDocument()` and `/api/render-pdf` (one retry on 503; its 422 reasons are passed on).
+   The PDF must hold exactly one place to sign, or nothing is sent. Only that line's two blanks are redrawn.
+4. The PDF goes to the private `proposal-documents` bucket, then `record_quote_send` saves the link and sets Submitted. The
+   same document to the same address returns the link it already has (`resent: true`) and the new PDF is deleted. If the
+   customer's name or company changed, which the contract prints, the open link is cancelled and a new one made (`resent: false`).
+   The newest-document check runs again right before saving.
+5. The link is emailed. A failure is reported in `emailError` and the link still works; sending again emails it again, except
+   within a minute of an email with the same message (a double click).
+6. If the database gives no answer, the PDF is kept and the reply says to check the Sent list before trying again: the send may
+   have been saved (`_shared/signing/settle.ts`, also used for signatures). Only a definite refusal deletes the file.
+
+At most 20 sends an hour per person and company (429). The link's address is `APP_URL`; a request can't change it, except
+between localhost ports when `APP_URL` is localhost.
 
 ### Carrier tracking
 
@@ -256,6 +288,9 @@ verify_jwt = false
 
 [functions.submit-signature]
 verify_jwt = false  # Uses token verification instead
+
+[functions.send-quote]
+verify_jwt = false  # Checks the user itself
 
 [functions.signature-reminders]
 verify_jwt = false  # Triggered by pg_cron with service role

@@ -92,6 +92,21 @@ describe('loading a proposal', () => {
   });
 });
 
+describe('samples and spend', () => {
+  const t = () => data({
+    proposal_kit_samples: [{ organization_id: 'org-2', storage_path: 'org-2/theirs.pdf', filename: 'theirs.pdf', mime: 'application/pdf', created_at: 1 }, { organization_id: 'org-1', storage_path: 'org-1/ours.pdf', filename: 'ours.pdf', mime: 'application/pdf', created_at: 2 }],
+    proposal_ai_spend_monthly: [{ organization_id: 'org-2', cost_usd: 99, month: monthStart }, { organization_id: 'org-1', cost_usd: 1, month: monthStart }],
+    memberships: [{ organization_id: 'org-2', status: 'Active' }, { organization_id: 'org-1', status: 'Active' }, { organization_id: 'org-1', status: 'Inactive' }],
+  });
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+  it('are this company\'s only, for someone who belongs to two', async () => {
+    const { deps, caller } = setup(t());
+    expect((await deps.loadSamples('org-1')).map((s) => s.title)).toEqual(['ours.pdf']);
+    expect(caller.downloads).toEqual(['proposal-kit-samples/org-1/ours.pdf']);
+    expect(await deps.monthSpend('org-1')).toEqual({ usd: 1, seats: 1 });
+  });
+});
+
 describe('the logo', () => {
   const load = async (logo_data: unknown, opts = {}) => {
     const t = data();

@@ -17,7 +17,9 @@ function phrases(value: string, minWords: number): string[] {
   const rest = plain(value.replace(/\S*\d\S*/g, ' '));
   return [plain(value), ...parts, ...(rest.split(' ').length >= minWords ? [rest] : [])];
 }
-const makerWords = (name: string) => plain(name).split(' ').filter((w) => !COMMON.has(w));
+const SUFFIX = /\b(?:the|co|company|corp|corporation|inc|incorporated|llc|ltd|limited|lp|plc)\b/g;
+/** Its distinctive words, and its name as people say it: "Overhead Door" is all common words, but not together. */
+const makerWords = (name: string) => [...plain(name).split(' ').filter((w) => !COMMON.has(w)), ...[plain(plain(name).replace(SUFFIX, ' '))].filter((n) => n.includes(' '))];
 
 const items = (v: ProposalView) => v.itemOrder.flatMap((id) => v.items[id] ?? []);
 const itemTexts = (v: ProposalView) => items(v).flatMap((i) => [i.name, i.model, i.tag, ...i.options.split('\n')]).filter(Boolean);

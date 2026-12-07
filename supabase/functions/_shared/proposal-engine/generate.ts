@@ -7,6 +7,7 @@ import { cleanTemplate } from './quote-css.ts';
 import { NUMBERS_NOTE, keepsValues, quoteLockedErrors, validateQuote, wording } from './quote-validate.ts';
 import { parseTemplate, renderSaved, visibleText } from './repeat.ts';
 import { SLOT, lookup, render } from './slots.ts';
+import { STYLE_PAGE } from './types.ts';
 import type {
   DocSource, EngineDeps, EngineRequest, EngineResult, LatestRender, Locked, LockedEdit, LockedOverrides, ModelCall, ModelUsage, ProposalView,
 } from './types.ts';
@@ -60,7 +61,7 @@ const retryText = (reply: string, errors: string[]) =>
   `Your previous reply was rejected by the renderer:\n${errors.map((e) => `- ${e}`).join('\n')}\n\nYour previous reply was:\n${reply}\n\nFix these and reply again in the same format.`;
 
 const UNSET = (what: string, are = 'is') =>
-  `Your closing text mentions ${what}, but none ${are} set. Add ${are === 'is' ? 'it' : 'them'} in Settings → Proposals.`;
+  `Your closing text mentions ${what}, but none ${are} set. Add ${are === 'is' ? 'it' : 'them'} in ${STYLE_PAGE}.`;
 const UNSET_TERMS: Record<string, string> = {
   'terms.depositPct': UNSET('a deposit'), 'terms.depositAmount': UNSET('a deposit'), 'terms.balanceAmount': UNSET('a deposit'),
   'terms.validityDays': UNSET('a validity period'), 'proposal.validUntil': UNSET('a validity period'), 'terms.paymentTerms': UNSET('payment terms', 'are'),

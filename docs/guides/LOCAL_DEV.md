@@ -150,8 +150,22 @@ PDF_RENDER_SECRET=dev CHROME_PATH=/path/to/chrome-headless-shell node scripts/re
 curl -H 'x-render-secret: dev' --data-binary '{"html":"<p>Hi</p>"}' localhost:8787/api/render-pdf -o out.pdf
 ```
 
-Page CSS, the Content-Security-Policy and `hasSignatureMarker` live in `supabase/functions/_shared/proposal-engine/print.ts`.
+Page CSS, the Content-Security-Policy and the signature block live in `supabase/functions/_shared/proposal-engine/print.ts`. `printDocument(body, title, { acceptedFor })` prints the body's words as written and always adds one block after them, whole on one page: "Accepted for …", signature, date and printed name. It is added even when the closing text has signature lines of its own. Blanks in the body (runs of underscores) are drawn as rules, so the finished PDF has exactly one place to sign: ours.
 Latin text uses an embedded font (`api/_fonts.ts`), so it prints the same on every machine. Other scripts (Chinese, Arabic, Hebrew and so on) fall back to whatever fonts the machine has, so they differ between a Mac and Vercel and may print as boxes there.
+
+### Sending and signing, end to end
+
+```bash
+# Serve the functions with an env file that has NO RESEND_API_KEY, so nothing is emailed, plus:
+#   APP_URL=http://localhost:8092
+#   PDF_RENDER_URL=http://host.docker.internal:8787/api/render-pdf
+#   PDF_RENDER_SECRET=dev
+node scripts/verify-send-and-sign.mjs [folder for the PDFs]   # with the renderer above running
+```
+
+It makes its own companies, sends and signs quotes and legacy links through the real functions, and deletes everything. It refuses a non-local Supabase and makes no AI calls.
+It stops if the functions server has an email key, and prints every retry. If `send-quote` keeps answering 502, the functions container has probably run out of memory (`docker ps -a` shows `Exited (137)`): a full run needs about 500 MB free in a 2 GB Colima VM. Saving a function file starts it again.
+The `proposal-documents` bucket comes from `scripts/seed-local-demo.mjs`, which runs `supabase/scripts/new-app-storage.sql`.
 
 The real-Chrome tests (`src/test/api/browser.test.ts`) run when `CHROME_PATH` is set and `puppeteer-core` is installed; otherwise they show as skipped with the reason. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the variables.
 
@@ -177,6 +191,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `ip-tracking` | Rate limiting IP detection | _(none)_ |
 | `dev-impersonate` | Dev-only user impersonation. Local only: never deploy it, it signs in as any user | `DEV_IMPERSONATE_SECRET` |
 | `export-proposal-pdf` | PDF generation | _(none)_ |
+| `send-quote` | Send a quote proposal for signature | `PDF_RENDER_URL`, `PDF_RENDER_SECRET`, `APP_URL`, `RESEND_API_KEY` (without it the link is made but not emailed) |
 | `proposal-engine` | AI-written proposal documents (draft, patch, refill) | `ANTHROPIC_API_KEY` |
 | `bid-ingest` | Extract lines from uploaded bid quote files | `ANTHROPIC_API_KEY` |
 | `bid-chat` | Pricing chat, Apply / reject of proposed changes, bid versions | `ANTHROPIC_API_KEY` |

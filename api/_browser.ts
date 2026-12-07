@@ -14,6 +14,8 @@ const MAX_PAGES = 60;
 /** The document can't be printed as written; the message says why and goes back to the caller (422). */
 export class Unrenderable extends Error { name = 'Unrenderable'; }
 class Timeout extends Error { name = 'Timeout'; }
+/** Chrome went away mid-render; the same document may well print on a second try (503 upstream). */
+class Interrupted extends Error { name = 'Interrupted'; }
 
 const extract = extractOnce(tmpdir(), ['chromium', 'fonts', 'al2023', 'libEGL.so', 'libGLESv2.so', 'libvk_swiftshader.so', 'libvulkan.so.1', 'vk_swiftshader_icd.json'],
   async () => ({ path: await chromium.executablePath(), args: chromium.args }));
@@ -34,7 +36,7 @@ const removeProfile = (dir: string) => {
   try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* left for the OS temp cleaner */ }
 };
 
-const closeBrowser = async (browser: Browser) => {
+export const closeBrowser = async (browser: Browser) => {
   // close() can hang on a wedged page, so the tree is killed whatever happens.
   await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 3000))]).catch(() => undefined);
   killTree(browser);
@@ -146,8 +148,8 @@ export async function htmlToPdf(html: string): Promise<Uint8Array> {
       return await Promise.race([work, limit]);
     } catch (e) {
       if (aborted) throw aborted; // a killed browser reports a protocol error; the reason it was killed is the useful one
-      // Chrome dying on its own (out of memory on a huge grid, say) is also the document's doing.
-      if (e instanceof Error && /^(ProtocolError|TargetCloseError)$/.test(e.name)) throw new Unrenderable('This document is too complex to render.');
+      // Chrome dying under an ordinary render is ours to retry, not the document's fault.
+      if (e instanceof Error && /^(ProtocolError|TargetCloseError)$/.test(e.name)) throw new Interrupted('The renderer was interrupted. Try again.');
       throw e;
     }
   } finally {

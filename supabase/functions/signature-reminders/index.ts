@@ -18,6 +18,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 // @ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { quoteClosed, signingBlock } from '../_shared/signing/status.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -74,7 +75,7 @@ serve(async (req) => {
         id, access_token, organization_id, proposal_id,
         client_email, client_name, client_company,
         reminder_config, reminder_count, last_reminder_sent_at,
-        sent_at, expires_at
+        sent_at, expires_at, status
       `)
       .in('status', ['Pending', 'Viewed'])
       .not('reminder_config', 'is', null);
@@ -107,8 +108,7 @@ serve(async (req) => {
       // Check max reminders reached
       if (currentCount >= maxReminders) { skipped++; continue; }
 
-      // Check if expired
-      if (token.expires_at && new Date(token.expires_at) < now) { skipped++; continue; }
+      if (signingBlock(token, now)) { skipped++; continue; }
 
       // Check if enough time has passed since last action
       const lastAction = token.last_reminder_sent_at || token.sent_at;
@@ -122,9 +122,11 @@ serve(async (req) => {
       // Get proposal and org info for the email
       const { data: proposal } = await supabase
         .from('proposals')
-        .select('proposal_number, project_name')
+        .select('proposal_number, project_name, flow, status')
         .eq('id', token.proposal_id)
         .single();
+
+      if (proposal && quoteClosed(proposal)) { skipped++; continue; }
 
       const { data: org } = await supabase
         .from('organizations')

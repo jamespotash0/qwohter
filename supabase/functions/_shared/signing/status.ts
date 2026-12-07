@@ -32,3 +32,18 @@ export const quoteClosed = (proposal: { flow: string | null; status: string | nu
 /** Anything else is answered exactly like an unknown token. */
 export const isSigningToken = (v: unknown): v is string =>
   typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
+
+/** Saves what the clock already says. Only an open link: one signed or replaced meanwhile keeps its own ending. */
+// deno-lint-ignore no-explicit-any
+export async function markExpired(admin: any, tokenId: string): Promise<void> {
+  const { error } = await admin.from('proposal_signing_tokens').update({ status: 'Expired' }).eq('id', tokenId).in('status', ['Pending', 'Viewed']);
+  if (error) console.error('[signing] expiry not saved', error.message);
+}
+
+/** The number printed on the document: a quote with several variations adds ".2", which the proposal's own number lacks. */
+// deno-lint-ignore no-explicit-any
+export async function documentNumber(admin: any, renderId: string | null, proposalNumber: string | null): Promise<string | null> {
+  if (!renderId) return proposalNumber;
+  const { data } = await admin.from('proposal_renders').select('number:view_snapshot->proposal->>number').eq('id', renderId).maybeSingle();
+  return data?.number || proposalNumber;
+}

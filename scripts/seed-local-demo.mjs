@@ -33,6 +33,9 @@ if (!/@(127\.0\.0\.1|localhost)(:\d+)?\//.test(dbUrl)) {
   console.error('Refusing to reload a non-local database.');
   process.exit(1);
 }
+// Storage buckets and their policies live in a script, not in the migrations, so a reset drops them.
+const storageSql = new URL('../supabase/scripts/new-app-storage.sql', import.meta.url).pathname;
+execSync(`psql "${dbUrl}" -q -v ON_ERROR_STOP=1 -f "${storageSql}"`, { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
 execSync(`psql "${dbUrl}" -qc "NOTIFY pgrst, 'reload schema'"`, { stdio: 'inherit' });
 await new Promise((r) => setTimeout(r, 1000));
 

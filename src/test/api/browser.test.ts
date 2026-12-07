@@ -1,10 +1,14 @@
 // Drives the real renderer with a real headless Chrome (chrome-headless-shell). Needs CHROME_PATH and puppeteer-core; otherwise skipped, visibly.
-import { execFileSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
+import { findQuoteBlanks } from '../../../supabase/functions/_shared/signing/quote-pdf.ts';
+import { closings, hostile } from '../proposal-engine/fixtures/closings.ts';
 
 type Render = (html: string) => Promise<Uint8Array>;
 
@@ -24,15 +28,18 @@ async function load(env: Record<string, string> = {}): Promise<{ htmlToPdf: Rend
 
 // Text items per page, as the signing scan sees them.
 async function pages(pdf: Uint8Array): Promise<string[][]> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise;
   const out: string[][] = [];
   for (let i = 1; i <= doc.numPages; i++) out.push((await (await doc.getPage(i)).getTextContent()).items.map((it) => ('str' in it ? it.str : '')).filter((s) => s.trim()));
   return out;
 }
 const rejection = (p: Promise<unknown>) => p.then(() => null, (e: Error) => e);
-const leftovers = () => execFileSync('ps', ['-axo', 'command']).toString().split('\n').filter((l) => /\/render-[A-Za-z0-9]{6}\b/.test(l) && !l.includes('vitest')).length;
-const profiles = () => readdirSync(tmpdir()).filter((f) => /^render-[A-Za-z0-9]{6}$/.test(f)).length;
+// This file's renders get a temp folder of their own, so other renders on the machine are never counted.
+const TMP = mkdtempSync(join(realpathSync(tmpdir()), 'pdf-test-'));
+const realTmp = process.env.TMPDIR;
+const ours = () => execFileSync('ps', ['-axww', '-o', 'pid=,command=']).toString().split('\n').filter((l) => l.includes(`${TMP}/render-`));
+const leftovers = () => ours().length;
+const profiles = () => readdirSync(TMP).filter((f) => f.startsWith('render-')).length;
 const wrap = (b: string) => printDocument(b, 't');
 
 describe.skipIf(skip)('real Chrome renderer', () => {
@@ -41,12 +48,18 @@ describe.skipIf(skip)('real Chrome renderer', () => {
   let hits: string[] = [];
   let url = '';
   beforeAll(async () => {
+    process.env.TMPDIR = TMP;
     listener = http.createServer((req, res) => { hits.push(req.url ?? ''); res.writeHead(200); res.end('x'); });
     await new Promise<void>((r) => listener.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${(listener.address() as { port: number }).port}`;
     ({ htmlToPdf } = await load());
   });
-  afterAll(() => { listener.close(); vi.unstubAllEnvs(); });
+  afterAll(() => {
+    listener.close();
+    vi.unstubAllEnvs();
+    if (realTmp === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = realTmp;
+    rmSync(TMP, { recursive: true, force: true });
+  });
 
   it('sends no request anywhere but data: (a local listener gets zero hits)', async () => {
     hits = [];
@@ -109,48 +122,129 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     expect(out.flat().join(' ')).not.toMatch(/Acme logo|broken/);
   });
 
-  it('keeps the signature line as one text item on the same page as its block, wherever the page ends', async () => {
-    const filler = (n: number) => Array.from({ length: n }, (_, i) => `<p>Paragraph ${i} of the terms.</p>`).join('');
-    const sig = '<p style="text-transform:uppercase;letter-spacing:6px !important;font-variant:small-caps;text-align:justify">Signature: ' + '_'.repeat(30) + ' Date: ______</p>';
-    let moved = 0;
-    for (let n = 20; n <= 30; n++) {
-      const out = await pages(await htmlToPdf(wrap(`${filler(n)}<div data-block="whatever"><h3>Accept this</h3><p>First line of the closing text.</p><p>Second line of the closing text.</p>${sig}<p>Printed name: ____</p><p>Title: ____</p></div>`)));
-      const at = (re: RegExp) => out.findIndex((p) => p.some((s) => re.test(s)));
-      const line = out.flat().filter((s) => s.includes('Signature') && s.includes('____'));
-      expect(line, `n=${n}`).toHaveLength(1);
-      expect(line[0]).toContain('Date');
-      expect(at(/Accept this/), `n=${n}`).toBe(at(/Signature: _/));
-      expect(at(/Printed name/), `n=${n}`).toBe(at(/Signature: _/));
-      expect(at(/First line/), `n=${n}`).toBe(at(/Signature: _/));
-      expect(at(/Title: _/), `n=${n}`).toBe(at(/Signature: _/));
-      if (at(/Accept this/) > at(/Paragraph 0 /)) moved++;
+  const print = (body: string, acceptedFor = 'Northwest Regional') => htmlToPdf(printDocument(body, 't', { acceptedFor }));
+  const OURS = ['Accepted for Northwest Regional', `Signature: ${'_'.repeat(30)} Date: ${'_'.repeat(12)}`, 'Printed name:'];
+  // Line wraps and drawn blanks aside, what a reader reads.
+  const read = (s: string) => s.replace(/[\s_]+/g, '');
+
+  it('prints every word of every closing in its order, then our block, the only place to sign', async () => {
+    for (const [name, body] of Object.entries(closings)) {
+      const pdf = await print(`<div data-block="c">${body}</div>`);
+      const items = (await pages(pdf)).flat().map((t) => t.trim()).filter((t) => !/^Page \d+ of \d+$/.test(t));
+      expect(items.slice(-3), name).toEqual(OURS);
+      const wrote = new DOMParser().parseFromString(body, 'text/html').body.textContent ?? '';
+      expect(read(items.slice(0, -3).join('')).replace(/•/g, ''), name).toBe(read(wrote));
+      expect(await findQuoteBlanks(pdfjs, pdf), name).not.toBeNull();
     }
-    expect(moved).toBeGreaterThan(0); // the sweep did cross a page boundary
-  }, 60_000);
+  }, 120_000);
 
-  it('finds only the customer\'s line when the dealer\'s comes first', async () => {
-    const U = '_'.repeat(30);
-    const out = await pages(await htmlToPdf(wrap(`<p>Dealer Signature: ${U} Date: ______</p><p>Customer Signature: ${U} Date: ______</p>`)));
-    expect(out.flat().filter((s) => s.includes('Signature') && s.includes('____'))).toHaveLength(1);
-  });
+  it('prints our block in our own type whatever the body\'s markup and CSS do', async () => {
+    const clean = (await findQuoteBlanks(pdfjs, await print('<p>a</p>')))!;
+    for (const [name, body] of Object.entries(hostile)) {
+      const pdf = await print(body);
+      const at = await findQuoteBlanks(pdfjs, pdf);
+      expect(at, name).not.toBeNull();
+      expect([at!.signature.x, at!.signature.width, at!.signature.height, at!.date.x].map(Math.round), name)
+        .toEqual([clean.signature.x, clean.signature.width, clean.signature.height, clean.date.x].map(Math.round));
+      const text = (await pages(pdf)).flat().map((t) => t.trim());
+      for (const line of OURS) expect(text, name).toContain(line);
+    }
+    expect(await findQuoteBlanks(pdfjs, await print('<p>a</p>', 'Signature ____'))).not.toBeNull();
+  }, 120_000);
 
-  it('stops a render that runs too long (Timeout) and leaves no Chrome or profile behind', async () => {
-    const before = [leftovers(), profiles()];
-    const { htmlToPdf: slow } = await load({ PDF_RENDER_TIMEOUT_MS: '300' });
-    const e = await rejection(slow(wrap('<p>x</p>'.repeat(10))));
-    expect(e?.name).toBe('Timeout');
-    await new Promise((r) => setTimeout(r, 4500)); // a launch that finishes after the deadline is closed on arrival
-    expect([leftovers(), profiles()]).toEqual(before);
+  // About 50 lines a page. Each shape is one way for the text above to end close to a page's end.
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `Term ${i}.`);
+  const shapes: Record<string, (n: number) => string> = {
+    'one paragraph': (n) => `<p>${lines(n).join('<br>')}</p>`,
+    'one block that asks not to be split': (n) => `<div style="break-inside:avoid">${lines(n).join('<br>')}</div>`,
+    'a block ending in a heading': (n) => `<div>${lines(n).join('<br>')}<h3>Acceptance</h3></div>`,
+    'one table row': (n) => `<table><tr><td>${lines(n).join('<br>')}</td></tr></table>`,
+    'separate lines': (n) => lines(n).map((l) => `<div>${l}</div>`).join(''),
+  };
+  for (const [shape, make] of Object.entries(shapes)) {
+    it(`keeps our block whole at the ends of pages 1, 2 and 3: ${shape}`, async () => {
+      const seen = new Set<string>();
+      const lengths = [1, 2, 3].flatMap((page) => Array.from({ length: 13 }, (_, i) => page * 50 - 10 + i));
+      const check = async (n: number, pdf: Uint8Array) => {
+        const out = await pages(pdf);
+        const on = OURS.map((l) => out.flatMap((p, i) => (p.some((t) => t.trim() === l) ? [i] : [])));
+        expect(on, `${n} lines`).toEqual([[out.length - 1], [out.length - 1], [out.length - 1]]);
+        expect(out.flat().filter((t) => /^Term \d+\.$/.test(t.trim())), `${n} lines`).toHaveLength(n);
+        seen.add(`${out.length} pages`);
+      };
+      while (lengths.length) {
+        const some = lengths.splice(0, 4);
+        const pdfs = await Promise.all(some.map((n) => print(make(n))));
+        for (const [i, n] of some.entries()) await check(n, pdfs[i]); // pdf.js mixes up documents read at the same time
+      }
+      expect(seen.size).toBeGreaterThanOrEqual(4); // the sweep really crossed all three boundaries
+    }, 120_000);
+  }
+
+  it('answers 503 when Chrome dies under a render', async () => {
+    vi.stubEnv('PDF_RENDER_SECRET', 's3cret');
+    await load({ PDF_RENDER_TIMEOUT_MS: '20000', PDF_RENDER_MAX_RSS_MB: '100000' });
+    const { POST } = await import('../../../api/render-pdf.ts');
+    const body = JSON.stringify({ html: wrap('<div>'.repeat(150000)) }); // busy long enough to be killed
+    const pending = POST(new Request('http://x/api/render-pdf', { method: 'POST', body, headers: { 'x-render-secret': 's3cret' } }));
+    let pid = 0;
+    for (let i = 0; i < 100 && !pid; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      pid = Number(ours().find((l) => !l.includes('--type='))?.trim().split(/\s+/)[0] ?? 0);
+    }
+    expect(pid).toBeGreaterThan(0);
+    await new Promise((r) => setTimeout(r, 700)); // past launch, into the document
+    process.kill(pid, 'SIGKILL');
+    const r = await pending;
+    expect([r.status, r.headers.get('retry-after')]).toEqual([503, '2']);
+    expect([leftovers(), profiles()]).toEqual([0, 0]);
   }, 30_000);
 
-  it('kills a wedged Chrome and its child processes, not just the one it started', async () => {
+  it('stops a render that is slow by construction (Timeout) and leaves no Chrome or profile behind', async () => {
     const before = [leftovers(), profiles()];
-    const { htmlToPdf: stuck } = await load({ PDF_RENDER_TIMEOUT_MS: '3000' });
-    const e = await rejection(stuck(wrap('<div>'.repeat(150000))));
-    expect(['Timeout', 'Unrenderable']).toContain(e?.name);
+    const { htmlToPdf: slow } = await load({ PDF_RENDER_TIMEOUT_MS: '1500', PDF_RENDER_MAX_RSS_MB: '100000' });
+    const t = Date.now();
+    const e = await rejection(slow(wrap('<div>'.repeat(150000))));
+    expect(e?.name).toBe('Timeout');
+    expect(e?.message).toMatch(/during (load|fit|pdf|fonts|page setup)/);
+    expect(Date.now() - t).toBeLessThan(10_000);
     await new Promise((r) => setTimeout(r, 1500));
     expect([leftovers(), profiles()]).toEqual(before);
   }, 60_000);
+
+  it('closes a Chrome that finishes launching after the deadline', async () => {
+    const before = [leftovers(), profiles()];
+    const { htmlToPdf: late } = await load({ PDF_RENDER_TIMEOUT_MS: '30' });
+    const e = await rejection(late(wrap('<p>x</p>')));
+    expect(e?.name).toBe('Timeout');
+    await new Promise((r) => setTimeout(r, 4500));
+    expect([leftovers(), profiles()]).toEqual(before);
+  }, 30_000);
+
+  it('gives Chrome none of the function\'s environment', async () => {
+    vi.stubEnv('PDF_RENDER_SECRET', 'leakcheck-9d41c7e2');
+    const { htmlToPdf: run } = await load({ PDF_RENDER_TIMEOUT_MS: '5000', PDF_RENDER_MAX_RSS_MB: '100000' });
+    const pending = rejection(run(wrap('<div>'.repeat(150000)))); // busy long enough to look at
+    const flag = process.platform === 'darwin' ? ['-axwwE', '-o', 'command'] : ['eww', '-axo', 'command'];
+    let chrome: string[] = [];
+    for (let i = 0; i < 20 && !chrome.length; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      chrome = execFileSync('ps', flag).toString().split('\n').filter((l) => l.includes(`--user-data-dir=${TMP}/render-`));
+    }
+    await pending;
+    expect(chrome.length).toBeGreaterThan(0);
+    expect(chrome.join('\n')).not.toContain('leakcheck-9d41c7e2');
+  }, 30_000);
+
+  it('kills the browser even when close() never returns', async () => {
+    const child = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' });
+    const exited = new Promise<string | null>((r) => child.once('exit', (_c, sig) => r(sig)));
+    const { closeBrowser } = (await load()) as unknown as { closeBrowser: (b: unknown) => Promise<void> };
+    await closeBrowser({ close: () => new Promise(() => undefined), process: () => child });
+    const sig = await Promise.race([exited, new Promise<string>((r) => setTimeout(() => r('still running'), 2000))]);
+    if (sig === 'still running') child.kill('SIGKILL');
+    expect(sig).toBe('SIGKILL');
+  }, 30_000);
 
   it('cleans up after success, after a 422, and after a killed browser', async () => {
     const before = [leftovers(), profiles()];

@@ -9,7 +9,7 @@
  * 2. Fetch unsigned PDF from Supabase Storage
  * 3. Use pdf-lib to embed signature image + metadata
  * 4. Store signed PDF in Supabase Storage
- * 5. Update proposal status to "Won"
+ * 5. Update proposal status to "Won" (a quote's PDF, signature and win go through quote.ts and the database instead)
  * 6. Send email notifications to both parties
  */
 //@ts-ignore
@@ -18,24 +18,14 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
+import { documentNumber, isSigningToken, markExpired, signingBlock } from '../_shared/signing/status.ts';
+import { notifySigned } from './notify.ts';
+import { signQuote } from './quote.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-/**
- * Escape HTML special characters to prevent XSS/injection in email templates
- */
-function escapeHtml(text: string | undefined | null): string {
-  if (!text) return '';
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
 
 // ============================================================================
 // Database Field Normalizers
@@ -62,6 +52,7 @@ interface RequestBody {
   signerName: string;
   signerEmail: string;
   signerCompany?: string;
+  timeZone?: string;          // The signer's, so a quote shows their own date
 }
 
 /**
@@ -652,107 +643,58 @@ async function drawSignatureBlock(
   });
 }
 
-/**
- * Send notification emails to org and client
- */
-async function sendSignatureNotifications(
-  resendApiKey: string,
-  orgEmail: string,
-  clientEmail: string,
-  proposalNumber: string,
-  projectName: string,
-  signerName: string,
-  signedPdfUrl: string
-): Promise<void> {
-  console.log('[sendSignatureNotifications] Sending emails...');
+/** Copies the signed PDF to the organization's Drive. Never throws. */
+async function copyToDrive(
+  supabase: ReturnType<typeof createClient>,
+  organizationId: string,
+  proposal: { proposal_number: string | null; project_name: string | null },
+  pdfBytes: Uint8Array
+): Promise<{ url: string | null; fileId: string | null }> {
+  // Upload to Google Drive if organization has Google connected
+  let googleDriveUrl: string | null = null;
+  let googleDriveFileId: string | null = null;
 
-  const emailHtml = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
-          .container { max-width: 600px; margin: 0 auto; }
-          .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 40px 30px; text-align: center; }
-          .content { background-color: #ffffff; padding: 40px 30px; }
-          .success-icon { font-size: 48px; margin-bottom: 15px; }
-          .button { display: inline-block; background-color: #10b981; color: white !important; text-decoration: none; padding: 14px 40px; border-radius: 6px; font-weight: bold; font-size: 16px; margin: 20px 0; }
-          .info-box { background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 15px; margin: 20px 0; border-radius: 4px; }
-          .footer { background-color: #f8f9fa; padding: 30px; text-align: center; font-size: 14px; color: #6c757d; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <div class="success-icon">✓</div>
-            <h1 style="margin: 0;">Proposal Signed!</h1>
-          </div>
+  try {
+    const googleAuth = await getOrgGoogleAccessToken(supabase, organizationId);
 
-          <div class="content">
-            <p>Great news! <strong>${escapeHtml(signerName)}</strong> has signed the proposal.</p>
+    if (googleAuth) {
+      console.log('[submit-signature] Google Drive connected, uploading signed PDF...');
 
-            <div class="info-box">
-              <p style="margin: 0;"><strong>Proposal:</strong> ${escapeHtml(proposalNumber)}</p>
-              <p style="margin: 5px 0 0 0;"><strong>Project:</strong> ${escapeHtml(projectName) || 'N/A'}</p>
-            </div>
+      // Get or create proposal-specific folder (e.g., "P-001_Project Name")
+      const proposalFolderId = await getOrCreateProposalFolder(
+        googleAuth.accessToken,
+        googleAuth.folderId,
+        proposal.proposal_number || 'Proposal',
+        proposal.project_name
+      );
 
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${signedPdfUrl}" class="button" style="color: white !important;">Download Signed PDF</a>
-            </div>
+      // Use proposal folder if created, otherwise fall back to root folder
+      const targetFolderId = proposalFolderId || googleAuth.folderId;
 
-            <p style="color: #555; font-size: 14px;">
-              A copy of the signed document has been attached to this email and stored securely in your account.
-            </p>
-          </div>
+      // Create filename: "{ProposalNumber}_Signed.pdf" (simpler since folder has context)
+      const driveFileName = `${proposal.proposal_number || 'Proposal'}_Signed.pdf`;
 
-          <div class="footer">
-            <p>This is an automated notification from Qwohter.</p>
-            <p style="font-size: 12px; color: #adb5bd;">© ${new Date().getFullYear()} Qwohter. All rights reserved.</p>
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
+      const driveResult = await uploadSignedPdfToDrive(
+        googleAuth.accessToken,
+        targetFolderId,
+        pdfBytes,
+        driveFileName
+      );
 
-  // Send to organization
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: 'Qwohter <notifications@qwohter.com>',
-      to: [orgEmail],
-      subject: `✓ Proposal ${escapeHtml(proposalNumber)} Signed by ${escapeHtml(signerName)}`,
-      html: emailHtml,
-    }),
-  });
+      if (driveResult) {
+        googleDriveUrl = driveResult.webViewLink;
+        googleDriveFileId = driveResult.fileId;
+        console.log(`[submit-signature] Uploaded to Google Drive: ${googleDriveUrl}`);
+      }
+    } else {
+      console.log('[submit-signature] Google Drive not connected, skipping Drive upload');
+    }
+  } catch (driveError) {
+    // Don't fail the signature if Drive upload fails
+    console.error('[submit-signature] Google Drive upload failed (non-blocking):', driveError);
+  }
 
-  // Send to client (confirmation)
-  const clientHtml = emailHtml.replace(
-    'Great news!',
-    'Thank you for signing!'
-  ).replace(
-    `<strong>${escapeHtml(signerName)}</strong> has signed the proposal.`,
-    `You have successfully signed the proposal. A copy is attached for your records.`
-  );
-
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: 'Qwohter <notifications@qwohter.com>',
-      to: [clientEmail],
-      subject: `Your Signed Proposal - ${escapeHtml(proposalNumber)}`,
-      html: clientHtml,
-    }),
-  });
-
-  console.log('[sendSignatureNotifications] Emails sent successfully');
+  return { url: googleDriveUrl, fileId: googleDriveFileId };
 }
 
 //@ts-ignore
@@ -766,7 +708,7 @@ serve(async (req) => {
 
   try {
     const body: RequestBody = await req.json();
-    const { token, signatureData, signatureType, signatureFont, signerName, signerEmail, signerCompany } = body;
+    const { token, signatureData, signatureType, signatureFont, signerName, signerEmail, signerCompany, timeZone } = body;
 
     // Validate required fields
     if (!token || !signatureData || !signerName || !signerEmail) {
@@ -813,11 +755,9 @@ serve(async (req) => {
 
     // Validate signing token
     console.log('[submit-signature] Validating token...');
-    const { data: signingToken, error: tokenError } = await supabase
-      .from('proposal_signing_tokens')
-      .select('*')
-      .eq('access_token', token)
-      .single();
+    const { data: signingToken, error: tokenError } = isSigningToken(token)
+      ? await supabase.from('proposal_signing_tokens').select('*').eq('access_token', token).single()
+      : { data: null, error: 'malformed' };
 
     if (tokenError || !signingToken) {
       console.error('[submit-signature] Invalid token:', tokenError);
@@ -827,31 +767,13 @@ serve(async (req) => {
       );
     }
 
-    // Check token status
-    if (signingToken.status === 'Signed') {
+    const isQuote = signingToken.render_id !== null;
+    const block = signingBlock(signingToken, new Date());
+    if (block) {
+      if (block.code === 'expired') await markExpired(supabase, signingToken.id);
       return new Response(
-        JSON.stringify({ error: 'This proposal has already been signed' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    if (signingToken.status === 'Expired' || signingToken.status === 'Revoked') {
-      return new Response(
-        JSON.stringify({ error: 'This signing link is no longer valid' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Check expiration
-    if (signingToken.expires_at && new Date(signingToken.expires_at) < new Date()) {
-      await supabase
-        .from('proposal_signing_tokens')
-        .update({ status: 'Expired' })
-        .eq('id', signingToken.id);
-
-      return new Response(
-        JSON.stringify({ error: 'This signing link has expired' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: block.message, code: block.code }),
+        { status: isQuote ? 409 : 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -871,18 +793,6 @@ serve(async (req) => {
     }
 
     const organizationId = proposal.organization_id;
-
-    // Get organization data (optional - for email notifications)
-    let organization = { name: 'Company', organization_info: null as Record<string, unknown> | null };
-    const { data: orgData } = await supabase
-      .from('organizations')
-      .select('id, name, organization_info')
-      .eq('id', organizationId)
-      .single();
-
-    if (orgData) {
-      organization = orgData;
-    }
 
     // Fetch unsigned PDF from storage
     console.log('[submit-signature] Fetching unsigned PDF...');
@@ -944,6 +854,45 @@ serve(async (req) => {
       }
 
       console.log('[submit-signature] PDF integrity verified');
+    }
+
+    const followUp = {
+      supabase, resendApiKey, organizationId, sentBy: signingToken.sent_by, createdBy: proposal.created_by,
+      proposalNumber: proposal.proposal_number, projectName: proposal.project_name, signerName, signerEmail,
+    };
+
+    if (isQuote) {
+      const result = await signQuote(supabase, signingToken, pdfBytes, { signatureData, signatureType: normalizeSignatureType(signatureType), signatureFont, signerName, signerEmail, signerCompany, timeZone, ipAddress, userAgent });
+      if ('status' in result) {
+        return new Response(
+          JSON.stringify({ error: result.error, code: result.code }),
+          { status: result.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      // The proposal is won. Nothing below may turn that into an error for the customer, or keep them waiting.
+      let quoteNumber = proposal.proposal_number;
+      const after = (async () => {
+        quoteNumber = await documentNumber(supabase, signingToken.render_id, proposal.proposal_number);
+        const numbered = { ...proposal, proposal_number: quoteNumber };
+        const event = { signer_name: signerName, signer_email: signerEmail, signature_type: signatureType };
+        const { data: activity } = await supabase.from('proposal_signing_activity').insert({
+          organization_id: organizationId, proposal_id: proposal.id, signing_token_id: signingToken.id, event_type: 'Signed', event_data: event, ip_address: ipAddress, user_agent: userAgent,
+        }).select('id').single();
+        await notifySigned({ ...followUp, proposalNumber: quoteNumber, pdfUrl: result.url, pdf: result.pdf });
+        const drive = await copyToDrive(supabase, organizationId, numbered, result.pdf);
+        if (drive.url && activity) {
+          await supabase.from('proposal_signing_activity').update({ event_data: { ...event, google_drive_url: drive.url, google_drive_file_id: drive.fileId } }).eq('id', activity.id);
+        }
+      })().catch((e) => console.error('[submit-signature] After signing:', e));
+      //@ts-ignore
+      globalThis.EdgeRuntime?.waitUntil?.(after);
+      let timer = 0;
+      await Promise.race([after, new Promise((r) => { timer = setTimeout(r, 10_000); })]);
+      clearTimeout(timer);
+      return new Response(
+        JSON.stringify({ success: true, signedPdfUrl: result.url, proposalNumber: quoteNumber, message: 'Proposal signed successfully' }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Determine signature mode - prefer auto-detected positions from PDF scanning
@@ -1026,49 +975,7 @@ serve(async (req) => {
       signedPdfUrl = signedUrlData.signedUrl;
     }
 
-    // Upload to Google Drive if organization has Google connected
-    let googleDriveUrl: string | null = null;
-    let googleDriveFileId: string | null = null;
-
-    try {
-      const googleAuth = await getOrgGoogleAccessToken(supabase, organizationId);
-
-      if (googleAuth) {
-        console.log('[submit-signature] Google Drive connected, uploading signed PDF...');
-
-        // Get or create proposal-specific folder (e.g., "P-001_Project Name")
-        const proposalFolderId = await getOrCreateProposalFolder(
-          googleAuth.accessToken,
-          googleAuth.folderId,
-          proposal.proposal_number || 'Proposal',
-          proposal.project_name
-        );
-
-        // Use proposal folder if created, otherwise fall back to root folder
-        const targetFolderId = proposalFolderId || googleAuth.folderId;
-
-        // Create filename: "{ProposalNumber}_Signed.pdf" (simpler since folder has context)
-        const driveFileName = `${proposal.proposal_number || 'Proposal'}_Signed.pdf`;
-
-        const driveResult = await uploadSignedPdfToDrive(
-          googleAuth.accessToken,
-          targetFolderId,
-          signedPdfBytes,
-          driveFileName
-        );
-
-        if (driveResult) {
-          googleDriveUrl = driveResult.webViewLink;
-          googleDriveFileId = driveResult.fileId;
-          console.log(`[submit-signature] Uploaded to Google Drive: ${googleDriveUrl}`);
-        }
-      } else {
-        console.log('[submit-signature] Google Drive not connected, skipping Drive upload');
-      }
-    } catch (driveError) {
-      // Don't fail the signature if Drive upload fails
-      console.error('[submit-signature] Google Drive upload failed (non-blocking):', driveError);
-    }
+    const { url: googleDriveUrl, fileId: googleDriveFileId } = await copyToDrive(supabase, organizationId, proposal, signedPdfBytes);
 
     // Normalize signature type to match database constraint (lowercase: 'draw' or 'type')
     const normalizedSignatureType = normalizeSignatureType(signatureType);
@@ -1161,87 +1068,7 @@ serve(async (req) => {
         user_agent: userAgent,
       });
 
-    // Send email notifications
-    if (resendApiKey) {
-      const orgEmail = organization.organization_info?.email || signingToken.client_email;
-      try {
-        await sendSignatureNotifications(
-          resendApiKey,
-          orgEmail,
-          signerEmail,
-          proposal.proposal_number,
-          proposal.project_name || '',
-          signerName,
-          signedPdfUrl
-        );
-      } catch (emailError) {
-        console.error('[submit-signature] Email sending failed:', emailError);
-        // Don't fail the request if email fails
-      }
-
-      // Send notification to proposal creator based on their preferences
-      if (proposal.created_by) {
-        try {
-          // Get creator's notification preferences
-          const { data: prefs } = await supabase
-            .from('notification_preferences')
-            .select('email_enabled, email_on_signature_signed')
-            .eq('user_id', proposal.created_by)
-            .eq('organization_id', organizationId)
-            .single();
-
-          // Default to enabled if no preferences set
-          const shouldSendEmail = !prefs || (prefs.email_enabled !== false && prefs.email_on_signature_signed !== false);
-
-          if (shouldSendEmail) {
-            // Get creator's email from profiles
-            const { data: creatorProfile } = await supabase
-              .from('profiles')
-              .select('email, first_name')
-              .eq('id', proposal.created_by)
-              .single();
-
-            if (creatorProfile?.email && creatorProfile.email !== orgEmail) {
-              // Send immediate notification to creator
-              await fetch('https://api.resend.com/emails', {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${resendApiKey}`,
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  from: 'Qwohter Notifications <notifications@qwohter.com>',
-                  to: [creatorProfile.email],
-                  subject: `${signerName} signed ${proposal.proposal_number}!`,
-                  html: `
-                    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                      <div style="background: #10b981; color: white; padding: 24px; text-align: center;">
-                        <h1 style="margin: 0; font-size: 20px;">Document Signed!</h1>
-                      </div>
-                      <div style="padding: 24px;">
-                        <p>Hi ${creatorProfile.first_name || 'there'},</p>
-                        <p>Great news! <strong>${signerName}</strong> (${signerEmail}) has signed your document <strong>${proposal.proposal_number}</strong>.</p>
-                        <div style="text-align: center; margin: 24px 0;">
-                          <a href="${signedPdfUrl}" style="display: inline-block; background: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600;">View Signed Document</a>
-                        </div>
-                      </div>
-                      <div style="background: #f8f9fa; padding: 16px; text-align: center; font-size: 12px; color: #6b7280;">
-                        <p style="margin: 0;">Sent from <a href="https://www.qwohter.com" style="color: #EE6C4D;">Qwohter</a></p>
-                        <p style="margin: 8px 0 0 0;"><a href="https://www.qwohter.com/settings?tab=notifications" style="color: #EE6C4D;">Manage preferences</a></p>
-                      </div>
-                    </div>
-                  `,
-                }),
-              });
-              console.log('[submit-signature] Creator notification sent');
-            }
-          }
-        } catch (notifError) {
-          console.error('[submit-signature] Creator notification failed:', notifError);
-          // Don't fail the request if notification fails
-        }
-      }
-    }
+    await notifySigned({ ...followUp, pdfUrl: signedPdfUrl, pdf: signedPdfBytes });
 
     console.log('[submit-signature] Success!');
 
@@ -1260,7 +1087,7 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : 'Failed to process signature',
+        error: 'Failed to process signature',
       }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

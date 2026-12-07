@@ -45,6 +45,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch (e) {
     if (e instanceof Error && e.name === 'Timeout') { console.error('[render-pdf]', e.message); return refuse(504, 'Render timed out'); }
     if (e instanceof Error && e.name === 'Unrenderable') return refuse(422, e.message);
+    if (e instanceof Error && e.name === 'Interrupted') return Response.json({ error: e.message }, { status: 503, headers: { 'retry-after': '2' } });
     console.error('[render-pdf] failed:', e instanceof Error ? e.name : 'error'); // never the html or secret
     return refuse(500, 'Render failed');
   }

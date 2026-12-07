@@ -74,7 +74,7 @@ describe('buildQuoteView figures', () => {
 describe('deposit and dates', () => {
   it('rounds the deposit in cents and the balance is the rest', () => {
     const { view } = build(clean(), [markup, labor()], { terms: { depositPct: 33.3, validityDays: 30, paymentTerms: 'Net 30' } });
-    expect(view.terms).toEqual({ depositPct: '33.3', depositAmount: '$18,648.52', balanceAmount: '$37,353.05', validityDays: '30', paymentTerms: 'Net 30' });
+    expect(view.terms).toMatchObject({ depositPct: '33.3', depositAmount: '$18,648.52', balanceAmount: '$37,353.05', validityDays: '30', paymentTerms: 'Net 30' });
   });
 
   it('rounds a half cent away from zero', () => {
@@ -84,7 +84,7 @@ describe('deposit and dates', () => {
   });
 
   it('leaves deposit fields empty when no deposit is set', () => {
-    expect(build(clean(), []).view.terms).toEqual({ depositPct: '', depositAmount: '', balanceAmount: '', validityDays: '', paymentTerms: '' });
+    expect(build(clean(), []).view.terms).toEqual({ depositPct: '', depositAmount: '', balanceAmount: '', validityDays: '', paymentTerms: '', summary: '' });
     expect(build(clean(), []).view.proposal.validUntil).toBe('');
   });
 

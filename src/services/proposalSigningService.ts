@@ -9,6 +9,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
+import { functionError } from '@/lib/functionError';
 
 // ============================================================================
 // Types
@@ -137,6 +138,7 @@ export interface SubmitSignatureParams {
   signatureType: 'draw' | 'type';
   signatureData: string; // Base64 PNG for draw, styled text for type
   signatureFont?: string;
+  timeZone?: string;
 }
 
 export interface SubmitSignatureResult {
@@ -197,25 +199,27 @@ export async function sendForSignature(
 // Get Signing Data (Public - via token)
 // ============================================================================
 
+/** The server's own words; without an answer from it the library's message means nothing to a customer. */
+const customerReason = async (error: { message: string; context?: unknown }) =>
+  error.context instanceof Response ? functionError(error) : "We couldn't reach the server. Check your connection and try again.";
+
 /**
  * Get data for the public signing page
- * This is called without authentication, using only the access token
+ * This is called without authentication, using only the access token.
+ * A link that can't be used comes back as the server's reason, written for the customer.
  */
-export async function getSigningData(accessToken: string): Promise<SigningPageData | null> {
+export async function getSigningData(accessToken: string): Promise<SigningPageData | { error: string }> {
   try {
     const { data, error } = await supabase.functions.invoke('get-signing-data', {
       body: { accessToken },
     });
 
-    if (error || data.error) {
-      console.error('[getSigningData] Error:', error || data.error);
-      return null;
-    }
+    if (error) return { error: await customerReason(error) };
 
     return data as SigningPageData;
   } catch (error) {
     console.error('[getSigningData] Unexpected error:', error);
-    return null;
+    return { error: 'Failed to load proposal' };
   }
 }
 
@@ -253,8 +257,7 @@ export async function submitSignature(
     });
 
     if (error) {
-      console.error('[submitSignature] Error:', error);
-      return { success: false, error: error.message };
+      return { success: false, error: await customerReason(error) };
     }
 
     if (data.error) {

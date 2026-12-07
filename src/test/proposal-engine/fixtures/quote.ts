@@ -20,9 +20,9 @@ export const quoteView = (lines: SnapLine[], ops: PricingOp[] = [markup(30)], te
 
 export const STYLE = '<style data-block="styles">td{padding:4px}</style>';
 export const INTRO = '<header data-block="intro"><img src="{{company.logo}}" alt="{{company.name}}"><p>Thank you for the opportunity.</p></header>';
-export const ITEMS = '<section data-block="items"><table><thead><tr><th>Product</th><th>Qty</th><th data-if="pricing.itemPrices">Price</th></tr></thead><tbody>'
+export const ITEMS = '<section data-block="items"><table><thead><tr><th>{{label.item}}</th><th>{{label.quantity}}</th><th data-if="pricing.itemPrices">{{label.price}}</th></tr></thead><tbody>'
   + '<tr data-each="items"><td>{{item.name}} <span data-if="item.tag">Tag {{item.tag}}</span></td><td>{{item.quantity}}</td><td data-if="pricing.itemPrices">{{item.price}}</td></tr></tbody></table></section>';
 export const PRICING = '<section data-block="pricing"><table><tbody><tr data-each="pricing"><td>{{row.label}}</td><td>{{row.amount}}</td></tr></tbody></table></section>';
-export const CLOSING = '<section data-block="closing"><p data-if="terms.depositPct">A deposit of {{terms.depositPct}}% ({{terms.depositAmount}}) is due.</p>{{block:terms}}</section>';
+export const CLOSING = '<section data-block="closing"><p data-if="terms.summary">{{terms.summary}}</p>{{block:terms}}</section>';
 export const TEMPLATE = [STYLE, INTRO, ITEMS, PRICING, CLOSING].join('\n');
 export const LOCKED = { terms: '<p>Terms</p>' };

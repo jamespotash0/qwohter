@@ -11,7 +11,7 @@ const pct = (v: string): number | null => (/^\d*\.?\d+%$/.test(v) ? parseFloat(v
 const between = (n: number | null, low: number, high: number) => n !== null && n >= low && n <= high;
 
 const NAMES: Record<string, string> = { black: '#000000', white: '#ffffff', navy: '#000080', maroon: '#800000', darkblue: '#00008b', darkgreen: '#006400', darkred: '#8b0000', dimgray: '#696969', dimgrey: '#696969', whitesmoke: '#f5f5f5' };
-function luminance(v: string): number | null {
+export function luminance(v: string): number | null {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(NAMES[v] ?? v)?.[1];
   const rgb = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/.exec(v);
   const parts = hex ? (hex.length === 3 ? [...hex].map((c) => parseInt(c + c, 16)) : [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))) : rgb?.slice(1).map(Number);
@@ -76,6 +76,8 @@ function cleanDeclarations(source: string, selector: string): Cleaned {
     const prop = d.slice(0, Math.max(0, d.indexOf(':'))).trim().toLowerCase();
     const value = d.slice(d.indexOf(':') + 1).replace(/\s*!\s*important\s*$/i, '').trim();
     const low = value.toLowerCase();
+    // Only code's own colours may insist, so this can't overrule a banner's.
+    if (/!/.test(d)) out.dropped.push(`!important in ${d}`);
     if (HIDES.some(([p, hides]) => p.test(prop) && hides(low))) { out.hides.push(d); kept.push(d); } // kept, so it is still refused later
     else if (RULES.some(([p, ok]) => p.test(prop) && ok(low, selector))) kept.push(`${prop}:${value}`);
     else out.dropped.push(d);
@@ -124,7 +126,7 @@ const eachStyle = (template: string, fn: (css: string, inline: string | null) =>
 export const cleanTemplate = (template: string): string => eachStyle(template, (css, tag) => {
   const c = tag === null ? cleanSheet(css) : cleanDeclarations(css, tag);
   // Already clean: keep it byte for byte.
-  return c.dropped.length || /!\s*important/i.test(css) || css.includes('/*') ? c.css : css;
+  return c.dropped.length || css.includes('/*') ? c.css : css;
 });
 
 export function cssErrors(template: string): string[] {

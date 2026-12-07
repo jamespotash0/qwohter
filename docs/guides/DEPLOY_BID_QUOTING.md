@@ -91,6 +91,13 @@ supabase functions deploy ask
 supabase functions deploy proposal-setup
 supabase functions deploy proposal-engine
 supabase functions deploy track-shipment   # now reads shipments.project_id
+# Sending and signing, after push 3 and with PDF_RENDER_URL and PDF_RENDER_SECRET set (also in Vercel, then redeploy there).
+supabase functions deploy send-quote
+supabase functions deploy send-for-signature
+supabase functions deploy submit-signature
+supabase functions deploy get-signing-data
+supabase functions deploy track-signing-view
+supabase functions deploy signature-reminders
 ```
 
 Push `20261206300000_ai_activity.sql` **before** deploying `ask`, `bid-chat` and
@@ -104,10 +111,10 @@ that setting goes with them.
 
 Run `supabase/scripts/new-app-storage.sql` **only if** the
 `projects-attachments` bucket or its policies are missing (bid files and job
-paperwork live there):
+paperwork live there). Sending needs `proposal-documents`, which must be private:
 
 ```bash
-psql "$DB_URL" -c "select id from storage.buckets where id = 'projects-attachments'"
+psql "$DB_URL" -c "select id, public from storage.buckets where id in ('projects-attachments', 'proposal-documents')"
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/scripts/new-app-storage.sql   # only if missing
 ```
 

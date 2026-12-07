@@ -188,7 +188,7 @@ VITE_GOOGLE_CLIENT_ID=...
 
 ### PDF renderer (`/api/render-pdf`)
 
-Server-side only, never `VITE_`. The same secret must also be set as an edge function secret so the callers can send it.
+Server-side only, never `VITE_`. `send-quote` calls it, so the edge functions need the same secret and the address: `PDF_RENDER_URL=https://<app>/api/render-pdf`.
 
 ```bash
 PDF_RENDER_SECRET=<long random string>   # required; the function answers 401 to everything while it is unset
@@ -200,7 +200,7 @@ PDF_RENDER_MAX_RSS_MB=1400               # optional; Chrome is killed (422) if i
 
 The function (`memory` and `maxDuration` are set for it in `vercel.json`) needs Node 22 or newer, which `@sparticuz/chromium` requires (`engines` in package.json).
 It renders with JavaScript off and aborts every request except `data:` URLs, so the document must carry its logo and any image inline.
-Answers: 401 bad or missing secret, 413 over 2 MB, 422 with a reason when the document can't be printed legibly (a table too wide to read, text hidden by a fixed-size box, over 60 pages, or too heavy to lay out), 504 on timeout.
+Answers: 401 bad or missing secret, 413 over 2 MB, 422 with a reason when the document can't be printed legibly (a table too wide to read, text hidden by a fixed-size box, over 60 pages, or too heavy to lay out), 503 with `retry-after` if Chrome died mid-render (retry), 504 on timeout.
 
 ## Validation
 
