@@ -43,6 +43,11 @@ const closings: Record<string, string> = {
   afterLine: `<p>Signature: ${U}</p><p>Submitted by Acme Walls</p>`,
   br: `<p>Customer Signature: ${U}<br>Dealer Signature: ${U}<br>Dealer name: ______</p>`,
   hiddenOnly: `<div style="display:none"><p>Signature: ${U}</p></div>`,
+  respectfully: `<p>Respectfully submitted,</p><p>Signature: ${U}</p>`,
+  acceptedBy: `<p>Accepted by (customer):</p><p>Signature: ${U} Date: ______</p>`,
+  companyTitle: `<p>Company: ____________</p><p>Signature: ${U}</p><p>Title: ____</p>`,
+  customerPrefix: `<p>Customer Signature: ${U} Date: ____</p>`,
+  farUp: `<p>Respectfully submitted, Acme Walls</p><p>Thank you for the opportunity.</p><p>Signature: ${U}</p>`,
   deposit: `<p>Deposit received: ________</p><p>Signature: ${U}</p><p>Name: ____</p>`,
   entities: `<p>Signature: ${'&#95;'.repeat(20)}</p><p>Initials: ${'&lowbar;'.repeat(6)}</p>`,
 };
@@ -69,21 +74,40 @@ describe('the place to sign', () => {
     expect(bodyOf(out)).toContain('<p> thanks</p>');
   });
   it('adds our own block, with the writer\'s text unchanged, in every other case', () => {
-    for (const name of ['none', 'two', 'dealerHeadingFirst', 'dealerHeadingLast', 'dealerOnly', 'companyLine', 'headingAbove', 'prefix', 'columns', 'afterLine', 'br', 'hiddenOnly']) {
+    for (const name of ['none', 'two', 'dealerHeadingFirst', 'dealerHeadingLast', 'dealerOnly', 'headingAbove', 'columns', 'br', 'hiddenOnly', 'respectfully']) {
       const out = printDocument(closings[name], 't', { acceptedFor: 'Northwest Regional' });
       expect(out, name).toContain('<div class="sigblock"><div class="accfor">Accepted for Northwest Regional</div><div class="sigline">Signature: ' + U + ' Date: ' + '_'.repeat(12) + '</div><div class="printed">Printed name: <span class="rule"');
       expect(bodyOf(out).indexOf('sigblock'), name).toBeGreaterThan(bodyOf(out).indexOf(closings[name].replace(/_{4,}/g, '').slice(0, 4)));
     }
   });
-  it('judges "labelled" in favour of adding our own: names, any party, a neighbouring line, the dealer\'s name', () => {
+  it('writes our block only when a line is not the only one or names the seller (its own line, the line above, its column header, its row)', () => {
     const add = (b: string, o = {}) => printDocument(b, 't', o).includes('class="sigblock"');
     expect(add(`<p>Signature: ${U}</p>`)).toBe(false);
-    expect(add(`<p>Signature: ${U}</p>`, { sellerNames: ['Acme Walls'] })).toBe(false);
+    expect(add(`<p>Acme Walls</p><p>Signature: ${U}</p>`)).toBe(false);
     expect(add(`<p>Acme Walls</p><p>Signature: ${U}</p>`, { sellerNames: ['Acme Walls'] })).toBe(true);
-    expect(add(`<p>Northwest Regional</p>\n\n<p>Signature: ${U}</p>`, { acceptedFor: 'Northwest Regional' })).toBe(true);
-    expect(add(`<p>Client approval</p><p>Signature: ${U}</p>`)).toBe(true);
-    expect(add(`<p>Signature: ${U}</p><p>Owner</p>`)).toBe(true);
-    expect(add(`<p>Terms apply.</p><p>The Company may withdraw.</p><p>x</p><p>y</p><p>z</p><p>Signature: ${U}</p>`)).toBe(false); // far away: not a label
+    expect(add(`<p>Acme Walls</p>\n\n<p>Signature: ${U}</p>`, { sellerNames: ['Acme Walls'] })).toBe(true);
+    expect(add(`<p>Northwest Regional</p><p>Signature: ${U}</p>`, { acceptedFor: 'Northwest Regional' })).toBe(false);
+    for (const customerWord of ['Accepted by (customer)', 'Acceptance', 'Client', 'Owner', 'Buyer', 'Purchaser', 'Authorized signature', 'Company', 'Title']) {
+      expect(add(`<p>${customerWord}</p><p>Signature: ${U}</p>`), customerWord).toBe(false);
+    }
+    for (const sellerWord of ['Dealer', 'Contractor', 'Subcontractor', 'Seller', 'Vendor', 'Supplier', 'Installer', 'Submitted by', 'Respectfully submitted,', 'Proposed by', 'Prepared by', 'Sales representative', 'Our authorized signature', 'For us']) {
+      expect(add(`<p>${sellerWord}</p><p>Signature: ${U}</p>`), sellerWord).toBe(true);
+      expect(add(`<p>${sellerWord} Signature: ${U}</p>`), `${sellerWord} on the line`).toBe(true);
+    }
+    // not what a reader sees as its label: further up, or a paragraph
+    expect(add(`<p>Respectfully submitted, Acme Walls</p><p>Thank you.</p><p>Signature: ${U}</p>`)).toBe(false);
+    expect(add(`<p>${'The dealer will install the walls as described. '.repeat(3)}</p><p>Signature: ${U}</p>`)).toBe(false);
+    // table: its column header and its row
+    expect(add(`<table><tr><th>Dealer</th><th>Customer</th></tr><tr><td>Signature: ${U}</td><td>x</td></tr></table>`)).toBe(true);
+    expect(add(`<table><tr><th>Dealer</th><th>Customer</th></tr><tr><td>Notes</td><td>Signature: ${U}</td></tr></table>`)).toBe(false);
+    expect(add(`<table><tr><td>Dealer: Acme</td><td>Signature: ${U}</td></tr></table>`)).toBe(true);
+  });
+  it('keeps short words in front of the line with it, and a table cell\'s only line where it is', () => {
+    const out = printDocument(`<div data-block="x"><p>Customer Signature: ${U} Date: ____</p><p>Name: ____</p></div>`, 't');
+    expect(sigLines(out)).toEqual(['Customer Signature: ' + U + ' Date: ' + '_'.repeat(12)]);
+    expect(bodyOf(out)).toContain('<div data-block="x"><div class="sigline">Customer Signature:');
+    const cell = printDocument(`<table><tr><td>Signature: ${U}</td></tr></table>`, 't');
+    expect(bodyOf(cell)).toMatch(/^<table><tr><td><div class="sigline">Signature: _{30} Date: _{12}<\/div><\/td><\/tr><\/table>$/);
   });
   it('draws every other blank as a rule of the same width, words unchanged', () => {
     const out = printDocument(closings.deposit, 't');
@@ -100,7 +124,7 @@ describe('the place to sign', () => {
     expect(printDocument('<p>x</p>', 't')).toMatch(/\.accfor[^}]*overflow-wrap: anywhere/);
   });
   it('moves out of a table, row and all', () => {
-    const out = printDocument(`<div data-block="x"><table><tr><td style="width:120px">Signature: ${U}</td></tr></table><p>after</p></div>`, 't');
+    const out = printDocument(`<div data-block="x"><table><tr><td style="width:120px">Signature: ${U}</td><td>Terms</td></tr></table><p>after</p></div>`, 't');
     expect(out).toMatch(/<\/table><div class="sigline">[^<]*<\/div><p>after<\/p>/);
   });
   it('handles text outside any element and unclosed paragraphs', () => {

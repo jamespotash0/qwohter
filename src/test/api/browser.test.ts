@@ -125,15 +125,22 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     deposit: `<p>Deposit received: ________</p><p>Signature: ${U}</p>`,
     hostile: `<style>p::first-letter{font-size:24pt}</style><p style="text-transform:uppercase;letter-spacing:5px !important;font-variant:small-caps;text-align:justify">Signature: ${U} Date: ____</p>`,
     flex: `<div style="display:flex;justify-content:space-between"><div>Signature: ${U}</div><div>Date: ______</div></div>`,
+    respectfully: `<p>Respectfully submitted,</p><p>Signature: ${U}</p>`,
+    acceptedBy: `<p>Accepted by (customer):</p><p>Signature: ${U} Date: ______</p>`,
+    companyTitle: `<p>Company: ____________</p><p>Signature: ${U}</p><p>Title: ____</p>`,
+    customerPrefix: `<p>Customer Signature: ${U} Date: ____</p>`,
+    farUp: `<p>Respectfully submitted, Acme Walls</p><p>Thank you for the opportunity.</p><p>Signature: ${U}</p>`,
+    oneCell: `<table><tr><td>Signature: ${U}</td></tr></table>`,
     cell: `<table><tr><td style="width:120px">Signature: ${U}</td><td>Terms</td></tr></table>`,
   };
-  const ours = `Signature: ${U} Date: ${'_'.repeat(12)}`;
+  const ours = /Signature: _{30} Date: _{12}$/;
 
   it('leaves exactly one place to sign in every closing, and it is our line', async () => {
     for (const [name, body] of Object.entries(closings)) {
       const out = await pages(await htmlToPdf(printDocument(`<div data-block="c">${body}</div>`, 't', { acceptedFor: 'Northwest Regional' })));
       const places = out.flat().filter((t) => t.includes('Signature') && t.includes('____'));
-      expect(places, name).toEqual([ours]);
+      expect(places, name).toHaveLength(1);
+      expect(places[0], name).toMatch(ours);
     }
   }, 120_000);
 
