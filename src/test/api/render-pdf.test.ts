@@ -56,6 +56,10 @@ describe('POST /api/render-pdf outcomes', () => {
     expect(r.status).toBe(422);
     expect(await r.json()).toEqual({ error: 'A table is too wide for the page.' });
   });
+  it('503 with retry-after when Chrome went away mid-render', async () => {
+    const r = await run(Object.assign(new Error('Try again.'), { name: 'Interrupted' }));
+    expect([r.status, r.headers.get('retry-after')]).toEqual([503, '2']);
+  });
   it('504 on a timeout, and a bare 500 that leaks neither html nor the secret', async () => {
     expect((await run(Object.assign(new Error('t'), { name: 'Timeout' }))).status).toBe(504);
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);

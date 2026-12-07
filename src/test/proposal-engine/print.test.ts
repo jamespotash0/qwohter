@@ -7,82 +7,105 @@ const bodyOf = (html: string) => html.slice(html.indexOf('<body>') + 6, html.ind
 const text = (html: string) => bodyOf(html).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
 describe('hasSignatureMarker', () => {
-  it('finds the marker inside attribute-heavy markup', () => {
+  it('finds a visible run with Signature and a blank, entities and case included', () => {
     expect(hasSignatureMarker('<div data-block="acceptance" class="a b" style="margin:0"><p class="sig" style="x:y">Signature: ________</p></div>')).toBe(true);
-  });
-  it('finds it with text before it, entities, uppercase and a long run of blanks', () => {
-    expect(hasSignatureMarker('<p>Accepted for Northwest Regional Medical Center by J. Smith. Signature: ' + '_'.repeat(90) + '</p>')).toBe(true);
-    expect(hasSignatureMarker('<p>Authorized Signature:&nbsp;____ Date: ____</p>')).toBe(true);
-    expect(hasSignatureMarker(`<p>SIGNATURE: ${U}</p>`)).toBe(true);
-    expect(hasSignatureMarker(`<p>Signature: ${'&#95;'.repeat(12)}</p>`)).toBe(true);
+    expect(hasSignatureMarker(`<p>SIGNATURE: ${'&#95;'.repeat(12)}</p>`)).toBe(true);
     expect(hasSignatureMarker('<p>Signature: &lowbar;&#x5F;&#95;_</p>')).toBe(true);
   });
   it('does not find it when split between elements or too short', () => {
     expect(hasSignatureMarker('<p><b>Signature:</b> ________</p>')).toBe(false);
-    expect(hasSignatureMarker('<p>Signature</p><p>________</p>')).toBe(false);
     expect(hasSignatureMarker('<p>Signature:<br>________</p>')).toBe(false);
     expect(hasSignatureMarker('<p>Signature: ___</p>')).toBe(false);
   });
-  it('ignores markup that only looks like the marker', () => {
-    expect(hasSignatureMarker('<p class="Signature ____">x</p>')).toBe(false);
-    expect(hasSignatureMarker('<p title="a>b Signature ____">x</p>')).toBe(false);
-    expect(hasSignatureMarker('<style>.Signature{} ____</style><p>hi</p><!-- Signature ____ -->')).toBe(false);
-  });
-  it('is false when the only line is the dealer\'s', () => {
-    expect(hasSignatureMarker(`<p>Dealer Signature: ${U}</p>`)).toBe(false);
-    expect(hasSignatureMarker(`<p>Submitted by:</p><p>Signature: ${U}</p>`)).toBe(false);
-    expect(hasSignatureMarker(`<p>Signature: ${U}</p>`, { sellerNames: ['Acme Walls'] })).toBe(true);
-    expect(hasSignatureMarker(`<p>Acme Walls Signature: ${U}</p>`, { sellerNames: ['Acme Walls'] })).toBe(false);
+  it('ignores markup and hidden parents that only look like a line', () => {
+    expect(hasSignatureMarker('<p title="a>b Signature ____">x</p><style>.Signature{} ____</style><!-- Signature ____ -->')).toBe(false);
+    expect(hasSignatureMarker(`<div style="display:none"><p>Signature: ${U}</p></div>`)).toBe(false);
+    expect(hasSignatureMarker(`<style>.gone{display:none}</style><section class="x gone"><p>Signature: ${U}</p></section>`)).toBe(false);
+    expect(hasSignatureMarker(`<div hidden><p>Signature: ${U}</p></div>`)).toBe(false);
+    expect(hasSignatureMarker(`<style>.box{overflow:hidden}</style><div class="box"><p>Signature: ${U}</p></div>`)).toBe(true);
   });
 });
 
-describe('the customer signature line', () => {
-  it('becomes one normalized line of its own after the block it sat in, words around it unchanged', () => {
-    const body = `<div data-block="acceptance"><p>Accepted for Northwest Regional by J. Smith. Signature: ${'_'.repeat(24)} (witness copy)</p><p>Name: ____</p></div>`;
-    const out = printDocument(body, 't');
+// Text that the PDF scan would take as the place to sign: one run holding Signature and a blank.
+const signHere = (html: string) => [...bodyOf(html).replace(/<style[\s\S]*?<\/style>/g, '').split(/<[^>]*>/)].filter((t) => /Signature/.test(t) && /_{4}/.test(t));
+
+const closings: Record<string, string> = {
+  plain: `<p>Signature: ${U} Date: ______</p>`,
+  none: '<p>By signing you accept this proposal.</p>',
+  two: `<p>Owner Signature: ${U}</p><p>Architect Signature: ${U}</p>`,
+  dealerHeadingFirst: `<h4>Dealer</h4>\n<p>Signature: ${U}</p>\n<h4>Customer</h4>\n<p>Signature: ${U}</p>`,
+  dealerHeadingLast: `<h4>Customer</h4>\n<p>Signature: ${U}</p>\n<h4>Dealer</h4>\n<p>Signature: ${U}</p>`,
+  dealerOnly: `<p>Dealer Signature: ${U}</p>`,
+  companyLine: `<p>Company: ____________</p><p>Signature: ${U}</p>`,
+  headingAbove: `<h4>Contractor</h4>\n<p>Signature: ${U}</p>`,
+  prefix: `<p>Authorized Signature: ${U}</p>`,
+  columns: `<table><tr><th>Dealer</th><th>Customer</th></tr><tr><td>Signature: ${U}</td></tr></table>`,
+  afterLine: `<p>Signature: ${U}</p><p>Submitted by Acme Walls</p>`,
+  br: `<p>Customer Signature: ${U}<br>Dealer Signature: ${U}<br>Dealer name: ______</p>`,
+  hiddenOnly: `<div style="display:none"><p>Signature: ${U}</p></div>`,
+  deposit: `<p>Deposit received: ________</p><p>Signature: ${U}</p><p>Name: ____</p>`,
+  entities: `<p>Signature: ${'&#95;'.repeat(20)}</p><p>Initials: ${'&lowbar;'.repeat(6)}</p>`,
+};
+
+describe('the place to sign', () => {
+  for (const [name, body] of Object.entries(closings)) {
+    it(`${name}: exactly one place to sign, and hasSignatureMarker agrees`, () => {
+      const out = printDocument(body, 't', { acceptedFor: 'Northwest Regional' });
+      expect(signHere(out)).toHaveLength(1);
+      expect(hasSignatureMarker(out)).toBe(true);
+    });
+  }
+
+  it('is the writer\'s own line, normalized in place, when it is the only one and unlabelled', () => {
+    const out = printDocument(`<div data-block="x"><h3>Acceptance of proposal</h3><p>You accept.</p><p>Signature: ${'_'.repeat(24)} Date: ____</p><p>Name: ____</p></div>`, 't', { acceptedFor: 'Northwest Regional' });
     expect(sigLines(out)).toEqual(['Signature: ' + U + ' Date: ' + '_'.repeat(12)]);
-    expect(out).toContain('<p>Accepted for Northwest Regional by J. Smith.  (witness copy)</p><div class="sigline">');
-    expect(out).toContain('</div><p>Name: ____</p></div></div>');
-    expect(out).toMatch(/<div class="keep"><div data-block="acceptance">/);
+    expect(out).not.toContain('class="sigblock"');
+    expect(out).toContain('<p>You accept.</p><div class="sigline">');
+    expect(text(out)).toContain('Name:');
   });
-  it('keeps a short label and a date blank\'s words', () => {
-    const out = printDocument(`<p>Authorized Signature (print): ${U} Signing date - Date: ${'_'.repeat(10)}</p>`, 't');
+  it('keeps the words around it, and short labels travel with it', () => {
+    const out = printDocument(`<p>Signature (print): ${U} Date: ${'_'.repeat(10)} thanks</p>`, 't');
     expect(sigLines(out)[0]).toMatch(/^Signature \(print\): _{30} Date: _{12}$/);
+    expect(bodyOf(out)).toContain('<p> thanks</p>');
   });
-  it('works with <br>-separated lines', () => {
-    const out = printDocument(`<div data-block="x"><p>By signing you accept.<br>Signature: ${U} Date: ______<br>Name: ____ Title: ____</p></div>`, 't');
-    expect(sigLines(out)).toHaveLength(1);
-    expect(text(out)).toContain('By signing you accept.Name: ____ Title: ____');
+  it('adds our own block, with the writer\'s text unchanged, in every other case', () => {
+    for (const name of ['none', 'two', 'dealerHeadingFirst', 'dealerHeadingLast', 'dealerOnly', 'companyLine', 'headingAbove', 'prefix', 'columns', 'afterLine', 'br', 'hiddenOnly']) {
+      const out = printDocument(closings[name], 't', { acceptedFor: 'Northwest Regional' });
+      expect(out, name).toContain('<div class="sigblock"><div class="accfor">Accepted for Northwest Regional</div><div class="sigline">Signature: ' + U + ' Date: ' + '_'.repeat(12) + '</div><div class="printed">Printed name: <span class="rule"');
+      expect(bodyOf(out).indexOf('sigblock'), name).toBeGreaterThan(bodyOf(out).indexOf(closings[name].replace(/_{4,}/g, '').slice(0, 4)));
+    }
+  });
+  it('judges "labelled" in favour of adding our own: names, any party, a neighbouring line, the dealer\'s name', () => {
+    const add = (b: string, o = {}) => printDocument(b, 't', o).includes('class="sigblock"');
+    expect(add(`<p>Signature: ${U}</p>`)).toBe(false);
+    expect(add(`<p>Signature: ${U}</p>`, { sellerNames: ['Acme Walls'] })).toBe(false);
+    expect(add(`<p>Acme Walls</p><p>Signature: ${U}</p>`, { sellerNames: ['Acme Walls'] })).toBe(true);
+    expect(add(`<p>Northwest Regional</p>\n\n<p>Signature: ${U}</p>`, { acceptedFor: 'Northwest Regional' })).toBe(true);
+    expect(add(`<p>Client approval</p><p>Signature: ${U}</p>`)).toBe(true);
+    expect(add(`<p>Signature: ${U}</p><p>Owner</p>`)).toBe(true);
+    expect(add(`<p>Terms apply.</p><p>The Company may withdraw.</p><p>x</p><p>y</p><p>z</p><p>Signature: ${U}</p>`)).toBe(false); // far away: not a label
+  });
+  it('draws every other blank as a rule of the same width, words unchanged', () => {
+    const out = printDocument(closings.deposit, 't');
+    expect(bodyOf(out)).toContain('<p>Deposit received: <span class="rule" style="width:4.0em"></span></p>');
+    expect(bodyOf(out)).toContain('<p>Name: <span class="rule"');
+    const ent = bodyOf(printDocument(closings.entities, 't'));
+    expect(ent).toContain('Initials: <span class="rule" style="width:3.0em"></span>');
+  });
+  it('writes the customer\'s name escaped, leaves "Accepted for" out when empty, and lets a long name wrap', () => {
+    expect(printDocument('<p>x</p>', 't', { acceptedFor: 'A & B <script>x</script>' })).toContain('Accepted for A &amp; B &lt;script&gt;x&lt;/script&gt;');
+    expect(printDocument('<p>x</p>', 't', { acceptedFor: '   ' })).not.toContain('Accepted for');
+    expect(printDocument('<p>x</p>', 't')).not.toContain('class="accfor"');
+    expect(printDocument('<p>x</p>', 't', { acceptedFor: 'W'.repeat(300) })).toContain('<div class="accfor">Accepted for ' + 'W'.repeat(300));
+    expect(printDocument('<p>x</p>', 't')).toMatch(/\.accfor[^}]*overflow-wrap: anywhere/);
   });
   it('moves out of a table, row and all', () => {
-    const out = printDocument(`<div data-block="x"><table><tr><td style="width:120px">Signature: ${U}</td><td>Date: ______</td></tr></table><p>after</p></div>`, 't');
+    const out = printDocument(`<div data-block="x"><table><tr><td style="width:120px">Signature: ${U}</td></tr></table><p>after</p></div>`, 't');
     expect(out).toMatch(/<\/table><div class="sigline">[^<]*<\/div><p>after<\/p>/);
-  });
-  it('picks the customer\'s line whether the dealer\'s comes first or last, and draws the dealer\'s', () => {
-    const first = printDocument(`<p>Dealer Signature: ${U} Date: ______</p><p>Customer Signature: ${U} Date: ______</p>`, 't');
-    expect(sigLines(first)).toHaveLength(1);
-    expect(bodyOf(first)).toContain('<p>Dealer Signature: <span class="rule"');
-    expect(bodyOf(first)).not.toMatch(/Dealer Signature: _/);
-    const last = printDocument(`<p>Customer Signature: ${U} Date: ______</p><p>Contractor Signature: ${U}</p>`, 't');
-    expect(sigLines(last)).toHaveLength(1);
-    expect(bodyOf(last)).toMatch(/Contractor Signature: <span class="rule"/);
-    expect(bodyOf(last)).not.toMatch(/Customer Signature: _/);
-  });
-  it('is left alone when there is only the dealer\'s line', () => {
-    const out = printDocument(`<p>Dealer Signature: ${U}</p>`, 't');
-    expect(sigLines(out)).toEqual([]);
-    expect(out).toContain(`Dealer Signature: ${U}`);
-  });
-  it('wraps whatever block it sat in, whatever it is named', () => {
-    const out = printDocument(`<section data-block="closing-notes"><h3>Accept</h3><p>Signature: ${U}</p></section>`, 't');
-    expect(out).toMatch(/<div class="keep"><section data-block="closing-notes">/);
   });
   it('handles text outside any element and unclosed paragraphs', () => {
     expect(sigLines(printDocument(`Signature: ${U}`, 't'))).toHaveLength(1);
-    const out = printDocument(`<div data-block="a"><p>One<p>Signature: ${U}<p>Two</div>`, 't');
-    expect(out).toContain('<p>One<p>');
-    expect(out).toMatch(/<p>One<p><p>Two<\/div>|<p>One<p><div class="sigline">/);
-    expect(text(out)).toContain('OneSignature');
+    expect(signHere(printDocument(`<div data-block="a"><p>One<p>Signature: ${U}<p>Two</div>`, 't'))).toHaveLength(1);
   });
 });
 
@@ -92,7 +115,7 @@ describe('printDocument', () => {
     expect(doc).toMatch(/^<!doctype html>/i);
     expect(doc).toContain('size: Letter');
     expect(doc).toContain('0.6in');
-    expect(doc).toContain('<body><p>Hello</p></body>');
+    expect(doc).toContain('<body><p>Hello</p><div class="sigblock">');
   });
   it('escapes the title', () => {
     expect(doc).toContain('<title>Proposal &lt;15565&gt; &amp; &quot;Co&quot;</title>');

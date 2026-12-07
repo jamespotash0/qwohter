@@ -200,7 +200,7 @@ PDF_RENDER_MAX_RSS_MB=1400               # optional; Chrome is killed (422) if i
 
 The function (`memory` and `maxDuration` are set for it in `vercel.json`) needs Node 22 or newer, which `@sparticuz/chromium` requires (`engines` in package.json).
 It renders with JavaScript off and aborts every request except `data:` URLs, so the document must carry its logo and any image inline.
-Answers: 401 bad or missing secret, 413 over 2 MB, 422 with a reason when the document can't be printed legibly (a table too wide to read, text hidden by a fixed-size box, over 60 pages, or too heavy to lay out), 504 on timeout.
+Answers: 401 bad or missing secret, 413 over 2 MB, 422 with a reason when the document can't be printed legibly (a table too wide to read, text hidden by a fixed-size box, over 60 pages, or too heavy to lay out), 503 with `retry-after` if Chrome died mid-render (retry), 504 on timeout.
 
 ## Validation
 

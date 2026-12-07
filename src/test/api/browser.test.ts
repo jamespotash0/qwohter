@@ -1,5 +1,5 @@
 // Drives the real renderer with a real headless Chrome (chrome-headless-shell). Needs CHROME_PATH and puppeteer-core; otherwise skipped, visibly.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
 
 type Render = (html: string) => Promise<Uint8Array>;
+
 
 async function why(): Promise<string> {
   if (!process.env.CHROME_PATH) return 'CHROME_PATH is not set';
@@ -109,48 +110,102 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     expect(out.flat().join(' ')).not.toMatch(/Acme logo|broken/);
   });
 
-  it('keeps the signature line as one text item on the same page as its block, wherever the page ends', async () => {
-    const filler = (n: number) => Array.from({ length: n }, (_, i) => `<p>Paragraph ${i} of the terms.</p>`).join('');
-    const sig = '<p style="text-transform:uppercase;letter-spacing:6px !important;font-variant:small-caps;text-align:justify">Signature: ' + '_'.repeat(30) + ' Date: ______</p>';
-    let moved = 0;
-    for (let n = 20; n <= 30; n++) {
-      const out = await pages(await htmlToPdf(wrap(`${filler(n)}<div data-block="whatever"><h3>Accept this</h3><p>First line of the closing text.</p><p>Second line of the closing text.</p>${sig}<p>Printed name: ____</p><p>Title: ____</p></div>`)));
-      const at = (re: RegExp) => out.findIndex((p) => p.some((s) => re.test(s)));
-      const line = out.flat().filter((s) => s.includes('Signature') && s.includes('____'));
-      expect(line, `n=${n}`).toHaveLength(1);
-      expect(line[0]).toContain('Date');
-      expect(at(/Accept this/), `n=${n}`).toBe(at(/Signature: _/));
-      expect(at(/Printed name/), `n=${n}`).toBe(at(/Signature: _/));
-      expect(at(/First line/), `n=${n}`).toBe(at(/Signature: _/));
-      expect(at(/Title: _/), `n=${n}`).toBe(at(/Signature: _/));
-      if (at(/Accept this/) > at(/Paragraph 0 /)) moved++;
+  const U = '_'.repeat(30);
+  const closings: Record<string, string> = {
+    plain: `<h3>Acceptance of Proposal</h3><p>You accept this proposal.</p><p>Signature: ${U} Date: ______</p><p>Printed name: ____ Title: ____</p>`,
+    none: '<p>By signing you accept this proposal.</p>',
+    two: `<p>Owner Signature: ${U}</p><p>Architect Signature: ${U}</p>`,
+    dealerFirst: `<h4>Dealer</h4>\n<p>Signature: ${U}</p>\n<h4>Customer</h4>\n<p>Signature: ${U}</p>`,
+    dealerLast: `<h4>Customer</h4>\n<p>Signature: ${U}</p>\n<h4>Dealer</h4>\n<p>Signature: ${U}</p>`,
+    dealerOnly: `<p>Dealer Signature: ${U}</p>`,
+    companyLine: `<p>Company: ____________</p><p>Signature: ${U}</p>`,
+    columns: `<table><tr><th>Dealer</th><th>Customer</th></tr><tr><td>Signature: ${U}</td><td>Signature: ${U}</td></tr></table>`,
+    br: `<p>Customer Signature: ${U}<br>Dealer Signature: ${U}<br>Dealer name: ______</p>`,
+    hidden: `<div style="display:none"><p>Signature: ${U}</p></div>`,
+    deposit: `<p>Deposit received: ________</p><p>Signature: ${U}</p>`,
+    hostile: `<style>p::first-letter{font-size:24pt}</style><p style="text-transform:uppercase;letter-spacing:5px !important;font-variant:small-caps;text-align:justify">Signature: ${U} Date: ____</p>`,
+    flex: `<div style="display:flex;justify-content:space-between"><div>Signature: ${U}</div><div>Date: ______</div></div>`,
+    cell: `<table><tr><td style="width:120px">Signature: ${U}</td><td>Terms</td></tr></table>`,
+  };
+  const ours = `Signature: ${U} Date: ${'_'.repeat(12)}`;
+
+  it('leaves exactly one place to sign in every closing, and it is our line', async () => {
+    for (const [name, body] of Object.entries(closings)) {
+      const out = await pages(await htmlToPdf(printDocument(`<div data-block="c">${body}</div>`, 't', { acceptedFor: 'Northwest Regional' })));
+      const places = out.flat().filter((t) => t.includes('Signature') && t.includes('____'));
+      expect(places, name).toEqual([ours]);
     }
-    expect(moved).toBeGreaterThan(0); // the sweep did cross a page boundary
+  }, 120_000);
+
+  it('keeps our signature block, and the line before it, on one page wherever the page ends', async () => {
+    const terms = (n: number) => Array.from({ length: n }, (_, i) => `<p>Term ${i}.</p>`).join('');
+    let moved = 0;
+    for (let n = 22; n <= 30; n++) {
+      const out = await pages(await htmlToPdf(printDocument(`<div data-block="t">${terms(n)}<p>Last term line.</p></div>`, 't', { acceptedFor: 'Northwest Regional' })));
+      const at = (re: RegExp) => out.findIndex((p) => p.some((x) => re.test(x)));
+      expect([at(/Accepted for/), at(/Signature: _/), at(/Printed name/)], `n=${n}`).toEqual([at(/Last term/), at(/Last term/), at(/Last term/)]);
+      if (at(/Last term/) > at(/Term 0\./)) moved++;
+    }
+    expect(moved).toBeGreaterThan(0); // the sweep crossed a page boundary
   }, 60_000);
 
-  it('finds only the customer\'s line when the dealer\'s comes first', async () => {
-    const U = '_'.repeat(30);
-    const out = await pages(await htmlToPdf(wrap(`<p>Dealer Signature: ${U} Date: ______</p><p>Customer Signature: ${U} Date: ______</p>`)));
-    expect(out.flat().filter((s) => s.includes('Signature') && s.includes('____'))).toHaveLength(1);
-  });
+  it('keeps the writer\'s own line, normalized in place, with the line before it', async () => {
+    const terms = (n: number) => Array.from({ length: n }, (_, i) => `<p>Term ${i}.</p>`).join('');
+    let moved = 0;
+    for (let n = 22; n <= 30; n++) {
+      const out = await pages(await htmlToPdf(printDocument(`<div data-block="t">${terms(n)}<p>Last term line.</p><p>Signature: ${U}</p></div>`, 't')));
+      const at = (re: RegExp) => out.findIndex((p) => p.some((x) => re.test(x)));
+      expect(at(/Signature: _/), `n=${n}`).toBe(at(/Last term/));
+      if (at(/Last term/) > at(/Term 0\./)) moved++;
+    }
+    expect(moved).toBeGreaterThan(0);
+  }, 60_000);
 
-  it('stops a render that runs too long (Timeout) and leaves no Chrome or profile behind', async () => {
+  it('stops a render that is slow by construction (Timeout) and leaves no Chrome or profile behind', async () => {
     const before = [leftovers(), profiles()];
-    const { htmlToPdf: slow } = await load({ PDF_RENDER_TIMEOUT_MS: '300' });
-    const e = await rejection(slow(wrap('<p>x</p>'.repeat(10))));
+    const { htmlToPdf: slow } = await load({ PDF_RENDER_TIMEOUT_MS: '1500', PDF_RENDER_MAX_RSS_MB: '100000' });
+    const t = Date.now();
+    const e = await rejection(slow(wrap('<div>'.repeat(150000))));
     expect(e?.name).toBe('Timeout');
-    await new Promise((r) => setTimeout(r, 4500)); // a launch that finishes after the deadline is closed on arrival
-    expect([leftovers(), profiles()]).toEqual(before);
-  }, 30_000);
-
-  it('kills a wedged Chrome and its child processes, not just the one it started', async () => {
-    const before = [leftovers(), profiles()];
-    const { htmlToPdf: stuck } = await load({ PDF_RENDER_TIMEOUT_MS: '3000' });
-    const e = await rejection(stuck(wrap('<div>'.repeat(150000))));
-    expect(['Timeout', 'Unrenderable']).toContain(e?.name);
+    expect(e?.message).toMatch(/during (load|fit|pdf|fonts|page setup)/);
+    expect(Date.now() - t).toBeLessThan(10_000);
     await new Promise((r) => setTimeout(r, 1500));
     expect([leftovers(), profiles()]).toEqual(before);
   }, 60_000);
+
+  it('closes a Chrome that finishes launching after the deadline', async () => {
+    const before = [leftovers(), profiles()];
+    const { htmlToPdf: late } = await load({ PDF_RENDER_TIMEOUT_MS: '30' });
+    const e = await rejection(late(wrap('<p>x</p>')));
+    expect(e?.name).toBe('Timeout');
+    await new Promise((r) => setTimeout(r, 4500));
+    expect([leftovers(), profiles()]).toEqual(before);
+  }, 30_000);
+
+  it('gives Chrome none of the function\'s environment', async () => {
+    vi.stubEnv('PDF_RENDER_SECRET', 'leakcheck-9d41c7e2');
+    const { htmlToPdf: run } = await load({ PDF_RENDER_TIMEOUT_MS: '5000', PDF_RENDER_MAX_RSS_MB: '100000' });
+    const pending = rejection(run(wrap('<div>'.repeat(150000)))); // busy long enough to look at
+    const flag = process.platform === 'darwin' ? ['-axwwE', '-o', 'command'] : ['eww', '-axo', 'command'];
+    let chrome: string[] = [];
+    for (let i = 0; i < 20 && !chrome.length; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      chrome = execFileSync('ps', flag).toString().split('\n').filter((l) => /--user-data-dir=\S*render-[A-Za-z0-9]{6}/.test(l));
+    }
+    await pending;
+    expect(chrome.length).toBeGreaterThan(0);
+    expect(chrome.join('\n')).not.toContain('leakcheck-9d41c7e2');
+  }, 30_000);
+
+  it('kills the browser even when close() never returns', async () => {
+    const child = spawn('sleep', ['60'], { detached: true, stdio: 'ignore' });
+    const exited = new Promise<string | null>((r) => child.once('exit', (_c, sig) => r(sig)));
+    const { closeBrowser } = (await load()) as unknown as { closeBrowser: (b: unknown) => Promise<void> };
+    await closeBrowser({ close: () => new Promise(() => undefined), process: () => child });
+    const sig = await Promise.race([exited, new Promise<string>((r) => setTimeout(() => r('still running'), 2000))]);
+    if (sig === 'still running') child.kill('SIGKILL');
+    expect(sig).toBe('SIGKILL');
+  }, 30_000);
 
   it('cleans up after success, after a 422, and after a killed browser', async () => {
     const before = [leftovers(), profiles()];
