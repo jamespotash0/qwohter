@@ -31,16 +31,18 @@ Steps and order are in [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
 - [ ] **Proposal editor, part 2:** copy or rename a variation, open old versions (view only), Download PDF on the Proposals list.
 - [ ] **Proposal editor, part 3:** pricing files, fixing a line by chat, job details carried over from the dashboard, a visible sample
       list in Knowledge.
-- [ ] **Knowledge > Products:** the dealer's own items with cost and price, for the pricing chat. Scope is agreed (no
-      manufacturer price books, everyone sees costs). Needs James's go.
+- [ ] **Knowledge as a help center:** articles with text and files, so the AI can quote from manufacturer specs and SOPs.
+      [Design](../superpowers/specs/2026-12-07-knowledge-help-center-design.md), approved. Part 1 (articles, files, search) is being built; parts 2 (SOP rules)
+      and 3 (spec checks) wait for send-and-sign. Part 2 needs a real SOP to test with.
 - [ ] **Knowledge > Rates:** usual markups, permits and similar. Only proposed. Decide whether a saved rate or past quotes win
       when both exist; the suggestion is the saved rate, with the difference shown.
 - [ ] **Leads page** for PlanHub and BuildingConnected invites. First step: 10 to 20 real invites to test with.
       [Plan](LEADS_PLAN.md)
-- [ ] **Remove Google Docs and OpenAI** once proposal documents have replaced them. [Plan](PROPOSAL_ENGINE_PLAN.md)
+- [ ] **Remove Google Docs and OpenAI.** James wants this done. Starts after send-and-sign merges, since both touch signing. [Plan](PROPOSAL_ENGINE_PLAN.md)
 
 ## Ideas with a plan, no date
 
+Knowledge > Products (the dealer's own items and prices; not relevant right now) ·
 [Client portal](CLIENT_PORTAL_PLAN.md) · [Email coordinator](COORDINATOR_AGENT_PLAN.md) ·
 [Portal connector](PORTAL_CONNECTOR_PLAN.md) · [Wall configurator](WALL_CONFIGURATOR_PLAN.md) ·
 [Faster permissions](PERMISSIONS_BITMASK_PLAN.md)

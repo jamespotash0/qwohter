@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { WarningCircle } from '@phosphor-icons/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { toast } from '@/components/ui/sonner';
 import { useProposalDocument } from '@/hooks/queries/useProposalDocument';
 import { useSentLinks } from '@/hooks/queries/useSentLinks';
 import { checkOf, docName, type BidDetail } from '@/services/bidsService';
 import { downloadQuote, pdfName, saveFrom } from '@/services/downloadQuoteService';
-import { signedPdfUrl, type SentLink } from '@/services/sendQuoteService';
+import { olderOffers, signedPdfUrl, stillSigns, type SentLink } from '@/services/sendQuoteService';
 import { bidBlockers } from '@shared/bid/flags.ts';
 import { diffVersions } from '@shared/bid/math.ts';
 import { price } from '@shared/bid/pricing.ts';
@@ -65,10 +66,14 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
   const [sendIssues, setSendIssues] = useState<string[] | null>(null);
   const preview = useRef<HTMLElement>(null);
   // `round` starts a blank form after each send; until then, what was typed survives a look at the document.
-  const [send, setSend] = useState<{ opened: number | null; variationId: string; from: string; round: number; to?: SendTo; looking?: boolean }>({ opened: null, variationId: '', from: '', round: 0 });
+  const [send, setSend] = useState<{ opened: number | null; variationId: string; from: string; round: number; to?: SendTo; looking?: string }>({ opened: null, variationId: '', from: '', round: 0 });
+  // Another price or variation is another offer, so Look It Over no longer carries its customer to the next send.
+  const offer = (variationId?: string) => `${data.bid.current_version_id}:${variationId}`;
+  const shownOffer = offer(current?.id);
+  useEffect(() => setSend(s => (s.looking && s.looking !== shownOffer ? { ...s, looking: undefined } : s)), [shownOffer]);
   function look(variationId: string) {
     setPicked(variationId);
-    setSend(s => ({ ...s, opened: null, looking: true }));
+    setSend(s => ({ ...s, opened: null, looking: offer(variationId) }));
     // On a phone the preview sits below the chat.
     requestAnimationFrame(() => preview.current?.scrollIntoView({ block: 'start' }));
   }
@@ -118,7 +123,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
     }
     setSendIssues(null);
     setSend(s => ({
-      ...s, opened: Date.now(), looking: false, variationId: option.id,
+      ...s, opened: Date.now(), looking: undefined, variationId: option.id,
       // Back from Look It Over, the header's button carries on with the same customer and form.
       ...(s.looking && !again ? {} : { from: again?.id ?? '', to: again && { name: again.client_name, email: again.client_email, company: again.client_company } }),
     }));
@@ -135,6 +140,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
   useEffect(() => { setPart(null); setBlocks([]); }, [current?.id]);
 
   const { data: links } = useSentLinks(data.bid.id);
+  const [older, ...others] = olderOffers(links, status, data.bid.current_version_id);
   const signedPdf = isEditable(status) ? undefined : links?.find(l => l.signedPdfPath && l.variation_id === current?.id)?.signedPdfPath;
   const [download, setDownload] = useState<{ busy: boolean; error?: string }>({ busy: false });
   async function runDownload() {
@@ -159,7 +165,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
         onBack={onBack}
         status={
           <StatusMenu
-            proposalId={data.bid.id} status={status} versions={data.versions} variations={allVariations} currentId={current?.id} onSendAgain={checkAndSend}
+            proposalId={data.bid.id} status={status} versions={data.versions} currentVersionId={data.bid.current_version_id} variations={allVariations} currentId={current?.id} onSendAgain={checkAndSend}
             choices={variations.map(v => ({ id: v.id, label: nameOf(v.id)! }))}
           />
         }
@@ -201,6 +207,14 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
               bidId={data.bid.id} number={number} variations={variations} current={current} sellOf={sellOf} onPick={setPicked} onNew={locked ? undefined : startNew}
               versions={data.versions} versionId={data.bid.current_version_id}
             />
+            {older && (
+              <p className="flex items-start gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" aria-hidden />
+                <span className="min-w-0 break-words">
+                  {`${stillSigns(older, data.versions)}${others.length ? `, and ${others.length} more older ${others.length === 1 ? 'link is' : 'links are'} open` : ''}. Send again, or cancel the ${others.length ? 'links' : 'link'} under ${status}.`}
+                </span>
+              </p>
+            )}
             <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
               <PreviewPanel
                 bid={data.bid} doc={doc} variationId={current?.id} versionId={data.bid.current_version_id} versions={data.versions}
@@ -221,7 +235,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
         onPick={variationId => setSend(s => ({ ...s, variationId }))}
         to={send.to}
         opened={send.opened}
-        onClose={sent => setSend(s => ({ ...s, opened: null, looking: false, round: s.round + (sent ? 1 : 0) }))}
+        onClose={sent => setSend(s => ({ ...s, opened: null, looking: undefined, round: s.round + (sent ? 1 : 0) }))}
         onLook={look}
       />
     </>

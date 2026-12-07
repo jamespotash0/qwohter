@@ -91,7 +91,12 @@ export function ProposalSigningPage() {
     if (!token || !signatureData || !signerName.trim()) {
       return;
     }
+    if (!navigator.onLine) {
+      setError("You're offline. Check your connection and try again.");
+      return;
+    }
 
+    setError(null);
     setPageState('submitting');
 
     try {
@@ -111,7 +116,7 @@ export function ProposalSigningPage() {
 
       if (!result.success) {
         setError(result.error || 'Failed to submit signature');
-        setPageState('error');
+        setPageState(result.retry ? 'ready' : 'error');
         return;
       }
 
@@ -272,6 +277,8 @@ export function ProposalSigningPage() {
               I confirm this is my legal signature and I accept the proposal terms.
             </label>
           </div>
+
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
           {/* Submit Button */}
           <Button

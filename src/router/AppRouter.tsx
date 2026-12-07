@@ -147,6 +147,9 @@ const TaskBoard = lazy(() => import("@/pages/TaskBoard"));
 // Contacts page
 const Contacts = lazy(() => import("@/pages/Contacts"));
 const Knowledge = lazy(() => import("@/pages/Knowledge"));
+const KnowledgeArticle = lazy(() => import("@/pages/KnowledgeArticle"));
+const KnowledgeEdit = lazy(() => import("@/pages/KnowledgeEdit"));
+const KnowledgeStyle = lazy(() => import("@/pages/KnowledgeStyle"));
 
 // Calendar page
 const Calendar = lazy(() => import("@/pages/Calendar"));
@@ -286,6 +289,10 @@ export const AppRouter = () => (
           <Route path="/companies" element={<Navigate to="/contacts?type=company" replace />} />
 
           <Route path="/knowledge" element={<Knowledge />} />
+          <Route path="/knowledge/new" element={<KnowledgeEdit />} />
+          <Route path="/knowledge/proposal-style" element={<KnowledgeStyle />} />
+          <Route path="/knowledge/:articleId" element={<KnowledgeArticle />} />
+          <Route path="/knowledge/:articleId/edit" element={<KnowledgeEdit />} />
 
           {/* Today merged into the Dashboard. */}
           <Route path="/today" element={<TodayRedirect />} />

@@ -274,3 +274,6 @@ verify_jwt = false
 
 [functions.download-quote]
 verify_jwt = false
+
+[functions.knowledge-read]
+verify_jwt = false

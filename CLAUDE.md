@@ -69,7 +69,7 @@ npm run docs:preview           # Preview built docs
 | [FORMS.md](docs/features/FORMS.md) | Form builder, templates, JSONB structure |
 | [BIDS.md](docs/features/BIDS.md) | Bid quoting: quote files in, lines extracted and checked, pricing by chat, Apply creates versions |
 | [BACK_OFFICE.md](docs/features/BACK_OFFICE.md) | After the win: shipments and tracking, receiving, work orders and scheduling, change orders, billing handoff, companies, attachments |
-| [KNOWLEDGE.md](docs/features/KNOWLEDGE.md) | Knowledge page: proposal style set up by chat (samples, rules, closing text, terms) |
+| [KNOWLEDGE.md](docs/features/KNOWLEDGE.md) | Help center: articles with files, read and searchable to the page; proposal style set up by chat |
 | [NOTIFICATIONS.md](docs/features/NOTIFICATIONS.md) | Email/in-app notifications, retry logic, preferences |
 | [SETTINGS.md](docs/features/SETTINGS.md) | All settings tabs, workflow settings |
 | [BILLING.md](docs/features/BILLING.md) | Stripe subscriptions, webhooks, seat management |

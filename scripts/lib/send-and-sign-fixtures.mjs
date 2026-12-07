@@ -121,7 +121,7 @@ export async function testCompany(env) {
 
 const TEMPLATE = `<style data-block="styles">td{padding:4px;border-bottom:1px solid #ccc}</style>
 <header data-block="intro"><img src="{{company.logo}}" alt="{{company.name}}"><h1>Proposal {{proposal.number}}</h1><p>{{info.projectName}}, {{proposal.date}}</p></header>
-<section data-block="items"><table><thead><tr><th>Item</th><th>Qty</th><th data-if="pricing.itemPrices">Price</th></tr></thead><tbody><tr data-each="items"><td>{{item.name}}</td><td>{{item.quantity}}</td><td data-if="pricing.itemPrices">{{item.price}}</td></tr></tbody></table></section>
+<section data-block="items"><table><thead><tr><th>{{label.item}}</th><th>{{label.quantity}}</th><th data-if="pricing.itemPrices">{{label.price}}</th></tr></thead><tbody><tr data-each="items"><td>{{item.name}}</td><td>{{item.quantity}}</td><td data-if="pricing.itemPrices">{{item.price}}</td></tr></tbody></table></section>
 <section data-block="pricing"><table><tbody><tr data-each="pricing"><td>{{row.label}}</td><td>{{row.amount}}</td></tr></tbody></table></section>
 <section data-block="closing">{{block:terms}}</section>`;
 

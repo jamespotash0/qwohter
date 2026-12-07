@@ -267,6 +267,11 @@ Quote proposals (`flow = 'quote'`) and legacy ones share the signing page, the l
 links don't open, record views, sign or get reminders. A quote's link also needs its proposal to be `Submitted`. The page
 shows the reason. An unknown link and a malformed one get the same answer.
 
+**When signing fails** (both flows), `submit-signature` adds `retry: true` only if nothing was saved and trying again can work. The
+page then shows the message on the form and keeps the name, signature and checkbox. Every other answer ends the form: a link that can't be used,
+a document that can't be signed, and "We couldn't confirm that your signature was saved", which asks the customer to open the link
+again first. A gateway error or a lost connection counts as that last one; only our own function answers with `error`.
+
 **After signing** (both flows), the customer gets a copy, the person who sent the link (else the proposal's creator) is told, and
 a creator who is someone else gets their own email if their preferences allow it: one email per person. Each carries the signed PDF, byte for byte the stored file, named
 like "P1003 signed.pdf". The download button in them works for 7 days. Over 10 MB the email has the button only and says so

@@ -198,6 +198,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `bid-chat` | Pricing chat, Apply / reject of proposed changes, bid versions | `ANTHROPIC_API_KEY` |
 | `ask` | Dashboard assistant: read tools plus propose-only actions | `ANTHROPIC_API_KEY` |
 | `proposal-setup` | Knowledge → Proposal Style assistant: drafts the proposal kit, propose-only saves | `ANTHROPIC_API_KEY` |
+| `knowledge-read` | Knowledge articles: suggests a title and type for a file, transcribes pages without text | `ANTHROPIC_API_KEY` |
 | `generate-google-doc` | Google Docs integration | Google OAuth secrets |
 | `google-oauth-callback` | Google OAuth flow | Google OAuth secrets |
 | `get-mapbox-token` | Mapbox proxy | `MAPBOX_PUBLIC_TOKEN` |

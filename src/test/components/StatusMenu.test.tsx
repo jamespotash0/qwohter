@@ -10,7 +10,7 @@ import { StatusMenu } from '@/components/features/bids/StatusMenu';
 
 const two = [{ id: 'a', name: 'Kwik-Wall', label: '1001.1 Kwik-Wall' }, { id: 'b', name: 'Modernfold', label: '1001.2 Modernfold' }];
 const show = (status: string, choices = two) => {
-  render(<QueryClientProvider client={new QueryClient()}><StatusMenu proposalId="p" status={status} versions={[]} variations={choices} choices={choices} currentId="b" onSendAgain={vi.fn()} /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient()}><StatusMenu proposalId="p" status={status} versions={[]} currentVersionId={null} variations={choices} choices={choices} currentId="b" onSendAgain={vi.fn()} /></QueryClientProvider>);
   fireEvent.click(screen.getByRole('button', { name: new RegExp(status) }));
 };
 

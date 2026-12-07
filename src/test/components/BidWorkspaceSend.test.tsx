@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 
-const { Nil, invoke, prepare, toastError, state } = vi.hoisted(() => ({
+const { Nil, panel, invoke, prepare, toastError, state } = vi.hoisted(() => ({
+  panel: vi.fn((_: { active: boolean }) => null),
   Nil: () => null, invoke: vi.fn(), prepare: vi.fn(), toastError: vi.fn(), state: { links: [] as unknown[] },
 }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke } } }));
@@ -18,7 +19,7 @@ vi.mock('@/components/features/bids/ChatPanel', async () => {
     return <div><button onClick={() => chat.mutate({ text: 'hi' })}>ask the chat</button>{sendIssues?.map(i => <p key={i}>issue: {i}</p>)}</div>;
   } };
 });
-vi.mock('@/components/features/bids/PreviewPanel', () => ({ PreviewPanel: Nil }));
+vi.mock('@/components/features/bids/PreviewPanel', () => ({ PreviewPanel: panel }));
 vi.mock('@/components/features/bids/VersionMenu', () => ({ VersionMenu: Nil }));
 vi.mock('@/services/contactsService', () => ({
   contactsService: { getContactById: (id: string) => Promise.resolve({ full_name: `Contact ${id}`, emails: [`${id}@example.test`], company_name: id }) },
@@ -47,7 +48,16 @@ const detail = (n: number, extra: object[] = []) => {
   };
 };
 let qc: QueryClient;
-const Jump = () => { const go = useNavigate(); return <button onClick={() => go(`/bids/${u(B)}`)}>jump</button>; };
+const Jump = () => {
+  const go = useNavigate();
+  return (
+    <>
+      <button onClick={() => go(`/bids/${u(B)}`)}>jump</button>
+      <button onClick={() => go(`/bids/${u(A)}?variation=${u(19)}`)}>to the other variation</button>
+      <button onClick={() => go(`/bids/${u(A)}?variation=${u(A + 2)}`)}>back to the first</button>
+    </>
+  );
+};
 function setup(extra: object[] = [], search = '') {
   // The app's own defaults retry mutations once.
   qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false }, mutations: { retry: 1 } } });
@@ -125,6 +135,35 @@ describe('sending from the workspace', () => {
     expect(screen.getByLabelText(/^Days/)).toHaveValue(9);
   });
 
+  it.each(['price', 'variation'])("forgets a sent link's customer when the %s changes after Look It Over", async what => {
+    state.links = [{ id: 'l1', access_token: 't', client_name: 'Sam', client_email: 'sam@example.test', client_company: null, status: 'Revoked', created_at: '2026-12-01T00:00:00Z', expires_at: null, variation_id: u(A + 2), proposal_version_id: u(A + 3), total_cents: 1000 }];
+    setup([{ id: u(19), name: 'Upgrade', sort: 1, status: 'active' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Draft' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Send Again' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Look It Over' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Look It Over' }));
+    if (what === 'price') {
+      const d = qc.getQueryData(bidKeys.detail(u(A))) as ReturnType<typeof detail>;
+      act(() => { qc.setQueryData(bidKeys.detail(u(A)), { ...d, bid: { ...d.bid, current_version_id: u(18) }, versions: [...d.versions, { ...d.versions[0]!, id: u(18), number: 2 }] }); });
+    } else {
+      fireEvent.click(screen.getByText('to the other variation'));
+      fireEvent.click(screen.getByText('back to the first'));
+    }
+    await pause();
+    await openSend();
+    await waitFor(() => expect(screen.getByLabelText('Email')).toHaveValue('c10@example.test'));
+  });
+
+  it('the preview is not active behind the Send dialog, so it is not marked as opened', async () => {
+    const active = () => panel.mock.lastCall![0].active;
+    setup();
+    expect(active()).toBe(true);
+    await openSend();
+    expect(active()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Look It Over' }));
+    await waitFor(() => expect(active()).toBe(true));
+  });
+
   it('a double click makes one request', async () => {
     setup(); await openSend();
     const button = sendButton();
@@ -164,5 +203,22 @@ describe('sending from the workspace', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/N10\.2 Upgrade/));
     expect(screen.getByText(/issue: .*Upgrade/)).toBeTruthy();
+  });
+
+  it('warns when a customer can still sign an older version', async () => {
+    state.links = [{ id: 'l1', access_token: 't', client_name: 'Sam', client_email: 'sam@example.test', client_company: null, status: 'Pending', created_at: '2026-12-01T00:00:00Z', expires_at: '2099-01-01T00:00:00Z', variation_id: u(A + 2), proposal_version_id: 'old', total_cents: 1000 }];
+    setup();
+    expect(screen.queryByText(/can still sign/)).toBeNull();
+    const d = qc.getQueryData(bidKeys.detail(u(A))) as ReturnType<typeof detail>;
+    act(() => { qc.setQueryData(bidKeys.detail(u(A)), { ...d, bid: { ...d.bid, status: 'Submitted' } }); });
+    expect(await screen.findByText(/Sam can still sign the older version.*\(\$10\.00\)\. Send again, or cancel the link under Submitted\./)).toBeTruthy();
+  });
+
+  it('counts further older links instead of listing them', async () => {
+    state.links = ['Jane', 'Sam'].map((client_name, i) => ({ id: `l${i}`, access_token: 't', client_name, client_email: `${i}@example.test`, client_company: null, status: 'Pending', created_at: '2026-12-01T00:00:00Z', expires_at: null, variation_id: u(A + 2), proposal_version_id: 'old', total_cents: 1000 }));
+    setup();
+    const d = qc.getQueryData(bidKeys.detail(u(A))) as ReturnType<typeof detail>;
+    act(() => { qc.setQueryData(bidKeys.detail(u(A)), { ...d, bid: { ...d.bid, status: 'Submitted' } }); });
+    expect(await screen.findByText(/^Jane can still sign .* and 1 more older link is open\. Send again, or cancel the links under Submitted\.$/)).toBeTruthy();
   });
 });

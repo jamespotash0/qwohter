@@ -183,6 +183,7 @@ try {
     await sent(c, {}, colleague.token);
     const companies = ['Beta Co', 'Gamma Co'];
     const replies = await Promise.all(companies.map((company) => send(c, { client: { ...JANE, company } }, colleague.token)));
+    assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409], JSON.stringify(replies.map((r) => r.body)));
     for (const r of replies) if (r.status !== 200) refused(r, 409, /^A newer link was sent to this customer while this one was being made\. Check the Sent list\.$/);
     const [t, ...more] = await openLinks(c.id);
     assert.equal(more.length, 0);
@@ -273,6 +274,8 @@ try {
   await check('a signature that is not an image, or a bad email, is refused before anything is stored', async () => {
     for (const signatureData of ['data:image/png;base64,AAAA', SIGNATURE.slice(0, 200), 'x']) refused(await sign(current.link, { signatureData }), 400, /add your signature again/);
     refused(await sign(current.link, { signatureType: 'stamp' }), 400, /add your signature again/);
+    // The page offers the form again only when told to.
+    assert.equal((await sign(current.link, { signatureData: 'x' })).body.retry, true);
     for (const signerEmail of ['jane', 'a@b.co, c@d.co', 'Jane <a@b.co>']) refused(await sign(current.link, { signerEmail }), 400, /check your name and email/);
     await nothingSigned(q.id);
   });

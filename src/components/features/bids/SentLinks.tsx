@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useCancelLink, useSentLinks } from '@/hooks/queries/useSentLinks';
 import { getSigningUrl } from '@/services/proposalSigningService';
-import { linkStatus, signedPdfUrl, type LinkStatus, type SentLink } from '@/services/sendQuoteService';
+import { customerOf, linkStatus, olderOffers, signedPdfUrl, stillSigns, type LinkStatus, type SentLink } from '@/services/sendQuoteService';
 import { fmtCents } from '@shared/bid/money.ts';
 import { CopyLink } from './CopyLink';
 
@@ -18,6 +18,7 @@ interface Props {
   proposalId: string;
   status: string;
   versions: { id: string; number: number }[];
+  currentVersionId: string | null;
   /** Archived ones too: a link keeps naming what it offered. */
   variations: { id: string; name: string }[];
   onSendAgain: (link: SentLink) => void;
@@ -25,9 +26,8 @@ interface Props {
 
 const TONE: Partial<Record<LinkStatus, Tone>> = { Viewed: 'info', Signed: 'success' };
 const day = (d: string) => format(new Date(d), 'MMM d, yyyy');
-const nameOf = (l: SentLink) => l.client_name?.trim() ? l.client_name : l.client_email;
 
-export function SentLinks({ proposalId, status, versions, variations, onSendAgain }: Props) {
+export function SentLinks({ proposalId, status, versions, currentVersionId, variations, onSendAgain }: Props) {
   const { data: links, error } = useSentLinks(proposalId);
   const cancel = useCancelLink(proposalId);
   const [asking, setAsking] = useState<SentLink | null>(null);
@@ -57,6 +57,7 @@ export function SentLinks({ proposalId, status, versions, variations, onSendAgai
 
   if (error && !links) return <p className="px-4 py-4 text-sm text-red-600 md:px-6">{error.message}</p>;
   if (!links) return <p className="px-4 py-4 text-sm text-[var(--content-muted-text)] md:px-6">Loading…</p>;
+  const older = olderOffers(links, status, currentVersionId);
   return (
     <div className="px-4 md:px-6">
       {status === 'Submitted' && (
@@ -77,7 +78,7 @@ export function SentLinks({ proposalId, status, versions, variations, onSendAgai
             <li key={l.id} className="space-y-2 py-4 text-sm">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="break-words font-medium text-[var(--content-header-text)]">{nameOf(l)}</p>
+                  <p className="break-words font-medium text-[var(--content-header-text)]">{customerOf(l)}</p>
                   <p className="break-words text-[var(--content-muted-text)]">{[l.client_company, l.client_name && l.client_email].filter(Boolean).join(', ')}</p>
                 </div>
                 <StatusChip tone={TONE[state] ?? 'neutral'}>{state}</StatusChip>
@@ -87,6 +88,9 @@ export function SentLinks({ proposalId, status, versions, variations, onSendAgai
                 <span>{version && `Version ${version}, `}{l.total_cents !== null && fmtCents(l.total_cents)}</span>
               </div>
               <p className="text-xs tabular-nums text-[var(--content-muted-text)]">{dates.join(' · ')}</p>
+              {older.includes(l) && (
+                <p className="break-words rounded-md bg-amber-50 px-4 py-2 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{stillSigns(l, versions)}. Send again or cancel the link.</p>
+              )}
               {open && l.emailed === false && <p className="text-[var(--content-header-text)]">The email didn't go out. Copy the link and send it yourself, or send it again.</p>}
               <div className="flex flex-wrap gap-2">
                 {l.signedPdfPath && state === 'Signed' && (
@@ -105,7 +109,7 @@ export function SentLinks({ proposalId, status, versions, variations, onSendAgai
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel This Link?</AlertDialogTitle>
-            <AlertDialogDescription>{asking && nameOf(asking)} can no longer open or sign it. You can send a new one.</AlertDialogDescription>
+            <AlertDialogDescription>{asking && customerOf(asking)} can no longer open or sign it. You can send a new one.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep Link</AlertDialogCancel>

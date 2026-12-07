@@ -17,6 +17,7 @@ interface Props {
   proposalId: string;
   status: string;
   versions: { id: string; number: number }[];
+  currentVersionId: string | null;
   /** Archived ones too: a sent link keeps naming what it offered. */
   variations: { id: string; name: string }[];
   /** What can be won, as the dealer knows them: "1001.1 Kwik-Wall". */
@@ -30,7 +31,7 @@ const ASK = {
   Rejected: { action: 'Mark as rejected', title: 'Mark This Proposal as Rejected?', text: 'This locks the proposal. Open links can no longer be signed.' },
 } as const;
 
-export function StatusMenu({ proposalId, status, versions, variations, choices, currentId, onSendAgain }: Props) {
+export function StatusMenu({ proposalId, status, versions, currentVersionId, variations, choices, currentId, onSendAgain }: Props) {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<keyof typeof ASK | null>(null);
   const [won, setWon] = useState<string>();
@@ -55,7 +56,7 @@ export function StatusMenu({ proposalId, status, versions, variations, choices, 
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="max-h-[70dvh] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto p-0">
-          <SentLinks proposalId={proposalId} status={status} versions={versions} variations={variations} onSendAgain={link => { setOpen(false); onSendAgain(link); }} />
+          <SentLinks proposalId={proposalId} status={status} versions={versions} currentVersionId={currentVersionId} variations={variations} onSendAgain={link => { setOpen(false); onSendAgain(link); }} />
           {isEditable(status) && (
             <div className="flex flex-wrap gap-2 border-t border-[var(--line)] px-4 py-4 md:px-6">
               {(['Won', 'Rejected'] as const).map(s => <Button key={s} size="sm" variant="outline" className="h-10" onClick={() => start(s)}>{ASK[s].action}</Button>)}

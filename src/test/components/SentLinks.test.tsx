@@ -13,12 +13,12 @@ import { SentLinks } from '@/components/features/bids/SentLinks';
 
 const link = (over: Partial<SentLink> = {}): SentLink => ({
   id: 'a', access_token: 'tok', client_name: 'Jane Hartwell', client_email: 'jane@example.test', client_company: null, status: 'Pending',
-  created_at: '2026-12-01T12:00:00Z', first_viewed_at: null, signed_at: null, expires_at: '2099-01-01T12:00:00Z',
+  created_at: '2026-12-01T12:00:00Z', updated_at: '2026-12-01T12:00:00Z', first_viewed_at: null, signed_at: null, expires_at: '2099-01-01T12:00:00Z',
   proposal_version_id: 'v1', variation_id: 'x', total_cents: 2899260, documentNumber: '1001.1', signedPdfPath: null, emailed: true, ...over,
 });
 const again = vi.fn();
-const show = (status = 'Submitted') => render(
-  <SentLinks proposalId="p" status={status} versions={[{ id: 'v1', number: 1 }]} variations={[{ id: 'x', name: 'Base' }, { id: 'y', name: 'Upgrade' }]} onSendAgain={again} />
+const show = (status = 'Submitted', current = 'v1') => render(
+  <SentLinks proposalId="p" status={status} versions={[{ id: 'v1', number: 1 }, { id: 'v2', number: 2 }]} currentVersionId={current} variations={[{ id: 'x', name: 'Base' }, { id: 'y', name: 'Upgrade' }]} onSendAgain={again} />
 );
 
 describe('SentLinks', () => {
@@ -43,6 +43,14 @@ describe('SentLinks', () => {
     expect(screen.queryByRole('button', { name: /Copy|Cancel/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Send Again' }));
     expect(again).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+  });
+
+  it('says on its own row when a link still offers an older version', () => {
+    state.links = [link({ id: 'b', client_name: 'Sam', proposal_version_id: 'v2' }), link()];
+    show('Submitted', 'v2');
+    const [current, older] = screen.getAllByRole('listitem');
+    expect(within(older!).getByText('Jane Hartwell can still sign the older version 1 ($28,992.60). Send again or cancel the link.')).toBeTruthy();
+    expect(within(current!).queryByText(/can still sign/)).toBeNull();
   });
 
   it('says when the email never went out', () => {
