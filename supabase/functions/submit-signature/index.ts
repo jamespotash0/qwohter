@@ -19,6 +19,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
 import { documentNumber, isSigningToken, markExpired, signingBlock } from '../_shared/signing/status.ts';
+import { attachmentFor, signedEmails } from '../_shared/signing/signed-email.ts';
 import { signQuote } from './quote.ts';
 
 const corsHeaders = {
@@ -655,107 +656,18 @@ async function drawSignatureBlock(
   });
 }
 
-/**
- * Send notification emails to org and client
- */
-async function sendSignatureNotifications(
-  resendApiKey: string,
-  orgEmail: string,
-  clientEmail: string,
-  proposalNumber: string,
-  projectName: string,
-  signerName: string,
-  signedPdfUrl: string
-): Promise<void> {
-  console.log('[sendSignatureNotifications] Sending emails...');
-
-  const emailHtml = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
-          .container { max-width: 600px; margin: 0 auto; }
-          .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 40px 30px; text-align: center; }
-          .content { background-color: #ffffff; padding: 40px 30px; }
-          .success-icon { font-size: 48px; margin-bottom: 15px; }
-          .button { display: inline-block; background-color: #10b981; color: white !important; text-decoration: none; padding: 14px 40px; border-radius: 6px; font-weight: bold; font-size: 16px; margin: 20px 0; }
-          .info-box { background-color: #f0fdf4; border-left: 4px solid #10b981; padding: 15px; margin: 20px 0; border-radius: 4px; }
-          .footer { background-color: #f8f9fa; padding: 30px; text-align: center; font-size: 14px; color: #6c757d; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <div class="success-icon">✓</div>
-            <h1 style="margin: 0;">Proposal Signed!</h1>
-          </div>
-
-          <div class="content">
-            <p>Great news! <strong>${escapeHtml(signerName)}</strong> has signed the proposal.</p>
-
-            <div class="info-box">
-              <p style="margin: 0;"><strong>Proposal:</strong> ${escapeHtml(proposalNumber)}</p>
-              <p style="margin: 5px 0 0 0;"><strong>Project:</strong> ${escapeHtml(projectName) || 'N/A'}</p>
-            </div>
-
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${signedPdfUrl}" class="button" style="color: white !important;">Download Signed PDF</a>
-            </div>
-
-            <p style="color: #555; font-size: 14px;">
-              A copy of the signed document has been attached to this email and stored securely in your account.
-            </p>
-          </div>
-
-          <div class="footer">
-            <p>This is an automated notification from Qwohter.</p>
-            <p style="font-size: 12px; color: #adb5bd;">© ${new Date().getFullYear()} Qwohter. All rights reserved.</p>
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
-
-  // Send to organization
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: 'Qwohter <notifications@qwohter.com>',
-      to: [orgEmail],
-      subject: `✓ Proposal ${escapeHtml(proposalNumber)} Signed by ${escapeHtml(signerName)}`,
-      html: emailHtml,
-    }),
-  });
-
-  // Send to client (confirmation)
-  const clientHtml = emailHtml.replace(
-    'Great news!',
-    'Thank you for signing!'
-  ).replace(
-    `<strong>${escapeHtml(signerName)}</strong> has signed the proposal.`,
-    `You have successfully signed the proposal. A copy is attached for your records.`
-  );
-
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: 'Qwohter <notifications@qwohter.com>',
-      to: [clientEmail],
-      subject: `Your Signed Proposal - ${escapeHtml(proposalNumber)}`,
-      html: clientHtml,
-    }),
-  });
-
-  console.log('[sendSignatureNotifications] Emails sent successfully');
+/** One failed email must not stop the next, so this reports instead of throwing. */
+async function sendEmail(resendApiKey: string, email: Record<string, unknown>): Promise<void> {
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(email),
+    });
+    if (!res.ok) console.error('[submit-signature] Email refused:', res.status, await res.text());
+  } catch (e) {
+    console.error('[submit-signature] Email sending failed:', e);
+  }
 }
 
 /** Copies the signed PDF to the organization's Drive. Never throws. */
@@ -816,7 +728,8 @@ async function copyToDrive(
 async function notifySigned(
   // deno-lint-ignore no-explicit-any
   { supabase, resendApiKey, organization, organizationId, proposal, signingToken, signerName, signerEmail }: any,
-  signedPdfUrl: string
+  signedPdfUrl: string,
+  signedPdf: Uint8Array
 ): Promise<void> {
   // Send email notifications
   if (resendApiKey) {
@@ -826,19 +739,14 @@ async function notifySigned(
       const { data: sender } = await supabase.from('profiles').select('email').eq('id', signingToken.sent_by).maybeSingle();
       orgEmail = sender?.email || orgEmail;
     }
+    let attachment: ReturnType<typeof attachmentFor> = null;
     try {
-      await sendSignatureNotifications(
-        resendApiKey,
-        orgEmail,
-        signerEmail,
-        proposal.proposal_number,
-        proposal.project_name || '',
-        signerName,
-        signedPdfUrl
-      );
+      attachment = attachmentFor(proposal.proposal_number, signedPdf);
+      for (const email of signedEmails({
+        orgEmail, customerEmail: signerEmail, proposalNumber: proposal.proposal_number, projectName: proposal.project_name || '', signerName, pdfUrl: signedPdfUrl, attachment,
+      })) await sendEmail(resendApiKey, email);
     } catch (emailError) {
-      console.error('[submit-signature] Email sending failed:', emailError);
-      // Don't fail the request if email fails
+      console.error('[submit-signature] Emails not built:', emailError);
     }
 
     // Send notification to proposal creator based on their preferences
@@ -865,35 +773,30 @@ async function notifySigned(
 
           if (creatorProfile?.email && creatorProfile.email !== orgEmail) {
             // Send immediate notification to creator
-            await fetch('https://api.resend.com/emails', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${resendApiKey}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                from: 'Qwohter Notifications <notifications@qwohter.com>',
-                to: [creatorProfile.email],
-                subject: `${signerName} signed ${proposal.proposal_number}!`,
-                html: `
-                  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <div style="background: #10b981; color: white; padding: 24px; text-align: center;">
-                      <h1 style="margin: 0; font-size: 20px;">Document Signed!</h1>
-                    </div>
-                    <div style="padding: 24px;">
-                      <p>Hi ${creatorProfile.first_name || 'there'},</p>
-                      <p>Great news! <strong>${escapeHtml(signerName)}</strong> (${escapeHtml(signerEmail)}) has signed your document <strong>${proposal.proposal_number}</strong>.</p>
-                      <div style="text-align: center; margin: 24px 0;">
-                        <a href="${signedPdfUrl}" style="display: inline-block; background: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600;">View Signed Document</a>
-                      </div>
-                    </div>
-                    <div style="background: #f8f9fa; padding: 16px; text-align: center; font-size: 12px; color: #6b7280;">
-                      <p style="margin: 0;">Sent from <a href="https://www.qwohter.com" style="color: #EE6C4D;">Qwohter</a></p>
-                      <p style="margin: 8px 0 0 0;"><a href="https://www.qwohter.com/settings?tab=notifications" style="color: #EE6C4D;">Manage preferences</a></p>
-                    </div>
+            await sendEmail(resendApiKey, {
+              from: 'Qwohter Notifications <notifications@qwohter.com>',
+              to: [creatorProfile.email],
+              subject: `${signerName} signed ${proposal.proposal_number}!`,
+              html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                  <div style="background: #10b981; color: white; padding: 24px; text-align: center;">
+                    <h1 style="margin: 0; font-size: 20px;">Document Signed!</h1>
                   </div>
-                `,
-              }),
+                  <div style="padding: 24px;">
+                    <p>Hi ${creatorProfile.first_name || 'there'},</p>
+                    <p>Great news! <strong>${escapeHtml(signerName)}</strong> (${escapeHtml(signerEmail)}) has signed your document <strong>${proposal.proposal_number}</strong>.</p>
+                    ${attachment ? '<p>The signed PDF is attached to this email.</p>' : ''}
+                    ${signedPdfUrl ? `<div style="text-align: center; margin: 24px 0;">
+                      <a href="${signedPdfUrl}" style="display: inline-block; background: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600;">View Signed Document</a>
+                    </div>` : ''}
+                  </div>
+                  <div style="background: #f8f9fa; padding: 16px; text-align: center; font-size: 12px; color: #6b7280;">
+                    <p style="margin: 0;">Sent from <a href="https://www.qwohter.com" style="color: #EE6C4D;">Qwohter</a></p>
+                    <p style="margin: 8px 0 0 0;"><a href="https://www.qwohter.com/settings?tab=notifications" style="color: #EE6C4D;">Manage preferences</a></p>
+                  </div>
+                </div>
+              `,
+              ...(attachment && { attachments: [attachment] }),
             });
             console.log('[submit-signature] Creator notification sent');
           }
@@ -1096,7 +999,7 @@ serve(async (req) => {
         const { data: activity } = await supabase.from('proposal_signing_activity').insert({
           organization_id: organizationId, proposal_id: proposal.id, signing_token_id: signingToken.id, event_type: 'Signed', event_data: event, ip_address: ipAddress, user_agent: userAgent,
         }).select('id').single();
-        await notifySigned({ ...followUp, proposal: numbered }, result.url);
+        await notifySigned({ ...followUp, proposal: numbered }, result.url, result.pdf);
         const drive = await copyToDrive(supabase, organizationId, numbered, result.pdf);
         if (drive.url && activity) {
           await supabase.from('proposal_signing_activity').update({ event_data: { ...event, google_drive_url: drive.url, google_drive_file_id: drive.fileId } }).eq('id', activity.id);
@@ -1104,7 +1007,9 @@ serve(async (req) => {
       })().catch((e) => console.error('[submit-signature] After signing:', e));
       //@ts-ignore
       globalThis.EdgeRuntime?.waitUntil?.(after);
-      await Promise.race([after, new Promise((r) => setTimeout(r, 10_000))]);
+      let timer = 0;
+      await Promise.race([after, new Promise((r) => { timer = setTimeout(r, 10_000); })]);
+      clearTimeout(timer);
       return new Response(
         JSON.stringify({ success: true, signedPdfUrl: result.url, proposalNumber: quoteNumber, message: 'Proposal signed successfully' }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -1284,7 +1189,7 @@ serve(async (req) => {
         user_agent: userAgent,
       });
 
-    await notifySigned(followUp, signedPdfUrl);
+    await notifySigned(followUp, signedPdfUrl, signedPdfBytes);
 
     console.log('[submit-signature] Success!');
 
