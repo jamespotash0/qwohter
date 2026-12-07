@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 export interface RecentItem { href: string; title: string; kind: 'Proposal' | 'Project'; at: number }
 
 const KEY = 'qwohter:recent';
-const MAX = 6;
+const MAX = 20;
 
 // ponytail: localStorage, so per device; move to a table if recents should follow the user.
 export function readRecent(): RecentItem[] {

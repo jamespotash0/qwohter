@@ -1,7 +1,7 @@
 /** The dashboard chat. Each chat is saved on this device so it can be picked up again from the chat list. */
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChartLineUp, ClockCounterClockwise, FilePlus, FileText, PaperPlaneTilt, PencilSimpleLine, Trophy, WarningCircle } from '@phosphor-icons/react';
+import { ArrowRight, ClockCounterClockwise, FilePlus, FileText, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { ask, type AskMessage, type AskTurn } from '@/services/askService';
 import { useBidUpload } from '@/components/features/bids/useBidUpload';
@@ -11,20 +11,18 @@ import { ChatLog, type ChatTurn } from '@/components/features/assistant/ChatLog'
 import { ActionCard } from './ActionCard';
 import { ChatHistory } from './ChatHistory';
 import { QwohterMark } from './QwohterMark';
-import { readRecent } from '@/lib/recentItems';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { readRecent, type RecentItem } from '@/lib/recentItems';
 import { deleteChat, readChats, saveChat, type SavedChat } from '@/lib/askChats';
 import { withCardNotes } from '@/lib/askActions';
-import { cn } from '@/lib/utils';
 
-// James's list: one per thing the assistant can look up.
+// Four with the quote chip: enough to show what it can do without a wall of buttons.
 const ASK_CHIPS = [
   { label: 'Which proposals are due this week?', Icon: FileText },
-  { label: 'Which proposals are still in draft?', Icon: PencilSimpleLine },
   { label: 'Which proposals are out with the customer?', Icon: PaperPlaneTilt },
   { label: 'Which projects are running late?', Icon: WarningCircle },
-  { label: "What's our win rate this quarter?", Icon: Trophy },
-  { label: 'How many proposals did we send this month?', Icon: ChartLineUp },
 ];
+const RECENT_SHOWN = 4;
 const chipClass =
   'ask-chip ask-press ask-rise flex w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] px-3.5 py-1.5 text-sm text-[var(--content-header-text)] hover:border-[color:color-mix(in_srgb,var(--brand-coral)_35%,var(--line))] hover:bg-[var(--accent-cream)] disabled:opacity-50';
 // Cascade delay for the arrival, in ms; capped so the page is settled inside half a second.
@@ -43,6 +41,24 @@ const EXAMPLES = [
 type Turn = ChatTurn<Pick<AskTurn, 'actions' | 'links'> & { cards?: { id: string; summary: string; outcome: string }[] }>;
 const WAITING = 'waiting for the dealer to confirm';
 
+function RecentList({ items, className }: { items: RecentItem[]; className: string }) {
+  return (
+    <ul className={className}>
+      {items.map(r => (
+        <li key={r.href}>
+          <Link to={r.href} className="ask-row flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)]">
+            <span className="truncate">{r.title}</span>
+            <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--content-muted-text)]">
+              {r.kind}
+              <ArrowRight className="ask-row-arrow h-3.5 w-3.5 text-[var(--brand-coral-ink)]" aria-hidden />
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AskThread({ orgId, greeting, subline }: { orgId: string | undefined; greeting: string; subline: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thinking, setThinking] = useState(false);
@@ -51,6 +67,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
   const picker = useRef<HTMLInputElement>(null);
   const empty = turns.length === 0;
   const [recent] = useState(readRecent);
+  const [allRecent, setAllRecent] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [chats, setChats] = useState(() => readChats<Turn>(orgId));
   useEffect(() => setChats(readChats<Turn>(orgId)), [orgId]);
@@ -165,30 +182,24 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
               <span className="truncate">{label}</span>
             </button>
           ))}
-          {/* With an even number of questions, the quote chip takes a row of its own so the grid stays balanced. */}
-          <button type="button" disabled={upload.busy} onClick={() => picker.current?.click()} className={cn(chipClass, ASK_CHIPS.length % 2 === 0 && 'sm:col-span-2')} style={at(240 + ASK_CHIPS.length * 40)}>
+          <button type="button" disabled={upload.busy} onClick={() => picker.current?.click()} className={chipClass} style={at(240 + ASK_CHIPS.length * 40)}>
             <FilePlus className="ask-chip-icon h-4 w-4 text-[var(--brand-coral-ink)]" aria-hidden />
             Start a proposal from a quote
           </button>
         </div>
         {recent.length > 0 && (
           <div className="ask-rise space-y-2" style={at(480)}>
-            <h2 className="flex items-center gap-2 px-2 text-xs font-medium text-[var(--content-muted-text)]">
-              <ClockCounterClockwise className="h-4 w-4" aria-hidden /> Recently Viewed
-            </h2>
-            <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-              {recent.map(r => (
-                <li key={r.href}>
-                  <Link to={r.href} className="ask-row flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-[var(--content-header-text)] transition-colors hover:bg-[var(--accent-cream)]">
-                    <span className="truncate">{r.title}</span>
-                    <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--content-muted-text)]">
-                      {r.kind}
-                      <ArrowRight className="ask-row-arrow h-3.5 w-3.5 text-[var(--brand-coral-ink)]" aria-hidden />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="flex items-center justify-between px-2 text-xs font-medium text-[var(--content-muted-text)]">
+              <h2 className="flex items-center gap-2"><ClockCounterClockwise className="h-4 w-4" aria-hidden /> Recently Viewed</h2>
+              {recent.length > RECENT_SHOWN && <button type="button" onClick={() => setAllRecent(true)} className="text-[var(--brand-coral-ink)] hover:underline">View more</button>}
+            </div>
+            <RecentList items={recent.slice(0, RECENT_SHOWN)} className="grid grid-cols-1 gap-1 sm:grid-cols-2" />
+            <Dialog open={allRecent} onOpenChange={setAllRecent}>
+              <DialogContent className="flex max-h-[80dvh] flex-col">
+                <DialogHeader><DialogTitle>Recently Viewed</DialogTitle><DialogDescription className="sr-only">Proposals and projects you opened on this device, newest first</DialogDescription></DialogHeader>
+                <RecentList items={recent} className="-mx-2 min-h-0 overflow-y-auto" />
+              </DialogContent>
+            </Dialog>
           </div>
         )}
       </div>
