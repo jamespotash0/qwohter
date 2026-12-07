@@ -5,6 +5,7 @@ export const CANCELLED = 'The earlier link was cancelled and nothing new was sen
 export const MAYBE_SENT = "We couldn't confirm whether this was sent. Check the Sent list before trying again.";
 export const MAYBE_RESENT = "The earlier link was cancelled, but we couldn't confirm the new one. Check the Sent list before trying again.";
 export const MAYBE_CANCELLED = "Nothing new was sent, and we couldn't confirm whether the earlier link still works. Check the Sent list before trying again.";
+export const MAYBE_SIGNED = "We couldn't confirm that your signature was saved. Please open your link again to check before you sign again.";
 export const NEWER = 'A newer link was sent to this customer while this one was being made. Check the Sent list.';
 
 export interface DbError { message: string; code?: string }

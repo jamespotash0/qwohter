@@ -58,7 +58,7 @@ function procfs(): Proc[] {
 const ps = (): Promise<Proc[]> => new Promise((resolve) => {
   execFile('ps', ['-A', '-o', 'pid=,ppid=,rss='], (err, stdout) => {
     if (err) return resolve([]);
-    resolve(stdout.split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter((c) => c.length === 3 && c.every(Number.isFinite))
+    resolve(stdout.split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter((c): c is [number, number, number] => c.length === 3 && c.every(Number.isFinite))
       .map(([pid, ppid, rssKb]) => ({ pid, ppid, rssKb })));
   });
 });

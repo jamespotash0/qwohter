@@ -18,6 +18,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
+import { MAYBE_SIGNED, settleSignature } from '../_shared/signing/settle.ts';
 import { documentNumber, isSigningToken, markExpired, signingBlock } from '../_shared/signing/status.ts';
 import { notifySigned } from './notify.ts';
 import { signQuote } from './quote.ts';
@@ -745,7 +746,7 @@ serve(async (req) => {
       });
       if (rateCheck && !rateCheck.allowed) {
         return new Response(
-          JSON.stringify({ error: 'Too many requests. Please try again later.' }),
+          JSON.stringify({ error: 'Too many requests. Please try again later.', retry: true }),
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } }
         );
       }
@@ -767,7 +768,7 @@ serve(async (req) => {
       );
     }
 
-    const isQuote = signingToken.render_id !== null;
+    const isQuote = signingToken.render_id != null;
     const block = signingBlock(signingToken, new Date());
     if (block) {
       if (block.code === 'expired') await markExpired(supabase, signingToken.id);
@@ -812,7 +813,7 @@ serve(async (req) => {
     if (downloadError || !pdfData) {
       console.error('[submit-signature] Failed to download PDF:', downloadError);
       return new Response(
-        JSON.stringify({ error: 'Failed to retrieve proposal PDF' }),
+        JSON.stringify({ error: 'Failed to retrieve proposal PDF', retry: true }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -865,7 +866,7 @@ serve(async (req) => {
       const result = await signQuote(supabase, signingToken, pdfBytes, { signatureData, signatureType: normalizeSignatureType(signatureType), signatureFont, signerName, signerEmail, signerCompany, timeZone, ipAddress, userAgent });
       if ('status' in result) {
         return new Response(
-          JSON.stringify({ error: result.error, code: result.code }),
+          JSON.stringify({ error: result.error, code: result.code, retry: result.retry }),
           { status: result.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -886,7 +887,7 @@ serve(async (req) => {
       })().catch((e) => console.error('[submit-signature] After signing:', e));
       //@ts-ignore
       globalThis.EdgeRuntime?.waitUntil?.(after);
-      let timer = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([after, new Promise((r) => { timer = setTimeout(r, 10_000); })]);
       clearTimeout(timer);
       return new Response(
@@ -951,7 +952,7 @@ serve(async (req) => {
     if (uploadError) {
       console.error('[submit-signature] Upload failed:', uploadError);
       return new Response(
-        JSON.stringify({ error: 'Failed to save signed document' }),
+        JSON.stringify({ error: 'Failed to save signed document', retry: true }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -989,29 +990,36 @@ serve(async (req) => {
 
     // Create signature record
     console.log('[submit-signature] Creating signature record...');
-    const { error: signatureError } = await supabase
-      .from('proposal_signatures')
-      .insert({
-        organization_id: organizationId,
-        proposal_id: proposal.id,
-        signing_token_id: signingToken.id,
-        signer_name: signerName,
-        signer_email: signerEmail,
-        signer_company: signerCompany,
-        signature_type: normalizedSignatureType,
-        signature_data: signatureData,
-        signature_font: signatureFont,
-        signed_pdf_url: signedPdfUrl,
-        signed_pdf_path: signedPdfPath,
-        signed_at: signedAt.toISOString(),
-        ip_address: ipAddress,
-        user_agent: userAgent,
-      });
+    const signature = {
+      organization_id: organizationId,
+      proposal_id: proposal.id,
+      signing_token_id: signingToken.id,
+      signer_name: signerName,
+      signer_email: signerEmail,
+      signer_company: signerCompany,
+      signature_type: normalizedSignatureType,
+      signature_data: signatureData,
+      signature_font: signatureFont,
+      signed_pdf_url: signedPdfUrl,
+      signed_pdf_path: signedPdfPath,
+      signed_at: signedAt.toISOString(),
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    };
+    const outcome = await settleSignature({
+      accept: async () => {
+        const { error } = await supabase.from('proposal_signatures').insert(signature);
+        return { data: error ? null : 'ok', error };
+      },
+      isSaved: async () => !!(await supabase.from('proposal_signatures').select('id')
+        .eq('signing_token_id', signingToken.id).eq('signed_at', signature.signed_at).limit(1).maybeSingle()).data,
+      // Every attempt on a legacy link writes the same path, so this could delete another attempt's PDF.
+      dropPdf: async () => {},
+    });
 
-    if (signatureError) {
-      console.error('[submit-signature] Failed to create signature record:', signatureError);
+    if (outcome !== 'ok') {
       return new Response(
-        JSON.stringify({ error: 'Failed to save signature record. Please try again.' }),
+        JSON.stringify(outcome === 'failed' ? { error: 'Failed to save signature record. Please try again.', retry: true } : { error: MAYBE_SIGNED }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -1085,10 +1093,9 @@ serve(async (req) => {
   } catch (error) {
     console.error('[submit-signature] Error:', error);
 
+    // It can stop after the signature was saved, so this never offers another try.
     return new Response(
-      JSON.stringify({
-        error: 'Failed to process signature',
-      }),
+      JSON.stringify({ error: MAYBE_SIGNED }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

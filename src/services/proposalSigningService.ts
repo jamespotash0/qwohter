@@ -10,6 +10,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { functionError } from '@/lib/functionError';
+import { MAYBE_SIGNED } from '@shared/signing/settle.ts';
 
 // ============================================================================
 // Types
@@ -145,6 +146,8 @@ export interface SubmitSignatureResult {
   success: boolean;
   signedPdfUrl?: string;
   error?: string;
+  /** Nothing was saved and trying again can work. */
+  retry?: boolean;
 }
 
 // ============================================================================
@@ -257,11 +260,11 @@ export async function submitSignature(
     });
 
     if (error) {
-      return { success: false, error: await customerReason(error) };
-    }
-
-    if (data.error) {
-      return { success: false, error: data.error };
+      const answer = error.context instanceof Response ? await error.context.json().catch(() => null) : null;
+      // Only our function answers with `error`. After anything else, a gateway's error included, it may have been saved.
+      return typeof answer?.error === 'string'
+        ? { success: false, error: answer.error, retry: answer.retry === true }
+        : { success: false, error: MAYBE_SIGNED };
     }
 
     return {
@@ -272,7 +275,7 @@ export async function submitSignature(
     console.error('[submitSignature] Unexpected error:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to submit signature',
+      error: MAYBE_SIGNED,
     };
   }
 }
