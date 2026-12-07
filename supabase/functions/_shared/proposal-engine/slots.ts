@@ -1,6 +1,6 @@
 // Slot grammar: {{path}}, {{path|a}}, {{path|count:unit}}, {{block:name}}.
 import { article, countUnit } from './format.ts';
-import type { Locked, ProposalView } from './types.ts';
+import type { Locked } from './types.ts';
 
 export const SLOT = /\{\{\s*([\w.-]+)(?:\|([\w:]+))?\s*\}\}/g;
 export const BLOCK_REF = /\{\{\s*block:([\w-]+)\s*\}\}/g;
@@ -22,26 +22,21 @@ function applyFilter(value: string, filter?: string): { prefix: string; text: st
   return { prefix: '', text: value };
 }
 
-/** Insert locked blocks, then fill slots. In text a value gets a highlight span; inside a tag it doesn't. */
+/** One slot's output: plain inside a tag, with a highlight span in text. */
+export function fillSlot(view: unknown, path: string, filter: string | undefined, inTag: boolean): string {
+  const { prefix, text } = applyFilter(String(lookup(view, path) ?? ''), filter);
+  return inTag ? esc(prefix + text) : `${prefix}<span class="f">${esc(text).replace(/\n/g, '<br>')}</span>`;
+}
+
+/** Insert locked blocks, then fill slots. */
 export function render(template: string, view: unknown, locked: Locked): string {
   const withBlocks = template.replace(BLOCK_REF, (_, name: string) => locked[name] ?? '');
   return withBlocks
     .split(/(<[^>]*>)/)
     .map((part) => {
-      const inTag = part.startsWith('<');
-      const filled = part.replace(SLOT, (_, path: string, filter?: string) => {
-        const { prefix, text } = applyFilter(String(lookup(view, path) ?? ''), filter);
-        if (inTag) return esc(prefix + text);
-        return `${prefix}<span class="f">${esc(text).replace(/\n/g, '<br>')}</span>`;
-      });
+      const filled = part.replace(SLOT, (_, path: string, filter?: string) => fillSlot(view, path, filter, part.startsWith('<')));
       // No logo: no <img>, rather than a broken one.
       return /^<img\b[^>]*\bsrc\s*=\s*(""|'')/i.test(filled) ? '' : filled;
     })
     .join('');
-}
-
-/** A saved quote document as it was written. proposal_renders.view_snapshot holds its closing text; only the logo is put back. */
-export function renderSaved(template: string, snapshot: ProposalView & { locked: Locked }, logo: string): string {
-  const { locked, ...view } = snapshot;
-  return render(template, { ...view, company: { ...view.company, logo: view.company.logo && logo } }, locked);
 }

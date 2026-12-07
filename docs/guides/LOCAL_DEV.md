@@ -143,14 +143,17 @@ older user with another password exists, delete it in Studio and run the script 
 The proposal engine's HTML becomes a PDF in a Vercel function (`api/render-pdf.ts`), not an edge function. Locally the same handler runs on :8787:
 
 ```bash
-# puppeteer-core is a dependency; Chrome comes from CHROME_PATH locally (Vercel uses @sparticuz/chromium)
-PDF_RENDER_SECRET=dev CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/render-pdf-local.mjs
+# Use a headless build (e.g. Playwright's chrome-headless-shell), never the installed Chrome app: it opens windows.
+# Vercel uses @sparticuz/chromium instead.
+PDF_RENDER_SECRET=dev CHROME_PATH=/path/to/chrome-headless-shell node scripts/render-pdf-local.mjs
 
 curl -H 'x-render-secret: dev' --data-binary '{"html":"<p>Hi</p>"}' localhost:8787/api/render-pdf -o out.pdf
 ```
 
 Page CSS, the Content-Security-Policy and `hasSignatureMarker` live in `supabase/functions/_shared/proposal-engine/print.ts`.
-Fonts are embedded (`api/_fonts.ts`), so output is the same on every machine. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the variables.
+Latin text uses an embedded font (`api/_fonts.ts`), so it prints the same on every machine. Other scripts (Chinese, Arabic, Hebrew and so on) fall back to whatever fonts the machine has, so they differ between a Mac and Vercel and may print as boxes there.
+
+The real-Chrome tests (`src/test/api/browser.test.ts`) run when `CHROME_PATH` is set and `puppeteer-core` is installed; otherwise they show as skipped with the reason. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the variables.
 
 ---
 
@@ -178,7 +181,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `bid-ingest` | Extract lines from uploaded bid quote files | `ANTHROPIC_API_KEY` |
 | `bid-chat` | Pricing chat, Apply / reject of proposed changes, bid versions | `ANTHROPIC_API_KEY` |
 | `ask` | Dashboard assistant: read tools plus propose-only actions | `ANTHROPIC_API_KEY` |
-| `proposal-setup` | Settings → Proposals assistant: drafts the proposal kit, propose-only saves | `ANTHROPIC_API_KEY` |
+| `proposal-setup` | Knowledge → Proposal Style assistant: drafts the proposal kit, propose-only saves | `ANTHROPIC_API_KEY` |
 | `generate-google-doc` | Google Docs integration | Google OAuth secrets |
 | `google-oauth-callback` | Google OAuth flow | Google OAuth secrets |
 | `get-mapbox-token` | Mapbox proxy | `MAPBOX_PUBLIC_TOKEN` |

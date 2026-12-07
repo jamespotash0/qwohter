@@ -1,8 +1,9 @@
 // Serves api/render-pdf.ts on :8787 for local work. Needs puppeteer-core installed and Chrome:
-//   PDF_RENDER_SECRET=dev CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/render-pdf-local.mjs
+//   PDF_RENDER_SECRET=dev CHROME_PATH=/path/to/chrome-headless-shell node scripts/render-pdf-local.mjs
 import http from 'node:http';
 import { createServer } from 'vite';
 
+if (/\.app\/Contents\/MacOS/.test(process.env.CHROME_PATH ?? '')) throw new Error('CHROME_PATH is a desktop app; use a headless build such as chrome-headless-shell');
 const root = new URL('..', import.meta.url).pathname;
 const vite = await createServer({ root, configFile: false, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { POST } = await vite.ssrLoadModule('/api/render-pdf.ts');

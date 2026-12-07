@@ -29,6 +29,7 @@ function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: Prev;
     loadSamples: async () => kit.samples,
     latestVersion: async () => ({ latest: opts.prev ? { ...opts.prev, renderId: `r${opts.prev.version}` } : null, nextVersion: (opts.prev?.version ?? 0) + 1 }),
     currentVersionId: async () => null,
+    timeLeft: () => 100_000,
     logPrompt: async () => 'log-1',
     logDocument: async () => {},
     logFailed: async () => {},
@@ -181,6 +182,18 @@ describe('generate', () => {
   it.each(['{{terms.depositPct}}', '{{terms.paymentTerms}}'])('still refuses %s in locked text', async (slot) => {
     const { deps, calls } = fakeDeps({ kit: { ...kit, locked: { terms: `<p>${slot}</p>` } } });
     expect(await generate(req, deps)).toEqual({ status: 409, error: `Fix your locked text: {{block:terms}} uses ${slot}, which does not exist.` });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('keeps refilling templates that use what only quote proposals refuse', async () => {
+    const old = templateFor(view).replace('<header data-block="intro"><p>',
+      `<style data-block="css">p::before{content:"5"} b{background:image-set("x" 1x)} i{counter-reset:n 9}</style><header data-block="intro" class="{{company.name}}" style="color:{{company.name}}"><img alt="No 5" src="data:image/png;base64,AA"><p>&#53; or ５ or two hundred dollars `);
+    const row = proposalRow();
+    row.form_data.pricing.sections[0].lineItems[0].sellPrice = 50000;
+    const { deps, calls } = fakeDeps({ row, prev: { version: 3, template: old, view } });
+    const res = await generate(req, deps);
+    expect(res).toMatchObject({ status: 200, version: 4, source: 'refill' });
+    expect('html' in res && res.html).toContain('src="data:image/png;base64,AA"');
     expect(calls).toHaveLength(0);
   });
 

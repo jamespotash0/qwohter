@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_LOGO_BYTES, NO_LOGO, logoFrom } from '../../../supabase/functions/_shared/proposal-engine/logo.ts';
-import { render, renderSaved } from '../../../supabase/functions/_shared/proposal-engine/slots.ts';
+import { renderSaved } from '../../../supabase/functions/_shared/proposal-engine/repeat.ts';
+import { render } from '../../../supabase/functions/_shared/proposal-engine/slots.ts';
 import { buildView } from '../../../supabase/functions/_shared/proposal-engine/view.ts';
 import { orgRow, proposalRow } from './fixtures/proposal';
 

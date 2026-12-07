@@ -5,7 +5,7 @@ import { chargeCategory } from '../bid/charges.ts';
 import { fmtCents, roundHalfAway } from '../bid/money.ts';
 import { counted, fmtDate } from './format.ts';
 import { key } from './view.ts';
-import type { ItemView, KitTerms, OrgRow, ProposalView } from './types.ts';
+import type { ItemView, KitTerms, OrgRow, PriceRow, ProposalView } from './types.ts';
 
 interface Input {
   proposal: { proposal_number: string; project_name: string | null; job_location: string | null; due_date: string | null };
@@ -21,7 +21,7 @@ const s = (v: unknown): string => (v == null ? '' : String(v));
 
 function itemView(l: SnapLine, price: string): ItemView {
   return {
-    name: l.description, alias: '', quantity: s(l.quantity), unit: s(l.unit), description: '',
+    name: l.description.trim() || s(l.partNumber).trim() || 'Item', alias: '', quantity: s(l.quantity), unit: s(l.unit), description: '',
     manufacturer: s(l.manufacturer), series: '', model: s(l.partNumber),
     width: '', height: '', thickness: '', stc: '', finish: '', color: '', trim: '', face: '', core: '',
     trackType: '', stacking: '', sealsTop: '', sealsBottom: '', panelCount: '',
@@ -93,7 +93,7 @@ export function buildQuoteView(input: Input): ProposalView {
   const secs: Sec[] = [];
   const productTotal = sumOf(products) + sumOf(absorbed);
   // Absorbed lines must land somewhere or the sections stop adding up.
-  if (products.length || absorbed.length) secs.push({ kind: 'products', name: variation.name, total: productTotal });
+  if (products.length || absorbed.length) secs.push({ kind: 'products', name: variation.name.trim() || 'Products', total: productTotal });
   if (sumOf(freight) !== 0) secs.push({ kind: 'freight', name: 'Freight', total: sumOf(freight) });
   secs.push(...added);
 
@@ -111,6 +111,12 @@ export function buildQuoteView(input: Input): ProposalView {
   const items = products.filter((l) => snapById.has(l.key));
   // With pass-through lines folded in, per-item prices would not add up to the section.
   const showPrices = absorbed.length === 0;
+
+  const rows: PriceRow[] = [
+    ...sections.map((x) => ({ kind: 'section' as const, label: x.name, amount: fmtCents(x.total) })),
+    ...(priced.taxCents ? [{ kind: 'subtotal' as const, label: 'Subtotal', amount: fmtCents(sub) }, { kind: 'tax' as const, label: 'Tax', amount: fmtCents(priced.taxCents) }] : []),
+    { kind: 'total', label: 'Total', amount: fmtCents(total) },
+  ];
 
   const hasDeposit = terms.depositPct !== undefined;
   const deposit = hasDeposit ? roundHalfAway((total * terms.depositPct!) / 100) || 0 : 0;
@@ -132,7 +138,7 @@ export function buildQuoteView(input: Input): ProposalView {
     },
     itemOrder: items.map((l) => key(l.key)),
     items: Object.fromEntries(items.map((l) => [key(l.key), itemView(snapById.get(l.key)!, showPrices ? fmtCents(l.sellCents) : '')])),
-    itemCount: { words: items.length ? counted(items.length) : 'NO' },
+    itemCount: { words: items.length ? counted(items.length) : '' },
     terms: {
       depositPct: hasDeposit ? s(terms.depositPct) : '',
       depositAmount: hasDeposit ? fmtCents(deposit) : '',
@@ -143,7 +149,7 @@ export function buildQuoteView(input: Input): ProposalView {
     pricing: {
       subtotal: fmtCents(sub), tax: priced.taxCents ? fmtCents(priced.taxCents) : '', total: fmtCents(total),
       sections: Object.fromEntries(sections.map((x) => [x.id, { name: x.name, total: fmtCents(x.total) }])),
-      sectionOrder: sections.map((x) => x.id),
+      sectionOrder: sections.map((x) => x.id), rows, itemPrices: items.length && showPrices ? 'yes' : '',
     },
     leadTimes: {}, leadTimeOrder: [], misc: {},
   };

@@ -1,15 +1,16 @@
 // The proposal engine's database, storage and model calls.
 //@ts-ignore
-import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
-//@ts-ignore
 import type Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { logDocument, logFailed, logPrompt } from '../_shared/ask/activity.ts';
 import { bidLocked } from '../_shared/bid/lock.ts';
-import { LOGO_BUCKET, type Logo, NO_LOGO, logoFrom } from '../_shared/proposal-engine/logo.ts';
+import { LOGO_BUCKET, type Logo, NO_LOGO, logoFrom, toBase64 } from '../_shared/proposal-engine/logo.ts';
 import { quoteDocument, quoteRequestError } from '../_shared/proposal-engine/quote-load.ts';
 import type { EngineDeps, EngineRequest, ModelCall } from '../_shared/proposal-engine/types.ts';
 import { buildView } from '../_shared/proposal-engine/view.ts';
 
+/** The platform cuts a request off at 150 s; ours ends by 140, with the last 15 kept for saving. */
+export const REQUEST_MS = 140_000;
+const SAVE_MS = 15_000;
 const SAMPLES_BUCKET = 'proposal-kit-samples';
 
 // deno-lint-ignore no-explicit-any
@@ -38,7 +39,7 @@ async function loadLogo(supabase: Client, orgId: string, logoData: unknown): Pro
 
 // `supabase` acts as the caller (RLS applies) for every read; `admin` (service role) only writes versions, usage and
 // the activity log, after the caller's access was established with their own client. Members cannot insert these rows.
-export function makeDeps(supabase: Client, admin: Client, userId: string, anthropic: Anthropic, req: EngineRequest): EngineDeps {
+export function makeDeps(supabase: Client, admin: Client, userId: string, anthropic: Anthropic, req: EngineRequest, startedAt: number): EngineDeps {
   return {
     async loadProposal(id) {
       const proposal = await read('the proposal', supabase.from('proposals')
@@ -64,7 +65,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
         // proposal_id too: current_version_id alone could be pointed at another proposal's version.
         proposal.current_version_id ? read('the priced version', supabase.from('proposal_versions').select('id, number, snapshot, ops, totals')
           .eq('id', proposal.current_version_id).eq('proposal_id', id).maybeSingle()) : null,
-        read('the variation', supabase.from('proposal_variations').select('id').eq('id', req.variationId).eq('proposal_id', id).maybeSingle()),
+        read('the variation', supabase.from('proposal_variations').select('id').eq('id', req.variationId).eq('proposal_id', id).neq('status', 'archived').maybeSingle()),
         read('the proposal kit', supabase.from('proposal_kits').select('terms').eq('organization_id', orgId).maybeSingle()),
       ]);
       return quoteDocument({ row: proposal, orgId, org, logo: logo.data, version, hasVariation: !!variation, locked, terms: kit?.terms ?? {}, req });
@@ -82,7 +83,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
         const { data: blob, error } = await supabase.storage.from(SAMPLES_BUCKET).download(f.storage_path);
         if (error || !blob) throw new Error(`Could not read sample ${f.filename}`);
         samples.push(f.mime === 'application/pdf'
-          ? { title: f.filename, pdfBase64: encodeBase64(new Uint8Array(await blob.arrayBuffer())) }
+          ? { title: f.filename, pdfBase64: toBase64(new Uint8Array(await blob.arrayBuffer())) }
           : { title: f.filename, text: await blob.text() });
       }
       return samples;
@@ -125,16 +126,25 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
       return { usd: Number(spend?.cost_usd ?? 0), seats: count ?? 1 };
     },
 
-    async callModel(call: ModelCall) {
+    timeLeft: () => startedAt + REQUEST_MS - SAVE_MS - Date.now(),
+
+    async callModel(call: ModelCall, timeoutMs: number) {
+      // One clock for the call and the SDK's own retries.
+      const signal = AbortSignal.timeout(timeoutMs);
       // Not streamed: the stream helper's per-event work exceeded the edge runtime's CPU limit on large drafts.
       // 20000 is under the SDK's non-streaming ceiling and about twice the largest draft measured.
-      const msg = await anthropic.messages.create({
+      const request = anthropic.messages.create({
         model: call.model,
-        max_tokens: 20000,
+        max_tokens: call.maxTokens ?? 20000,
         system: call.system,
         messages: call.messages,
         output_config: { effort: 'medium', ...(call.jsonSchema ? { format: { type: 'json_schema', schema: call.jsonSchema } } : {}) },
-      });
+      }, { signal });
+      let msg;
+      try { msg = await request; } catch (e) {
+        if (signal.aborted) return { text: '', usage: { input_tokens: 0, output_tokens: 0 }, stopReason: 'timeout' };
+        throw e;
+      }
       // deno-lint-ignore no-explicit-any
       const text = msg.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
       return { text, usage: msg.usage, stopReason: msg.stop_reason };

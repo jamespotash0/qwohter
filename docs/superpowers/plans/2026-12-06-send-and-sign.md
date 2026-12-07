@@ -27,7 +27,7 @@
 2. **Two customers sign at once, or sign after the proposal is Rejected.** One signature wins; the other sees a clear message and no signature row or signed PDF is kept. (Tasks 1, 5)
 3. **The dealer double-clicks Send, or the email fails.** One link, one email; a failed email still shows the link to copy, and the dealer can retry. (Tasks 1, 5, 7)
 4. **The price changed after the preview.** The sent PDF is rendered from the same version the dialog names; a stale version is refused. (Task 5)
-5. **Closing text with no signature line.** Send refuses and says where to fix it, rather than producing a document nobody can sign. (Tasks 4, 5)
+5. **Closing text with no signature line, or one for each side.** The customer always gets exactly one place to sign, and it is never the dealer's line. (Tasks 4, 5)
 
 ---
 
@@ -85,7 +85,7 @@ Rules:
 - Quote proposals pass `quote: true` to `buildDraftMessages` and `buildPatchMessages`; legacy ones don't.
 - The company logo: `org.logo_data` is `{ logo_url: <path in the private organization-logos bucket> }`. The edge function loads it and the view's `company.logo` is a `data:` URL, or '' when there is none or it isn't a PNG, JPEG, WebP or SVG under 1 MB; a template never shows a broken image. Saved view snapshots store a short reference instead of the image bytes, and rendering (preview and send) puts the image back.
 - `needsModel` also says yes when tax appears or disappears.
-- Locked text that uses a term the kit hasn't set is refused: 409 `Your closing text mentions a deposit, but none is set. Add it in Settings → Proposals.` (same wording pattern for the validity period and payment terms). Legacy proposals keep refusing `{{terms.*}}` as before.
+- Locked text that uses a term the kit hasn't set is refused: 409 `Your closing text mentions a deposit, but none is set. Add it in Knowledge → Proposal Style.` (same wording pattern for the validity period and payment terms). Legacy proposals keep refusing `{{terms.*}}` as before.
 - The request carries `today` (`YYYY-MM-DD`, the dealer's local date); refused unless it is within a day of the server's date.
 - "Nothing changed" returns the existing render only if its `proposal_version_id` is the current one; otherwise it saves a refill pinned to the current version. No model call in either case.
 - Every instruction is logged with the helpers in `_shared/ask/activity.ts`: `logPrompt(admin, { org, userId, surface: 'document', proposalId, prompt })` before the model call (user id from `getUser()`), then `logDocument(admin, promptId, renderId | null, note?)` (null = no change or declined), or `logFailed(admin, promptId)` on an error. Drafts and refills without an instruction log nothing. The helpers never throw, so a failed log never loses the document.
@@ -104,8 +104,13 @@ Review of Task 3 showed that a model placing one slot per item and per price can
 - `data-each="items"` on one element: it is repeated for every item in order, with `{{item.<field>}}` inside.
 - `data-each="pricing"` on one element: it is repeated for `view.pricing.rows`, with `{{row.label}}` and `{{row.amount}}`. Code builds the rows and their labels: every section, then Subtotal and Tax when there is tax, then Total. Each repeated element gets `data-kind="section|subtotal|tax|total"` so CSS can style it.
 - `data-if="<path>"` on any element: the element is left out when that value is ''. Every slot that can be '' must be inside an element with a matching `data-if`.
-- Repeats don't nest. `{{items.<id>…}}`, `{{pricing.sections…}}`, `{{pricing.subtotal}}` and `{{pricing.tax}}` are refused. `{{pricing.total}}` is allowed in prose.
+- Repeats don't nest. `{{items.<id>…}}` and every `{{pricing.…}}` slot are refused; amounts come only from the two repeats and `{{terms.summary}}`.
 - A template must contain exactly one of each repeat, with `item.name`, `row.label` and `row.amount` in them. CSS may not hide any of it (`display: none`, `visibility`, zero size or opacity, text the colour of its background, off-page positions).
+
+- **Code also writes every word that names an amount.** Headings of the item table come from `{{label.item}}`, `{{label.quantity}}` and `{{label.price}}` ("Price", never "Unit price": it is the line's total); typed headings there are refused, and only `item.*` slots are allowed inside the item row. Money appears in prose only through `{{terms.summary}}`, one or two sentences written by code from the deposit, balance, payment terms and validity; `{{pricing.total}}` and the deposit and balance amounts are no longer placed by the model. Filters are not available on quote slots.
+- **Prose doesn't talk about charges or inclusions:** tax, freight, shipping, delivery, discount, free, no charge, included, excluded, by others, and typed time units are refused outside locked text ("furnish and install" is fine).
+- **Banners:** `data-band="#rrggbb"` on a top-level element. Code checks that white text on it reaches 4.5:1 and writes the colours itself, with `!important`, for the band and everything in it. No repeats, locked text or nested bands inside; a logo sits on white.
+- The column check runs on the real render. Empty values never leave a blank line, and a numeric heading aligns like its column.
 
 **What follows from that:**
 - Adding, removing, reordering or repricing anything is a refill with no model call. The model runs for a first draft, a user's instruction, a kit change the template can't satisfy, or leftovers in prose.
@@ -116,7 +121,7 @@ Review of Task 3 showed that a model placing one slot per item and per price can
 
 **Leftovers:** a manufacturer matches on any distinctive word of its name ("Hufcor" from "Hufcor, Inc."), ignoring words such as Company, Door, Systems and Products. Section names no longer on the proposal are checked too, including ordinary ones like Installation.
 
-**Closing text:** an edit must keep every number and slot in the same order and can't be empty. A request to change a number gets a note: `Numbers in your closing text are set in Settings → Proposals.` `lockedChanges` gains `before` and `after` as plain text, so the dealer sees the wording, not the model's description of it. A variation's own closing edit is checked for leftovers again when its products change.
+**Closing text:** an edit must keep every number and slot in the same order and can't be empty. A request to change a number gets a note: `Numbers in your closing text are set in Knowledge → Proposal Style.` `lockedChanges` gains `before` and `after` as plain text, so the dealer sees the wording, not the model's description of it. A variation's own closing edit is checked for leftovers again when its products change.
 
 **Also:** archived variations are refused (404). A failure says what happened: too long, declined, or failed checks, and whether an earlier document still stands. A whole request must finish within 140 seconds, or stop with a clear message before the platform cuts it off. `deps.ts` gets tests for access filters, the logo path and the conflict mapping.
 
@@ -130,8 +135,12 @@ Review of Task 3 showed that a model placing one slot per item and per price can
 
 **Interfaces (produces):**
 - `printDocument(body: string, title: string): string`: a complete HTML document with the print stylesheet (US Letter, 0.6in margins, repeating table headers, rows and the signature block never split, headings kept with what follows, page numbers).
-- `printDocument` also rewrites the customer's signature line into one normalized line of its own (`Signature: ____ Date: ____`, fixed length, no wrapping, no inherited text styles), inside a wrapper that keeps the closing block on one page whatever it is named. The customer's line is the last marker that isn't labelled as the seller's (dealer, contractor, seller, company, submitted by, or the dealer's own name). Only the blank's formatting changes, never the words around it.
-- `hasSignatureMarker(html: string): boolean`: true exactly when `printDocument` would find a customer line to normalize, entities such as `&#95;` included. So a yes here is always found by `scanPdfForSignatureMarkers` in the finished PDF.
+- **Code writes the customer's signature block; it never guesses whose line is whose.** `printDocument(body, title, { acceptedFor })`:
+  - The closing text has exactly one signature line and nothing on it or beside it names the seller: that line becomes the customer's, normalized in place (`Signature: ____ Date: ____`, one line of its own, no inherited text styles).
+  - Anything else (none, several, or one labelled Dealer, Contractor, Seller, Company or the dealer's name): the closing text prints as written, and code adds its own block after it: "Accepted for {customer}", signature, date, printed name.
+  - Every other blank in the document is drawn as a rule instead of underscores, so it looks the same but can never be picked up as the place to sign.
+  - The block code writes stays on one page with the line before it. Long terms above it may break normally.
+- So a document can always be signed, and nothing is refused for a missing line. `hasSignatureMarker` is true for every output of `printDocument`; the scan of the finished PDF finds exactly one place to sign, and it is the customer's.
 - Nothing is ever clipped: long words wrap, over-wide tables are scaled to fit, and one that would fall below a readable size gets a 422 naming the problem.
 - `POST /api/render-pdf` body `{ html: string }`, header `x-render-secret`. 401 on a missing, unset or wrong secret (constant-time compare), 413 over 2 MB, 504 after 30 s, else `application/pdf`.
 - The page renders with JavaScript off and every network request blocked except `data:` URLs, because the HTML includes text a model wrote and the function runs on our infrastructure.
@@ -150,7 +159,7 @@ Order inside `send-quote`:
 1. The caller's own client loads the proposal (404 if RLS hides it); 409 `LOCKED` unless Draft/Submitted; 409 if `versionId` isn't current or the variation isn't in its snapshot.
 2. Recompute blockers on the server with `bidBlockers` and compare live lines with the version (`diffVersions`); 409 `{ error, issues }` if anything is open.
 3. Load render `renderId`; 409 `The document changed. Look it over again before sending.` unless it is the newest one for this version and variation. What the dealer looked at is what goes out.
-4. Rebuild HTML from the stored template and view; 422 `Your closing text has no signature line. Add one in Settings → Proposals.` without a marker.
+4. Rebuild HTML from the stored template and view, and pass the customer's company (or name) as `acceptedFor`.
 5. `prepareUnsignedPdf` erases only the normalized marker, never the text or borders around it, for quote sends; legacy sends keep today's behaviour. `printDocument` → `PDF_RENDER_URL` with `PDF_RENDER_SECRET` → scan → prepare → hash → upload to the private `proposal-documents` bucket. 422 if the scan can't find the marker in the finished PDF. Store the path, never a public URL.
 6. `record_quote_send`. If it raises or returns `is_new = false`, delete the PDF just uploaded.
 7. Email the link (also when `is_new = false`: that is a retry), log `Sent` activity. An email failure is reported, not thrown.
@@ -172,7 +181,7 @@ Signing side:
 - Opening the tab shows the saved document for the picked variation; if there is none for the current version, it generates one, with progress text because a first draft takes up to a minute.
 - The HTML renders in an `iframe` with `sandbox="allow-same-origin"` and no scripts, at Letter width, scaled to fit.
 - Clicking a block selects it and opens the edit bar ("Change this…"); Enter sends the instruction with `selectionBlockId`. The reply's `note` and any `lockedChanges` show above the document. One request at a time; a failed edit keeps the old document and shows why.
-- States: not priced, no proposal style saved (link to Settings → Proposals), generating, error with Retry, unapplied changes (says which version the document shows), locked (read-only).
+- States: not priced, no proposal style saved (link to Knowledge → Proposal Style), generating, error with Retry, unapplied changes (says which version the document shows), locked (read-only).
 
 - [ ] Component tests for the state choice; browser check on :8092 with a priced local proposal: total matches the Quote tab, one edit round-trips, long documents scroll, phone width works.
 - [ ] Commit "Preview and edit the proposal document".

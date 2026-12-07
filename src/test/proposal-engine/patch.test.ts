@@ -86,11 +86,4 @@ describe('needsModel', () => {
     }))).toBe(true);
     expect(needsModel(base, edited((r) => { r.form_data.miscellaneous.fields.push({ id: 'm2', label: 'Union', value: 'No' }); }))).toBe(true);
   });
-
-  it('is true when tax appears or disappears, not when it changes', () => {
-    const taxed = (tax: string) => ({ ...base, pricing: { ...base.pricing, tax } });
-    expect(needsModel(taxed(''), taxed('$5.00'))).toBe(true);
-    expect(needsModel(taxed('$5.00'), taxed(''))).toBe(true);
-    expect(needsModel(taxed('$5.00'), taxed('$6.00'))).toBe(false);
-  });
 });

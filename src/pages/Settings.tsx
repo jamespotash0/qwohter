@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { useUser, useProfile } from "@/auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,9 +14,7 @@ import { IntegrationsTab } from "@/components/features/settings/IntegrationsTab"
 import { NotificationsTab } from "@/components/features/settings/NotificationsTab";
 import { CrewsTab } from "@/components/features/settings/CrewsTab";
 import { PaymentsTab } from "@/components/features/settings/PaymentsTab";
-import { QuotingTab } from "@/components/features/settings/QuotingTab";
 import { AiActivityTab } from "@/components/features/settings/AiActivityTab";
-import { hasAdminPermissions } from "@/utils/permissions";
 import { useAvailableSettingsTabs } from "@/components/features/settings/settingsTabs";
 
 /**
@@ -111,14 +109,15 @@ const Settings = () => {
             onOrganizationUpdate={refetchOrganization}
           />
         );
-      case 'proposals':
-        return <QuotingTab organizationId={organization?.id} canEdit={hasAdminPermissions(userRole ?? 'Member')} />;
       case 'billing':
         return <BillingTab organization={organization} userRole={userRole || 'Member'} />;
       default:
         return null;
     }
   };
+
+  // Proposal style moved to Knowledge; AI Activity entries still link here.
+  if (requestedTab === 'proposals') return <Navigate to="/knowledge" replace />;
 
   return <div>{renderTab()}</div>;
 };

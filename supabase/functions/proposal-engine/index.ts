@@ -14,7 +14,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { generate } from '../_shared/proposal-engine/generate.ts';
 import { requestFrom } from '../_shared/proposal-engine/quote-load.ts';
-import { makeDeps } from './deps.ts';
+import { REQUEST_MS, makeDeps } from './deps.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,13 +27,17 @@ const json = (body: unknown, status = 200) =>
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
+  const startedAt = Date.now();
+  // Database and storage calls stop at the same deadline as the request.
+  const timed = (input: RequestInfo | URL, init?: RequestInit) =>
+    fetch(input, { ...init, signal: AbortSignal.timeout(Math.max(1, startedAt + REQUEST_MS - Date.now())) });
   try {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Missing authorization header' }, 401);
 
     //@ts-ignore
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
-      global: { headers: { Authorization: authHeader } },
+      global: { headers: { Authorization: authHeader }, fetch: timed },
     });
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) return json({ error: 'Unauthorized' }, 401);
@@ -44,8 +48,8 @@ serve(async (req: Request) => {
     //@ts-ignore
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
     //@ts-ignore
-    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const result = await generate(request, makeDeps(supabase, admin, user.id, anthropic, request));
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { global: { fetch: timed } });
+    const result = await generate(request, makeDeps(supabase, admin, user.id, anthropic, request, startedAt));
 
     if (result.status !== 200) {
       // The details are the model's own errors, which quote the template.

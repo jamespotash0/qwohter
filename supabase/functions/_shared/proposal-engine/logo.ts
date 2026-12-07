@@ -34,14 +34,18 @@ function mimeOf(b: Uint8Array): string | null {
   return isSafeSvg(b) ? 'image/svg+xml' : null;
 }
 
+export function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
 export async function logoFrom(bytes: Uint8Array): Promise<Logo> {
   const mime = bytes.length < MAX_LOGO_BYTES ? mimeOf(bytes) : null;
   if (!mime) return NO_LOGO;
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
   return {
-    data: `data:${mime};base64,${btoa(binary)}`,
+    data: `data:${mime};base64,${toBase64(bytes)}`,
     ref: `logo:${[...digest.subarray(0, 8)].map((x) => x.toString(16).padStart(2, '0')).join('')}`,
   };
 }

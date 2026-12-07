@@ -146,6 +146,7 @@ const TaskBoard = lazy(() => import("@/pages/TaskBoard"));
 
 // Contacts page
 const Contacts = lazy(() => import("@/pages/Contacts"));
+const Knowledge = lazy(() => import("@/pages/Knowledge"));
 
 // Calendar page
 const Calendar = lazy(() => import("@/pages/Calendar"));
@@ -283,6 +284,8 @@ export const AppRouter = () => (
           {/* Contacts CRM */}
           <Route path="/contacts" element={<Contacts />} />
           <Route path="/companies" element={<Navigate to="/contacts?type=company" replace />} />
+
+          <Route path="/knowledge" element={<Knowledge />} />
 
           {/* Today merged into the Dashboard. */}
           <Route path="/today" element={<TodayRedirect />} />

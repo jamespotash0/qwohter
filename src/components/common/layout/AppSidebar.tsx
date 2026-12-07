@@ -4,6 +4,7 @@ import {
   ChartBar,
   Kanban,
   AddressBook,
+  BookOpen,
   CheckSquare,
   CalendarBlankIcon,
 } from "@phosphor-icons/react";
@@ -80,6 +81,7 @@ const menuGroups: MenuGroup[] = [
     label: "Reference",
     items: [
       { title: "Contacts", icon: AddressBook, path: "/contacts", roles: ALL_ROLES },
+      { title: "Knowledge", icon: BookOpen, path: "/knowledge", roles: ALL_ROLES },
       // Forms hidden: AI is replacing the wizard. /forms still works; proposal creation links there.
       { title: "Analytics", icon: ChartBar, path: "/analytics", roles: ALL_ROLES, panel: "analytics" },
     ],

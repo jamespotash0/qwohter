@@ -1,8 +1,12 @@
-// Orchestrates one generation: refill when values changed, patch when structure changed, draft otherwise.
-import { emptied, leftovers } from './leftovers.ts';
+// Orchestrates one generation. Legacy: refill when values changed, patch when structure changed, draft otherwise.
+// Quote: code writes every row, so the model runs only for a first document, a request, or text that no longer fits.
+import { leftoverError, leftovers } from './leftovers.ts';
 import { applyPatch, needsModel } from './patch.ts';
 import { PATCH_SCHEMA, buildDraftMessages, buildPatchMessages, parseDraft, parsePatch } from './prompt.ts';
-import { SLOT, lookup, renderSaved } from './slots.ts';
+import { cleanTemplate } from './quote-css.ts';
+import { NUMBERS_NOTE, keepsValues, quoteLockedErrors, validateQuote, wording } from './quote-validate.ts';
+import { parseTemplate, renderSaved, visibleText } from './repeat.ts';
+import { SLOT, lookup, render } from './slots.ts';
 import type {
   DocSource, EngineDeps, EngineRequest, EngineResult, LatestRender, Locked, LockedEdit, LockedOverrides, ModelCall, ModelUsage, ProposalView,
 } from './types.ts';
@@ -12,6 +16,11 @@ export const DRAFT_MODEL = 'claude-sonnet-5-5';
 export const PATCH_MODEL = 'claude-haiku-5-5';
 /** AI spend allowed per active seat per month before drafts drop to Haiku. Never blocks. */
 export const BUDGET_PER_SEAT_USD = 2;
+
+/** A quote template is one row of each table, so a longer reply has gone wrong. */
+const QUOTE_MAX_TOKENS = 10000;
+/** With less time than this, a call would only be paid for and cut off. */
+const MIN_CALL_MS = 20_000;
 
 // $ per 1M tokens: input, output, cache read, cache write.
 const PRICES: Record<string, [number, number, number, number]> = {
@@ -39,8 +48,6 @@ export function describeChanges(prev: ProposalView, next: ProposalView): string[
   diff(prev.leadTimeOrder, next.leadTimeOrder, 'lead time');
   diff(Object.keys(prev.misc), Object.keys(next.misc), 'note');
   diff(prev.pricing.sectionOrder, next.pricing.sectionOrder, 'pricing section');
-  if (!prev.pricing.tax && next.pricing.tax) out.push('Tax now applies: show {{pricing.subtotal}} and {{pricing.tax}} above the total.');
-  if (prev.pricing.tax && !next.pricing.tax) out.push('Tax no longer applies: remove {{pricing.tax}} and its label.');
   return out;
 }
 
@@ -71,6 +78,10 @@ function lockedProblem(locked: Locked, slots: object, quote: boolean): string | 
   return null;
 }
 
+/** Locked text as a person reads it, one line per paragraph. */
+const plainText = (html: string, view: ProposalView) => visibleText(render(html, view, {}).replace(/<br\s*\/?>|<\/(?:p|div|li|ol|ul)>/gi, '\u0001')).replace(/\s*\u0001[\s\u0001]*/g, '\n').trim();
+const wordsOf = (html: string) => visibleText(html.replace(SLOT, ' '));
+
 const NO_USAGE: ModelUsage = { input_tokens: 0, output_tokens: 0 };
 interface Doc { template: string; source: DocSource; instruction?: string; model?: string; usage?: ModelUsage; cost?: number; overrides?: LockedOverrides; edits?: LockedEdit[]; note?: string }
 
@@ -88,12 +99,20 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   const isOwn = (r: LatestRender | null) => !!r && (!quote || r.variationId === quote.variationId);
   const borrowed = !!latest && !isOwn(latest);
 
+  // Names of things this proposal no longer has. Closing text may keep the ones the kit's own text uses.
+  const gone = (text: string) => (quote && latest ? leftovers(text, latest.view, view, borrowed ? quote.otherNames : []) : []);
+  const goneFromLocked = (name: string, html: string) => {
+    const standard = gone(wordsOf(kit.locked[name] ?? ''));
+    return gone(wordsOf(html)).filter((n) => !standard.includes(n));
+  };
+
   // This proposal's locked edits survive refills, patches and redrafts; a block dropped from the kit drops its edit.
   const edited = Object.entries(latest?.lockedOverrides ?? {}).filter(([n]) => n in kit.locked);
-  const fits = ([, { html }]: [string, { html: string }]) => !quote
-    || ([...html.matchAll(SLOT)].every(([, path]) => typeof lookup(view, path!) === 'string') && !(borrowed && leftovers(html, latest!.view, view, quote.otherNames).length));
+  // On a quote it also gives way when the kit's figures changed since, or when it names something now gone.
+  const fits = ([name, { html, reason }]: [string, { html: string; reason: string }]) => !quote
+    || (keepsValues({ name, html, reason }, kit.locked) && !goneFromLocked(name, html).length);
   const overrides: LockedOverrides = Object.fromEntries(edited.filter(fits));
-  const carryNote = edited.every(fits) ? undefined : 'An earlier change to the closing text was about other products, so this document uses your standard closing text.';
+  const carryNote = edited.every(fits) ? undefined : 'An earlier change to the closing text no longer fits this proposal, so this document uses your standard closing text.';
   const lockedFor = (o: LockedOverrides): Locked => ({ ...kit.locked, ...Object.fromEntries(Object.entries(o).map(([n, v]) => [n, v.html])) });
   const locked = lockedFor(overrides);
   // No model retry can fix the kit, so this stops before one runs.
@@ -106,7 +125,7 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
       status: 200, renderId, version, html: renderSaved(d.template, { ...view, locked: lockedFor(d.overrides ?? overrides) }, logo),
       source: d.source, model: d.model, costUsd: d.cost ?? 0,
       ...(quote ? { variationId: quote.variationId, proposalVersionId: quote.versionId, current: (await deps.currentVersionId(req.proposalId)) === quote.versionId } : {}),
-      ...(d.edits?.length ? { lockedChanges: d.edits.map(({ name, reason }) => ({ name, reason })) } : {}),
+      ...(d.edits?.length ? { lockedChanges: d.edits.map(({ name, html, reason }) => ({ name, reason, before: plainText(locked[name] ?? '', view), after: plainText(html, view) })) } : {}),
       ...(note ? { note } : {}),
     };
   };
@@ -131,10 +150,13 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
 
   // A redraft ignores the current template but still takes the next version number.
   const prev = req.redraft ? null : latest;
-  // Quote documents also may not keep names or products this version doesn't have.
-  const stray = (html: string) => (prev && quote ? leftovers(html, prev.view, view, borrowed ? quote.otherNames : []) : []);
+  const check = (template: string, texts: Locked): string[] => {
+    if (!quote) return validate(template, slots, texts);
+    const errors = validateQuote(template, view, texts);
+    return errors.length || !prev ? errors : gone(wording(parseTemplate(template))).map(leftoverError);
+  };
   // The kit may have changed since the last version (e.g. a new locked block), so re-check the old template.
-  const staleErrors = prev ? [...validate(prev.template, slots, locked), ...stray(prev.template), ...(quote ? emptied(prev.template, prev.view, view) : [])] : [];
+  const staleErrors = prev ? check(prev.template, locked) : [];
   // The saved document already shows exactly this: same variation, version, values and closing text.
   const unchanged = !!prev && !borrowed && canonical(prev.view) === canonical(view)
     && (!quote || (prev.proposalVersionId === quote.versionId && canonical(prev.locked ?? {}) === canonical(locked)));
@@ -142,8 +164,11 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     const refill: Doc = { template: prev.template, source: 'refill' };
     // Hand back the current version rather than stacking identical ones.
     if (unchanged) return done(prev.renderId, prev.version, refill);
-    if (!needsModel(prev.view, view)) return save(refill);
+    if (quote || !needsModel(prev.view, view)) return save(refill);
   }
+
+  const standing = isOwn(latest) ? 'Your current document is unchanged.' : 'No document was saved.';
+  const tooSlow: EngineResult = { status: 504, error: `Writing the document took too long. ${standing} Try again.` };
 
   /** Runs the model. applied: whether the user's request changed the document. */
   const write = async (): Promise<{ result: EngineResult; applied: boolean }> => {
@@ -152,8 +177,8 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     let call: ModelCall;
     let toTemplate: (text: string) => { template: string; edits?: LockedEdit[]; note?: string } | { error: string };
     if (prev) {
-      const changes = describeChanges(prev.view, view);
-      if (borrowed) changes.unshift('This template was written for another option of this quote. Keep its wording and layout, but rewrite everything about that option\'s products, names and sections for this one.');
+      const changes = quote ? [] : describeChanges(prev.view, view);
+      if (borrowed) changes.unshift('This template was written for another option of this quote. Keep its wording and layout, but rewrite any sentence about that option or its products so that it fits this one.');
       if (staleErrors.length) changes.push(`The current template no longer passes the checks, so fix this too: ${staleErrors.join(' ')}`);
       const prompt = buildPatchMessages({
         ...base, template: prev.template, changes, selectionBlockId: req.selectionBlockId, lockedText: req.instruction ? locked : undefined,
@@ -165,25 +190,36 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
         const edits = p.locked ?? [];
         // Data changes never touch legal text; only a user's own request can, and the kit rules say whether it may.
         if (edits.length && !req.instruction) return { error: 'Locked text changes only when the user asks for it; return "locked": [].' };
-        const asLocked = Object.fromEntries(edits.map((e) => [e.name, e.html]));
-        const blank = lockedProblem(asLocked, slots, !!quote);
-        const lockedErrors = [...lockedEditErrors(edits, kit.locked, slots), ...edits.flatMap((e) => stray(e.html)), ...(blank && quote ? [blank] : [])];
+        const lockedErrors = quote
+          ? [...quoteLockedErrors(edits, locked), ...edits.flatMap((e) => goneFromLocked(e.name, e.html).map(leftoverError))]
+          : lockedEditErrors(edits, kit.locked, slots);
         if (lockedErrors.length) return { error: lockedErrors.join(' ') };
         const out = applyPatch(prev.template, p);
-        return 'error' in out ? out : { ...out, edits, note: p.note?.trim() || undefined };
+        if ('error' in out) return out;
+        const note = p.note?.trim() || undefined;
+        if (!quote) return { ...out, edits, note };
+        // Another try wouldn't help: the dealer sets these figures elsewhere, so say where and keep the text.
+        const kept = edits.filter((e) => e.html !== locked[e.name] && keepsValues(e, locked));
+        const refused = edits.some((e) => !keepsValues(e, locked));
+        return { template: cleanTemplate(out.template), edits: kept, note: refused && !note?.includes(NUMBERS_NOTE) ? [note, NUMBERS_NOTE].filter(Boolean).join(' ') : note };
       };
     } else {
       const spend = await deps.monthSpend(orgId);
       const over = spend.usd >= BUDGET_PER_SEAT_USD * Math.max(1, spend.seats);
       call = { model: over ? PATCH_MODEL : DRAFT_MODEL, ...buildDraftMessages(base) };
-      toTemplate = (text) => ({ template: parseDraft(text) });
+      toTemplate = (text) => ({ template: quote ? cleanTemplate(parseDraft(text)) : parseDraft(text) });
     }
 
     const usage: ModelUsage = { ...NO_USAGE };
     let cost = 0;
     let errors: string[] = [];
+    let cutOff = false;
+    if (quote) call.maxTokens = QUOTE_MAX_TOKENS;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const reply = await deps.callModel(call);
+      const left = deps.timeLeft();
+      if (left < MIN_CALL_MS) return notApplied(tooSlow);
+      const reply = await deps.callModel(call, left);
+      if (reply.stopReason === 'timeout') return notApplied(tooSlow);
       const callCost = costUsd(call.model, reply.usage);
       usage.input_tokens += reply.usage.input_tokens;
       usage.output_tokens += reply.usage.output_tokens;
@@ -192,13 +228,14 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
         orgId, proposalId: req.proposalId, model: call.model,
         inputTokens: reply.usage.input_tokens, outputTokens: reply.usage.output_tokens, costUsd: callCost,
       });
-      if (reply.stopReason === 'refusal') return notApplied({ status: 422, error: 'The model declined to write this proposal.' });
-      const out = reply.stopReason === 'max_tokens'
+      if (reply.stopReason === 'refusal') return notApplied({ status: 422, error: quote ? `The AI declined to write this document. ${standing}` : 'The model declined to write this proposal.' });
+      cutOff = reply.stopReason === 'max_tokens';
+      const out = cutOff
         ? { error: 'The reply was cut off before it finished; write it more compactly.' }
         : toTemplate(reply.text);
       const edits = 'edits' in out ? out.edits ?? [] : [];
       const next = { ...overrides, ...Object.fromEntries(edits.map((e) => [e.name, { html: e.html, reason: e.reason }])) };
-      errors = 'error' in out ? [out.error] : [...validate(out.template, slots, lockedFor(next)), ...stray(out.template)];
+      errors = 'error' in out ? [out.error] : check(out.template, lockedFor(next));
       if (!errors.length && 'template' in out) {
         const doc = { template: out.template, source: prev ? 'patch' as const : 'draft' as const, model: call.model, cost, note: out.note };
         // A declined or empty request: explain it rather than stack an identical version, but never on old figures.
@@ -211,7 +248,9 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
       const first = call.messages[0]!.content as Array<Record<string, unknown>>;
       call = { ...call, messages: [{ role: 'user', content: [...first, { type: 'text', text: retryText(reply.text, errors) }] }] };
     }
-    return notApplied({ status: 422, error: 'The generated proposal failed its checks twice. The previous version is unchanged.', details: errors });
+    const error = !quote ? 'The generated proposal failed its checks twice. The previous version is unchanged.'
+      : `${cutOff ? 'The document came out too long to finish.' : "The AI's document didn't pass our checks."} ${standing} Try again.`;
+    return notApplied({ status: 422, error, details: errors });
   };
 
   if (!req.instruction) return (await write()).result;

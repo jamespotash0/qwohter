@@ -195,10 +195,12 @@ PDF_RENDER_SECRET=<long random string>   # required; the function answers 401 to
 CHROME_PATH=...                          # local only: use this Chrome instead of @sparticuz/chromium
 CHROME_PROFILE_DIR=...                   # local only: temporary profile directory for that Chrome
 PDF_RENDER_TIMEOUT_MS=30000              # optional; default 30000, answers 504 when exceeded
+PDF_RENDER_MAX_RSS_MB=1400               # optional; Chrome is killed (422) if its processes grow past this
 ```
 
-The function (`memory` and `maxDuration` are set for it in `vercel.json`) needs Node 22 or newer, which `@sparticuz/chromium` requires.
+The function (`memory` and `maxDuration` are set for it in `vercel.json`) needs Node 22 or newer, which `@sparticuz/chromium` requires (`engines` in package.json).
 It renders with JavaScript off and aborts every request except `data:` URLs, so the document must carry its logo and any image inline.
+Answers: 401 bad or missing secret, 413 over 2 MB, 422 with a reason when the document can't be printed legibly (a table too wide to read, text hidden by a fixed-size box, over 60 pages, or too heavy to lay out), 504 on timeout.
 
 ## Validation
 
