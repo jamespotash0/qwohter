@@ -27,6 +27,12 @@ export interface BidListRow extends Bid {
   flagCount: number;
 }
 
+export interface WordingEntry {
+  id: string; prompt: string; reply: string | null; failed: boolean; created_at: string; variationId: string | null;
+  /** It made a new document. */
+  changed: boolean;
+}
+
 export interface BidDetail {
   bid: Bid;
   variations: BidVariation[];
@@ -34,6 +40,8 @@ export interface BidDetail {
   lines: BidLine[];
   versions: BidVersion[];
   messages: BidMessage[];
+  /** Requests to the document writer, kept in the AI activity log. */
+  wording: WordingEntry[];
   /** attachment id -> file name; documents don't store one (zip members share their zip's). */
   fileNames: Record<string, string>;
 }
@@ -114,15 +122,16 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
 }
 
 export async function getBid(bidId: string): Promise<BidDetail> {
-  const [bid, variations, documents, lines, versions, messages] = await Promise.all([
+  const [bid, variations, documents, lines, versions, messages, wording] = await Promise.all([
     supabase.from('proposals').select('*').eq('id', bidId).single(),
     supabase.from('proposal_variations').select('*').eq('proposal_id', bidId).order('sort'),
     supabase.from('proposal_files').select('*').eq('proposal_id', bidId).order('created_at'),
     supabase.from('proposal_lines').select('*').eq('proposal_id', bidId).is('removed_at', null).order('created_at').order('line_no').order('id'),
     supabase.from('proposal_versions').select('*').eq('proposal_id', bidId).order('number', { ascending: false }),
     supabase.from('proposal_messages').select('*').eq('proposal_id', bidId).order('created_at'),
+    supabase.from('ai_prompts').select('id, prompt, reply, failed, created_at, variation_id, render_id').eq('proposal_id', bidId).eq('surface', 'document').order('created_at'),
   ]);
-  for (const r of [bid, variations, documents, lines, versions, messages]) {
+  for (const r of [bid, variations, documents, lines, versions, messages, wording]) {
     if (r.error) return fail('Loading the proposal', r.error);
   }
   const attachmentIds = [...new Set((documents.data ?? []).map(d => d.attachment_id).filter((a): a is string => !!a))];
@@ -137,6 +146,7 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     lines: lines.data ?? [],
     versions: versions.data ?? [],
     messages: messages.data ?? [],
+    wording: (wording.data ?? []).map(({ variation_id, render_id, ...w }) => ({ ...w, variationId: variation_id, changed: !!render_id })),
     fileNames: Object.fromEntries((names.data ?? []).map(a => [a.id, a.file_name])),
   };
 }
@@ -243,9 +253,9 @@ async function chat<T>(body: Record<string, string | undefined>): Promise<T> {
   return data as T;
 }
 
-/** variationId: the one on screen, which is the one a change applies to. */
+/** variationId: the one on screen, which is the one a change applies to. `wording`: send the same words to the document writer. */
 export const sendChat = (bidId: string, text: string, variationId?: string) =>
-  chat<{ message: BidMessage }>({ bidId, action: 'message', text, variationId }).then(r => r.message);
+  chat<{ message: BidMessage } | { wording: true }>({ bidId, action: 'message', text, variationId });
 
 export const applyProposal = (bidId: string, messageId: string) =>
   chat<{ version: BidVersion }>({ bidId, action: 'apply', messageId }).then(r => r.version);

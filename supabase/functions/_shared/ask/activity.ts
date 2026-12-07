@@ -5,14 +5,14 @@ import type { AskTurn } from './run.ts';
 // deno-lint-ignore no-explicit-any
 type Client = any;
 export type PromptEntry = { org: string; userId: string; prompt: string } &
-  ({ surface: 'dashboard' | 'proposal_style' } | { surface: 'document'; proposalId: string });
+  ({ surface: 'dashboard' | 'proposal_style' } | { surface: 'document'; proposalId: string; variationId?: string });
 
 /** Returns the entry's id, or null when it could not be written. admin = service-role client; userId = the verified user. */
 export async function logPrompt(admin: Client, e: PromptEntry): Promise<string | null> {
   const { data: who } = await admin.from('profiles').select('full_name, email').eq('id', e.userId).maybeSingle();
   const { data, error } = await admin.from('ai_prompts').insert({
     organization_id: e.org, user_id: e.userId, user_name: who?.full_name || who?.email || null, surface: e.surface, prompt: e.prompt,
-    ...(e.surface === 'document' ? { proposal_id: e.proposalId } : {}),
+    ...(e.surface === 'document' ? { proposal_id: e.proposalId, variation_id: e.variationId ?? null } : {}),
   }).select('id').single();
   if (error) console.error('[ai-activity] prompt not recorded', error.message);
   return data?.id ?? null;

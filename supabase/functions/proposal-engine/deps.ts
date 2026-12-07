@@ -172,7 +172,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
       if (error) console.error('[proposal-engine] usage not recorded', error.message);
     },
 
-    logPrompt: (orgId, prompt) => logPrompt(admin, { org: orgId, userId, surface: 'document', proposalId: req.proposalId, prompt }),
+    logPrompt: (orgId, prompt) => logPrompt(admin, { org: orgId, userId, surface: 'document', proposalId: req.proposalId, variationId: req.variationId, prompt }),
     logDocument: (promptId, renderId, note) => logDocument(admin, promptId, renderId, note),
     logFailed: (promptId) => logFailed(admin, promptId),
   };

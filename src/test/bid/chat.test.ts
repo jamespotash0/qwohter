@@ -62,7 +62,7 @@ describe('runChatTurn', () => {
     const bad = reply({ kind: 'propose', message: 'ok', ops: [{ ...blank, type: 'labor', crew: 5, ratePerDay: 200 }] });
     const callModel = fake(bad, bad);
     const t = await runChatTurn(input, { callModel });
-    expect(t.kind).toBe('ask');
+    if (t.kind !== 'ask') throw new Error(t.kind);
     expect(t.message).toContain('Labor needs crew, rate per day and days.');
     expect(t.usage).toHaveLength(2);
     const retry = (callModel.mock.calls[1] as unknown as [{ messages: { content: unknown }[] }])[0];
@@ -158,5 +158,24 @@ describe('the selected variation', () => {
   it('never sends an empty message', async () => {
     const t = await runChatTurn(on, { callModel: fake(reply({ kind: 'propose', message: '', ops: [markup(30, 'A')] })) });
     expect(t).toMatchObject({ kind: 'propose', message: "Here's the new price." });
+  });
+});
+
+describe('wording', () => {
+  const markup = { ...blank, type: 'markup_pct', pct: 30, scope, variationId: 'A' };
+
+  it('hands a wording request on, with no price change and no reply of its own', async () => {
+    const t = await runChatTurn(input, { callModel: fake(reply({ kind: 'wording', message: null, ops: null })) });
+    expect(t).toEqual({ kind: 'wording', usage: [expect.objectContaining({ call: 'chat' })] });
+  });
+
+  it('keeps the wording half of a mixed request for after Apply', async () => {
+    const t = await runChatTurn(input, { callModel: fake(reply({ kind: 'propose', message: 'Took 5% off.', ops: [markup], thenWording: ' Say so in the intro ' })) });
+    expect(t).toMatchObject({ kind: 'propose', thenWording: 'Say so in the intro' });
+  });
+
+  it('has nothing to run later when only the price changes', async () => {
+    const t = await runChatTurn(input, { callModel: fake(reply({ kind: 'propose', message: 'Done.', ops: [markup], thenWording: '' })) });
+    expect(t).not.toHaveProperty('thenWording');
   });
 });

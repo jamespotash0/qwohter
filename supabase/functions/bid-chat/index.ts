@@ -84,11 +84,18 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
     })));
     if (usageError) console.error('[bid-chat] usage not recorded', usageError.message);
 
+    if (turn.kind === 'wording') {
+      // The document writer logs the request itself, so keeping it here would show it twice.
+      const { error: dropError } = await admin.from('proposal_messages').delete().eq('id', saved.id);
+      if (dropError) console.error('[bid-chat] wording request kept in the chat', dropError.message);
+      return json({ wording: true });
+    }
+
     const sum = (f: (u: typeof turn.usage[number]) => number) => turn.usage.reduce((a, u) => a + f(u), 0);
     const proposed = turn.kind === 'propose';
     const { data: reply, error: replyError } = await admin.from('proposal_messages').insert({
       organization_id: org, proposal_id: bid.id, role: 'assistant', content: turn.message, reply_to: saved.id, variation_id: variationId ?? null,
-      proposed_ops: proposed ? turn.ops : null, state: proposed ? 'proposed' : null,
+      proposed_ops: proposed ? turn.ops : null, then_wording: proposed ? turn.thenWording ?? null : null, state: proposed ? 'proposed' : null,
       base_version_id: proposed ? bid.current_version_id : null, proposed_totals: proposed ? turn.priced : null,
       model: turn.usage[0]?.model ?? null, input_tokens: sum(u => u.inputTokens), output_tokens: sum(u => u.outputTokens),
       cost_usd: sum(u => u.costUsd),

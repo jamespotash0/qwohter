@@ -67,6 +67,9 @@ export function localDate(d = new Date()): string {
 
 export const MAX_INSTRUCTION = 4000;
 
+/** The engine stops itself at 140 s and the platform cuts requests at 150 s; this is past both, so only a lost request hits it. */
+export const ENGINE_TIMEOUT_MS = 165_000;
+
 export interface EngineBody { proposalId: string; variationId: string; today: string; instruction?: string; selectionBlockId?: string; redraft?: true }
 
 export function buildRequest(a: { proposalId: string; variationId: string; instruction?: string; selectionBlockId?: string | null; redraft?: boolean; today?: string }): EngineBody {

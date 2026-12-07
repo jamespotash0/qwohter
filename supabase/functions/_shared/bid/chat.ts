@@ -12,7 +12,7 @@ export const CHAT_MODEL = 'claude-sonnet-5-5';
 
 const CHAT_SYSTEM = `You help a dealer price a bid. The bid's lines come from manufacturer quotes; their costs are facts. You turn the dealer's instructions into pricing steps (ops). Code computes every price and total from those ops.
 
-Reply with a single JSON object: {"kind": "propose" | "ask" | "answer", "message": string, "ops": [op, ...] | null, "alsoVariations": [variation id, ...]}. Each op is a flat object with these fields, null when unused:
+Reply with a single JSON object: {"kind": "propose" | "ask" | "answer" | "wording", "message": string | null, "ops": [op, ...] | null, "alsoVariations": [variation id, ...], "thenWording": string | null}. Each op is a flat object with these fields, null when unused:
 type ("markup_pct", "target_margin_pct", "labor", "fixed_line", "per_unit_charge", "discount", "freight", "round", "target_total", "override_line" or "tax"), variationId, scope, pct, crew, ratePerDay, days, markupPct, label, cost, sell, amountPerUnit, costPerUnit, amount, remove, roundTo, total, adjust, lineId.
 scope and adjust are {"kind": "all_product" | "manufacturer" | "category" | "product_type" | "spec_section" | "lines", "name", "category", "productType", "section", "lineIds"}, also null when unused. adjust is the lines a target_total changes. Money fields are dollars.
 Reply with the JSON only.
@@ -23,6 +23,9 @@ The kinds:
 - kind "propose": the ops to apply. \`ops\` is the complete list after this change, in dollars: copy the current ops you keep, change or drop the ones the dealer changed, and add the new ones. Keep \`message\` to a sentence or two on what you changed.
 - kind "ask": a question, when you must not guess. \`ops\` is null.
 - kind "answer": a reply to a question about the bid that changes nothing. \`ops\` is null.
+- kind "wording": the dealer only wants the proposal document to read or look different: its text, tone, headings, order, layout or closing text. \`message\` and \`ops\` are null; the app passes the dealer's own words to the document writer. Changing an op's \`label\`, such as calling "Labor" "Installation", is a propose instead.
+
+When one message asks for a price change and a wording change, use "propose" and put only the wording part in \`thenWording\`, in the dealer's words. It runs after they apply the price. Otherwise \`thenWording\` is null.
 
 The agent must ask instead of guessing when:
 - Required inputs are missing (e.g. labor without days).
@@ -62,7 +65,8 @@ export interface ChatInput {
 }
 export type ChatTurn =
   | { kind: 'ask' | 'answer'; message: string; usage: Usage[] }
-  | { kind: 'propose'; message: string; ops: PricingOp[]; priced: Priced; usage: Usage[] };
+  | { kind: 'wording'; usage: Usage[] }
+  | { kind: 'propose'; message: string; ops: PricingOp[]; priced: Priced; thenWording?: string; usage: Usage[] };
 
 const dollars = (c: number) => c / 100;
 
@@ -114,21 +118,22 @@ const EMPTY = 'message must be a non-empty string.';
 const NO_WORDS = "Here's the new price.";
 const NOT_CAUGHT = "Sorry, I didn't catch that. What would you like to change?";
 
-type Parsed = { kind: 'ask' | 'answer'; message: string } | { kind: 'propose'; message: string; ops: PricingOp[]; also: unknown[] } | { errors: string[]; ask?: string };
+type Parsed = { kind: 'wording' } | { kind: 'ask' | 'answer'; message: string } | { kind: 'propose'; message: string; ops: PricingOp[]; also: unknown[]; thenWording: string } | { errors: string[]; ask?: string };
 
 function parse(text: string, snap: Snapshot): Parsed {
-  let r: { kind?: unknown; message?: unknown; ops?: unknown; alsoVariations?: unknown };
+  let r: { kind?: unknown; message?: unknown; ops?: unknown; alsoVariations?: unknown; thenWording?: unknown };
   // Without a schema the model sometimes fences its JSON.
   const body = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, '$1');
   try { r = JSON.parse(body); } catch { return { errors: ['The reply was not valid JSON.'] }; }
   const message = typeof r?.message === 'string' ? r.message.trim() : '';
   if (r?.kind === 'ask' || r?.kind === 'answer') return message ? { kind: r.kind, message } : { errors: [EMPTY] };
-  if (r?.kind !== 'propose') return { errors: ['kind must be propose, ask or answer.'] };
+  if (r?.kind === 'wording') return { kind: 'wording' };
+  if (r?.kind !== 'propose') return { errors: ['kind must be propose, ask, answer or wording.'] };
   if (!Array.isArray(r.ops)) return { errors: ['A proposal needs ops.'] };
   const res = toOps(r.ops);
   if ('errors' in res) return res;
   const errors = validateOps(res.ops, snap);
-  return errors.length ? { errors } : { kind: 'propose', message, ops: res.ops, also: Array.isArray(r.alsoVariations) ? r.alsoVariations : [] };
+  return errors.length ? { errors } : { kind: 'propose', message, ops: res.ops, also: Array.isArray(r.alsoVariations) ? r.alsoVariations : [], thenWording: typeof r.thenWording === 'string' ? r.thenWording.trim() : '' };
 }
 
 const list = (names: string[], word: string) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${word} ${names.at(-1)}` : names[0] ?? '');
@@ -162,5 +167,5 @@ export async function runChatTurn(input: ChatInput, deps: { callModel(call: Mode
   // Still invalid: show the dealer what's missing rather than failing the turn.
   if ('errors' in parsed) return { kind: 'ask', message: parsed.ask ?? (parsed.errors[0] === EMPTY ? NOT_CAUGHT : parsed.errors.join(' ')), usage };
   if (parsed.kind !== 'propose') return { ...parsed, usage };
-  return { kind: 'propose', message: parsed.message || NO_WORDS, ops: parsed.ops, priced: price(input.snapshot, parsed.ops), usage };
+  return { kind: 'propose', message: parsed.message || NO_WORDS, ops: parsed.ops, priced: price(input.snapshot, parsed.ops), ...(parsed.thenWording ? { thenWording: parsed.thenWording } : {}), usage };
 }
