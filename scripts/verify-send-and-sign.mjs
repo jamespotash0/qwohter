@@ -1,5 +1,5 @@
 // Local end-to-end check of sending and signing: real edge functions, database, storage and PDF renderer; no AI, no email.
-// Needs `supabase functions serve` WITHOUT a RESEND_API_KEY, and scripts/render-pdf-local.mjs. See docs/guides/LOCAL_DEV.md.
+// Needs `supabase functions serve` WITHOUT a RESEND_API_KEY (it stops if it finds one), and scripts/render-pdf-local.mjs. See docs/guides/LOCAL_DEV.md.
 // Usage: [DOCKER_CONTEXT=colima] node scripts/verify-send-and-sign.mjs [folder for the PDFs]
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
@@ -10,7 +10,7 @@ import { closingCases, localEnv, pagesOf, png, quoteMaker, steadyFetch, testComp
 const env = localEnv();
 const out = process.argv[2];
 if (out) mkdirSync(out, { recursive: true });
-const { admin, dealer, outsider, anon, org, cleanup } = await testCompany(env);
+const { admin, dealer, colleague, outsider, anon, org, cleanup } = await testCompany(env);
 const BUCKET = 'proposal-documents';
 const SIGNATURE = `data:image/png;base64,${png(360, 120, 'signature').toString('base64')}`;
 
@@ -31,9 +31,16 @@ const nothingSigned = async (id) => { assert.deepEqual(await rows('proposal_sign
 
 const JANE = { name: 'Jane Hartwell', email: 'jane@example.test', company: 'Hartwell Builders' };
 const requestFor = (q, over = {}) => ({ proposalId: q.id, variationId: q.variations[0], versionId: q.versionId, renderId: q.renders[0], client: JANE, ...over });
-const send = (q, over, token = dealer.token) => call('send-quote', requestFor(q, over), token);
-const sent = async (q, over) => {
-  const r = await send(q, over);
+class EmailKey extends Error {}
+/** `mayBeSkipped`: the check itself faked an email that just went out, so the function reports that one. */
+const send = async (q, over, token = dealer.token, mayBeSkipped = false) => {
+  const r = await call('send-quote', requestFor(q, over), token);
+  // The server can be restarted with another env file mid-run.
+  if (r.status === 200 && r.body.emailError !== 'Email service not configured' && !mayBeSkipped) throw new EmailKey(`Stopped: the server has an email key (${JSON.stringify(r.body)}).`);
+  return r;
+};
+const sent = async (q, over, ...as) => {
+  const r = await send(q, over, ...as);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   return { ...r.body, link: r.body.signingUrl.split('/sign/')[1] };
 };
@@ -50,7 +57,7 @@ const refused = (r, status, text, code) => {
 
 let failed = 0, passed = 0;
 async function check(name, fn) {
-  try { await fn(); passed++; console.log(`ok    ${name}`); } catch (e) { failed++; console.log(`FAIL  ${name}\n      ${e.stack}`); }
+  try { await fn(); passed++; console.log(`ok    ${name}`); } catch (e) { if (e instanceof EmailKey) throw e; failed++; console.log(`FAIL  ${name}\n      ${e.stack}`); }
 }
 
 const makeQuote = await quoteMaker(env, { admin, org, dealer });
@@ -129,6 +136,54 @@ try {
     assert.equal((await files(d.id)).length, 1);
   });
 
+  // ---- corrected details and messages ----
+  const openLinks = async (id) => (await rows('proposal_signing_tokens', id)).filter((t) => ['Pending', 'Viewed'].includes(t.status));
+  const words = async (token) => (await pagesOf(await download(token.unsigned_pdf_path))).flat().map((i) => i.str).join(' ');
+  await check('a corrected company replaces the link and its PDF; an unchanged retry keeps both', async () => {
+    const c = await makeQuote({ number: 'T-110' });
+    const wrong = await sent(c, { client: { ...JANE, company: 'Hartwel Bilders' } }, colleague.token);
+    const right = await sent(c, {}, colleague.token);
+    assert.deepEqual([right.resent, right.tokenId === wrong.tokenId], [false, false]);
+    refused(await open(wrong.link), 400, /replaced or cancelled/, 'revoked');
+    const [t, ...more] = await openLinks(c.id);
+    assert.deepEqual([more.length, t.id, t.client_company], [0, right.tokenId, 'Hartwell Builders']);
+    assert.match(await words(t), /Accepted for Hartwell Builders/);
+    const before = await files(c.id);
+    const retry = await sent(c, { client: { name: ' Jane Hartwell ', email: 'JANE@example.test', company: ' Hartwell Builders' } }, colleague.token);
+    assert.deepEqual([retry.resent, retry.tokenId], [true, right.tokenId]);
+    assert.deepEqual(await files(c.id), before);
+  });
+  await check('two corrections at once end with one open link whose PDF names its own company', async () => {
+    const c = await makeQuote({ number: 'T-111' });
+    await sent(c, {}, colleague.token);
+    await Promise.all(['Beta Co', 'Gamma Co'].map((company) => sent(c, { client: { ...JANE, company } }, colleague.token)));
+    const [t, ...more] = await openLinks(c.id);
+    assert.equal(more.length, 0);
+    assert.ok((await words(t)).includes(`Accepted for ${t.client_company}`) && /^(Beta|Gamma) Co$/.test(t.client_company), t.client_company);
+  });
+  await check("correcting the details after the customer signed changes nothing", async () => {
+    const c = await makeQuote({ number: 'T-112' });
+    const a = await sent(c, {}, colleague.token);
+    const [s, r] = await Promise.all([sign(a.link), send(c, { client: { ...JANE, company: 'Beta Co' } }, colleague.token)]);
+    const won = (await row('proposals', c.id)).status === 'Won';
+    const tokens = await rows('proposal_signing_tokens', c.id);
+    // Either may come first; never both, and never neither.
+    if (s.status === 200) { assert.ok(won); refused(r, 409, /locked/); assert.deepEqual(tokens.map((t) => t.status), ['Signed']); }
+    else { assert.equal(r.status, 200); refused(s, 409, /replaced or cancelled/, 'revoked'); assert.ok(!won); await nothingSigned(c.id); }
+  });
+  await check('a repeat with the same message right after an email is a double click; a changed message goes out', async () => {
+    const c = await makeQuote({ number: 'T-113' });
+    const a = await sent(c, { message: 'Hello' }, colleague.token);
+    // No email can go out here, so this stands in for one that just did.
+    must(await admin.from('proposal_signing_activity').update({ event_data: { sent_by_user_id: colleague.id, email_sent: true, custom_body: 'Hello' } }).eq('signing_token_id', a.tokenId));
+    const same = await sent(c, { message: ' Hello ' }, colleague.token, true);
+    assert.deepEqual([same.emailSent, same.emailError, same.resent], [true, null, true]);
+    assert.equal((await rows('proposal_signing_activity', c.id)).length, 1);
+    const changed = await sent(c, { message: 'Hello, with the dates' }, colleague.token);
+    assert.deepEqual([changed.emailError, changed.resent, changed.tokenId], ['Email service not configured', true, a.tokenId]);
+    assert.equal((await rows('proposal_signing_activity', c.id)).at(-1).event_data.custom_body, 'Hello, with the dates');
+  });
+
   // ---- what the customer sees ----
   await check('the public page gets its own fields and nothing internal', async () => {
     const r = await open(first.link);
@@ -186,9 +241,10 @@ try {
     assert.ok((await rows('proposal_signing_activity', q.id)).some((a) => a.event_type === 'TamperDetected'));
     await swap(real);
   });
-  await check('a signature that is not an image is refused before anything is stored', async () => {
+  await check('a signature that is not an image, or a bad email, is refused before anything is stored', async () => {
     for (const signatureData of ['data:image/png;base64,AAAA', SIGNATURE.slice(0, 200), 'x']) refused(await sign(current.link, { signatureData }), 400, /add your signature again/);
     refused(await sign(current.link, { signatureType: 'stamp' }), 400, /add your signature again/);
+    for (const signerEmail of ['jane', 'a@b.co, c@d.co', 'Jane <a@b.co>']) refused(await sign(current.link, { signerEmail }), 400, /check your name and email/);
     await nothingSigned(q.id);
   });
   await check('signing twice at once: one wins, the other hears it is already signed; Won with the signed variation, version and total', async () => {
@@ -261,12 +317,33 @@ try {
       // The words nearest above and below belong to the customer's block, never the dealer's.
       const near = page.filter((i) => i.str.trim() && i.y > at.signature.y + 5).sort((x, y) => x.y - y.y)[0];
       assert.match(near.str, c.above);
+      // The name is on our own rule, and nowhere else.
+      const names = pages.flat().filter((i) => i.str === 'Jane Hartwell');
+      assert.deepEqual(names.map((i) => Math.abs(i.x - at.printedName.x) < 5 && Math.abs(i.y - at.printedName.y) < 4), [true]);
+      assert.ok(at.printedName.y < at.signature.y && at.printedName.pageIndex === at.signature.pageIndex);
       // Every word that was there is still there.
       const words = (list) => list.flat().map((i) => i.str.trim()).filter((s) => s && !['Sign here', 'Date'].includes(s));
       const left = words(pages);
       for (const w of words(await pagesOf(before))) assert.ok(left.includes(w), `"${w}" is gone`);
     });
   }
+
+  await check('long names shrink to fit their line; letters the font lacks leave it blank', async () => {
+    const LONG = 'Maximiliana Alexandrina Featherstonehaugh-Cholmondeley';
+    for (const [key, signerName, printed] of [['name-long', LONG, true], ['name-script', '李小龙', false]]) {
+      const d = await makeQuote({ number: `T-${key}` });
+      const a = await sent(d, {}, colleague.token);
+      assert.equal((await sign(a.link, { signerName })).status, 200);
+      const [signature] = await rows('proposal_signatures', d.id);
+      assert.equal(signature.signer_name, signerName);
+      const bytes = await download(signature.signed_pdf_path);
+      keep(key, bytes);
+      const at = (await row('proposal_signing_tokens', a.tokenId)).signature_positions.printedName;
+      const on = (await pagesOf(bytes))[at.pageIndex].filter((i) => i.str.trim() && Math.abs(i.y - at.y) < 4 && i.x >= at.x);
+      assert.deepEqual(on.map((i) => i.str), printed ? [LONG] : []);
+      for (const i of on) assert.ok(i.x + i.width <= at.x + at.width, 'past the end of the rule');
+    }
+  });
 
   // ---- legacy links ----
   await check('a legacy link opens, records a view, signs as before, and stops opening once signed', async () => {

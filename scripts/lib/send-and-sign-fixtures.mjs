@@ -18,9 +18,24 @@ const PASSING = /upstream server|connection to the database timed out/;
 export async function steadyFetch(input, init) {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(input, init);
-    if (res.status < 500 || attempt === 20 || !PASSING.test(await res.clone().text())) return res;
+    const text = res.status < 500 ? '' : await res.clone().text();
+    if (attempt === 20 || !PASSING.test(text)) return res;
+    // Printed, so a function that keeps crashing can't pass for a restart.
+    console.log(`retry ${attempt + 1}: ${res.status} from ${String(input?.url ?? input).replace(/\?.*/, '')}: ${text.slice(0, 120)}`);
     await new Promise((r) => setTimeout(r, 1000));
   }
+}
+
+/**
+ * Stops the run unless the functions server has no email key. signature-reminders says so without sending anything;
+ * with a key it would email every due reminder, so it is only asked while there are none to send.
+ */
+export async function requireNoEmailKey(env, admin) {
+  const { count, error } = await admin.from('proposal_signing_tokens').select('id', { count: 'exact', head: true }).not('reminder_config', 'is', null).in('status', ['Pending', 'Viewed']);
+  if (error || count) throw new Error(`Not started: ${error ? error.message : `${count} local links have reminders, so asking the server about its email key could send them`}.`);
+  const res = await steadyFetch(`${env.url}/functions/v1/signature-reminders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const answer = await res.json().catch(() => null);
+  if (answer?.reason !== 'No email service') throw new Error('Not started: the functions server may have an email key. Serve the functions without RESEND_API_KEY.');
 }
 
 const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
@@ -44,19 +59,20 @@ export function png(width, height, kind) {
     chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-/** A dealer in one company and an outsider in another. */
+/** A dealer and a colleague in one company, and an outsider in another. Refuses to start if the server could email anyone. */
 export async function testCompany(env) {
   const options = { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: steadyFetch } };
   const admin = createClient(env.url, env.serviceKey, options);
+  await requireNoEmailKey(env, admin);
   const run = randomUUID().slice(0, 8);
   const users = [], orgs = [];
-  const person = async (role) => {
+  const person = async (role, joins) => {
     const email = `send-${role}-${run}@example.test`, password = `Local-${randomUUID()}`;
     const { user } = must(await admin.auth.admin.createUser({ email, password, email_confirm: true }));
     users.push(user.id);
     must(await admin.from('profiles').upsert({ id: user.id, email, full_name: role }, { onConflict: 'id' }));
-    const org = must(await admin.from('organizations').insert({ name: `Send Test ${role} ${run}`, org_prefix: 'SND' }).select('id, name').single());
-    orgs.push(org.id);
+    const org = joins ?? must(await admin.from('organizations').insert({ name: `Send Test ${role} ${run}`, org_prefix: 'SND' }).select('id, name').single());
+    if (!joins) orgs.push(org.id);
     must(await admin.from('memberships').insert({ user_id: user.id, organization_id: org.id, role: 'Member', status: 'Active' }));
     const client = createClient(env.url, env.anonKey, options);
     const { session } = must(await client.auth.signInWithPassword({ email, password }));
@@ -85,6 +101,8 @@ export async function testCompany(env) {
 
   try {
     const dealer = await person('dealer'), outsider = await person('outsider');
+    // A second member, because one person can only send 20 an hour.
+    const colleague = await person('colleague', dealer.org);
     const org = { ...dealer.org, logoRef: '' };
     org.setLogo = async (kind) => {
       const path = `${org.id}/${kind}.png`;
@@ -92,7 +110,7 @@ export async function testCompany(env) {
       must(await admin.from('organizations').update({ logo_data: { logo_url: path } }).eq('id', org.id));
     };
     await org.setLogo('logo');
-    return { admin, dealer, outsider, anon: createClient(env.url, env.anonKey, options), org, cleanup };
+    return { admin, dealer, colleague, outsider, anon: createClient(env.url, env.anonKey, options), org, cleanup };
   } catch (e) {
     await cleanup();
     throw e;
@@ -111,6 +129,7 @@ export const closingCases = [
   { key: 'one', name: 'one line', html: ONE, above: /^Accepted for Hartwell Builders$/ },
   { key: 'none', name: 'no signature line', html: '<p>Prices hold for 30 days.</p>', above: /^Accepted for Hartwell Builders$/ },
   { key: 'both', name: "a dealer's and a customer's line", html: '<p>Dealer</p><p>Signature: ________________ Date: ________</p><p>Customer</p><p>Signature: ________________ Date: ________</p>', above: /^Accepted for Hartwell Builders$/ },
+  { key: 'names', name: 'its own "Printed name" line', html: '<p>Printed name: ________________</p><p>Signature: ________________</p><p>Printed name: ________________</p>', above: /^Accepted for Hartwell Builders$/ },
   { key: 'long', name: 'one line after 120 products', html: ONE, lines: 120, above: /^Accepted for Hartwell Builders$/ },
 ];
 
@@ -173,7 +192,7 @@ export async function pagesOf(bytes) {
   const pages = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const { items } = await (await pdf.getPage(n)).getTextContent();
-    pages.push(items.filter((i) => 'str' in i).map((i) => ({ str: i.str, x: i.transform[4], y: i.transform[5] })));
+    pages.push(items.filter((i) => 'str' in i).map((i) => ({ str: i.str, x: i.transform[4], y: i.transform[5], width: i.width })));
   }
   await pdf.destroy();
   return pages;
