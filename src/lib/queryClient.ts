@@ -437,6 +437,11 @@ persistQueryClient({
         return false;
       }
 
+      // A stored document or style flag could make the Document tab write when it shouldn't.
+      if (queryKey === 'proposal-style-saved' || (queryKey === 'bids' && query.queryKey[3] === 'document')) {
+        return false;
+      }
+
       // Only persist successful queries (not pending, error, or loading)
       // This prevents race conditions where queries get cancelled mid-dehydration
       if (query.state.status !== 'success') {

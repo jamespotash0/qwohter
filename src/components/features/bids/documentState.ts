@@ -37,7 +37,7 @@ export interface AutoInput extends StateInput { versionId: string | null | undef
 /** Write or refresh once per variation and version, so a failure shows its error instead of retrying in a loop. */
 export function shouldAutoGenerate(i: AutoInput, variationId: string, tried: ReadonlySet<string>): boolean {
   if (!i.priced || !i.styleSaved || !isEditable(i.status) || i.running || i.saved === undefined || !i.versionId) return false;
-  if (i.saved && i.saved.proposalVersionId === i.versionId) return false;
+  if (i.saved?.proposalVersionId === i.versionId) return false;
   return !tried.has(`${variationId}:${i.versionId}`);
 }
 
@@ -74,7 +74,7 @@ export interface Block { id: string; label: string; kind: BlockKind; amounts: bo
 export function classifyBlock(id: string, text: string): Block {
   const t = text.replace(/\s+/g, ' ').trim();
   const kind: BlockKind = id === 'items' ? 'items' : id === 'pricing' ? 'pricing' : /signature/i.test(t) && /_{4,}/.test(t) ? 'signature' : 'text';
-  const label = kind === 'items' ? 'Items' : kind === 'pricing' ? 'Prices' : t.length > 48 ? `${t.slice(0, 48)}…` : t || id;
+  const label = kind === 'items' ? 'Items' : kind === 'pricing' ? 'Prices' : kind === 'signature' ? 'Closing and signature' : t.length > 48 ? `${t.slice(0, 48)}…` : t || id;
   return { id, label, kind, amounts: kind === 'text' && /\$\s?\d/.test(t) };
 }
 
@@ -86,7 +86,7 @@ export function blockHint(b: Block): string | null {
   return null;
 }
 
-export const STYLE_HINT = 'For wording like this, add it as closing text in Knowledge → Proposal Style.';
+export const STYLE_LEAD = 'For wording like this, add it as closing text in ';
 
 export interface Explained { text: string; style: boolean; fresh: boolean }
 

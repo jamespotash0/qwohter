@@ -9,6 +9,7 @@ import { useBid } from '@/hooks/queries/useBids';
 import { ChatPanel } from '@/components/features/bids/ChatPanel';
 import { QuotePanel } from '@/components/features/bids/QuotePanel';
 import { HistoryPanel } from '@/components/features/bids/HistoryPanel';
+import { DocumentPanel } from '@/components/features/bids/DocumentPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { VersionMenu } from '@/components/features/bids/VersionMenu';
 import { StatusBadge } from '@/components/features/bids/StatusBadge';
@@ -33,6 +34,9 @@ export default function BidWorkspacePage() {
   useTrackRecent(data ? { href: `/bids/${data.bid.id}`, title: `${data.bid.proposal_number} ${data.bid.project_name ?? ''}`, kind: 'Proposal' } : null);
   // The URL holds the picked variation for links; replace, so Back leaves the proposal instead of undoing a tab.
   const picked = searchParams.get('variation');
+  // ?tab=document opens the Document tab, so the Send dialog can send people there.
+  const tab = searchParams.get('tab') ?? 'quote';
+  const setTab = (t: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('tab', t); return n; }, { replace: true });
   const setPicked = (id: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('variation', id); return n; }, { replace: true });
   // A direct link has no history to go back to.
   const back = () => (location.key === 'default' ? navigate('/proposals') : navigate(-1));
@@ -149,9 +153,10 @@ export default function BidWorkspacePage() {
               />
             </section>
             <section aria-label="Quote" className="min-h-0 border-t border-[var(--line)] lg:border-t-0">
-              <Tabs defaultValue="quote" className="flex h-full min-h-0 flex-col">
+              <Tabs value={tab} onValueChange={setTab} className="flex h-full min-h-0 flex-col">
                 <TabsList className="shrink-0 px-6">
                   <TabsTrigger value="quote">Quote</TabsTrigger>
+                  <TabsTrigger value="document">Document</TabsTrigger>
                   <TabsTrigger value="history">History</TabsTrigger>
                 </TabsList>
                 <TabsContent value="quote" className="mt-0 min-h-0 flex-1">
@@ -167,6 +172,18 @@ export default function BidWorkspacePage() {
                 locked={!!locked}
                 previous={parent && { number: parent.number, totals: parent.totals as unknown as Priced }}
               />
+                </TabsContent>
+                {/* Stays mounted so a document being written keeps going while someone looks at the Quote. */}
+                <TabsContent value="document" forceMount className="mt-0 min-h-0 flex-1 data-[state=inactive]:hidden">
+                  <DocumentPanel
+                    bid={data.bid}
+                    variationId={current?.id}
+                    versionId={data.bid.current_version_id}
+                    versions={data.versions}
+                    priced={!!version && current !== undefined && sellOf(current.id) !== undefined}
+                    unapplied={unapplied.length > 0}
+                    active={tab === 'document'}
+                  />
                 </TabsContent>
                 <TabsContent value="history" className="mt-0 min-h-0 flex-1 overflow-y-auto">
                   <HistoryPanel bidId={data.bid.id} variations={data.variations} />
