@@ -268,3 +268,6 @@ verify_jwt = false
 
 [functions.proposal-setup]
 verify_jwt = false
+
+[functions.send-quote]
+verify_jwt = false

@@ -1,0 +1,109 @@
+// The signature line of a quote's PDF: where it is, how it looks before signing, and the signature on it.
+// printDocument writes that line itself, so its text and font are known and only its two blanks are touched.
+import type { DetectedPosition } from './pdf.ts';
+
+export interface QuotePositions { signature: DetectedPosition; date: DetectedPosition }
+type Blank = Omit<DetectedPosition, 'pageIndex'>;
+
+const LINE = /^Signature(.{0,40}?)_{30} Date(.{0,40}?)_{12}$/;
+// Open Sans widths in ems. Other characters count as 0.55; the real width of the line then corrects the sum.
+const UNDERSCORE = 0.438;
+const EMS: Record<string, number> = { S: 0.548, i: 0.253, g: 0.547, n: 0.618, a: 0.556, t: 0.353, u: 0.618, r: 0.408, e: 0.561, D: 0.729, ':': 0.263, ' ': 0.26 };
+const ems = (text: string) => [...text].reduce((sum, c) => sum + (EMS[c] ?? 0.55), 0);
+
+export function quoteBlanks(text: string, item: { x: number; y: number; width: number; size: number }): { signature: Blank; date: Blank } | null {
+  const m = text.match(LINE);
+  if (!m) return null;
+  const { x, y, width, size } = item;
+  const under = UNDERSCORE * size;
+  const before = ems(`Signature${m[1]}`), between = ems(` Date${m[2]}`);
+  const words = width - 42 * under;
+  return {
+    signature: { x: x + (words * before) / (before + between), y, width: 30 * under, height: size },
+    date: { x: x + width - 12 * under, y, width: 12 * under, height: size },
+  };
+}
+
+// pdf.js and pdf-lib come from the caller, so the tests can run this under Node.
+// deno-lint-ignore no-explicit-any
+type Lib = any;
+
+/** The one place to sign. None, or a second line that reads like one, means the document is wrong: null. */
+export async function findQuoteBlanks(pdfjs: Lib, pdfBytes: Uint8Array): Promise<QuotePositions | null> {
+  // A copy: pdf.js takes the buffer it is given and leaves it empty.
+  const pdf = await pdfjs.getDocument({ data: pdfBytes.slice(), useSystemFonts: true }).promise;
+  const found: (QuotePositions | null)[] = [];
+  try {
+    for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex++) {
+      const { items } = await (await pdf.getPage(pageIndex + 1)).getTextContent();
+      for (const i of items) {
+        if (!i.str?.includes('Signature') || !i.str.includes('____')) continue;
+        const b = quoteBlanks(i.str.trim(), { x: i.transform[4], y: i.transform[5], width: i.width, size: i.height });
+        found.push(b && { signature: { pageIndex, ...b.signature }, date: { pageIndex, ...b.date } });
+      }
+    }
+  } finally {
+    await pdf.destroy();
+  }
+  return found.length === 1 ? found[0]! : null;
+}
+
+/** An empty blank on its rule. The box stays inside the line's own height, so nothing above or below is covered. */
+function clear(page: Lib, at: DetectedPosition, { rgb }: Lib) {
+  page.drawRectangle({ x: at.x, y: at.y - 2.5, width: at.width, height: at.height + 1.5, color: rgb(1, 1, 1) });
+  page.drawLine({ start: { x: at.x, y: at.y - 1.5 }, end: { x: at.x + at.width, y: at.y - 1.5 }, thickness: 0.5, color: rgb(0, 0, 0) });
+}
+
+export async function prepareQuotePdf(lib: Lib, pdfBytes: Uint8Array, at: QuotePositions): Promise<Uint8Array> {
+  const doc = await lib.PDFDocument.load(pdfBytes);
+  const page = doc.getPage(at.signature.pageIndex);
+  const font = await doc.embedFont(lib.StandardFonts.Helvetica);
+  for (const [blank, hint] of [[at.signature, 'Sign here'], [at.date, 'Date']] as const) {
+    clear(page, blank, lib);
+    page.drawText(hint, { x: blank.x + 4, y: blank.y + 1, size: 8, font, color: lib.rgb(0.6, 0.6, 0.6) });
+  }
+  return new Uint8Array(await doc.save());
+}
+
+const MAX_PNG_CHARS = 2_000_000;
+
+/** The signature image from the public page, or null. Its size is read first: a small file can unpack to gigabytes. */
+export function signaturePng(data: unknown): Uint8Array | null {
+  if (typeof data !== 'string' || data.length > MAX_PNG_CHARS) return null;
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(data.replace(/^data:image\/png;base64,/, '')), (c) => c.charCodeAt(0)); } catch { return null; }
+  if (bytes.length < 33 || [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].some((b, i) => bytes[i] !== b)) return null;
+  const view = new DataView(bytes.buffer);
+  const w = view.getUint32(16), h = view.getUint32(20);
+  return w > 0 && h > 0 && w <= 4000 && h <= 4000 ? bytes : null;
+}
+
+/** The standard PDF fonts throw on letters outside Latin-1, which would stop someone from signing over their own name. */
+export function pdfText(text: string, max: number): string {
+  return [...text.normalize('NFC')].map((c) => (/[\x20-\x7e\xa0-\xff]/.test(c) ? c : /\s/.test(c) ? ' '
+    : c.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\x20-\x7e]/gu, '?'))).join('').slice(0, max);
+}
+
+/** The signer's own day: an evening in New York is already tomorrow in UTC. */
+export function signedDate(at: Date, timeZone: unknown): string {
+  const read = (zone: string) => at.toLocaleDateString('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  try { return read(typeof timeZone === 'string' && timeZone ? timeZone : 'UTC'); } catch { return read('UTC'); }
+}
+
+export async function signQuotePdf(
+  lib: Lib, pdfBytes: Uint8Array, at: QuotePositions, png: Uint8Array, signer: { name: string; signedAt: Date; timeZone: unknown; ip: string },
+): Promise<Uint8Array> {
+  const doc = await lib.PDFDocument.load(pdfBytes);
+  const page = doc.getPage(at.signature.pageIndex);
+  const font = await doc.embedFont(lib.StandardFonts.Helvetica);
+  const image = await doc.embedPng(png);
+  clear(page, at.signature, lib);
+  clear(page, at.date, lib);
+  page.drawText(signedDate(signer.signedAt, signer.timeZone), { x: at.date.x + 2, y: at.date.y + 1, size: 9, font, color: lib.rgb(0, 0, 0) });
+  const record = `Signed electronically by ${pdfText(signer.name, 80)} | ${signer.signedAt.toISOString().slice(0, 16).replace('T', ' ')} UTC | ${pdfText(signer.ip, 45)}`;
+  page.drawText(record, { x: at.signature.x, y: at.signature.y - 9, size: 5, font, color: lib.rgb(0.45, 0.45, 0.45) });
+  // The drawing pad's image has a white background; Multiply lets the words behind it show through.
+  const { width, height } = image.scaleToFit(at.signature.width - 4, 32);
+  page.drawImage(image, { x: at.signature.x + 2, y: at.signature.y - 6, width, height, blendMode: lib.BlendMode.Multiply });
+  return new Uint8Array(await doc.save());
+}
