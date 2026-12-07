@@ -104,8 +104,13 @@ Review of Task 3 showed that a model placing one slot per item and per price can
 - `data-each="items"` on one element: it is repeated for every item in order, with `{{item.<field>}}` inside.
 - `data-each="pricing"` on one element: it is repeated for `view.pricing.rows`, with `{{row.label}}` and `{{row.amount}}`. Code builds the rows and their labels: every section, then Subtotal and Tax when there is tax, then Total. Each repeated element gets `data-kind="section|subtotal|tax|total"` so CSS can style it.
 - `data-if="<path>"` on any element: the element is left out when that value is ''. Every slot that can be '' must be inside an element with a matching `data-if`.
-- Repeats don't nest. `{{items.<id>…}}`, `{{pricing.sections…}}`, `{{pricing.subtotal}}` and `{{pricing.tax}}` are refused. `{{pricing.total}}` is allowed in prose.
+- Repeats don't nest. `{{items.<id>…}}` and every `{{pricing.…}}` slot are refused; amounts come only from the two repeats and `{{terms.summary}}`.
 - A template must contain exactly one of each repeat, with `item.name`, `row.label` and `row.amount` in them. CSS may not hide any of it (`display: none`, `visibility`, zero size or opacity, text the colour of its background, off-page positions).
+
+- **Code also writes every word that names an amount.** Headings of the item table come from `{{label.item}}`, `{{label.quantity}}` and `{{label.price}}` ("Price", never "Unit price": it is the line's total); typed headings there are refused, and only `item.*` slots are allowed inside the item row. Money appears in prose only through `{{terms.summary}}`, one or two sentences written by code from the deposit, balance, payment terms and validity; `{{pricing.total}}` and the deposit and balance amounts are no longer placed by the model. Filters are not available on quote slots.
+- **Prose doesn't talk about charges or inclusions:** tax, freight, shipping, delivery, discount, free, no charge, included, excluded, by others, and typed time units are refused outside locked text ("furnish and install" is fine).
+- **Banners:** `data-band="#rrggbb"` on a top-level element. Code checks that white text on it reaches 4.5:1 and writes the colours itself, with `!important`, for the band and everything in it. No repeats, locked text or nested bands inside; a logo sits on white.
+- The column check runs on the real render. Empty values never leave a blank line, and a numeric heading aligns like its column.
 
 **What follows from that:**
 - Adding, removing, reordering or repricing anything is a refill with no model call. The model runs for a first draft, a user's instruction, a kit change the template can't satisfy, or leftovers in prose.
