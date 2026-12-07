@@ -150,7 +150,7 @@ PDF_RENDER_SECRET=dev CHROME_PATH=/path/to/chrome-headless-shell node scripts/re
 curl -H 'x-render-secret: dev' --data-binary '{"html":"<p>Hi</p>"}' localhost:8787/api/render-pdf -o out.pdf
 ```
 
-Page CSS, the Content-Security-Policy and the signature line live in `supabase/functions/_shared/proposal-engine/print.ts`. `printDocument(body, title, { acceptedFor, sellerNames })` never guesses whose signature line is whose: a single signature line is normalized in place unless the seller is named on it, directly above it, or in its table row or column header (dealer, contractor, seller, vendor, installer, submitted by, `sellerNames`...; customer words such as accepted by, company, title don't count), otherwise our own "Accepted for / Signature / Date / Printed name" block is added, and every other run of underscores is drawn as a rule, so the finished PDF has exactly one place to sign.
+Page CSS, the Content-Security-Policy and the signature block live in `supabase/functions/_shared/proposal-engine/print.ts`. `printDocument(body, title, { acceptedFor })` prints the body's words as written and always adds one block after them, whole on one page: "Accepted for …", signature, date and printed name. It is added even when the closing text has signature lines of its own. Blanks in the body (runs of underscores) are drawn as rules, so the finished PDF has exactly one place to sign: ours.
 Latin text uses an embedded font (`api/_fonts.ts`), so it prints the same on every machine. Other scripts (Chinese, Arabic, Hebrew and so on) fall back to whatever fonts the machine has, so they differ between a Mac and Vercel and may print as boxes there.
 
 ### Sending and signing, end to end

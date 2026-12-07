@@ -1,13 +1,16 @@
 // Drives the real renderer with a real headless Chrome (chrome-headless-shell). Needs CHROME_PATH and puppeteer-core; otherwise skipped, visibly.
 import { execFileSync, spawn } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
+import { findQuoteBlanks } from '../../../supabase/functions/_shared/signing/quote-pdf.ts';
+import { closings, hostile } from '../proposal-engine/fixtures/closings.ts';
 
 type Render = (html: string) => Promise<Uint8Array>;
-
 
 async function why(): Promise<string> {
   if (!process.env.CHROME_PATH) return 'CHROME_PATH is not set';
@@ -25,15 +28,18 @@ async function load(env: Record<string, string> = {}): Promise<{ htmlToPdf: Rend
 
 // Text items per page, as the signing scan sees them.
 async function pages(pdf: Uint8Array): Promise<string[][]> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise;
   const out: string[][] = [];
   for (let i = 1; i <= doc.numPages; i++) out.push((await (await doc.getPage(i)).getTextContent()).items.map((it) => ('str' in it ? it.str : '')).filter((s) => s.trim()));
   return out;
 }
 const rejection = (p: Promise<unknown>) => p.then(() => null, (e: Error) => e);
-const leftovers = () => execFileSync('ps', ['-axo', 'command']).toString().split('\n').filter((l) => /\/render-[A-Za-z0-9]{6}\b/.test(l) && !l.includes('vitest')).length;
-const profiles = () => readdirSync(tmpdir()).filter((f) => /^render-[A-Za-z0-9]{6}$/.test(f)).length;
+// This file's renders get a temp folder of their own, so other renders on the machine are never counted.
+const TMP = mkdtempSync(join(realpathSync(tmpdir()), 'pdf-test-'));
+const realTmp = process.env.TMPDIR;
+const ours = () => execFileSync('ps', ['-axww', '-o', 'pid=,command=']).toString().split('\n').filter((l) => l.includes(`${TMP}/render-`));
+const leftovers = () => ours().length;
+const profiles = () => readdirSync(TMP).filter((f) => f.startsWith('render-')).length;
 const wrap = (b: string) => printDocument(b, 't');
 
 describe.skipIf(skip)('real Chrome renderer', () => {
@@ -42,12 +48,18 @@ describe.skipIf(skip)('real Chrome renderer', () => {
   let hits: string[] = [];
   let url = '';
   beforeAll(async () => {
+    process.env.TMPDIR = TMP;
     listener = http.createServer((req, res) => { hits.push(req.url ?? ''); res.writeHead(200); res.end('x'); });
     await new Promise<void>((r) => listener.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${(listener.address() as { port: number }).port}`;
     ({ htmlToPdf } = await load());
   });
-  afterAll(() => { listener.close(); vi.unstubAllEnvs(); });
+  afterAll(() => {
+    listener.close();
+    vi.unstubAllEnvs();
+    if (realTmp === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = realTmp;
+    rmSync(TMP, { recursive: true, force: true });
+  });
 
   it('sends no request anywhere but data: (a local listener gets zero hits)', async () => {
     hits = [];
@@ -110,63 +122,83 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     expect(out.flat().join(' ')).not.toMatch(/Acme logo|broken/);
   });
 
-  const U = '_'.repeat(30);
-  const closings: Record<string, string> = {
-    plain: `<h3>Acceptance of Proposal</h3><p>You accept this proposal.</p><p>Signature: ${U} Date: ______</p><p>Printed name: ____ Title: ____</p>`,
-    none: '<p>By signing you accept this proposal.</p>',
-    two: `<p>Owner Signature: ${U}</p><p>Architect Signature: ${U}</p>`,
-    dealerFirst: `<h4>Dealer</h4>\n<p>Signature: ${U}</p>\n<h4>Customer</h4>\n<p>Signature: ${U}</p>`,
-    dealerLast: `<h4>Customer</h4>\n<p>Signature: ${U}</p>\n<h4>Dealer</h4>\n<p>Signature: ${U}</p>`,
-    dealerOnly: `<p>Dealer Signature: ${U}</p>`,
-    companyLine: `<p>Company: ____________</p><p>Signature: ${U}</p>`,
-    columns: `<table><tr><th>Dealer</th><th>Customer</th></tr><tr><td>Signature: ${U}</td><td>Signature: ${U}</td></tr></table>`,
-    br: `<p>Customer Signature: ${U}<br>Dealer Signature: ${U}<br>Dealer name: ______</p>`,
-    hidden: `<div style="display:none"><p>Signature: ${U}</p></div>`,
-    deposit: `<p>Deposit received: ________</p><p>Signature: ${U}</p>`,
-    hostile: `<style>p::first-letter{font-size:24pt}</style><p style="text-transform:uppercase;letter-spacing:5px !important;font-variant:small-caps;text-align:justify">Signature: ${U} Date: ____</p>`,
-    flex: `<div style="display:flex;justify-content:space-between"><div>Signature: ${U}</div><div>Date: ______</div></div>`,
-    respectfully: `<p>Respectfully submitted,</p><p>Signature: ${U}</p>`,
-    acceptedBy: `<p>Accepted by (customer):</p><p>Signature: ${U} Date: ______</p>`,
-    companyTitle: `<p>Company: ____________</p><p>Signature: ${U}</p><p>Title: ____</p>`,
-    customerPrefix: `<p>Customer Signature: ${U} Date: ____</p>`,
-    farUp: `<p>Respectfully submitted, Acme Walls</p><p>Thank you for the opportunity.</p><p>Signature: ${U}</p>`,
-    oneCell: `<table><tr><td>Signature: ${U}</td></tr></table>`,
-    cell: `<table><tr><td style="width:120px">Signature: ${U}</td><td>Terms</td></tr></table>`,
-  };
-  const ours = /Signature: _{30} Date: _{12}$/;
+  const print = (body: string, acceptedFor = 'Northwest Regional') => htmlToPdf(printDocument(body, 't', { acceptedFor }));
+  const OURS = ['Accepted for Northwest Regional', `Signature: ${'_'.repeat(30)} Date: ${'_'.repeat(12)}`, 'Printed name:'];
+  // Line wraps and drawn blanks aside, what a reader reads.
+  const read = (s: string) => s.replace(/[\s_]+/g, '');
 
-  it('leaves exactly one place to sign in every closing, and it is our line', async () => {
+  it('prints every word of every closing in its order, then our block, the only place to sign', async () => {
     for (const [name, body] of Object.entries(closings)) {
-      const out = await pages(await htmlToPdf(printDocument(`<div data-block="c">${body}</div>`, 't', { acceptedFor: 'Northwest Regional' })));
-      const places = out.flat().filter((t) => t.includes('Signature') && t.includes('____'));
-      expect(places, name).toHaveLength(1);
-      expect(places[0], name).toMatch(ours);
+      const pdf = await print(`<div data-block="c">${body}</div>`);
+      const items = (await pages(pdf)).flat().map((t) => t.trim()).filter((t) => !/^Page \d+ of \d+$/.test(t));
+      expect(items.slice(-3), name).toEqual(OURS);
+      const wrote = new DOMParser().parseFromString(body, 'text/html').body.textContent ?? '';
+      expect(read(items.slice(0, -3).join('')).replace(/•/g, ''), name).toBe(read(wrote));
+      expect(await findQuoteBlanks(pdfjs, pdf), name).not.toBeNull();
     }
   }, 120_000);
 
-  it('keeps our signature block, and the line before it, on one page wherever the page ends', async () => {
-    const terms = (n: number) => Array.from({ length: n }, (_, i) => `<p>Term ${i}.</p>`).join('');
-    let moved = 0;
-    for (let n = 22; n <= 30; n++) {
-      const out = await pages(await htmlToPdf(printDocument(`<div data-block="t">${terms(n)}<p>Last term line.</p></div>`, 't', { acceptedFor: 'Northwest Regional' })));
-      const at = (re: RegExp) => out.findIndex((p) => p.some((x) => re.test(x)));
-      expect([at(/Accepted for/), at(/Signature: _/), at(/Printed name/)], `n=${n}`).toEqual([at(/Last term/), at(/Last term/), at(/Last term/)]);
-      if (at(/Last term/) > at(/Term 0\./)) moved++;
+  it('prints our block in our own type whatever the body\'s markup and CSS do', async () => {
+    const clean = (await findQuoteBlanks(pdfjs, await print('<p>a</p>')))!;
+    for (const [name, body] of Object.entries(hostile)) {
+      const pdf = await print(body);
+      const at = await findQuoteBlanks(pdfjs, pdf);
+      expect(at, name).not.toBeNull();
+      expect([at!.signature.x, at!.signature.width, at!.signature.height, at!.date.x].map(Math.round), name)
+        .toEqual([clean.signature.x, clean.signature.width, clean.signature.height, clean.date.x].map(Math.round));
+      const text = (await pages(pdf)).flat().map((t) => t.trim());
+      for (const line of OURS) expect(text, name).toContain(line);
     }
-    expect(moved).toBeGreaterThan(0); // the sweep crossed a page boundary
-  }, 60_000);
+    expect(await findQuoteBlanks(pdfjs, await print('<p>a</p>', 'Signature ____'))).not.toBeNull();
+  }, 120_000);
 
-  it('keeps the writer\'s own line, normalized in place, with the line before it', async () => {
-    const terms = (n: number) => Array.from({ length: n }, (_, i) => `<p>Term ${i}.</p>`).join('');
-    let moved = 0;
-    for (let n = 22; n <= 30; n++) {
-      const out = await pages(await htmlToPdf(printDocument(`<div data-block="t">${terms(n)}<p>Last term line.</p><p>Signature: ${U}</p></div>`, 't')));
-      const at = (re: RegExp) => out.findIndex((p) => p.some((x) => re.test(x)));
-      expect(at(/Signature: _/), `n=${n}`).toBe(at(/Last term/));
-      if (at(/Last term/) > at(/Term 0\./)) moved++;
+  // About 50 lines a page. Each shape is one way for the text above to end close to a page's end.
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `Term ${i}.`);
+  const shapes: Record<string, (n: number) => string> = {
+    'one paragraph': (n) => `<p>${lines(n).join('<br>')}</p>`,
+    'one block that asks not to be split': (n) => `<div style="break-inside:avoid">${lines(n).join('<br>')}</div>`,
+    'a block ending in a heading': (n) => `<div>${lines(n).join('<br>')}<h3>Acceptance</h3></div>`,
+    'one table row': (n) => `<table><tr><td>${lines(n).join('<br>')}</td></tr></table>`,
+    'separate lines': (n) => lines(n).map((l) => `<div>${l}</div>`).join(''),
+  };
+  for (const [shape, make] of Object.entries(shapes)) {
+    it(`keeps our block whole at the ends of pages 1, 2 and 3: ${shape}`, async () => {
+      const seen = new Set<string>();
+      const lengths = [1, 2, 3].flatMap((page) => Array.from({ length: 13 }, (_, i) => page * 50 - 10 + i));
+      const check = async (n: number, pdf: Uint8Array) => {
+        const out = await pages(pdf);
+        const on = OURS.map((l) => out.flatMap((p, i) => (p.some((t) => t.trim() === l) ? [i] : [])));
+        expect(on, `${n} lines`).toEqual([[out.length - 1], [out.length - 1], [out.length - 1]]);
+        expect(out.flat().filter((t) => /^Term \d+\.$/.test(t.trim())), `${n} lines`).toHaveLength(n);
+        seen.add(`${out.length} pages`);
+      };
+      while (lengths.length) {
+        const some = lengths.splice(0, 4);
+        const pdfs = await Promise.all(some.map((n) => print(make(n))));
+        for (const [i, n] of some.entries()) await check(n, pdfs[i]); // pdf.js mixes up documents read at the same time
+      }
+      expect(seen.size).toBeGreaterThanOrEqual(4); // the sweep really crossed all three boundaries
+    }, 120_000);
+  }
+
+  it('answers 503 when Chrome dies under a render', async () => {
+    vi.stubEnv('PDF_RENDER_SECRET', 's3cret');
+    await load({ PDF_RENDER_TIMEOUT_MS: '20000', PDF_RENDER_MAX_RSS_MB: '100000' });
+    const { POST } = await import('../../../api/render-pdf.ts');
+    const body = JSON.stringify({ html: wrap('<div>'.repeat(150000)) }); // busy long enough to be killed
+    const pending = POST(new Request('http://x/api/render-pdf', { method: 'POST', body, headers: { 'x-render-secret': 's3cret' } }));
+    let pid = 0;
+    for (let i = 0; i < 100 && !pid; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      pid = Number(ours().find((l) => !l.includes('--type='))?.trim().split(/\s+/)[0] ?? 0);
     }
-    expect(moved).toBeGreaterThan(0);
-  }, 60_000);
+    expect(pid).toBeGreaterThan(0);
+    await new Promise((r) => setTimeout(r, 700)); // past launch, into the document
+    process.kill(pid, 'SIGKILL');
+    const r = await pending;
+    expect([r.status, r.headers.get('retry-after')]).toEqual([503, '2']);
+    expect([leftovers(), profiles()]).toEqual([0, 0]);
+  }, 30_000);
 
   it('stops a render that is slow by construction (Timeout) and leaves no Chrome or profile behind', async () => {
     const before = [leftovers(), profiles()];
@@ -197,7 +229,7 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     let chrome: string[] = [];
     for (let i = 0; i < 20 && !chrome.length; i++) {
       await new Promise((r) => setTimeout(r, 250));
-      chrome = execFileSync('ps', flag).toString().split('\n').filter((l) => /--user-data-dir=\S*render-[A-Za-z0-9]{6}/.test(l));
+      chrome = execFileSync('ps', flag).toString().split('\n').filter((l) => l.includes(`--user-data-dir=${TMP}/render-`));
     }
     await pending;
     expect(chrome.length).toBeGreaterThan(0);
