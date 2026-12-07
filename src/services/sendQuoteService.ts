@@ -25,9 +25,21 @@ export async function sendQuote(body: SendInput): Promise<SendResult> {
 export interface ReadyDocument {
   renderId: string; variationId: string; versionId: string;
   number: string; total: string; deposit: string | null; validityDays: number | null;
-  /** The AI wrote or changed it just now, so nobody has read it yet. */
-  written: boolean;
+  /** The render the AI wrote this from; the same after a refresh by code. */
+  writtenId: string;
   note?: string;
+}
+
+/** The newest render the AI wrote, at or before this one. Code's own refreshes ('refill') keep its text. */
+export async function fetchWrittenId(renderId: string): Promise<string> {
+  const { data: render, error } = await supabase.from('proposal_renders').select('id, proposal_id, variation_id, version, source').eq('id', renderId).single();
+  if (error) throw new Error(`Could not load the document: ${error.message}`);
+  if (render.source !== 'refill' || !render.variation_id) return render.id;
+  const { data, error: olderError } = await supabase.from('proposal_renders').select('id')
+    .eq('proposal_id', render.proposal_id).eq('variation_id', render.variation_id).neq('source', 'refill').lt('version', render.version)
+    .order('version', { ascending: false }).limit(1).maybeSingle();
+  if (olderError) throw new Error(`Could not load the document: ${olderError.message}`);
+  return data?.id ?? render.id;
 }
 
 /** Asks the engine, so the date is today's. There is no AI call when the saved document still fits. */
@@ -45,7 +57,7 @@ export async function prepareDocument(proposalId: string, variationId: string): 
     ready: {
       renderId: reply.renderId, variationId: reply.variationId, versionId: reply.proposalVersionId,
       number: d.number ?? '', total: d.total ?? '', deposit: Number(d.depositPct) > 0 ? `${d.depositPct}% (${d.deposit})` : null, validityDays: Number(d.validityDays) || null,
-      written: [first, reply].some(r => r.source !== 'refill'), note: first.note ?? reply.note,
+      writtenId: await fetchWrittenId(reply.renderId), note: first.note ?? reply.note,
     },
   };
 }

@@ -10,6 +10,7 @@ import type { Bid } from '@/services/bidsService';
 import { printDocument } from '@shared/proposal-engine/print.ts';
 import { DocumentEditBar } from './DocumentEditBar';
 import { DocumentFrame } from './DocumentFrame';
+import { OpenedWatch } from './OpenedWatch';
 import { DocumentNotice } from './DocumentNotice';
 import { docState, GENERIC_ERROR, STYLE_LEAD, isBehind, isEditable, liveSelection, type Block } from './documentState';
 
@@ -121,7 +122,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
           {bid.status === 'Submitted' && ' Changes here reach your customer when you send again.'}
           {unapplied && editable && " Changes since aren't applied yet. Apply a price in the chat to include them."}
         </p>
-        <div className="p-4 md:px-6">
+        <OpenedWatch variationId={vid} renderId={saved?.renderId ?? ''} html={html} active={active && !!saved}>
           <DocumentFrame
             html={html}
             title={`Proposal ${title}`}
@@ -131,7 +132,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
             onBlocks={setBlocks}
             onEnter={() => field.current?.focus()}
           />
-        </div>
+        </OpenedWatch>
       </div>
       {editable && (
         <DocumentEditBar

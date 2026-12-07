@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useUser } from '@/auth';
 import { useCustomer, useSendDocument, useSendQuote } from '@/hooks/queries/useSentLinks';
 import type { Bid } from '@/services/bidsService';
 import { EngineError } from '@/services/proposalDocumentService';
@@ -15,6 +16,7 @@ import { SendError, type SendInput, type SendResult } from '@/services/sendQuote
 import { fmtCents } from '@shared/bid/money.ts';
 import { CHANGED, STALE, sendRequest } from '@shared/signing/send.ts';
 import { CopyLink } from './CopyLink';
+import { wasOpened } from './documentOpened';
 import { explainError } from './documentState';
 
 export interface SendOption { id: string; number: string; name: string; sellCents: number }
@@ -53,6 +55,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
   const [invalid, setInvalid] = useState<{ field?: Field; text: string } | null>(null);
   const [error, setError] = useState<{ text: string; issues: string[] } | null>(null);
   const [sent, setSent] = useState<{ request: SendInput; result: SendResult; retried: boolean } | null>(null);
+  const userId = useUser()?.id ?? '';
   const form = useRef<HTMLFormElement>(null);
 
   const ready = doc.isFetching || doc.error ? undefined : doc.data;
@@ -60,7 +63,8 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
   const values: Record<Field, string> = {
     name: customer.name ?? '', email: customer.email, company: customer.company ?? '', message: '', days: String(Math.min(ready?.validityDays ?? 30, 365)), ...typed,
   };
-  const mustLook = error?.text === CHANGED || error?.text === STALE;
+  const unread = !!ready && !wasOpened(userId, ready);
+  const mustLook = unread || error?.text === CHANGED || error?.text === STALE;
   const problem = doc.error && !doc.isFetching ? explain(doc.error) : null;
 
   async function run(request: SendInput, retried: boolean) {
@@ -164,7 +168,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
                     <Fact label="Total" value={ready.total} />
                     {ready.deposit && <Fact label="Deposit" value={ready.deposit} />}
                   </dl>
-                  {ready.written && <p className={muted}>This document was just written. Look it over before you send it.</p>}
+                  {unread && <p className="text-sm text-[var(--content-header-text)]">The AI wrote this document and you haven't opened it yet. Look it over, then send it.</p>}
                   {ready.note && <p className={muted}>{ready.note}</p>}
                 </>
               ) : problem ? (

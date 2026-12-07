@@ -6,6 +6,7 @@ const { send, state } = vi.hoisted(() => ({
   send: vi.fn(), state: { pending: false, doc: {} as Record<string, unknown>, contact: undefined as unknown },
 }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+vi.mock('@/auth', () => ({ useUser: () => ({ id: 'me' }) }));
 vi.mock('@/hooks/queries/useSentLinks', () => ({
   useSendQuote: () => ({ mutateAsync: send, isPending: state.pending }),
   useSendDocument: () => state.doc,
@@ -13,11 +14,12 @@ vi.mock('@/hooks/queries/useSentLinks', () => ({
 }));
 import { SendDialog } from '@/components/features/bids/SendDialog';
 import { SendError, type ReadyDocument } from '@/services/sendQuoteService';
+import { forgetInMemory, markOpened } from '@/components/features/bids/documentOpened';
 import { EngineError } from '@/services/proposalDocumentService';
 import { CHANGED } from '@shared/signing/send.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-const ready: ReadyDocument = { renderId: id(4), variationId: id(2), versionId: id(3), number: '1001', total: '$28,992.60', deposit: '40% ($11,597.04)', validityDays: 45, written: false };
+const ready: ReadyDocument = { renderId: id(4), variationId: id(2), versionId: id(3), number: '1001', total: '$28,992.60', deposit: '40% ($11,597.04)', validityDays: 45, writtenId: id(6) };
 const bid = { id: id(1), organization_id: id(9), proposal_number: '1001', contact_id: 'c', client_name: 'Jane H', client_company: 'Hartwell Builders' };
 const one = [{ id: id(2), number: '1001', name: 'Base', sellCents: 2899260 }];
 const look = vi.fn(), close = vi.fn();
@@ -33,6 +35,7 @@ describe('SendDialog', () => {
   beforeEach(() => {
     send.mockReset(); look.mockReset(); close.mockReset();
     state.pending = false;
+    forgetInMemory(); markOpened('me', id(2), id(4), id(6));
     state.contact = { full_name: 'Jane Hartwell', emails: ['jane@example.test'], company_name: 'Other' };
     state.doc = { data: ready, isFetching: false, error: null, refetch: vi.fn() };
   });
@@ -129,10 +132,35 @@ describe('SendDialog', () => {
     expect(primary()).toBeDisabled();
   });
 
-  it('offers a choice only when there are several variations, and says when nobody has read the document', () => {
-    state.doc = { ...state.doc, data: { ...ready, written: true } };
+  it('offers a choice only when there are several variations', () => {
     render(dialog({ options: [...one, { id: id(5), number: '1001.2', name: 'Upgrade', sellCents: 1 }] }));
     expect(screen.getByRole('combobox', { name: 'Variation' })).toBeTruthy();
-    expect(screen.getByText(/just written/)).toBeTruthy();
+  });
+
+  it("can't be sent until this person has opened what the AI wrote, however often it is reopened", () => {
+    forgetInMemory();
+    const { rerender } = render(dialog());
+    for (const opened of [null, 2]) rerender(dialog({ opened }));
+    expect(screen.getByText(/haven't opened it yet/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Send/ })).toBeNull();
+    fireEvent.submit(screen.getByLabelText('Email').closest('form')!);
+    expect(send).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/^Message/), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look It Over' }));
+    expect(look).toHaveBeenCalledWith(id(2));
+    markOpened('me', id(2), id(4), id(6));
+    rerender(dialog({ opened: null }));
+    rerender(dialog({ opened: 3 }));
+    expect(primary()).toBeEnabled();
+    expect(screen.getByLabelText(/^Message/)).toHaveValue('Hello');
+  });
+
+  it('asks again for a text the AI wrote since, and for a variation not opened, but not after a refresh by code', () => {
+    const { rerender } = render(dialog());
+    const showing = (data: object) => { state.doc = { ...state.doc, data: { ...ready, ...data } }; rerender(dialog()); return !!screen.queryByRole('button', { name: /^Send to/ }); };
+    expect(showing({ renderId: id(7) })).toBe(true);
+    expect(showing({ renderId: id(8), writtenId: id(8) })).toBe(false);
+    expect(showing({ variationId: id(5), renderId: id(9), writtenId: id(9) })).toBe(false);
   });
 });

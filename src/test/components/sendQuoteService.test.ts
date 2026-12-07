@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { invoke, requestDocument, single } = vi.hoisted(() => ({ invoke: vi.fn(), requestDocument: vi.fn(), single: vi.fn() }));
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { functions: { invoke }, from: () => ({ select: () => ({ eq: () => ({ single }) }) }) },
-}));
+const { invoke, requestDocument, single, maybeSingle, query, calls } = vi.hoisted(() => {
+  const calls: unknown[][] = [];
+  const single = vi.fn(), maybeSingle = vi.fn();
+  // Every filter is recorded and returns the same query.
+  const query: unknown = new Proxy({}, { get: (_, name: string) => (name === 'single' ? single : name === 'maybeSingle' ? maybeSingle : name === 'then' ? undefined
+    : (...args: unknown[]) => { calls.push([name, ...args]); return query; }) });
+  return { invoke: vi.fn(), requestDocument: vi.fn(), single, maybeSingle, query, calls };
+});
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke }, from: () => query } }));
 vi.mock('@/services/proposalDocumentService', () => ({
   requestDocument, EngineError: class extends Error { constructor(m: string, readonly status?: number) { super(m); } },
 }));
-import { linkStatus, prepareDocument, sendQuote, type SendInput, type SentLink } from '@/services/sendQuoteService';
+import { fetchWrittenId, linkStatus, prepareDocument, sendQuote, type SendInput, type SentLink } from '@/services/sendQuoteService';
 
 const now = new Date('2026-12-07T12:00:00Z');
 const link = (over: Partial<SentLink> = {}): SentLink => ({
@@ -73,25 +78,43 @@ describe('prepareDocument', () => {
   const reply = { renderId: 'r1', variationId: 'x', proposalVersionId: 'v1', html: '<p/>', version: 1, source: 'refill', current: true };
   beforeEach(() => {
     requestDocument.mockReset();
-    single.mockReset().mockResolvedValue({ data: { number: '1001.2', total: '$10.00', depositPct: '40', deposit: '$4.00', validityDays: '45' }, error: null });
+    single.mockReset().mockResolvedValue({ data: { id: 'r1', source: 'draft', number: '1001.2', total: '$10.00', depositPct: '40', deposit: '$4.00', validityDays: '45' }, error: null });
   });
 
   it('takes the total, deposit and validity from the saved document', async () => {
     requestDocument.mockResolvedValue(reply);
-    expect((await prepareDocument('p', 'x')).ready).toMatchObject({ renderId: 'r1', versionId: 'v1', number: '1001.2', total: '$10.00', deposit: '40% ($4.00)', validityDays: 45, written: false });
+    expect((await prepareDocument('p', 'x')).ready).toMatchObject({ renderId: 'r1', versionId: 'v1', number: '1001.2', total: '$10.00', deposit: '40% ($4.00)', validityDays: 45, writtenId: 'r1' });
   });
 
   it('leaves out a deposit of nothing and an unset validity', async () => {
     requestDocument.mockResolvedValue(reply);
-    single.mockResolvedValue({ data: { number: '1001', total: '$10.00', depositPct: '0', deposit: '$0.00', validityDays: '' }, error: null });
+    single.mockResolvedValue({ data: { id: 'r1', source: 'draft', number: '1001', total: '$10.00', depositPct: '0', deposit: '$0.00', validityDays: '' }, error: null });
     expect((await prepareDocument('p', 'x')).ready).toMatchObject({ deposit: null, validityDays: null });
   });
 
   it('asks once more when a newer price landed, then gives up', async () => {
     requestDocument.mockResolvedValueOnce({ ...reply, current: false, source: 'draft', note: 'Kept.' }).mockResolvedValueOnce({ ...reply, renderId: 'r2' });
-    expect((await prepareDocument('p', 'x')).ready).toMatchObject({ renderId: 'r2', written: true, note: 'Kept.' });
+    expect((await prepareDocument('p', 'x')).ready).toMatchObject({ renderId: 'r2', note: 'Kept.' });
     requestDocument.mockReset().mockResolvedValue({ ...reply, current: false });
     await expect(prepareDocument('p', 'x')).rejects.toThrow(/newer price/);
     expect(requestDocument).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('fetchWrittenId', () => {
+  beforeEach(() => { calls.length = 0; single.mockReset(); maybeSingle.mockReset(); });
+  const render = (source: string) => single.mockResolvedValue({ data: { id: 'r5', proposal_id: 'p', variation_id: 'x', version: 5, source }, error: null });
+
+  it.each(['draft', 'patch'])('is the document itself when the AI wrote it (%s)', async source => {
+    render(source);
+    expect(await fetchWrittenId('r5')).toBe('r5');
+    expect(maybeSingle).not.toHaveBeenCalled();
+  });
+
+  it("looks past code's own refreshes, within the variation and never ahead", async () => {
+    render('refill');
+    maybeSingle.mockResolvedValue({ data: { id: 'r2' }, error: null });
+    expect(await fetchWrittenId('r5')).toBe('r2');
+    for (const c of [['eq', 'proposal_id', 'p'], ['eq', 'variation_id', 'x'], ['neq', 'source', 'refill'], ['lt', 'version', 5], ['order', 'version', { ascending: false }]]) expect(calls).toContainEqual(c);
   });
 });

@@ -76,7 +76,7 @@ export default function BidWorkspacePage() {
   const [sendIssues, setSendIssues] = useState<string[] | null>(null);
   const quoteSection = useRef<HTMLElement>(null);
   // `round` starts a blank form after each send; until then, what was typed survives a look at the document.
-  const [send, setSend] = useState<{ opened: number | null; variationId: string; from: string; round: number; to?: SendTo }>({ opened: null, variationId: '', from: '', round: 0 });
+  const [send, setSend] = useState<{ opened: number | null; variationId: string; from: string; round: number; to?: SendTo; looking?: boolean }>({ opened: null, variationId: '', from: '', round: 0 });
   function show(nextTab: string, variationId?: string) {
     setSend(s => ({ ...s, opened: null }));
     setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('tab', nextTab); if (variationId) n.set('variation', variationId); return n; }, { replace: true });
@@ -119,8 +119,9 @@ export default function BidWorkspacePage() {
     setSendIssues(null);
     const wanted = again?.variation_id ?? current?.id;
     setSend(s => ({
-      ...s, opened: Date.now(), from: again?.id ?? '', variationId: (options.find(o => o.id === wanted) ?? options[0])!.id,
-      to: again && { name: again.client_name, email: again.client_email, company: again.client_company },
+      ...s, opened: Date.now(), looking: false, variationId: (options.find(o => o.id === wanted) ?? options[0])!.id,
+      // Back from Look It Over, the header's button carries on with the same customer and form.
+      ...(s.looking && !again ? {} : { from: again?.id ?? '', to: again && { name: again.client_name, email: again.client_email, company: again.client_company } }),
     }));
   }
 
@@ -205,7 +206,7 @@ export default function BidWorkspacePage() {
                     versions={data.versions}
                     priced={!!version && current !== undefined && sellOf(current.id) !== undefined}
                     unapplied={unapplied.length > 0}
-                    active={tab === 'document'}
+                    active={tab === 'document' && send.opened === null}
                   />
                 </TabsContent>
                 {hasSent && (
@@ -231,8 +232,8 @@ export default function BidWorkspacePage() {
           onPick={variationId => setSend(s => ({ ...s, variationId }))}
           to={send.to}
           opened={send.opened}
-          onClose={sent => { setSend(s => ({ ...s, opened: null, round: s.round + (sent ? 1 : 0) })); if (sent) show('sent'); }}
-          onLook={id => show('document', id)}
+          onClose={sent => { setSend(s => ({ ...s, opened: null, looking: false, round: s.round + (sent ? 1 : 0) })); if (sent) show('sent'); }}
+          onLook={id => { show('document', id); setSend(s => ({ ...s, looking: true })); }}
         />
       )}
     </div>
