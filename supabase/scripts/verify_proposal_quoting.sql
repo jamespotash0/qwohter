@@ -212,6 +212,32 @@ BEGIN
   failed := false;
   BEGIN UPDATE public.proposal_versions SET reason = 'edit' WHERE id = ver; EXCEPTION WHEN check_violation THEN failed := true; END;
   ASSERT failed, 'other edits still refused';
+END $$;
+
+-- Chat messages and wording requests name a variation of their own proposal, and let go of it when it's deleted.
+DO $$
+DECLARE
+  o uuid := (SELECT v FROM t_ids WHERE k = 'org');
+  p1 uuid; p2 uuid; v1 uuid; v2 uuid; m uuid; a uuid; failed boolean;
+BEGIN
+  INSERT INTO public.proposals (organization_id, proposal_number, project_name, status, flow) VALUES (o, 'CV-1', 'One', 'Draft', 'quote') RETURNING id INTO p1;
+  INSERT INTO public.proposals (organization_id, proposal_number, project_name, status, flow) VALUES (o, 'CV-2', 'Two', 'Draft', 'quote') RETURNING id INTO p2;
+  INSERT INTO public.proposal_variations (organization_id, proposal_id, name, sort) VALUES (o, p1, 'A', 0) RETURNING id INTO v1;
+  INSERT INTO public.proposal_variations (organization_id, proposal_id, name, sort) VALUES (o, p2, 'B', 0) RETURNING id INTO v2;
+  INSERT INTO public.proposal_messages (organization_id, proposal_id, role, content, variation_id) VALUES (o, p1, 'user', 'hi', v1) RETURNING id INTO m;
+  INSERT INTO public.ai_prompts (organization_id, surface, prompt, proposal_id, variation_id) VALUES (o, 'document', 'hi', p1, v1) RETURNING id INTO a;
+  failed := false;
+  BEGIN UPDATE public.proposal_messages SET variation_id = v2 WHERE id = m; EXCEPTION WHEN foreign_key_violation THEN failed := true; END;
+  ASSERT failed, 'a message cannot name another proposal''s variation';
+  failed := false;
+  BEGIN UPDATE public.ai_prompts SET variation_id = v2 WHERE id = a; EXCEPTION WHEN foreign_key_violation THEN failed := true; END;
+  ASSERT failed, 'a wording request cannot name another proposal''s variation';
+  failed := false;
+  BEGIN INSERT INTO public.ai_prompts (organization_id, surface, prompt, variation_id) VALUES (o, 'dashboard', 'hi', v1); EXCEPTION WHEN check_violation THEN failed := true; END;
+  ASSERT failed, 'only wording requests name a variation';
+  DELETE FROM public.proposals WHERE id = p1;
+  ASSERT NOT EXISTS (SELECT 1 FROM public.proposal_messages WHERE id = m), 'deleting a proposal deletes its chat';
+  ASSERT (SELECT proposal_id IS NULL AND variation_id IS NULL FROM public.ai_prompts WHERE id = a), 'its wording requests stay in the log, pointing at nothing';
   RAISE NOTICE 'proposal quoting guards: all passed';
 END $$;
 

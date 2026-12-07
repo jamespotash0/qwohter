@@ -59,7 +59,7 @@ export function ChatPanel({ bid, messages, versions, documents, lines, fileNames
     }
   }
 
-  const ask = (t: string) => { if (!busy) run(() => send.mutateAsync(t)); };
+  const ask = (t: string) => { if (!busy) run(() => send.mutateAsync({ text: t, variationId })); };
   // A new instruction replaces this proposal, so it's rejected rather than left open.
   const change = (id: string) => run(async () => {
     await reject.mutateAsync(id);

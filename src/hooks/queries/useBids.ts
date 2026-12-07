@@ -59,7 +59,7 @@ export const useAcceptDifference = (bidId: string) =>
     acceptDifference(documentId, reason)
   );
 
-export const useSendChat = (bidId: string) => useBidMutation(bidId, (text: string) => sendChat(bidId, text));
+export const useSendChat = (bidId: string) => useBidMutation(bidId, (m: { text: string; variationId?: string }) => sendChat(bidId, m.text, m.variationId));
 
 // Apply changes the list's price (and proposals.total_value), so refresh both lists.
 export function useApplyProposal(bidId: string) {

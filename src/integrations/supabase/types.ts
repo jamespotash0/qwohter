@@ -107,6 +107,7 @@ export type Database = {
           surface: string
           user_id: string | null
           user_name: string | null
+          variation_id: string | null
         }
         Insert: {
           created_at?: string
@@ -120,6 +121,7 @@ export type Database = {
           surface: string
           user_id?: string | null
           user_name?: string | null
+          variation_id?: string | null
         }
         Update: {
           created_at?: string
@@ -133,6 +135,7 @@ export type Database = {
           surface?: string
           user_id?: string | null
           user_name?: string | null
+          variation_id?: string | null
         }
         Relationships: [
           {
@@ -2664,6 +2667,8 @@ export type Database = {
           reply_to: string | null
           role: string
           state: string | null
+          then_wording: string | null
+          variation_id: string | null
           version_id: string | null
         }
         Insert: {
@@ -2683,6 +2688,8 @@ export type Database = {
           reply_to?: string | null
           role: string
           state?: string | null
+          then_wording?: string | null
+          variation_id?: string | null
           version_id?: string | null
         }
         Update: {
@@ -2702,6 +2709,8 @@ export type Database = {
           reply_to?: string | null
           role?: string
           state?: string | null
+          then_wording?: string | null
+          variation_id?: string | null
           version_id?: string | null
         }
         Relationships: [

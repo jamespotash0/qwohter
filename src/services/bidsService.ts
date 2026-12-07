@@ -237,14 +237,15 @@ export async function uploadBidFiles(
   return results;
 }
 
-async function chat<T>(body: Record<string, string>): Promise<T> {
+async function chat<T>(body: Record<string, string | undefined>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('bid-chat', { body });
   if (error) throw new Error(await functionError(error));
   return data as T;
 }
 
-export const sendChat = (bidId: string, text: string) =>
-  chat<{ message: BidMessage }>({ bidId, action: 'message', text }).then(r => r.message);
+/** variationId: the one on screen, which is the one a change applies to. */
+export const sendChat = (bidId: string, text: string, variationId?: string) =>
+  chat<{ message: BidMessage }>({ bidId, action: 'message', text, variationId }).then(r => r.message);
 
 export const applyProposal = (bidId: string, messageId: string) =>
   chat<{ version: BidVersion }>({ bidId, action: 'apply', messageId }).then(r => r.version);

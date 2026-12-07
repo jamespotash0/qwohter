@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { chatCall, runChatTurn } from '@shared/bid/chat.ts';
 import { price } from '@shared/bid/pricing.ts';
-import type { SnapLine, Snapshot } from '@shared/bid/types.ts';
+import type { PricingOp, SnapLine, Snapshot } from '@shared/bid/types.ts';
 
 const line = (id: string, cents: number, o: Partial<SnapLine> = {}): SnapLine => ({
   id, variationId: 'A', manufacturer: 'Hufcor', partNumber: null, description: id, options: [], tag: null,
@@ -12,7 +12,7 @@ const snapshot: Snapshot = {
   variations: [{ id: 'A', name: 'Base', sort: 0 }],
   lines: [line('p1', 2800000), line('p2', 682000), line('p3', 577000), line('f', 102200, { category: 'freight' })],
 };
-const input = { snapshot, ops: [], priced: price(snapshot, []), history: [], message: 'Mark up 30%, 5 installers at $200/day for 3 days +20%', packs: [] };
+const input = { snapshot, variationId: 'A', ops: [], priced: price(snapshot, []), history: [], message: 'Mark up 30%, 5 installers at $200/day for 3 days +20%', packs: [] };
 const blank = {
   type: null, variationId: null, scope: null, pct: null, crew: null, ratePerDay: null, days: null, markupPct: null,
   label: null, cost: null, sell: null, amountPerUnit: null, costPerUnit: null, amount: null, remove: null,
@@ -46,7 +46,7 @@ describe('chatCall', () => {
 });
 
 describe('runChatTurn', () => {
-  it('prices a valid proposal and appends the math', async () => {
+  it('prices a valid proposal and leaves the figures to the price card', async () => {
     const callModel = fake(reply({ kind: 'propose', message: 'Done.', ops: [
       { ...blank, type: 'markup_pct', pct: 30, scope },
       { ...blank, type: 'labor', crew: 5, ratePerDay: 200, days: 3, markupPct: 20 },
@@ -54,8 +54,7 @@ describe('runChatTurn', () => {
     const t = await runChatTurn(input, { callModel });
     if (t.kind !== 'propose') throw new Error(t.kind);
     expect(t.priced.variations[0]?.sellCents).toBe(5738900);
-    expect(t.message).toBe(`Done.\n\n${t.math}`);
-    expect(t.math).toContain('Total $57,389.00');
+    expect(t.message).toBe('Done.');
     expect(t.usage).toMatchObject([{ call: 'chat', model: 'claude-sonnet-5-5' }]);
   });
 
@@ -93,5 +92,71 @@ describe('runChatTurn', () => {
     const callModel = fake(fenced);
     expect(await runChatTurn(input, { callModel })).toMatchObject({ kind: 'ask', message: 'How many days?' });
     expect(callModel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the selected variation', () => {
+  const two: Snapshot = {
+    variations: [{ id: 'A', name: 'Kwik-Wall', sort: 0 }, { id: 'B', name: 'Modernfold', sort: 1 }],
+    lines: [line('a1', 10000), line('b1', 20000, { variationId: 'B' })],
+  };
+  const markup = (pct: number, variationId: string | null = null) => ({ ...blank, type: 'markup_pct', pct, scope, variationId });
+  const on = { ...input, snapshot: two, priced: price(two, []), number: '1001' };
+  const propose = (ops: unknown[], alsoVariations?: unknown) => reply({ kind: 'propose', message: 'Done.', ops, alsoVariations });
+  const sent = (call: ReturnType<typeof chatCall>) => JSON.parse(/<bid>\n(.*)\n<\/bid>/.exec(String(call.messages.at(-1)!.content))![1]!);
+
+  it('tells the model which one is on screen, with the numbers the dealer sees', () => {
+    const bid = sent(chatCall(on));
+    expect(bid.selected).toBe('A');
+    expect(bid.variations).toEqual([{ id: 'A', number: '1001.1', name: 'Kwik-Wall' }, { id: 'B', number: '1001.2', name: 'Modernfold' }]);
+  });
+
+  it('marks what earlier messages were about, and what was suggested', () => {
+    const c = chatCall({ ...on, history: [
+      { role: 'user', content: '20% markup', variationId: 'B' },
+      { role: 'assistant', content: 'Done.', variationId: 'B', totals: price(two, [{ type: 'markup_pct', scope: { kind: 'all_product' }, pct: 25 }]) },
+      { role: 'user', content: 'From before variations were recorded' },
+    ] });
+    expect(c.messages[0]!.content).toBe('[About 1001.2 Modernfold]\n20% markup');
+    expect(c.messages[1]!.content).toBe('Done.\n[Suggested for 1001.2 Modernfold: total $250.00, margin 20.0%]');
+    expect(c.messages[2]!.content).toBe('From before variations were recorded');
+  });
+
+  it('sends back a change that reaches another variation, and takes the corrected one', async () => {
+    const callModel = fake(propose([markup(30)], []), propose([markup(30, 'A')], []));
+    const t = await runChatTurn(on, { callModel });
+    if (t.kind !== 'propose') throw new Error(t.kind);
+    expect(t.priced.variations.map(v => v.sellCents)).toEqual([13000, 20000]);
+    const retry = (callModel.mock.calls[1] as unknown as [{ messages: { content: unknown }[] }])[0];
+    expect(String(retry.messages.at(-1)!.content)).toContain('Modernfold');
+  });
+
+  it('keeps the others on an old job-wide rule when one changes', async () => {
+    const ops: PricingOp[] = [{ type: 'markup_pct', scope: { kind: 'all_product' }, pct: 30 }];
+    const callModel = fake(propose([markup(25, 'A')], []), propose([markup(25, 'A'), markup(30, 'B')], []));
+    const t = await runChatTurn({ ...on, ops, priced: price(two, ops) }, { callModel });
+    if (t.kind !== 'propose') throw new Error(t.kind);
+    expect(t.priced.variations.map(v => v.sellCents)).toEqual([12500, 26000]);
+  });
+
+  it('asks the dealer when the model insists', async () => {
+    const t = await runChatTurn(on, { callModel: fake(propose([markup(30)]), propose([markup(30)])) });
+    expect(t).toMatchObject({ kind: 'ask', message: 'This would also change Modernfold. Should it change too?' });
+  });
+
+  it('lets another variation change when the dealer asked for it', async () => {
+    const callModel = fake(propose([markup(30)], ['B']));
+    expect(await runChatTurn(on, { callModel })).toMatchObject({ kind: 'propose' });
+    expect(callModel).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks which one when none is selected', async () => {
+    const t = await runChatTurn({ ...on, variationId: undefined }, { callModel: fake(propose([markup(30)]), propose([markup(30)])) });
+    expect(t).toMatchObject({ kind: 'ask', message: 'Which variation should this change: Kwik-Wall or Modernfold?' });
+  });
+
+  it('never sends an empty message', async () => {
+    const t = await runChatTurn(on, { callModel: fake(reply({ kind: 'propose', message: '', ops: [markup(30, 'A')] })) });
+    expect(t).toMatchObject({ kind: 'propose', message: "Here's the new price." });
   });
 });
