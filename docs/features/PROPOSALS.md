@@ -259,15 +259,16 @@ Quote proposals (`flow = 'quote'`) and legacy ones share the signing page, the l
 | Sent by | `send-for-signature` | `send-quote` (see [EDGE_FUNCTIONS.md](../guides/EDGE_FUNCTIONS.md#send-quote)) |
 | Document | Google Doc export | The saved document (`proposal_renders`), printed by `/api/render-pdf` |
 | Link is for | The proposal | One version, variation, document and total, which can't change |
-| Sending again | Adds a link; older ones keep working | Replaces that customer's link, and every link to an older version |
-| Place to sign | First `Signature: ____` found, else an added page | The "Accepted for …" block `printDocument()` adds after the closing text; the date goes on its own blank |
+| Sending again | Adds a link; older ones keep working | Same document, same details: the same link. Otherwise replaces that customer's link, and every link to an older version |
+| Place to sign | First `Signature: ____` found, else an added page | The "Accepted for …" block `printDocument()` adds after the closing text; the date and the signer's printed name go on their own blanks (the name stays blank if it doesn't fit or the font lacks its letters) |
 | Signing | Separate writes | One database step, after the signed PDF is stored. Refused: no signature row and no file are kept |
 
 **Links that can't be used** (`_shared/signing/status.ts`, both flows): signed, replaced or cancelled (`Revoked`), and expired
 links don't open, record views, sign or get reminders. A quote's link also needs its proposal to be `Submitted`. The page
 shows the reason. An unknown link and a malformed one get the same answer.
 
-**After signing** (both flows), the customer's and the dealer's emails carry the signed PDF, byte for byte the stored file, named
+**After signing** (both flows), the customer gets a copy, the person who sent the link (else the proposal's creator) is told, and
+a creator who is someone else gets their own email if their preferences allow it: one email per person. Each carries the signed PDF, byte for byte the stored file, named
 like "P1003 signed.pdf". The download button in them works for 7 days. Over 10 MB the email has the button only and says so
 (`_shared/signing/signed-email.ts`). A failed email never undoes a signature.
 

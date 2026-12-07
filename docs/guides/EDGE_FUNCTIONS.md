@@ -115,9 +115,13 @@ POST `{ proposalId, variationId, versionId, renderId, client: { name, email, com
 3. The saved document goes through `printDocument()` and `/api/render-pdf` (one retry on 503; its 422 reasons are passed on).
    The PDF must hold exactly one place to sign, or nothing is sent. Only that line's two blanks are redrawn.
 4. The PDF goes to the private `proposal-documents` bucket, then `record_quote_send` saves the link and sets Submitted. The
-   same document to the same address returns the link it already has (`resent: true`) and the new PDF is deleted.
+   same document to the same address returns the link it already has (`resent: true`) and the new PDF is deleted. If the
+   customer's name or company changed, which the contract prints, the open link is cancelled and a new one made (`resent: false`).
+   The newest-document check runs again right before saving.
 5. The link is emailed. A failure is reported in `emailError` and the link still works; sending again emails it again, except
-   within a minute of an email that went out (a double click).
+   within a minute of an email with the same message (a double click).
+6. If the database gives no answer, the PDF is kept and the reply says to check the Sent list before trying again: the send may
+   have been saved (`_shared/signing/settle.ts`, also used for signatures). Only a definite refusal deletes the file.
 
 At most 20 sends an hour per person and company (429). The link's address is `APP_URL`; a request can't change it, except
 between localhost ports when `APP_URL` is localhost.

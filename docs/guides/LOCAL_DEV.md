@@ -164,6 +164,7 @@ node scripts/verify-send-and-sign.mjs [folder for the PDFs]   # with the rendere
 ```
 
 It makes its own companies, sends and signs quotes and legacy links through the real functions, and deletes everything. It refuses a non-local Supabase and makes no AI calls.
+It stops if the functions server has an email key, and prints every retry. If `send-quote` keeps answering 502, the functions container has probably run out of memory (`docker ps -a` shows `Exited (137)`): a full run needs about 500 MB free in a 2 GB Colima VM. Saving a function file starts it again.
 The `proposal-documents` bucket comes from `scripts/seed-local-demo.mjs`, which runs `supabase/scripts/new-app-storage.sql`.
 
 The real-Chrome tests (`src/test/api/browser.test.ts`) run when `CHROME_PATH` is set and `puppeteer-core` is installed; otherwise they show as skipped with the reason. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the variables.

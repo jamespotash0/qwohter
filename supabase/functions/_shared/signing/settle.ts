@@ -1,4 +1,4 @@
-// What to do with the database's answer to a send or a signature, above all when there is none.
+// What to do with the database's answer to a send or a signature, including no answer at all.
 import { CHANGED, NOT_SENT, sendRefusal } from './send.ts';
 
 export const CANCELLED = 'The earlier link was cancelled and nothing new was sent.';
