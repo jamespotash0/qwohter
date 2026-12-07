@@ -116,8 +116,8 @@ export function linkStatus(link: SentLink, all: SentLink[], proposalStatus: stri
     const replaced = all.some(l => (l.created_at ?? '') > (link.created_at ?? '') && (l.proposal_version_id !== link.proposal_version_id
       || (l.variation_id === link.variation_id && l.client_email.toLowerCase() === link.client_email.toLowerCase())));
     if (replaced) return 'Replaced';
-    // A signature revokes the other open links in the same transaction, so at its own signed_at. Earlier is the dealer's cancel.
-    return all.some(l => l.signed_at && (link.updated_at ?? '') >= l.signed_at) ? 'Closed' : 'Cancelled';
+    // A signature revokes the other open links in the same transaction, so at its own signed_at. Any other time is the dealer's cancel.
+    return all.some(l => l.signed_at && link.updated_at === l.signed_at) ? 'Closed' : 'Cancelled';
   }
   if (quoteClosed({ flow: 'quote', status: proposalStatus })) return 'Closed';
   return link.status.toLowerCase() === 'viewed' ? 'Viewed' : 'Sent';

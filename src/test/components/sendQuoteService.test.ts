@@ -66,6 +66,8 @@ describe('linkStatus', () => {
     expect(of(ended, [signed, ended], 'Won')).toBe('Closed');
     const before = link({ status: 'Revoked', updated_at: '2026-12-04T00:00:00+00:00' });
     expect(of(before, [signed, before], 'Won')).toBe('Cancelled');
+    const reopened = link({ status: 'Revoked', updated_at: '2026-12-06T00:00:00+00:00' }); // sent and cancelled after the win was undone
+    expect(of(reopened, [signed, reopened], 'Submitted')).toBe('Cancelled');
     expect(of(ended, [ended], 'Won')).toBe('Cancelled'); // marked Won by hand
   });
 

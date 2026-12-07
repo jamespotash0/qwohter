@@ -99,17 +99,33 @@ export function walk(nodes: TplNode[], visit: (n: TplNode, around: El[]) => void
 
 /** Headings beside amounts. "Price", never "Unit price": item.price is the whole line. */
 export const LABELS = { item: 'Item', quantity: 'Qty', price: 'Price', manufacturer: 'Manufacturer', model: 'Part no.', tag: 'Tag', description: 'Description', amount: 'Amount' };
-const NUMERIC = /\{\{\s*(?:label\.(?:quantity|price|amount)|item\.(?:quantity|price)|row\.amount)\b/;
+const NUMERIC = /^(?:label\.(?:quantity|price|amount)|item\.(?:quantity|price)|row\.amount)$/;
 
 const source = (nodes: TplNode[]): string => nodes.map((n) => (isEl(n) ? source(n.children) : n)).join('');
 const hasCondition = (el: El): boolean => el.children.some((c) => isEl(c) && (attr(c, 'data-if') !== undefined || hasCondition(c)));
 const isBare = (html: string) => !/<(?:img|hr)\b/.test(html) && !visibleText(html);
 
+const slotsOf = (el: El) => [...source(el.children).matchAll(SLOT)].map((m) => m[1]!);
+/** Only numbers, with their unit: words stacked in the same cell read from the left, and the number with them. */
+const isNumeric = (el: El) => { const slots = slotsOf(el); return slots.some((p) => NUMERIC.test(p)) && slots.every((p) => NUMERIC.test(p) || p === 'item.unit'); };
+
+/** Headings like {{label.quantity}} over a cell that isn't only numbers. */
+function leftHeadings(nodes: TplNode[]): Set<El> {
+  const left = new Set<El>();
+  walk(nodes, (table) => {
+    if (!isEl(table) || table.tag !== 'table') return;
+    const rows: El[] = [];
+    walk(table.children, (n) => { if (isEl(n) && n.tag === 'tr') rows.push(n); });
+    const under = rows.find((r) => attr(r, 'data-each') !== undefined)?.children.filter(isEl);
+    for (const row of rows) row.children.filter(isEl).forEach((h, i) => { if (under?.[i] && !isNumeric(under[i]!)) left.add(h); });
+  });
+  return left;
+}
+
 /** Numbers and their headings share a side; !important because the print stylesheet sets one for every cell. */
-function alignment(el: El): string {
+function alignment(el: El, left: Set<El>): string {
   if (el.tag !== 'td' && el.tag !== 'th') return '';
-  const inside = source(el.children);
-  return NUMERIC.test(inside) ? 'text-align:right !important' : /\{\{\s*label\./.test(inside) ? 'text-align:left !important' : '';
+  return isNumeric(el) && !left.has(el) ? 'text-align:right !important' : slotsOf(el).some((p) => p.startsWith('label.')) ? 'text-align:left !important' : '';
 }
 
 /** Only code may write !important, so no rule or child colour of the template's can make a banner unreadable. */
@@ -121,6 +137,8 @@ const PART = new RegExp(`${BLOCK_REF.source}|${SLOT.source}`, 'g');
 /** The whole document. One pass: a value is written out escaped and never read again as markup or a slot. */
 export function renderQuote(template: string, view: ProposalView, locked: Locked): string {
   const write = (nodes: TplNode[], scope: object): string => nodes.map((n) => (isEl(n) ? element(n, scope) : text(n, scope))).join('');
+  const nodes = parseTemplate(template);
+  const left = leftHeadings(nodes);
   const base = { ...view, label: LABELS };
   // Written text goes in as a mark until tidy is done, so tidy only ever edits what the template itself wrote.
   const kept: string[] = [];
@@ -128,7 +146,7 @@ export function renderQuote(template: string, view: ProposalView, locked: Locked
   const text = (t: string, scope: object) => t.replace(PART, (_, block?: string, path?: string) =>
     keep(block ? render(locked[block] ?? '', view, {}) : fillSlot(scope, path!, undefined, false)));
   const tagged = (el: El, scope: object, extra = ''): string => {
-    const align = alignment(el);
+    const align = alignment(el, left);
     const attrs = el.attrs.filter(([a]) => a !== 'data-each' && a !== 'data-if' && !(align && a === 'align'))
       .map(([a, v]): [string, string] => [a, v.replace(SLOT, (_, path: string) => fillSlot(scope, path, undefined, true))]);
     if (align) {
@@ -164,7 +182,6 @@ export function renderQuote(template: string, view: ProposalView, locked: Locked
     if (each === 'pricing') return (view.pricing.rows ?? []).map((row) => tagged(el, { ...base, row }, ` data-kind="${row.kind}"`)).join('\n');
     return tagged(el, scope);
   };
-  const nodes = parseTemplate(template);
   const bands = [...new Set(nodes.flatMap((n) => (isEl(n) && attr(n, 'data-band')) || []))];
   return ((bands.length ? bandCss(bands) : '') + write(nodes, base)).replace(/\ue000(\d+)\ue001/g, (_, i: string) => kept[Number(i)]!);
 }

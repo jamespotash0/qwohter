@@ -133,7 +133,7 @@ Protection Bypass for Automation. If protection is off, leave that header out.
 | 401, a web page | Deployment Protection: wrong or missing bypass secret |
 | 401 `{"error":"Unauthorized"}` | The renderer's own check: the secret differs, or was added after this deployment was built |
 | 404, 405 or the app's own page | The function isn't in this deployment |
-| 500 or 504 | Chrome didn't start or took too long; the reason is in the function's log. Don't go on |
+| 500, 503 or 504 | Chrome didn't start, died or took too long; the reason is in the function's log. Don't go on |
 
 ## 4. Deploy edge functions
 

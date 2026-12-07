@@ -11,7 +11,7 @@ import { findQuoteBlanks } from '../../../supabase/functions/_shared/signing/quo
 import { renderQuote } from '../../../supabase/functions/_shared/proposal-engine/repeat.ts';
 import { validateQuote } from '../../../supabase/functions/_shared/proposal-engine/quote-validate.ts';
 import { clash, closings, hostile, partNumbers } from '../proposal-engine/fixtures/closings.ts';
-import { LOCKED, TEMPLATE, line, quoteView } from '../proposal-engine/fixtures/quote.ts';
+import { ITEMS, LOCKED, PRICING, TEMPLATE, line, quoteView } from '../proposal-engine/fixtures/quote.ts';
 
 type Render = (html: string) => Promise<Uint8Array>;
 
@@ -113,6 +113,18 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     // Headings and cells have a few points of different padding.
     expect(Math.abs(right('Qty') - right('1'))).toBeLessThan(3);
     expect(Math.abs(right('Price') - right('$1,300.00'))).toBeLessThan(3);
+    await doc.destroy();
+  });
+
+  it('prints stacked cells from the left, under a heading on the left', async () => {
+    const view = quoteView([line('a')]);
+    const table = (block: string, label: string, top: string, below: string) =>
+      `<section data-block="${block}"><table><thead><tr><th>{{label.${label}}}</th></tr></thead><tbody><tr data-each="${block}"><td><p>{{${top}}}</p><p>{{${below}}}</p></td></tr></tbody></table></section>`;
+    const template = TEMPLATE.replace(ITEMS, table('items', 'quantity', 'item.name', 'item.quantity')).replace(PRICING, table('pricing', 'amount', 'row.label', 'row.amount'));
+    expect(validateQuote(template, view, LOCKED)).toEqual([]);
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await htmlToPdf(wrap(renderQuote(template, view, LOCKED)))), verbosity: 0 }).promise;
+    const items = (await (await doc.getPage(1)).getTextContent()).items.flatMap((t) => ('str' in t ? [t] : []));
+    for (const text of ['Qty', 'Item a', '1', 'Amount', 'Total', '$1,300.00']) expect(items.find((i) => i.str.trim() === text)!.transform[4], text).toBeLessThan(50);
     await doc.destroy();
   });
 

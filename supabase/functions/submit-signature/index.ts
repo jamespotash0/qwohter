@@ -18,7 +18,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
-import { MAYBE_SIGNED } from '../_shared/signing/settle.ts';
+import { MAYBE_SIGNED, settleSignature } from '../_shared/signing/settle.ts';
 import { documentNumber, isSigningToken, markExpired, signingBlock } from '../_shared/signing/status.ts';
 import { notifySigned } from './notify.ts';
 import { signQuote } from './quote.ts';
@@ -887,7 +887,7 @@ serve(async (req) => {
       })().catch((e) => console.error('[submit-signature] After signing:', e));
       //@ts-ignore
       globalThis.EdgeRuntime?.waitUntil?.(after);
-      let timer = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([after, new Promise((r) => { timer = setTimeout(r, 10_000); })]);
       clearTimeout(timer);
       return new Response(
@@ -990,29 +990,36 @@ serve(async (req) => {
 
     // Create signature record
     console.log('[submit-signature] Creating signature record...');
-    const { error: signatureError } = await supabase
-      .from('proposal_signatures')
-      .insert({
-        organization_id: organizationId,
-        proposal_id: proposal.id,
-        signing_token_id: signingToken.id,
-        signer_name: signerName,
-        signer_email: signerEmail,
-        signer_company: signerCompany,
-        signature_type: normalizedSignatureType,
-        signature_data: signatureData,
-        signature_font: signatureFont,
-        signed_pdf_url: signedPdfUrl,
-        signed_pdf_path: signedPdfPath,
-        signed_at: signedAt.toISOString(),
-        ip_address: ipAddress,
-        user_agent: userAgent,
-      });
+    const signature = {
+      organization_id: organizationId,
+      proposal_id: proposal.id,
+      signing_token_id: signingToken.id,
+      signer_name: signerName,
+      signer_email: signerEmail,
+      signer_company: signerCompany,
+      signature_type: normalizedSignatureType,
+      signature_data: signatureData,
+      signature_font: signatureFont,
+      signed_pdf_url: signedPdfUrl,
+      signed_pdf_path: signedPdfPath,
+      signed_at: signedAt.toISOString(),
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    };
+    const outcome = await settleSignature({
+      accept: async () => {
+        const { error } = await supabase.from('proposal_signatures').insert(signature);
+        return { data: error ? null : 'ok', error };
+      },
+      isSaved: async () => !!(await supabase.from('proposal_signatures').select('id')
+        .eq('signing_token_id', signingToken.id).eq('signed_at', signature.signed_at).limit(1).maybeSingle()).data,
+      // Every attempt on a legacy link writes the same path, so this could delete another attempt's PDF.
+      dropPdf: async () => {},
+    });
 
-    if (signatureError) {
-      console.error('[submit-signature] Failed to create signature record:', signatureError);
+    if (outcome !== 'ok') {
       return new Response(
-        JSON.stringify({ error: 'Failed to save signature record. Please try again.', retry: true }),
+        JSON.stringify(outcome === 'failed' ? { error: 'Failed to save signature record. Please try again.', retry: true } : { error: MAYBE_SIGNED }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

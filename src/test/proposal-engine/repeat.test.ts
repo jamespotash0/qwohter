@@ -208,6 +208,31 @@ describe('alignment', () => {
     expect(html).toContain(`<td ${right}><span class="f">$3,360.00</span></td>`);
     expect(html).toContain('<th style="text-align:left !important"><span class="f">Item</span></th>');
   });
+
+  const left = 'style="text-align:left !important"';
+  it('leaves a cell that also holds words on the left, and its heading with it, whichever value that names', () => {
+    for (const [label, words] of [['item', 'Item'], ['quantity', 'Qty']]) {
+      const t = swap(ITEMS, `<section data-block="items"><table><thead><tr><th>{{label.${label}}}</th></tr></thead><tbody><tr data-each="items"><td><p>{{item.name}}</p><p>{{item.quantity}} <span data-if="item.unit">{{item.unit}}</span></p></td></tr></tbody></table></section>`);
+      expect(errors(t)).toEqual([]);
+      const html = renderQuote(t, view, LOCKED);
+      expect(html).toContain(`<th ${left}><span class="f">${words}</span></th>`);
+      expect(html).toContain('<td><p><span class="f">Oak door</span></p>');
+    }
+  });
+
+  it('keeps a quantity with its unit on the right, like its heading', () => {
+    const html = renderQuote(swap('<td>{{item.quantity}}</td>', '<td><p>{{item.quantity}} <span data-if="item.unit">{{item.unit}}</span></p></td>'), view, LOCKED);
+    expect(html).toContain('<td style="text-align:right !important"><p><span class="f">1</span>');
+    expect(html).toContain('<th style="text-align:right !important"><span class="f">Qty</span></th>');
+  });
+
+  it('reads a price row stacked in one cell from the left, heading included', () => {
+    const t = swap(PRICING, '<section data-block="pricing"><table><thead><tr><th>{{label.amount}}</th></tr></thead><tbody><tr data-each="pricing"><td><p>{{row.label}}</p><p>{{row.amount}}</p></td></tr></tbody></table></section>');
+    expect(errors(t)).toEqual([]);
+    const html = renderQuote(t, view, LOCKED);
+    expect(html).toContain(`<th ${left}><span class="f">Amount</span></th>`);
+    expect(html).toContain('<td><p><span class="f">Total</span></p>');
+  });
 });
 
 describe('banners', () => {
