@@ -5,6 +5,7 @@ export const CANCELLED = 'The earlier link was cancelled and nothing new was sen
 export const MAYBE_SENT = "We couldn't confirm whether this was sent. Check the Sent list before trying again.";
 export const MAYBE_RESENT = "The earlier link was cancelled, but we couldn't confirm the new one. Check the Sent list before trying again.";
 export const MAYBE_CANCELLED = "Nothing new was sent, and we couldn't confirm whether the earlier link still works. Check the Sent list before trying again.";
+export const NEWER = 'A newer link was sent to this customer while this one was being made. Check the Sent list.';
 
 export interface DbError { message: string; code?: string }
 export interface Link { token_id: string; access_token: string; is_new: boolean }
@@ -30,9 +31,10 @@ type Refusal = { status: number; error: string };
 /**
  * Records a send. The database returns an open link for the same document and address even if the customer's name or
  * company was corrected, and both are part of the contract, so such a link is cancelled and recorded again.
+ * Only a link in `known`, those open when the request began, is cancelled: a slow send must not undo a later correction.
  * Overlapping corrections end with one open link: each recording either finds the other's link or makes the only one.
  */
-export async function recordSend(io: SendIO, client: Details): Promise<{ link: Link } | Refusal> {
+export async function recordSend(io: SendIO, client: Details, known: ReadonlySet<string>): Promise<{ link: Link } | Refusal> {
   let cancelled = false;
   const refuse = async ({ status, error }: Refusal): Promise<Refusal> => {
     await io.dropPdf();
@@ -61,6 +63,11 @@ export async function recordSend(io: SendIO, client: Details): Promise<{ link: L
       await io.dropPdf();
       return { link };
     }
+    // No CANCELLED here, even after a cancel: the customer has a working link.
+    if (!known.has(link.token_id)) {
+      await io.dropPdf();
+      return { status: 409, error: NEWER };
+    }
     const result = await io.cancel(link.token_id);
     if (result.error) {
       console.error('[send-quote] earlier link not cancelled', result.error.code, result.error.message);
@@ -80,6 +87,8 @@ export interface SignIO {
   dropPdf(): Promise<void>;
 }
 
+const LOOKS = 6;
+
 /** 'ok', accept_quote_signature's own refusal, 'failed' (certainly not saved) or 'unknown'. */
 export async function settleSignature(io: SignIO): Promise<string> {
   const { data, error } = await io.accept();
@@ -90,5 +99,10 @@ export async function settleSignature(io: SignIO): Promise<string> {
     return data || 'failed';
   }
   console.error('[submit-signature] no answer to a signature', error?.code, error?.message);
-  return (await io.isSaved()) ? 'ok' : 'unknown';
+  // It can be saved just after its answer is lost, and 'unknown' means nobody is ever emailed.
+  for (let look = 1; ; look++) {
+    if (await io.isSaved()) return 'ok';
+    if (look === LOOKS) return 'unknown';
+    await new Promise((r) => setTimeout(r, 1000));
+  }
 }

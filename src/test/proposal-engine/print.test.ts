@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
-import { closings, hostile } from './fixtures/closings.ts';
+import { BLANK, printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
+import { parseTemplate } from '../../../supabase/functions/_shared/proposal-engine/repeat.ts';
+import { clash, closings, hostile, partNumbers } from './fixtures/closings.ts';
 
 const LINE = `Signature: ${'_'.repeat(30)} Date: ${'_'.repeat(12)}`;
 const who = { acceptedFor: 'Northwest Regional' };
@@ -9,10 +10,10 @@ const words = (s: string | null) => (s ?? '').replace(/_+/g, ' ').replace(/\s+/g
 // The printed document, split into what the dealer wrote and what we add.
 const print = (body: string, opts: { acceptedFor?: string } = who) => {
   const { body: root } = parse(printDocument(body, 't', opts));
-  const blocks = root.querySelectorAll('.sigblock');
+  const blocks = root.querySelectorAll('[data-qw="block"]');
   const last = root.lastElementChild;
   blocks.forEach((b) => b.remove());
-  return { root, blocks, last, ours: [...(blocks[0]?.querySelectorAll('.accfor, .sigline, .printed') ?? [])].map((e) => e.textContent) };
+  return { root, blocks, last, ours: [...(blocks[0]?.querySelectorAll('[data-qw="for"], [data-qw="line"], [data-qw="name"]') ?? [])].map((e) => e.textContent) };
 };
 
 describe('the customer\'s signature block', () => {
@@ -29,7 +30,7 @@ describe('the customer\'s signature block', () => {
       const { root } = print(body);
       const before = parse(body).body;
       expect(words(root.textContent)).toBe(words(before.textContent));
-      root.querySelectorAll('.rule, .brk').forEach((e) => e.replaceWith(...e.childNodes));
+      root.querySelectorAll('[data-qw]').forEach((e) => e.replaceWith(...e.childNodes));
       const shape = (e: Element) => [...e.querySelectorAll('*')].map((x) => `${x.tagName}:${words(x.textContent)}`);
       expect(shape(root)).toEqual(shape(before));
     });
@@ -44,17 +45,39 @@ describe('the customer\'s signature block', () => {
     const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (let i = 0; i < 1500; i++) {
       const body = Array.from({ length: 1 + pick(14) }, () => `<${pick(5) < 2 ? '/' : ''}${names[pick(names.length)]}>${pick(3) ? '' : 'x'}`).join('');
-      const sig = parse(printDocument(body, 't', who)).querySelector('.sigline');
-      expect(sig?.closest('.sigblock')?.parentElement?.tagName, body).toBe('BODY');
+      const sig = parse(printDocument(body, 't', who)).querySelector('[data-qw="line"]');
+      expect(sig?.closest('[data-qw="block"]')?.parentElement?.tagName, body).toBe('BODY');
       // An unclosed <b> would otherwise be reopened inside our block.
       expect(sig?.children.length, body).toBe(0);
-      expect(sig?.parentElement?.className, body).toBe('sigkeep');
+      expect(sig?.parentElement?.getAttribute('data-qw'), body).toBe('keep');
     }
   }, 30_000);
   it('draws a blank as a rule of about its width, and leaves underscores inside words alone', () => {
     const { root } = print('<p>Deposit: ________ PART_NO_7</p>');
-    expect(root.querySelector<HTMLElement>('.rule')?.style.width).toBe('4em');
+    expect(root.querySelector<HTMLElement>(BLANK)?.style.width).toBe('4em');
     expect(root.textContent).toBe('Deposit:  PART_NO_7');
+  });
+  it('keeps underscores that belong to a part number, wherever its value ends', () => {
+    for (const body of partNumbers) expect(print(body).root.textContent, body).toBe(parse(body.replace('>____<', '><')).body.textContent);
+  });
+  it('never takes a template\'s element for one of ours', () => {
+    expect(() => parseTemplate('<p data-qw="block">a</p>')).toThrow(/data-qw/);
+    for (const [name, body] of Object.entries(clash)) {
+      const { root, blocks, ours } = print(body);
+      expect([blocks.length, ours[1], root.querySelectorAll('[data-qw]').length], name).toEqual([1, LINE, 0]);
+    }
+    expect(printDocument('', 't')).not.toMatch(/\.(sigblock|sigkeep|sigline|accfor|printed|rule|brk)\b/);
+  });
+  // Real Chrome proves these work (browser.test.ts); this only notices them going missing in a run without it.
+  it('carries the CSS that keeps the block visible, whole and stampable', () => {
+    const css = parse(printDocument('', 't')).querySelector('style')?.textContent ?? '';
+    expect(css).toMatch(/^@layer \{\n/); // first, and without a name
+    const own = css.slice(0, css.indexOf('\n}')).split('\n');
+    const rule = (selector: string) => own.filter((l) => l.startsWith(`${selector} {`)).join();
+    expect(rule('[data-qw="block"], [data-qw="block"] *')).toMatch(/all: initial !important;.*display: block !important;.*font: 10pt\/1\.4 "Open Sans"/);
+    expect(rule('[data-qw="keep"]')).toContain('display: inline-block !important');
+    expect(rule('[data-qw="line"]')).toMatch(/white-space: nowrap !important;.*margin: 16pt 0 12pt !important/);
+    expect(rule('[data-qw="rule"]')).toMatch(/display: inline-block !important;.*border-bottom: 1px solid/);
   });
   it('escapes the customer\'s name, draws blanks in it, and leaves "Accepted for" out when there is none', () => {
     expect(print('<p>x</p>', { acceptedFor: 'A & B <script>x</script>' }).ours[0]).toBe('Accepted for A & B <script>x</script>');
@@ -70,7 +93,7 @@ describe('printDocument', () => {
     expect(doc).toMatch(/^<!doctype html>/i);
     expect(doc).toContain('size: Letter');
     expect(doc).toContain('0.6in');
-    expect(doc).toContain('<body><p>Hello</p><div class="sigblock">');
+    expect(doc).toContain('<body><p>Hello</p><div data-qw="block">');
   });
   it('escapes the title', () => {
     expect(doc).toContain('<title>Proposal &lt;15565&gt; &amp; &quot;Co&quot;</title>');
@@ -89,7 +112,7 @@ describe('printDocument', () => {
   });
   it('lets only very long words break anywhere, so a price stays whole', () => {
     const out = printDocument(`<table><tr><td>${'XJ9'.repeat(60)}</td><td>$9,999.00</td></tr></table>`, 't');
-    expect(out).toContain(`<span class="brk">${'XJ9'.repeat(60)}</span>`);
+    expect(out).toContain(`<span data-qw="brk">${'XJ9'.repeat(60)}</span>`);
     expect(out).toContain('<td>$9,999.00</td>');
   });
 });

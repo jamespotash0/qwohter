@@ -19,9 +19,6 @@ export const SETUP_ACTION_TOOLS: ToolDef[] = [
   action('remove_sample', 'Propose removing an uploaded sample.', { id: str('Sample id from list_samples') }, ['id']),
 ];
 
-/** The acceptance block's signature line, which signing finds and fills. */
-export const SIGNATURE_MARKER = /Signature:\s*_{4,}/;
-
 // Locked text prints in client PDFs: plain formatting only, so nothing in it can fetch, style or link.
 // The kit's terms are the source of truth for these values, so locked text names them instead of typing them.
 export const TERM_SLOTS = new Set(['terms.depositPct', 'terms.validityDays', 'terms.paymentTerms']);
@@ -45,7 +42,6 @@ export function lockedBlockErrors(name: string, html: string): string[] {
   if (!/^[a-z][a-z0-9_-]{0,39}$/.test(name)) return ['Block names are short, lowercase words, e.g. terms or acceptance.'];
   if (!html.trim()) return ['The block is empty.'];
   const errors = lockedMarkupErrors(html);
-  if (name === 'acceptance' && !SIGNATURE_MARKER.test(html)) errors.push('The acceptance block needs a signature line written as "Signature: ____" (at least four underscores).');
   return errors;
 }
 

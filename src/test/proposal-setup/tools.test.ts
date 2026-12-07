@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SETUP_ACTION_TOOLS, SETUP_READ_TOOLS, lockedBlockErrors, setupActionErrors } from '@shared/proposal-setup/tools.ts';
-import { setupUserContent } from '@shared/proposal-setup/prompt.ts';
+import { SETUP_SYSTEM, setupUserContent } from '@shared/proposal-setup/prompt.ts';
+
+describe('setup prompt', () => {
+  it('leaves the customer lines out of closing text and says Qwohter adds them', () => {
+    expect(SETUP_SYSTEM).toMatch(/Leave out the customer's signature, date, printed name and title lines/);
+    expect(SETUP_SYSTEM).toMatch(/Qwohter adds that block/);
+    expect(SETUP_SYSTEM).not.toMatch(/must include a signature line/);
+  });
+});
 
 describe('setup tools', () => {
   it('has the read and action tools, and every action requires a summary', () => {
@@ -9,10 +17,12 @@ describe('setup tools', () => {
     for (const t of SETUP_ACTION_TOOLS) expect(t.input_schema.required).toContain('summary');
   });
 
-  it('requires the signature marker on the acceptance block', () => {
-    expect(lockedBlockErrors('acceptance', '<p>Accepted by the client.</p>')).toEqual([expect.stringContaining('Signature: ____')]);
-    expect(lockedBlockErrors('acceptance', '<p>Signature: ___</p>')).toHaveLength(1);
+  it('does not need a signature line on the acceptance block, and still takes one', () => {
+    expect(lockedBlockErrors('acceptance', '<p>Accepted by the client.</p>')).toEqual([]);
+    expect(lockedBlockErrors('acceptance', '<p>Signature: ___</p>')).toEqual([]);
     expect(lockedBlockErrors('acceptance', '<p>Accepted.</p><p>Signature: ________ Date: ____</p>')).toEqual([]);
+    expect(lockedBlockErrors('acceptance', '<p onclick="x()">Accepted.</p>').length).toBeGreaterThan(0);
+    expect(lockedBlockErrors('acceptance', '  ')).toHaveLength(1);
     expect(lockedBlockErrors('terms', '<p>Net 30.</p>')).toEqual([]);
   });
 

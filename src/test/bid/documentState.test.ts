@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BLANK, printDocument } from '@shared/proposal-engine/print.ts';
 import {
   blockHint, buildRequest, isEditable, signedView, classifyBlock, docState, explainError, isBehind, localDate, needsRefresh, shouldAutoGenerate,
   type AutoInput, type SavedDocument,
@@ -83,7 +84,15 @@ describe('blocks', () => {
     expect(classifyBlock('items', 'whatever').kind).toBe('items');
     expect(blockHint(classifyBlock('pricing', ''))).toMatch(/prices change in the chat/i);
   });
-  it('finds the signature line', () => expect(classifyBlock('acceptance', 'Customer signature ______ Date ______').kind).toBe('signature'));
+  it('finds a closing with its own signature line in the printed page, where blanks are drawn', () => {
+    const kind = (html: string) => {
+      const block = new DOMParser().parseFromString(printDocument(`<section data-block="acceptance">${html}</section>`, 't'), 'text/html').querySelector('[data-block]')!;
+      return classifyBlock('acceptance', block.textContent ?? '', !!block.querySelector(BLANK)).kind;
+    };
+    expect(kind('<p>Customer signature: ______ Date: ______</p>')).toBe('signature');
+    expect(kind('<p>Your signature accepts these terms.</p>')).toBe('text');
+    expect(kind('<p>PO number: ______</p>')).toBe('text');
+  });
   it('flags prose holding amounts, labels plain text', () => {
     const b = classifyBlock('payment', 'The deposit is 40% ($40,711.46)');
     expect(b.amounts).toBe(true);
