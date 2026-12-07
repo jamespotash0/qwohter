@@ -135,8 +135,8 @@ Review of Task 3 showed that a model placing one slot per item and per price can
 
 **Interfaces (produces):**
 - `printDocument(body: string, title: string): string`: a complete HTML document with the print stylesheet (US Letter, 0.6in margins, repeating table headers, rows and the signature block never split, headings kept with what follows, page numbers).
-- **Code writes the customer's signature block; it never guesses whose line is whose.** `printDocument(body, title, { acceptedFor })`:
-  - The closing text has exactly one signature line and nothing on it or beside it names the seller: that line becomes the customer's, normalized in place (`Signature: ____ Date: ____`, one line of its own, no inherited text styles).
+- **Code writes the customer's signature block; it never guesses whose line is whose.** `printDocument(body, title, { acceptedFor, sellerNames })`:
+  - The closing text has exactly one signature line and its own label doesn't name the seller (customer words such as "Accepted by" are fine): that line becomes the customer's, normalized in place (`Signature: ____ Date: ____`, one line of its own, no inherited text styles).
   - Anything else (none, several, or one labelled Dealer, Contractor, Seller, Company or the dealer's name): the closing text prints as written, and code adds its own block after it: "Accepted for {customer}", signature, date, printed name.
   - Every other blank in the document is drawn as a rule instead of underscores, so it looks the same but can never be picked up as the place to sign.
   - The block code writes stays on one page with the line before it. Long terms above it may break normally.
