@@ -23,7 +23,7 @@ wrong.
 
 ## 2. Push the migrations
 
-Two pushes. **Push 1** is the proposal flow, Settings › Proposals and change orders.
+Two pushes. **Push 1** is the proposal flow, Knowledge › Proposal Style and change orders.
 **Push 2** is the back office (crews, shipments, receipts, site visits, project
 notes and progress) and goes later, on its own.
 

@@ -1,4 +1,4 @@
-/** Settings → Proposals: the dealer sets up their proposal style by talking to an assistant. Members see it read-only. */
+/** Knowledge → Proposal Style: the dealer sets up their proposal style by talking to an assistant. Members see it read-only. */
 
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,7 +34,7 @@ function kitGreeting(kit: ProposalKit, samples: KitSample[]): string {
   return lines.filter(Boolean).join('\n');
 }
 
-export function QuotingTab({ organizationId, canEdit }: { organizationId: string | undefined; canEdit: boolean }) {
+export function ProposalStyle({ organizationId, canEdit }: { organizationId: string | undefined; canEdit: boolean }) {
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ['proposal-kit', organizationId],
@@ -97,18 +97,18 @@ export function QuotingTab({ organizationId, canEdit }: { organizationId: string
 
   const header = (
     <div className="mb-4">
-      <h2 className="text-lg font-medium text-[var(--content-header-text)]">Proposals</h2>
+      <h2 className="text-lg font-medium text-[var(--content-header-text)]">Proposal Style</h2>
       <p className="text-sm text-[var(--content-muted-text)]">How your proposals are written: their layout, wording, locked text and terms.</p>
     </div>
   );
 
   if (error) return <div>{header}<p className="text-sm text-red-600">Could not load your proposal style: {(error as Error).message}</p></div>;
   if (isLoading || !data) return <div>{header}<p className="text-sm text-[var(--content-muted-text)]">Loading…</p></div>;
-  if (!canEdit) return <div>{header}<KitView kit={data.kit} samples={samples} /></div>;
+  if (!canEdit) return <div className="min-h-0 flex-1 overflow-y-auto">{header}<KitView kit={data.kit} samples={samples} /></div>;
 
   const greeting: Turn = { id: -1, role: 'assistant', content: kitGreeting(data.kit, samples), actions: [] };
   return (
-    <div className="flex h-[calc(100dvh-var(--shell-top)-5.5rem)] min-h-[480px] flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {header}
       {greeting.content !== EMPTY_GREETING && (
         <details className="mb-3 text-sm">

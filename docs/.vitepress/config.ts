@@ -34,6 +34,7 @@ export default defineConfig({
           { text: 'Contacts', link: '/features/CONTACTS' },
           { text: 'Billing & Subscriptions', link: '/features/BILLING' },
           { text: 'Notifications', link: '/features/NOTIFICATIONS' },
+          { text: 'Knowledge', link: '/features/KNOWLEDGE' },
           { text: 'Settings', link: '/features/SETTINGS' },
           { text: 'Admin Panel', link: '/features/ADMIN' },
           { text: 'Google Integration', link: '/features/GOOGLE_INTEGRATION' },

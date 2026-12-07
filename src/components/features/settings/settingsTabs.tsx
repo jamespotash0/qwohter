@@ -7,7 +7,7 @@
  */
 
 import { useMemo, type ReactNode } from "react";
-import { FileText, User as UserIcon, Users } from "lucide-react";
+import { User as UserIcon, Users } from "lucide-react";
 import { useUser } from "@/auth";
 import { useCurrentOrganization } from "@/hooks/queries/useOrganization";
 import { canAccessSettingsTab } from "@/utils/permissions";
@@ -29,12 +29,10 @@ export interface SettingsGroup {
 
 const GROUP_MY_ACCOUNT = "My Account";
 const GROUP_ORGANIZATION = "Organization";
-const GROUP_QUOTING = "Quoting";
 
 export const SETTINGS_GROUP_ICONS: Record<string, ReactNode> = {
   [GROUP_MY_ACCOUNT]: <UserIcon className="w-4 h-4" />,
   [GROUP_ORGANIZATION]: <Users className="w-4 h-4" />,
-  [GROUP_QUOTING]: <FileText className="w-4 h-4" />,
 };
 
 const ALL_TABS: SettingsTab[] = [
@@ -49,8 +47,6 @@ const ALL_TABS: SettingsTab[] = [
   { id: "integrations", label: "Integrations", group: GROUP_ORGANIZATION, requiresPermission: "organization", requiresSubscription: true },
   { id: "payments", label: "Payments", group: GROUP_ORGANIZATION, requiresPermission: "payments", requiresSubscription: true },
   { id: "billing", label: "Plan & Billing", group: GROUP_ORGANIZATION, requiresPermission: "billing" },
-  // Everyone sees the saved style; only Owner/Admin get the assistant (proposal_kits RLS).
-  { id: "proposals", label: "Proposals", group: GROUP_QUOTING, requiresSubscription: true },
 ];
 
 /** The tabs this user can actually reach, in display order */
@@ -79,7 +75,7 @@ export function useSettingsGroups(): SettingsGroup[] {
   const tabs = useAvailableSettingsTabs();
 
   return useMemo(() => {
-    const order = [GROUP_MY_ACCOUNT, GROUP_ORGANIZATION, GROUP_QUOTING];
+    const order = [GROUP_MY_ACCOUNT, GROUP_ORGANIZATION];
     return order
       .map((label) => ({
         label,

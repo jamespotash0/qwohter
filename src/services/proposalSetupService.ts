@@ -1,4 +1,4 @@
-/** Settings → Proposals: the org's proposal kit, its samples, one assistant turn, and confirmed writes. */
+/** Knowledge → Proposal Style: the org's proposal kit, its samples, one assistant turn, and confirmed writes. */
 
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
@@ -67,7 +67,7 @@ async function saveKit(orgId: string, patch: { rules_md?: string; locked_blocks?
 }
 
 type SetupResult = ActionResult & { message: string };
-const STYLE = { href: '/settings?tab=proposals', label: 'Proposal style' };
+const STYLE = { href: '/knowledge', label: 'Proposal style' };
 const num = (n: number | undefined, unit: string) => (n === undefined ? null : `${n}${unit}`);
 
 /** Runs a confirmed card and logs it. params may carry the dealer's edits (e.g. edited rules). */
