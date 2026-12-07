@@ -15,7 +15,7 @@ const text = (v = view, t = TEMPLATE) => visibleText(renderQuote(t, v, LOCKED));
 describe('expanding a quote template', () => {
   it('writes every item and every price row, in order, with code\'s labels', () => {
     expect(errors(TEMPLATE)).toEqual([]);
-    expect(text()).toBe('Thank you for the opportunity. Product Qty Price Oak door Tag D-1 1 $1,300.00 Steel frame 1 $1,300.00 '
+    expect(text()).toBe('Thank you for the opportunity. Item Qty Price Oak door Tag D-1 1 $1,300.00 Steel frame 1 $1,300.00 '
       + 'Base bid $2,600.00 Installation $500.00 Subtotal $3,100.00 Tax $260.00 Total $3,360.00 Terms');
   });
 
@@ -29,7 +29,7 @@ describe('expanding a quote template', () => {
   it('has no subtotal or tax row without tax, and no price column when products are one total', () => {
     const folded = quoteView([A, line('t', 'v1', { description: 'Sales tax', partNumber: null, category: 'tax' })]);
     expect(folded.pricing.itemPrices).toBe('');
-    expect(text(folded)).toBe('Thank you for the opportunity. Product Qty Oak door Tag D-1 1 Base bid $2,300.00 Total $2,300.00 Terms');
+    expect(text(folded)).toBe('Thank you for the opportunity. Item Qty Oak door Tag D-1 1 Base bid $2,300.00 Total $2,300.00 Terms');
   });
 
   it('leaves the products block out when there are none', () => {
@@ -83,7 +83,7 @@ describe('repeats', () => {
     ['two of one', PRICING, PRICING + PRICING.replace('"pricing"', '"more"'), /exactly one/],
     ['a repeat in a repeat', '{{item.quantity}}', '<div data-each="pricing">{{row.label}}{{row.amount}}</div>', /nest|exactly one/],
     ['data-if on the repeated element', 'data-each="items"', 'data-each="items" data-if="item.tag"', /data-if/],
-    ['data-if around a repeat', '<section data-block="pricing">', '<section data-block="pricing" data-if="terms.depositPct">', /data-if/],
+    ['data-if around a repeat', '<section data-block="pricing">', '<section data-block="pricing" data-if="terms.summary">', /data-if/],
     ['data-if around the name', '<td>{{item.name}} ', '<td><b data-if="item.tag">{{item.name}}</b> ', /item\.name/],
     ['the name twice', '{{item.name}}', '{{item.name}} {{item.name}}', /item\.name/],
     ['no amount', '{{row.amount}}', '', /row\.amount/],
@@ -92,30 +92,158 @@ describe('repeats', () => {
     ['a repeated column', '<tr data-each="items"><td>', '<tr><td data-each="items">', /data-each/],
     ['a repeat in a heading that prints on every page', ITEMS, ITEMS.replace('<tbody><tr data-each', '<tfoot><tr data-each').replace('</tbody>', '</tfoot>'), /thead|tfoot/],
     ['a cell that comes and goes by item', '<td>{{item.quantity}}</td>', '<td data-if="item.tag">{{item.tag}}</td>', /cell/],
-    ['columns that don\'t line up', '<th data-if="pricing.itemPrices">Price</th>', '', /columns/],
+    ['a heading that goes with something else', '<th data-if="pricing.itemPrices">', '<th data-if="company.fax">', /heading/],
+    ['a heading emptied by something else', '<th>{{label.quantity}}</th>', '<th><span data-if="company.fax">{{label.quantity}}</span></th>', /heading/],
+    ['a heading row that comes and goes', '<thead>', '<thead data-if="company.fax">', /heading/],
+    ['columns that don\'t line up', '<th data-if="pricing.itemPrices">{{label.price}}</th>', '', /columns/],
     ['the repeat as its own block', ITEMS, '<div data-block="items" data-each="items">{{item.name}}</div>', /inside/],
     ['the block under another name', 'data-block="pricing"', 'data-block="totals"', /pricing/],
   ])('refuses %s', (_, a, b, why) => refused(swap(a, b), why));
 
-  it.each(['{{items.a.price}}', '{{pricing.sections.products.total}}', '{{pricing.subtotal}}', '{{pricing.tax}}', '{{pricing.rows}}', '{{item.name}}', '{{row.amount}}', '{{constructor.name}}', '{{misc.x.value}}', '{{info.estimatedDueDate}}'])(
+  it.each(['{{items.a.price}}', '{{pricing.sections.products.total}}', '{{pricing.subtotal}}', '{{pricing.tax}}', '{{pricing.rows}}', '{{item.name}}', '{{row.amount}}', '{{constructor.name}}', '{{misc.x.value}}', '{{info.estimatedDueDate}}', '{{pricing.total}}', '{{pricing.itemPrices}}', '{{terms.depositAmount}}',
+    '{{terms.balanceAmount}}', '{{terms.depositPct}}', '{{terms.validityDays}}', '{{terms.paymentTerms}}', '{{proposal.validUntil}}', '{{itemCount.words}}', '{{label.price}}'])(
     'refuses %s in prose', (slot) => refused(swap('Thank you', `${slot} Thank you`), /not a slot|only inside/));
-  it('allows the total in prose', () => expect(errors(swap('Thank you', 'Our price is {{pricing.total}}. Thank you'))).toEqual([]));
+});
+
+describe('the words beside an amount', () => {
+  const five = quoteView([line('a', 'v1', { description: 'Oak door', quantity: 5 })]);
+  const why = (a: string, b: string) => validateQuote(swap(a, b), five, LOCKED).join('\n');
+  it.each([
+    ['"Unit price" over a line total', '{{label.price}}', 'Unit price', /heading/i],
+    ['a typed word beside a code heading', '{{label.price}}', 'Unit {{label.price}}', /heading/i],
+    ['"Unit price" typed in the row', '{{item.price}}</td>', 'Unit price {{item.price}}</td>', /item\.price.*alone/],
+    ['a price per unit', '{{item.price}}</td>', '{{item.price}}/{{item.unit}}</td>', /item\.price.*alone/],
+    ['a price times a quantity', '{{item.price}}</td>', '{{item.price}} × {{item.quantity}}</td>', /alone/],
+    ['a claim in the product cell', '<td>{{item.name}} ', '<td>{{item.name}} <b>price each</b> ', /price/],
+    ['a price with a unit beside it', '{{item.price}}</td>', '{{item.price}} <span data-if="item.unit">{{item.unit}}</span></td>', /item\.price.*alone/],
+    ['the price twice', '{{item.price}}</td>', '{{item.price}} {{item.price}}</td>', /item\.price.*alone/],
+    ['the unit in a cell of its own', '<th>{{label.quantity}}</th>', '<th>{{label.quantity}}</th><th></th>', /heading row has/],
+    ['headings over each other\'s columns', '<th>{{label.item}}</th><th>{{label.quantity}}</th>', '<th>{{label.quantity}}</th><th>{{label.item}}</th>', /not over/],
+    ['a heading that stays when its column goes', '<th data-if="pricing.itemPrices">', '<th>', /same data-if/],
+    ['a wide heading', '<th>{{label.quantity}}</th>', '<th colspan="2">{{label.quantity}}</th>', /colspan/],
+    ['a second heading row', '</tr></thead>', '</tr><tr><th></th><th></th><th></th></tr></thead>', /one heading row/],
+    ['headings in a table of their own', '<section data-block="items">', '<section data-block="items"><table><tr><th>{{label.price}}</th><th>{{label.item}}</th></tr></table>', /same table/],
+    ['the unit away from its quantity', '<span data-if="item.tag">', '<span data-if="item.unit">{{item.unit}}</span><span data-if="item.tag">', /item\.unit/],
+    ['swapped headings', '<th>{{label.quantity}}</th><th data-if="pricing.itemPrices">{{label.price}}</th>', '<th>{{label.price}}</th><th data-if="pricing.itemPrices">{{label.quantity}}</th>', /heading/i],
+    ['the job\'s total in a product row', '{{item.price}}</td>', '{{pricing.total}}</td>', /pricing\.total/],
+    ['another document value in a product row', '<td>{{item.name}} ', '<td>{{item.name}} {{proposal.number}} ', /proposal\.number/],
+    ['a typed heading on the price table', '<section data-block="pricing"><table>', '<section data-block="pricing"><table><thead><tr><th>Item</th><th>Per month</th></tr></thead>', /heading/i],
+    ['"Total" beside the balance', '<p data-if="terms.summary">{{terms.summary}}</p>', '<p data-if="terms.summary">Total: {{terms.summary}}</p>', /terms\.summary.*alone/],
+    ['a filter that makes money months', '{{item.price}}</td>', '{{item.price|count:month}}</td>', /filter/],
+    ['a filter in prose', 'Thank you', '{{company.name|a}} Thank you', /filter/],
+    ['"Unit prices" above the table', '<section data-block="items">', '<section data-block="items"><h2>Unit prices</h2>', /price/i],
+  ])('can\'t be %s', (_, a, b, want) => expect(why(a, b)).toMatch(want));
+
+  it('can\'t lose the price column to some other value', () => {
+    const t = TEMPLATE.replace('<th data-if="pricing.itemPrices">', '<th data-if="company.fax">').replace('<td data-if="pricing.itemPrices">{{item.price}}</td>', '<td data-if="company.fax"><span data-if="item.price">{{item.price}}</span></td>');
+    refused(t, /only the price column/);
+  });
+  it('keeps a unit in the quantity\'s cell', () => {
+    refused(TEMPLATE.replace('<th>{{label.quantity}}</th>', '<th>{{label.quantity}}</th><th></th>').replace('<td>{{item.quantity}}</td>', '<td>{{item.quantity}}</td><td><span data-if="item.unit">{{item.unit}}</span></td>'), /item\.unit/);
+  });
+  it('lets a price table use code\'s headings', () => {
+    const t = swap('<section data-block="pricing"><table>', '<section data-block="pricing"><h2>Pricing</h2><table><thead><tr><th>{{label.description}}</th><th>{{label.amount}}</th></tr></thead>');
+    expect(errors(t)).toEqual([]);
+    expect(text(view, t)).toContain('Pricing Description Amount Base bid $2,600.00');
+  });
+  it('lets a row name its maker, part, tag and options, with the unit beside the quantity', () => {
+    const t = swap('<td>{{item.name}} ', '<td>{{item.name}} <span data-if="item.manufacturer"><br>Manufacturer: {{item.manufacturer}}</span><span data-if="item.model">Part no. {{item.model}}</span><span data-if="item.options"><br>Options: {{item.options}}</span> ')
+      .replace('<td>{{item.quantity}}</td>', '<td>{{item.quantity}} <span data-if="item.unit">{{item.unit}}</span></td>');
+    expect(errors(t)).toEqual([]);
+  });
+});
+
+describe('the terms sentence', () => {
+  const summary = (terms: object) => quoteView([A], [markup(30)], terms).terms.summary;
+  it('is written by code from what is set', () => {
+    expect(summary({ depositPct: 50, validityDays: 30, paymentTerms: 'Net 30.' })).toBe('The deposit is 50% ($650.00) and the balance is $650.00; payment terms: Net 30. This proposal is valid for 30 days, until Jan 5, 2027.');
+    expect(summary({ paymentTerms: 'Net 30' })).toBe('Payment terms: Net 30.');
+    expect(summary({ validityDays: 1 })).toBe('This proposal is valid for 1 day, until Dec 7, 2026.');
+    expect(summary({ depositPct: 100 })).toBe('The deposit is 100% ($1,300.00).');
+    expect(summary({ depositPct: 0 })).toBe('');
+    expect(summary({})).toBe('');
+  });
+  it('shows once, or not at all', () => {
+    expect(text(quoteView([A], [markup(30)], { depositPct: 50 }))).toContain('The deposit is 50% ($650.00) and the balance is $650.00. Terms');
+    expect(text()).not.toContain('deposit');
+    refused(swap('{{terms.summary}}</p>', '{{terms.summary}}</p><p data-if="terms.summary">{{terms.summary}}</p>'), /once/);
+  });
 });
 
 describe('values that may be empty', () => {
   it('must sit inside a matching data-if', () => {
-    refused(swap('<p data-if="terms.depositPct">', '<p>'), /terms\.depositPct.*data-if/);
+    refused(swap('<p data-if="terms.summary">', '<p>'), /terms\.summary.*data-if/);
     refused(swap('<span data-if="item.tag">Tag {{item.tag}}</span>', 'Tag {{item.tag}}'), /item\.tag.*data-if/);
-    refused(swap('<p data-if="terms.depositPct">', '<p data-if="terms.paymentTerms">'), /data-if/);
-  });
-  it('shows or leaves out the whole phrase', () => {
-    expect(text(quoteView([A], [markup(30)], { depositPct: 50 }))).toContain('A deposit of 50% ($650.00) is due.');
-    expect(text()).not.toContain('deposit');
+    refused(swap('<p data-if="terms.summary">', '<p data-if="info.clientName">'), /data-if/);
   });
   it('refuses an unknown condition and hidden closing text', () => {
-    refused(swap('data-if="terms.depositPct"', 'data-if="terms.x"'), /terms\.x/);
-    refused(swap('<section data-block="closing">', '<section data-block="closing" data-if="terms.depositPct">'), /block:terms/);
+    refused(swap('data-if="terms.summary"', 'data-if="terms.x"'), /terms\.x/);
+    refused(swap('<section data-block="closing">', '<section data-block="closing" data-if="terms.summary">'), /block:terms/);
   });
+
+  const C = line('c', 'v1', { description: 'Plain panel', manufacturer: null, partNumber: null });
+  it('leaves no blank line, however the breaks were written', () => {
+    const t = swap('<td>{{item.name}} <span data-if="item.tag">Tag {{item.tag}}</span></td>',
+      '<td><b>{{item.name}}</b>\n<br><span data-if="item.manufacturer">{{item.manufacturer}}</span>\n<br><span><i data-if="item.options">{{item.options}}</i></span>\n<br><span data-if="item.tag">Tag {{item.tag}}</span><p><span data-if="item.model">{{item.model}}</span></p></td>');
+    expect(errors(t)).toEqual([]);
+    const html = renderQuote(t, quoteView([C, line('d', 'v1', { description: 'Full', options: ['Red'], manufacturer: null, partNumber: null, tag: 'T' })]), LOCKED);
+    expect(html).toContain('<td><b><span class="f">Plain panel</span></b></td>');
+    expect(html.replace(/\s+/g, ' ')).toContain('<span class="f">Full</span></b> <br><span><i><span class="f">Red</span></i></span> <br><span>Tag <span class="f">T</span></span></td>');
+  });
+  it('leaves no heading over nothing', () => {
+    const t = swap('<section data-block="closing">', '<section data-block="payment"><h2>Payment</h2><p data-if="terms.summary">{{terms.summary}}</p></section><section data-block="closing">').replace('<p data-if="terms.summary">{{terms.summary}}</p>{{block', '{{block');
+    expect(errors(t)).toEqual([]);
+    expect(text(view, t)).not.toContain('Payment');
+    expect(text(quoteView([A], [markup(30)], { paymentTerms: 'Net 30' }), t)).toContain('Payment Payment terms: Net 30.');
+  });
+});
+
+describe('alignment', () => {
+  it('puts numbers and their headings on the same side, whatever the template says', () => {
+    const t = swap('<td>{{item.quantity}}</td>', '<td align="center" style="text-align:left">{{item.quantity}}</td>');
+    const html = renderQuote(t, view, LOCKED);
+    const right = 'style="text-align:right !important"';
+    expect(html).toContain(`<th ${right}><span class="f">Qty</span></th><th ${right}><span class="f">Price</span></th>`);
+    expect(html).toContain('<td style="text-align:left;text-align:right !important"><span class="f">1</span></td>');
+    expect(html).toContain(`<td ${right}><span class="f">$3,360.00</span></td>`);
+    expect(html).toContain('<th style="text-align:left !important"><span class="f">Item</span></th>');
+  });
+});
+
+describe('banners', () => {
+  const band = (attrs: string, inner = '<h1>Proposal</h1><p>{{company.name}}</p>') => swap('<header data-block="intro">', `<header data-block="top" ${attrs}>${inner}</header><header data-block="intro">`);
+  it('gets its colours from code, over anything the template says', () => {
+    const t = band('data-band="#123456"', '<img src="{{company.logo}}"><h1 class="x">Proposal</h1>').replace('td{padding:4px}', '.x{color:#222}.f{color:#333}span{color:#222}');
+    expect(errors(t)).toEqual([]);
+    const html = renderQuote(t, view, LOCKED);
+    expect(html).toContain('<header data-block="top" data-band="#123456">');
+    expect(html).toContain('[data-band],[data-band] *{color:#fff !important;background:transparent !important}');
+    expect(html).toContain('[data-band="#123456"]{background:#123456 !important}');
+    // Its white edge stays inside its cell, or it would cover the words beside it.
+    expect(html).toMatch(/\[data-band\] img\{background:#fff !important;[^}]*box-sizing:border-box !important;max-width:100% !important;min-width:48px !important/);
+    expect(renderQuote(TEMPLATE, view, LOCKED)).not.toContain('data-band');
+  });
+  it.each([
+    ['too light for white text', band('data-band="#6f7f8f"'), /4\.5/], ['not a plain colour', band('data-band="red"'), /rrggbb/], ['a colour that closes the style', band('data-band="#12345}"'), /rrggbb/],
+    ['not at the top level', band('', '<div data-band="#123456">x</div>'), /top-level/], ['one in another', band('data-band="#123456"', '<div data-band="#123456">x</div>'), /top-level/],
+    ['around locked text', swap('<section data-block="closing">', '<section data-block="closing" data-band="#123456">'), /band/], ['around a repeat', swap('<section data-block="pricing">', '<section data-block="pricing" data-band="#123456">'), /band/],
+  ])('is refused when %s', (_, t, want) => refused(t, want));
+  it('can\'t be overruled: !important is never the template\'s', () => {
+    const t = TEMPLATE.replace('td{padding:4px}', 'td{color:#222 !important}');
+    refused(t, /CSS/);
+    expect(cleanTemplate(t)).toContain('td{color:#222}');
+    refused(swap('<p>Thank', '<p style="color:#222!important">Thank'), /CSS/);
+  });
+});
+
+describe('claims in prose', () => {
+  const say = (words: string) => swap('Thank you for the opportunity.', words);
+  it.each([
+    'Installation is by others.', 'Prices do not include sales tax.', 'Taxes are extra.', 'Freight to the site.', 'Shipping is on us.', 'Delivery at no charge.', 'A special discount.', 'Installation is free.', 'Everything is included.',
+    'Electrical work is excluded.', 'Painting by owner.', 'A complimentary visit.', 'At no additional cost.', 'Total before tax', 'No deposit needed.', 'The balance is due later.', 'Fees are waived.', 'Done in a few weeks.', 'For many years.', 'A monthly visit.', 'Same-day service.',
+    'Priced per unit.', 'in<b>clu</b>ded', 'TAX-EXEMPT',
+  ])('refuses "%s"', (words) => refused(say(words), /prose|number/i));
+  it.each(['We will furnish and install the products below.', 'Please feel free to call us.', 'Quality products, freely chosen.', 'We look forward to working with you today.', 'Pricing', 'Taxonomy'])('allows "%s"', (words) => expect(errors(say(words))).toEqual([]));
 });
 
 describe('styles', () => {
@@ -145,8 +273,8 @@ describe('numbers in prose', () => {
   const say = (words: string) => swap('Thank you for the opportunity.', words);
   it.each([
     'Our price is one thousand four hundred dollars.', 'A two-year warranty.', 'Valid ninety days.', 'Half is due now.', 'A quarter up front.', 'Ten percent off.', 'Dozens of doors.', 'Within one year.', 'In one business day.',
-    'One dollar.', 'One unit.', 'A <b>thi</b>rty day term.', '&#53; doors', '&#x35; doors', '５ doors', 'Ⅳ doors', '½ off', '④', 'th<span data-if="company.fax">{{company.fax}}</span>irty days', 'FIFTY',
-  ])('refuses "%s"', (words) => refused(say(words), /number/i));
+    'One dollar.', 'One unit.', 'A <b>thi</b>rty day term.', '&#53; doors', '&#x35; doors', '５ doors', 'Ⅳ doors', '½ off', '④', 'th<span data-if="company.fax">{{company.fax}}</span>irty days', 'FIFTY', 'zero deposit', 'a couple of weeks', 'one full calendar year', 'XII months', 'Phase II', 'nil',
+  ])('refuses "%s"', (words) => refused(say(words), /number|prose/i));
   it('refuses them in the logo\'s text', () => refused(swap('alt="{{company.name}}"', 'alt="Fifty off"'), /number/i));
   it.each(['One team handles it all.', 'We are the one to call.', 'Someone will attend.', 'Our tenured crew.', 'We often work weekends.', 'Terms & Conditions, R&D &amp; more.'])('allows "%s"', (words) => expect(errors(say(words))).toEqual([]));
 });

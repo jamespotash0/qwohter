@@ -1,5 +1,8 @@
 // Shared types for the proposal engine.
 
+/** Where dealers edit the kit, as messages name it. */
+export const STYLE_PAGE = 'Knowledge → Proposal Style';
+
 /** Locked blocks by name: legal text the model places but never writes. */
 export type Locked = Record<string, string>;
 /** This proposal's own copy of locked blocks, changed on a user's request; the kit's text is untouched. */
@@ -130,7 +133,9 @@ export interface ProposalView {
   items: Record<string, ItemView>;
   itemCount: { words: string };
   /** From the kit's default terms; '' where unset or for wall proposals. */
-  terms: { depositPct: string; depositAmount: string; balanceAmount: string; validityDays: string; paymentTerms: string };
+  terms: { depositPct: string; depositAmount: string; balanceAmount: string; validityDays: string; paymentTerms: string;
+    /** Quote views only: the deposit, balance, payment terms and validity as code words them. */
+    summary?: string };
   pricing: { subtotal: string; tax: string; total: string; sections: Record<string, { name: string; total: string }>; sectionOrder: string[];
     /** Quote views only: the price table as it prints, and 'yes' when products are priced one by one ('' when as one total). */
     rows?: PriceRow[]; itemPrices?: string };

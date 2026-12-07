@@ -80,6 +80,12 @@ when a newer price was applied while the document was written, and asking again 
   price row (`data-each="pricing"`, `{{row.label}}`, `{{row.amount}}`); code in `repeat.ts` writes every row and label,
   marking price rows `data-kind="section|subtotal|tax|total"`. `data-if="<path>"` leaves an element out when its value is
   empty. Blocks `items` and `pricing` always exist. Legacy templates keep one block per item (`validate.ts`).
+- **Words beside amounts (quote only):** code's too. Table headings are `{{label.*}}` slots, each over its own value
+  (`quote-amounts.ts`); a price stands alone in its cell; deposit, balance, payment terms and validity appear only as
+  `{{terms.summary}}`, worded in `quote-view.ts`. Slots take no filters. Prose may not mention tax, freight, discounts,
+  what is free, included or by others, or units of time, because those can change without a model call.
+- **Banners (quote only):** `data-band="#rrggbb"` on a top-level element. Code checks white text reaches 4.5:1 and writes
+  the colours with `!important`, which a template's own CSS can't use.
 - **Checks (quote only):** `quote-validate.ts` refuses markup it can't read exactly, typed numbers in digits or words, and
   any template whose rendered page doesn't show every product and price row once and in order. `quote-css.ts` allows a
   short list of CSS (dark text, light backgrounds, no positioning) and drops the rest; attempts to hide text are refused.

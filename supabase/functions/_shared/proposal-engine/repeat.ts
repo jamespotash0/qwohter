@@ -1,5 +1,6 @@
 // The quote template language: a strict parser, and code that writes every item and price row.
-// data-each="items" | "pricing" repeats its element; data-if="<path>" leaves its element out when the value is ''.
+// data-each="items" | "pricing" repeats its element; data-if="<path>" leaves its element out when the value is '';
+// data-band="#rrggbb" makes a top-level element a dark banner, in colours only code can write.
 // Anything a browser might read differently from this parser is refused, never guessed at.
 import { BLOCK_REF, SLOT, fillSlot, render } from './slots.ts';
 import type { Locked, ProposalView } from './types.ts';
@@ -23,7 +24,7 @@ const ONLY: Record<string, string[]> = {
   table: ['thead', 'tbody', 'tfoot', 'colgroup', 'tr'], thead: ['tr'], tbody: ['tr'], tfoot: ['tr'], colgroup: ['col'], tr: ['td', 'th'], ul: ['li'], ol: ['li'],
 };
 const PLAIN = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'table', 'ul', 'ol', 'style']);
-const ATTRS = new Set(['class', 'style', 'data-block', 'data-each', 'data-if', 'colspan', 'align', 'valign', 'width', 'height']);
+const ATTRS = new Set(['class', 'style', 'data-block', 'data-each', 'data-if', 'data-band', 'colspan', 'align', 'valign', 'width', 'height']);
 
 const ATTR = /\s+([a-zA-Z-]+)\s*=\s*("[^"<>]*"|'[^'<>]*')/g;
 const TOKEN = /<(style)((?:\s+[a-zA-Z-]+\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*>([^<]*)<\/style>|<\/([a-zA-Z][a-zA-Z0-9]*)\s*>|<([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*(\/?)>|([^<]+)/gy;
@@ -37,7 +38,7 @@ function readAttrs(tag: string, source: string): [string, string][] {
     if (out.some(([a]) => a === name)) throw new TemplateError(`<${tag}> has ${name} twice.`);
     // patch.ts finds blocks by this exact spelling.
     if (name.startsWith('data-') && quoted![0] !== '"') throw new TemplateError(`Write ${name} with double quotes.`);
-    if (/data-(?:block|each|if|kind)/i.test(value)) throw new TemplateError(`${name} on <${tag}> may not contain "data-each" or other template attributes.`);
+    if (/data-(?:block|each|if|kind|band)/i.test(value)) throw new TemplateError(`${name} on <${tag}> may not contain "data-each" or other template attributes.`);
     out.push([name, value]);
   }
   return out;
@@ -96,21 +97,59 @@ export function walk(nodes: TplNode[], visit: (n: TplNode, around: El[]) => void
   }
 }
 
+/** Headings beside amounts. "Price", never "Unit price": item.price is the whole line. */
+export const LABELS = { item: 'Item', quantity: 'Qty', price: 'Price', manufacturer: 'Manufacturer', model: 'Part no.', tag: 'Tag', description: 'Description', amount: 'Amount' };
+const NUMERIC = /\{\{\s*(?:label\.(?:quantity|price|amount)|item\.(?:quantity|price)|row\.amount)\b/;
+
+const source = (nodes: TplNode[]): string => nodes.map((n) => (isEl(n) ? source(n.children) : n)).join('');
+const hasCondition = (el: El): boolean => el.children.some((c) => isEl(c) && (attr(c, 'data-if') !== undefined || hasCondition(c)));
+const isBare = (html: string) => !/<(?:img|hr)\b/.test(html) && !visibleText(html);
+
+/** Numbers and their headings share a side; !important because the print stylesheet sets one for every cell. */
+function alignment(el: El): string {
+  if (el.tag !== 'td' && el.tag !== 'th') return '';
+  const inside = source(el.children);
+  return NUMERIC.test(inside) ? 'text-align:right !important' : /\{\{\s*label\./.test(inside) ? 'text-align:left !important' : '';
+}
+
+/** Only code may write !important, so no rule or child colour of the template's can make a banner unreadable. */
+const bandCss = (colours: string[]) => `<style>[data-band]{padding:12px 16px}[data-band],[data-band] *{color:#fff !important;background:transparent !important}${
+  colours.map((c) => `[data-band="${c}"]{background:${c} !important}`).join('')}[data-band] img{background:#fff !important;padding:6px !important;box-sizing:border-box !important;max-width:100% !important;min-width:48px !important;object-fit:contain}</style>\n`;
+
 const PART = new RegExp(`${BLOCK_REF.source}|${SLOT.source}`, 'g');
 
 /** The whole document. One pass: a value is written out escaped and never read again as markup or a slot. */
 export function renderQuote(template: string, view: ProposalView, locked: Locked): string {
   const write = (nodes: TplNode[], scope: object): string => nodes.map((n) => (isEl(n) ? element(n, scope) : text(n, scope))).join('');
-  const text = (t: string, scope: object) => t.replace(PART, (_, block?: string, path?: string, filter?: string) =>
-    (block ? render(locked[block] ?? '', view, {}) : fillSlot(scope, path!, filter, false)));
+  const base = { ...view, label: LABELS };
+  const text = (t: string, scope: object) => t.replace(PART, (_, block?: string, path?: string) =>
+    (block ? render(locked[block] ?? '', view, {}) : fillSlot(scope, path!, undefined, false)));
   const tagged = (el: El, scope: object, extra = ''): string => {
-    const attrs = el.attrs.filter(([a]) => a !== 'data-each' && a !== 'data-if')
-      .map(([a, v]) => [a, v.replace(SLOT, (_, path: string, filter?: string) => fillSlot(scope, path, filter, true))] as const);
+    const align = alignment(el);
+    const attrs = el.attrs.filter(([a]) => a !== 'data-each' && a !== 'data-if' && !(align && a === 'align'))
+      .map(([a, v]): [string, string] => [a, v.replace(SLOT, (_, path: string) => fillSlot(scope, path, undefined, true))]);
+    if (align) {
+      const style = attrs.find(([a]) => a === 'style');
+      if (style) style[1] = `${style[1].replace(/;\s*$/, '')};${align}`; else attrs.push(['style', align]);
+    }
     // No logo: no <img>, rather than a broken one.
     if (el.tag === 'img' && !attrs.find(([a]) => a === 'src')?.[1]) return '';
     const q = (v: string) => (v.includes('"') ? `'${v}'` : `"${v}"`);
     const open = `<${el.tag}${attrs.map(([a, v]) => ` ${a}=${q(v)}`).join('')}${extra}>`;
-    return VOID.has(el.tag) ? open : `${open}${el.tag === 'style' ? el.children[0] : write(el.children, scope)}</${el.tag}>`;
+    if (VOID.has(el.tag)) return open;
+    if (el.tag === 'style') return `${open}${el.children[0]}</style>`;
+    const inner = tidy(el, write(el.children, scope));
+    return inner === null ? '' : `${open}${inner}</${el.tag}>`;
+  };
+  /** What empty values leave behind goes too: their line breaks, the elements that held only them, a heading over nothing. */
+  const tidy = (el: El, html: string): string | null => {
+    const inline = INLINE.has(el.tag);
+    const out = html.replace(/<br>(?:\s*<br>)+/g, '<br>');
+    if (inline) return hasCondition(el) && isBare(out) ? null : out;
+    const body = out.replace(/^(?:\s*<br>)+\s*|\s*(?:<br>\s*)+$/g, '');
+    if (/^(?:p|div|li|ul|ol|h[1-6]|blockquote)$/.test(el.tag) && hasCondition(el) && isBare(body)) return null;
+    if (el.tag === 'section' && !attr(el, 'data-band') && hasCondition(el) && isBare(body.replace(/<(h[2-6])\b[^>]*>[\s\S]*?<\/\1>/g, ''))) return null;
+    return body;
   };
   const element = (el: El, scope: object): string => {
     const condition = attr(el, 'data-if');
@@ -118,11 +157,13 @@ export function renderQuote(template: string, view: ProposalView, locked: Locked
     // Headings over an empty list would promise products.
     if (attr(el, 'data-block') === 'items' && !view.itemOrder.length) return '';
     const each = attr(el, 'data-each');
-    if (each === 'items') return view.itemOrder.map((id) => tagged(el, { ...view, item: view.items[id] })).join('\n');
-    if (each === 'pricing') return (view.pricing.rows ?? []).map((row) => tagged(el, { ...view, row }, ` data-kind="${row.kind}"`)).join('\n');
+    if (each === 'items') return view.itemOrder.map((id) => tagged(el, { ...base, item: view.items[id] })).join('\n');
+    if (each === 'pricing') return (view.pricing.rows ?? []).map((row) => tagged(el, { ...base, row }, ` data-kind="${row.kind}"`)).join('\n');
     return tagged(el, scope);
   };
-  return write(parseTemplate(template), view);
+  const nodes = parseTemplate(template);
+  const bands = [...new Set(nodes.flatMap((n) => (isEl(n) && attr(n, 'data-band')) || []))];
+  return (bands.length ? bandCss(bands) : '') + write(nodes, base);
 }
 
 const NAMED: Record<string, string> = {

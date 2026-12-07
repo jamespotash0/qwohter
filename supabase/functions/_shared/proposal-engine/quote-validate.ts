@@ -1,37 +1,43 @@
 // The contract for a quote template. The rules catch what a later price or product change could break;
 // the rendered checks at the end look at what the customer would actually see.
 import { lockedBlockErrors } from '../proposal-setup/tools.ts';
-import { cssErrors } from './quote-css.ts';
+import { LABEL_SLOTS, aloneErrors, headingErrors, rowWordErrors } from './quote-amounts.ts';
+import { cssErrors, luminance } from './quote-css.ts';
 import { type El, INLINE, TemplateError, type TplNode, attr, decode, isEl, parseTemplate, renderQuote, visibleText, walk } from './repeat.ts';
 import { BLOCK_REF, SLOT } from './slots.ts';
-import type { Locked, LockedEdit, ProposalView } from './types.ts';
+import { type Locked, type LockedEdit, type ProposalView, STYLE_PAGE } from './types.ts';
 
 /** Slots by scope; true = may be '', so it needs a data-if around it.
  *  info.estimatedDueDate is left out: it is the bid's own deadline, and on a document it reads as a promised date. */
 const DOC_SLOTS: Record<string, boolean> = {
-  'company.name': false, 'company.address': true, 'company.phone': true, 'company.fax': true, 'company.website': true,
-  'proposal.number': false, 'proposal.date': false, 'proposal.validUntil': true,
-  'info.projectName': true, 'info.jobLocation': true, 'info.clientName': true, 'info.clientCompany': true,
-  'itemCount.words': true, 'pricing.total': false,
-  'terms.depositPct': true, 'terms.depositAmount': true, 'terms.balanceAmount': true, 'terms.validityDays': true, 'terms.paymentTerms': true,
+  'company.name': false, 'company.address': true, 'company.phone': true, 'company.fax': true, 'company.website': true, 'proposal.number': false, 'proposal.date': false,
+  'info.projectName': true, 'info.jobLocation': true, 'info.clientName': true, 'info.clientCompany': true, 'terms.summary': true,
 };
 const ITEM_SLOTS: Record<string, boolean> = {
   'item.name': false, 'item.quantity': false, 'item.unit': true, 'item.manufacturer': true, 'item.model': true, 'item.options': true, 'item.tag': true, 'item.price': true,
 };
 const ROW_SLOTS: Record<string, boolean> = { 'row.label': false, 'row.amount': false };
-// Values that are set or empty together, so one condition covers them.
-const TOGETHER = [['terms.depositPct', 'terms.depositAmount', 'terms.balanceAmount'], ['terms.validityDays', 'proposal.validUntil'], ['item.price', 'pricing.itemPrices']];
-const covers = (condition: string, path: string) => condition === path || TOGETHER.some((g) => g.includes(condition) && g.includes(path));
+const covers = (condition: string, path: string) => condition === path || (path === 'item.price' && condition === 'pricing.itemPrices');
 const CONDITIONS = new Set([...Object.keys(DOC_SLOTS), 'company.logo', 'pricing.itemPrices']);
 
 const has = (o: object, key: string) => Object.prototype.hasOwnProperty.call(o, key);
 
-const FILTER = /^(a|count:[a-z]+)$/;
-const INVISIBLE = /[­͏؜ᅟᅠ឴឵᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]|[\u{e0000}-\u{e0fff}]/u;
+const INVISIBLE = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]|[\u{e0000}-\u{e0fff}]/u;
 
 const WORDS = 'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|half|quarter|dozen|percent|dollar';
 const UNITS = 'dollar|cent|percent|second|minute|hour|day|week|weekend|month|quarter|year|unit|piece|each|ea|set|pair|lot|box|case|item|foot|feet|inch|inche|yard|meter|gallon|pound|time';
-const TYPED_NUMBER = new RegExp(`\\p{N}|[$€£¥]|\\b(?:${WORDS})s?\\b|\\bone[\\s-]+(?:[a-z]+[\\s-]+)?(?:${UNITS})s?\\b`, 'giu');
+const TYPED_NUMBER = new RegExp(`\\p{N}|[$€£¥]|\\b(?:${WORDS}|zero|nil|couple)s?\\b|\\bone[\\s-]+(?:[a-z]+[\\s-]+){0,3}(?:${UNITS})s?\\b`, 'giu');
+const ROMAN = /\b[IVX]{2,}\b/g;
+
+// A charge, tax or term can change with no model call, so prose that says anything about one could become false.
+const CLAIMS = new RegExp(`\\b(?:${[
+  'tax(?:es|ed|able)?', 'vat', 'gst', 'freight', 'ship(?:s|ped|ping|ments?)?', 'deliver\\w*', 'discount\\w*', '(?<!\\bfeel )free', 'complimentary', 'gratis', 'waive[ds]?', 'surcharges?', 'fees?', 'extra',
+  '(?:no|without|additional|added)\\s+(?:[a-z]+\\s+)?(?:charges?|costs?)', 'includ\\w*', 'inclusi\\w*', 'exclud\\w*', 'exclusi\\w*', 'by\\s+(?:the\\s+)?(?:others?|owners?|customer|client|general contractor|gc)',
+  '(?:sub)?totals?', 'deposits?', 'balances?', 'unit\\s+(?:prices?|costs?)', 'per\\s+(?:unit|item|piece|each)',
+  '(?:second|minute|hour|day|week|month|year|decade)s?', 'hourly', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'annual(?:ly)?',
+].join('|')})\\b`, 'giu');
+// Above the product table these would read as its headings.
+const ITEM_HEADING = /\b(?:prices?|qty|quantit(?:y|ies)|amounts?|costs?|each)\b/giu;
 
 /** The words the model typed, as a reader would join them. Slots count as `slot`; locked text isn't the model's. */
 export function wording(nodes: TplNode[], slot = ' '): string {
@@ -57,12 +63,15 @@ function proseErrors(nodes: TplNode[], source: string): string[] {
   const decoded = decode(raw, (name) => errors.push(`Write the character itself instead of &${name};.`));
   if (INVISIBLE.test(decoded)) errors.push('The text contains an invisible character.');
   if (/\{\{|\}\}/.test(decoded.replace(BLOCK_REF, '').replace(SLOT, ''))) errors.push('A {{…}} is not a slot or a locked block; there are no other template commands.');
-  for (const text of new Set([wording(nodes), wording(nodes, '')])) {
-    for (const m of text.matchAll(TYPED_NUMBER)) {
+  const say = (text: string, pattern: RegExp, message: (word: string) => string) => {
+    for (const m of text.matchAll(pattern)) {
       const near = text.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, ' ').trim();
-      errors.push(`Typed number "${m[0]}" near "…${near}…". Use a slot or leave it out; amounts, durations, percentages and counts are never typed.`);
-      if (errors.length > 12) return errors;
+      if (errors.length < 12) errors.push(`${message(m[0])} (near "…${near}…")`);
     }
+  };
+  for (const text of new Set([wording(nodes), wording(nodes, '')])) {
+    for (const p of [TYPED_NUMBER, ROMAN]) say(text, p, (w) => `Typed number "${w}". Amounts, durations, percentages and counts are never typed; leave it out.`);
+    say(text, CLAIMS, (w) => `"${w}" may not be in prose: charges, taxes, what is included and time are shown by code or the locked text. Leave the sentence out or reword it.`);
   }
   return errors;
 }
@@ -71,18 +80,24 @@ function slotErrors(text: string, around: El[], inAttr: string | null): string[]
   const errors: string[] = [];
   const each = around.map((e) => attr(e, 'data-each')).find(Boolean);
   const conditions = around.map((e) => attr(e, 'data-if')).filter((c): c is string => !!c);
-  const allowed: Record<string, boolean> = each === 'pricing' ? ROW_SLOTS : each === 'items' ? { ...DOC_SLOTS, ...ITEM_SLOTS } : DOC_SLOTS;
+  const allowed = each === 'pricing' ? ROW_SLOTS : each === 'items' ? ITEM_SLOTS : DOC_SLOTS;
+  const inHeading = !each && around.some((e) => e.tag === 'table') && /^(items|pricing)$/.test(attr(around[0]!, 'data-block') ?? '');
   for (const [, path, filter] of text.replace(BLOCK_REF, '').matchAll(SLOT)) {
-    if (filter !== undefined && !FILTER.test(filter)) errors.push(`{{${path}|${filter}}} uses an unknown filter; use |a or |count:<unit>.`);
-    if (path === 'company.logo' && inAttr === 'src') continue;
+    if (filter !== undefined) errors.push(`{{${path}|${filter}}} uses a filter; slots have none.`);
+    if ((path === 'company.logo' && inAttr === 'src') || (inHeading && LABEL_SLOTS.has(path!))) continue;
     if (!has(allowed, path!)) {
-      errors.push(has(ITEM_SLOTS, path!) || has(ROW_SLOTS, path!) ? `{{${path}}} works only inside its own data-each element.` : `{{${path}}} is not a slot you can use${each === 'pricing' ? ' on a price row' : ''}.`);
+      errors.push(has(ITEM_SLOTS, path!) || has(ROW_SLOTS, path!) ? `{{${path}}} works only inside its own data-each element.` : `{{${path}}} is not a slot you can use${each ? ` in the ${each} row` : ' here'}.`);
     } else if (allowed[path!] && !conditions.some((c) => covers(c, path!))) {
       errors.push(`{{${path}}} may be empty: put it, with its label, inside an element with data-if="${path}".`);
     }
   }
+  if (inAttr === null) errors.push(...aloneErrors(text, around));
   return errors;
 }
+
+/** Enough of an element's source to see what it holds. */
+const inner = (el: El): string => el.children.map((c) => (isEl(c) ? `${c.attrs.map(([a]) => a).join(' ')} ${inner(c)}` : c)).join(' ');
+const withoutTables = (nodes: TplNode[]): TplNode[] => nodes.filter((n) => !isEl(n) || (n.tag !== 'table' && attr(n, 'data-each') === undefined)).map((n) => (isEl(n) ? { ...n, children: withoutTables(n.children) } : n));
 
 function elementErrors(el: El, around: El[]): string[] {
   const errors: string[] = [];
@@ -99,11 +114,24 @@ function elementErrors(el: El, around: El[]): string[] {
   if (!around.length && block === undefined) errors.push(`Every top-level element needs a data-block; <${el.tag}> has none.`);
   if (around.length && block !== undefined) errors.push(`data-block="${block}" is not at the top level.`);
 
+  const band = attr(el, 'data-band');
+  if (band !== undefined) {
+    if (around.length) errors.push('data-band works only on a top-level element.');
+    if (!/^#[0-9a-f]{6}$/i.test(band)) errors.push('Write data-band as "#rrggbb".');
+    // White on it must reach 4.5:1.
+    else if (1.05 / (luminance(band.toLowerCase())! + 0.05) < 4.5) errors.push(`data-band="${band}" is too light: white text on it doesn't reach 4.5:1. Use a darker shade.`);
+    if (/data-each|\{\{\s*block:/.test(inner(el))) errors.push('A data-band element may not hold a data-each row or locked text.');
+  }
+  if (!around.length && /^(items|pricing)$/.test(block ?? '')) errors.push(...headingErrors(el));
+  if (!around.length && block === 'items') {
+    for (const [word] of wording(withoutTables(el.children)).matchAll(ITEM_HEADING)) errors.push(`"${word}" above the product list would read as a heading for it; the headings are code's.`);
+  }
+
   const condition = attr(el, 'data-if');
   if (condition !== undefined) {
     const ofItem = has(ITEM_SLOTS, condition);
     if (!(ofItem ? inRepeat === 'items' : CONDITIONS.has(condition))) errors.push(`data-if="${condition}" is not a value it can test here.`);
-    if (ofItem && /^(td|th)$/.test(el.tag)) errors.push(`A table cell may not come and go by item, or the columns shift: put data-if="${condition}" on a <span> inside the cell.`);
+    if (ofItem && /^(td|th)$/.test(el.tag)) errors.push(`A table cell may not come and go by item: put data-if="${condition}" on a <span> inside the cell.`);
   }
 
   const each = attr(el, 'data-each');
@@ -127,6 +155,7 @@ function elementErrors(el: El, around: El[]): string[] {
     for (const must of each === 'pricing' ? ['row.label', 'row.amount'] : ['item.name']) {
       if (used.filter((p) => p === must).length !== 1 || loose.has(must)) errors.push(`{{${must}}} must be in the data-each="${each}" element exactly once, with no data-if around it.`);
     }
+    if (each === 'items') errors.push(...rowWordErrors(wording(el.children)));
     if (each === 'pricing') {
       if (used.indexOf('row.label') > used.indexOf('row.amount')) errors.push('{{row.label}} must come before {{row.amount}}.');
       if (/[\p{L}\p{N}]/u.test(wording(el.children))) errors.push('A price row may hold no words of its own; {{row.label}} says what it is.');
@@ -165,7 +194,7 @@ function probe(view: ProposalView, locked: Locked, full: boolean) {
   const rows = (['section', 'section', 'subtotal', 'tax', 'total'] as const).map((kind, i) => ({ kind, label: `qlabel${i}q`, amount: `qamount${i}q` }));
   const blank = (o: Record<string, string>) => Object.fromEntries(Object.keys(o).map((k) => [k, opt]));
   const v = {
-    ...view, company: { ...blank(view.company), name: 'xx' }, proposal: { number: 'xx', date: 'xx', validUntil: opt }, info: blank(view.info), terms: blank(view.terms),
+    ...view, company: { ...blank(view.company), name: 'xx' }, proposal: { number: 'xx', date: 'xx', validUntil: opt }, info: blank(view.info), terms: { ...blank(view.terms as never), summary: opt },
     itemOrder: ids, items: Object.fromEntries(ids.map((id) => [id, { ...blank(view.items[id] as never ?? {}), name: `qitem${id}q`, quantity: 'xx', unit: opt, manufacturer: opt, model: opt, options: opt, tag: opt, price: opt }])),
     itemCount: { words: 'xx' }, pricing: { ...view.pricing, total: 'xx', rows, itemPrices: opt },
   } as unknown as ProposalView;
@@ -175,7 +204,7 @@ function probe(view: ProposalView, locked: Locked, full: boolean) {
 /** Cells per row must agree in a table that holds a repeat, or amounts land under the wrong heading. */
 function unevenColumns(html: string): boolean {
   let uneven = false;
-  walk(parseTemplate(html.replace(/ data-kind="\w+"/g, '')), (n, around) => {
+  walk(parseTemplate(html.replace(/ data-kind="\w+"/g, '').replace(/^<style>[^<]*<\/style>\n/, '')), (n, around) => {
     if (!isEl(n) || n.tag !== 'table' || !/^(items|pricing)$/.test(attr(around[0] ?? n, 'data-block') ?? '')) return;
     const trs = n.children.filter(isEl).flatMap((c) => (c.tag === 'tr' ? [c] : c.children.filter(isEl).filter((r) => r.tag === 'tr')));
     const widths = trs.map((r) => r.children.filter(isEl)).filter((cells) => cells.length > 1).map((cells) => cells.reduce((sum, c) => sum + Number(attr(c, 'colspan') ?? 1), 0));
@@ -194,10 +223,10 @@ function renderedErrors(template: string, view: ProposalView, locked: Locked): s
       const once = marks.every((m) => text.split(m).length === 2);
       if (!once || (what !== 'locked block' && inOrder(text, [...marks]))) errors.push(`Not every ${what} shows exactly once and in order.`);
     }
-    if (unevenColumns(html)) errors.push('The rows of the items or pricing table have different numbers of columns; give each heading cell and row cell the same data-if.');
   }
-  // The real one, as the customer gets it.
+  // The real one, as the customer gets it. Closing text is the kit's own markup, so only its place is kept for the column check.
   const text = visibleText(renderQuote(template, view, locked));
+  if (unevenColumns(renderQuote(template, view, {}))) errors.push('The rows of the items or pricing table have different numbers of columns.');
   const missing = inOrder(text, view.itemOrder.map((id) => view.items[id]!.name)) ?? inOrder(text, (view.pricing.rows ?? []).flatMap((r) => [r.label, r.amount]));
   if (missing) errors.push(`"${missing}" is missing from the finished document.`);
   return errors;
@@ -228,6 +257,7 @@ export function validateQuote(template: string, view: ProposalView, locked: Lock
     const n = [...template.matchAll(BLOCK_REF)].filter((m) => m[1] === name).length;
     if (n !== 1) errors.push(`Locked block {{block:${name}}} must appear exactly once (found ${n}).`);
   }
+  if ([...template.matchAll(SLOT)].filter((m) => m[1] === 'terms.summary').length > 1) errors.push('{{terms.summary}} may appear only once.');
   return [...new Set(errors.length ? errors : renderedErrors(template, view, locked))];
 }
 
@@ -237,7 +267,7 @@ const LOCKED_VALUE = new RegExp(`\\{\\{\\s*([\\w.-]+)[^}]*\\}\\}|[$€£¥]?\\s*
 const valuesOf = (html: string) => [...visibleText(html).matchAll(LOCKED_VALUE)].map((m) => m[0].toLowerCase().replace(/[\s)-]+/g, ' ').trim());
 const blanksOf = (html: string) => [...visibleText(html).matchAll(/([\p{L}\p{N}]+)[^\p{L}\p{N}_]*_{4,}/gu)].map((m) => m[1]!.toLowerCase());
 
-export const NUMBERS_NOTE = 'Numbers in your closing text are set in Settings → Proposals.';
+export const NUMBERS_NOTE = `Numbers in your closing text are set in ${STYLE_PAGE}.`;
 
 /** Does a requested edit keep the figures, slots and signature blanks of the text it replaces? */
 export const keepsValues = (edit: LockedEdit, current: Locked): boolean => !(edit.name in current)

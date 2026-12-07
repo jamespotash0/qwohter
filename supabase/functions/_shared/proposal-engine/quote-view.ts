@@ -3,7 +3,7 @@
 import type { PricedLine, PricingOp, Snapshot, SnapLine, Priced } from '../bid/types.ts';
 import { chargeCategory } from '../bid/charges.ts';
 import { fmtCents, roundHalfAway } from '../bid/money.ts';
-import { counted, fmtDate } from './format.ts';
+import { countUnit, counted, fmtDate } from './format.ts';
 import { key } from './view.ts';
 import type { ItemView, KitTerms, OrgRow, PriceRow, ProposalView } from './types.ts';
 
@@ -49,6 +49,12 @@ const shown = (label: string | undefined, neutral: string): string => (label?.tr
 
 // Short stable hash so labels that sanitize alike ("A & B", "A / B") keep distinct keys.
 const hash = (s: string): string => { let h = 5381; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+
+/** Code words the terms, so no amount in them can be given another name. */
+function termsSummary(t: { pct: string; deposit: string; balance: string; pay: string; days: string; until: string }): string {
+  const money = [t.deposit && `the deposit is ${t.pct}% (${t.deposit})${t.balance ? ` and the balance is ${t.balance}` : ''}`, t.pay && `payment terms: ${t.pay.trim().replace(/\.+$/, '')}`].filter(Boolean).join('; ');
+  return [money && `${money[0]!.toUpperCase()}${money.slice(1)}.`, t.days && `This proposal is valid for ${countUnit(t.days, 'day')}, until ${t.until}.`].filter(Boolean).join(' ');
+}
 
 type Kind = 'products' | 'freight' | 'labor' | 'charge' | 'discount';
 interface Sec { kind: Kind; name: string; total: number }
@@ -145,6 +151,10 @@ export function buildQuoteView(input: Input): ProposalView {
       balanceAmount: hasDeposit ? fmtCents(total - deposit) : '',
       validityDays: terms.validityDays ? s(terms.validityDays) : '',
       paymentTerms: s(terms.paymentTerms),
+      summary: termsSummary({
+        pct: s(terms.depositPct), deposit: deposit ? fmtCents(deposit) : '', balance: total !== deposit ? fmtCents(total - deposit) : '', pay: s(terms.paymentTerms),
+        days: terms.validityDays ? s(terms.validityDays) : '', until: terms.validityDays ? fmtDate(addDays(today, terms.validityDays)) : '',
+      }),
     },
     pricing: {
       subtotal: fmtCents(sub), tax: priced.taxCents ? fmtCents(priced.taxCents) : '', total: fmtCents(total),
