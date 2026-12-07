@@ -87,8 +87,8 @@ serve(async (req: Request) => {
       runReadTool: async (name, input) => {
         if (name !== 'search_knowledge' && name !== 'read_knowledge') throw new Error(`Unknown tool: ${name}`);
         const out = await reader[name]((input ?? {}) as Record<string, unknown>);
-        // Only the page's text: ids in the result are full of digits.
-        if (name === 'read_knowledge') sources.push(String((out as { text?: unknown }).text ?? ''));
+        // Not the whole result: its ids are full of digits.
+        if (name === 'read_knowledge') { const o = out as Record<string, unknown>; sources.push([o.title, o.file, o.page, o.sheet, o.text].filter((v) => v !== undefined).join('\n')); }
         return out;
       },
       callModel: async (r) => {

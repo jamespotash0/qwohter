@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, X } from 'lucide-react';
 import { ChatLog, type ChatTurn } from '@/components/features/assistant/ChatLog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,9 +18,10 @@ interface Props {
   onDraft: (a: WrittenArticle) => void;
   thinking: boolean;
   onThinking: (on: boolean) => void;
+  onClose: () => void;
 }
 
-export function WriteWithAi({ orgId, current, onDraft, thinking, onThinking }: Props) {
+export function WriteWithAi({ orgId, current, onDraft, thinking, onThinking, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const nextId = useRef(0);
@@ -44,11 +45,15 @@ export function WriteWithAi({ orgId, current, onDraft, thinking, onThinking }: P
   const submit = () => { if (text.trim() && !thinking) { void send(text.trim()); setText(''); } };
 
   return (
-    <div className="min-w-0 space-y-4 rounded-lg border border-[var(--line)] p-4 lg:sticky lg:top-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+      <div className="flex items-center justify-between text-sm font-medium text-[var(--content-header-text)]">
+        Write with AI
+        <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Close Write with AI" disabled={thinking} onClick={onClose}><X /></Button>
+      </div>
       {turns.length === 0
-        ? <p className="text-sm text-[var(--content-muted-text)]">Say how you work in your own words. Rough notes are fine. The AI looks through your Knowledge, drafts the article below and asks about anything missing.</p>
+        ? <p className="flex-1 text-sm text-[var(--content-muted-text)]">Say how you work in your own words. Rough notes are fine. The AI looks through your Knowledge, drafts the article and asks about anything missing.</p>
         : (
-          <div className="flex max-h-96 flex-col lg:max-h-[55dvh]">
+          <div className="flex min-h-0 flex-1 flex-col">
             <ChatLog turns={turns} thinking={thinking} thinkingLine="Looking through your Knowledge…" onRetry={(t) => void send(t.content, turns.filter((x) => x.id !== t.id))}
               renderExtras={(t) => t.links.length > 0 && (
                 <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -59,7 +64,7 @@ export function WriteWithAi({ orgId, current, onDraft, thinking, onThinking }: P
           </div>
         )}
       <div className="flex items-end gap-2">
-        <Textarea aria-label="Tell the AI how you work" rows={2} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)}
+        <Textarea autoFocus aria-label="Tell the AI how you work" rows={3} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)}
           placeholder={turns.length ? 'Answer, or ask for a change' : "Over 14' high we need a lift. Manhattan jobs need two installers…"}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
         <Button type="button" size="icon" aria-label="Send" disabled={!text.trim() || thinking} onClick={submit}><ArrowUp /></Button>

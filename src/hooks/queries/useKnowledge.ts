@@ -19,6 +19,8 @@ export const useArticle = (orgId: string | undefined, id: string | undefined) =>
     queryKey: ['knowledge', orgId, 'article', id],
     queryFn: () => fetchArticle(orgId!, id!),
     enabled: !!orgId && !!id,
+    // Editing waits for a fresh copy, so there must always be one coming.
+    refetchOnMount: 'always',
     // A file may be being read in someone else's browser.
     refetchInterval: (q) => (q.state.data?.files.some((f) => fileState(f) === 'reading') ? 3000 : false),
   });
@@ -50,14 +52,19 @@ export function useKnowledgeWrites(orgId: string | undefined) {
     }
   };
 
-  const save = async (id: string | null, draft: ArticleDraft, files: File[], opened?: string) => {
-    if (!orgId) throw new Error('Your company is still loading. Try again in a moment.');
-    const articleId = await saveArticle(orgId, id, draft, opened);
-    const { added, errors } = files.length ? await addFiles(orgId, articleId, files) : { added: [], errors: [] };
+  /** Stores files on an article and starts reading them. Returns what didn't upload. */
+  const attach = async (articleId: string, files: File[]) => {
+    const { added, errors } = await addFiles(orgId!, articleId, files);
     for (const a of added) void read(a.row, a.file);
-    void refresh();
-    return { articleId, errors };
+    await refresh();
+    return errors;
   };
 
-  return { read, save, refresh };
+  /** An article with its file, for dropped files. The same id again only adds what's missing. */
+  const save = async (id: string, draft: ArticleDraft, files: File[]) => {
+    await saveArticle(orgId!, id, draft, { create: true });
+    return attach(id, files);
+  };
+
+  return { read, attach, save, refresh };
 }

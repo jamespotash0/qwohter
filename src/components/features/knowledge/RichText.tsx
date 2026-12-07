@@ -1,97 +1,126 @@
-/** An article's text: the editor, and the same document read-only. */
+/** An article's text, edited in place: / for blocks, a toolbar on selected text, and a handle to move blocks. */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from '@tiptap/react';
+import { BubbleMenu } from '@tiptap/react/menus';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Bold, Heading2, Link as LinkIcon, List, ListOrdered } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CellSelection } from '@tiptap/pm/tables';
+import { Bold, Code, Heading2, Heading3, Italic, Link as LinkIcon, List, ListChecks, ListOrdered } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { articleKit } from './articleKit';
+import { BlockHandle } from './BlockHandle';
+import { slashMenu, type SlashActions } from './SlashMenu';
+import './article.css';
 
-const TEXT = cn(
-  'text-sm leading-6 text-[var(--content-header-text)] outline-none break-words [&>*+*]:mt-4',
-  '[&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold',
-  '[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li+li]:mt-1 [&_a]:text-[var(--brand-coral-ink)] [&_a]:underline',
-  '[&_blockquote]:border-l-2 [&_blockquote]:border-[var(--line)] [&_blockquote]:pl-4',
-);
-
-export function ArticleText({ body }: { body: JSONContent }) {
-  // Keyed by its content: the editor only reads `content` once.
-  return <Reader key={JSON.stringify(body)} body={body} />;
-}
-function Reader({ body }: { body: JSONContent }) {
-  const editor = useEditor({ extensions: [articleKit(true)], content: body, editable: false, // The editor leaves an empty last line to type on.
-    editorProps: { attributes: { class: cn(TEXT, '[&>p:last-child:has(>br:only-child)]:hidden') } } });
-  return <EditorContent editor={editor} />;
+/** The editor leaves an empty last line to type on, which a reader doesn't need. */
+function trimmed(body: JSONContent | null): JSONContent | null {
+  const content = [...(body?.content ?? [])];
+  while (content.length > 1 && content.at(-1)!.type === 'paragraph' && !content.at(-1)!.content) content.pop();
+  return body && { ...body, content };
 }
 
-interface EditorProps {
+interface Props {
   body: JSONContent | null;
-  onChange: (body: JSONContent | null, text: string) => void;
-  onReady: (editor: Editor | null) => void;
-  locked: boolean;
+  editable: boolean;
+  onChange?: (body: JSONContent | null, text: string) => void;
+  onReady?: (editor: Editor | null) => void;
+  actions?: SlashActions;
 }
 
-export function ArticleEditor({ body, onChange, onReady, locked }: EditorProps) {
+export function ArticleText({ body, editable, onChange, onReady, actions }: Props) {
+  const area = useRef<HTMLDivElement>(null);
+  const latest = useRef({ onChange, actions });
+  latest.current = { onChange, actions };
+  // Built once: new extensions would rebuild the editor on every keystroke.
+  const [extensions] = useState(() => (onChange ? [
+    ...articleKit(false),
+    slashMenu(() => latest.current.actions!),
+    Placeholder.configure({ includeChildren: true, placeholder: ({ node }) => (node.type.name === 'heading' ? 'Heading' : 'Write, or press / for blocks') }),
+  ] : articleKit(true)));
   const editor = useEditor({
-    extensions: [articleKit(false), Placeholder.configure({
-      placeholder: 'Write here, or attach files below.',
-      emptyEditorClass: 'before:pointer-events-none before:float-left before:h-0 before:text-[var(--content-muted-text)] before:content-[attr(data-placeholder)]',
-    })],
-    content: body,
-    editorProps: { attributes: { class: cn(TEXT, 'min-h-48 p-4'), 'aria-label': 'Article text', role: 'textbox', 'aria-multiline': 'true' } },
-    onUpdate: ({ editor: e }) => onChange(e.isEmpty ? null : e.getJSON(), e.getText({ blockSeparator: '\n' })),
+    extensions,
+    content: onChange ? body : trimmed(body),
+    editable,
+    editorProps: { attributes: { class: 'article-text', ...(onChange ? { 'aria-label': 'Article text', role: 'textbox', 'aria-multiline': 'true' } : {}) } },
+    onUpdate: ({ editor: e }) => latest.current.onChange?.(e.isEmpty ? null : e.getJSON(), e.getText({ blockSeparator: '\n' })),
   });
-  useEffect(() => onReady(editor), [editor, onReady]);
-  useEffect(() => editor?.setEditable(!locked, false), [editor, locked]);
+  useEffect(() => onReady?.(editor), [editor, onReady]);
+  useEffect(() => { if (editor.isEditable !== editable) editor.setEditable(editable, false); }, [editor, editable]);
   return (
-    <div className="rounded-md border border-input focus-within:ring-1 focus-within:ring-ring">
-      {editor && <Toolbar editor={editor} />}
+    <div ref={area} className={cn('relative', onChange && 'md:-ml-14 md:pl-14')}>
+      {onChange && editable && <><Toolbar editor={editor} /><TableTools editor={editor} /><div className="md:absolute md:left-14 md:top-0"><BlockHandle editor={editor} area={area} /></div></>}
       <EditorContent editor={editor} />
     </div>
   );
 }
 
+const bar = 'flex items-center gap-0.5 rounded-[var(--radius-menu)] border border-[var(--line)] bg-popover p-1 text-sm text-popover-foreground shadow-[var(--menu-shadow)]';
+// Clicking a tool must not take focus from the text.
+const still = (e: React.MouseEvent) => e.preventDefault();
+
 function Toolbar({ editor }: { editor: Editor }) {
-  const on = useEditorState({ editor, selector: ({ editor: e }) => ({ heading: e.isActive('heading'), bold: e.isActive('bold'), bullets: e.isActive('bulletList'), numbers: e.isActive('orderedList'), link: e.isActive('link') }) });
+  const on = useEditorState({ editor, selector: ({ editor: e }) => ({
+    bold: e.isActive('bold'), italic: e.isActive('italic'), code: e.isActive('code'), link: e.isActive('link'), h2: e.isActive('heading', { level: 2 }), h3: e.isActive('heading', { level: 3 }),
+    bullets: e.isActive('bulletList'), numbers: e.isActive('orderedList'), tasks: e.isActive('taskList'),
+  }) });
+  const [link, setLink] = useState<string | null>(null);
   const run = () => editor.chain().focus();
-  const tool = (label: string, active: boolean, Icon: typeof Bold, onClick?: () => void) => (
-    <Button type="button" variant="ghost" size="icon" aria-label={label} title={label} aria-pressed={active} onClick={onClick}
-      className={cn('h-8 w-8', active && 'bg-[var(--sidebar-nav-bg-hover)] text-[var(--brand-coral-ink)]')}><Icon /></Button>
+  const tool = (label: string, active: boolean, Icon: typeof Bold, onClick: () => void) => (
+    <button type="button" aria-label={label} title={label} aria-pressed={active} onMouseDown={still} onClick={onClick}
+      className={cn('flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--sidebar-nav-bg-hover)]', active && 'text-[var(--brand-coral-ink)]')}><Icon className="h-4 w-4" /></button>
   );
+  const applyLink = () => {
+    const typed = link?.trim() ?? '';
+    const href = /^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`;
+    const chain = run().extendMarkRange('link');
+    if (typed) chain.setLink({ href }).run(); else chain.unsetLink().run();
+    setLink(null);
+  };
   return (
-    // Clicking a tool must not take focus: a quick Enter would press it again.
-    <div className="flex gap-1 border-b border-[var(--line)] p-1" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button[aria-pressed]')) e.preventDefault(); }}>
-      {tool('Heading', on.heading, Heading2, () => run().toggleHeading({ level: 2 }).run())}
-      {tool('Bold', on.bold, Bold, () => run().toggleBold().run())}
-      {tool('Bulleted list', on.bullets, List, () => run().toggleBulletList().run())}
-      {tool('Numbered list', on.numbers, ListOrdered, () => run().toggleOrderedList().run())}
-      <LinkTool editor={editor} trigger={tool('Link', on.link, LinkIcon)} />
-    </div>
+    <BubbleMenu editor={editor} pluginKey="articleToolbar" options={{ placement: 'top', onHide: () => setLink(null) }}
+      shouldShow={({ editor: e, state }) => e.isEditable && !state.selection.empty && !(state.selection instanceof CellSelection) && !e.isActive('codeBlock') && state.doc.textBetween(state.selection.from, state.selection.to).length > 0}>
+      <div className={bar}>
+        {link !== null ? (
+          <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); applyLink(); }}>
+            <input autoFocus aria-label="Web address" placeholder="Paste a web address" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setLink(null); }} className="h-8 w-56 bg-transparent px-2 outline-none" />
+            <button type="submit" className="h-8 rounded px-2 font-medium hover:bg-[var(--sidebar-nav-bg-hover)]">Apply</button>
+          </form>
+        ) : (
+          <>
+            {tool('Bold', on.bold, Bold, () => run().toggleBold().run())}
+            {tool('Italic', on.italic, Italic, () => run().toggleItalic().run())}
+            {tool('Code', on.code, Code, () => run().toggleCode().run())}
+            {tool('Link', on.link, LinkIcon, () => setLink(String(editor.getAttributes('link').href ?? '')))}
+            <span className="mx-1 h-5 w-px bg-[var(--line)]" aria-hidden />
+            {tool('Heading', on.h2, Heading2, () => run().toggleHeading({ level: 2 }).run())}
+            {tool('Small heading', on.h3, Heading3, () => run().toggleHeading({ level: 3 }).run())}
+            {tool('Bulleted list', on.bullets, List, () => run().toggleBulletList().run())}
+            {tool('Numbered list', on.numbers, ListOrdered, () => run().toggleOrderedList().run())}
+            {tool('Checklist', on.tasks, ListChecks, () => run().toggleTaskList().run())}
+          </>
+        )}
+      </div>
+    </BubbleMenu>
   );
 }
 
-function LinkTool({ editor, trigger }: { editor: Editor; trigger: React.ReactElement }) {
-  const [open, setOpen] = useState(false);
-  const [href, setHref] = useState('');
-  const apply = () => {
-    const url = href.trim() && (/^[a-z][a-z\d+.-]*:/i.test(href.trim()) ? href.trim() : `https://${href.trim()}`);
-    const chain = editor.chain().focus().extendMarkRange('link');
-    if (!url) chain.unsetLink().run();
-    // With nothing selected there's nothing to turn into a link, so the address is the text.
-    else if (editor.state.selection.empty && !editor.isActive('link')) chain.insertContent({ type: 'text', text: href.trim(), marks: [{ type: 'link', attrs: { href: url } }] }).run();
-    else chain.setLink({ href: url }).run();
-    setOpen(false);
-  };
+function TableTools({ editor }: { editor: Editor }) {
+  const run = () => editor.chain().focus();
+  const tool = (label: string, onClick: () => void) => <button key={label} type="button" onMouseDown={still} onClick={onClick} className="h-8 whitespace-nowrap rounded px-2 hover:bg-[var(--sidebar-nav-bg-hover)]">{label}</button>;
   return (
-    <Popover open={open} onOpenChange={(o) => { if (o) setHref(editor.getAttributes('link').href ?? ''); setOpen(o); }}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="start" className="flex w-80 gap-2 p-2">
-        <Input aria-label="Web address" placeholder="example.com" value={href} onChange={(e) => setHref(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }} className="h-9" />
-        <Button type="button" size="sm" onClick={apply}>Apply</Button>
-      </PopoverContent>
-    </Popover>
+    <BubbleMenu editor={editor} pluginKey="articleTable" options={{ placement: 'top-start' }} shouldShow={({ editor: e, state }) => e.isEditable && e.isActive('table') && (state.selection.empty || state.selection instanceof CellSelection)}
+      getReferencedVirtualElement={() => {
+        const { node } = editor.view.domAtPos(editor.state.selection.from);
+        const table = (node instanceof Element ? node : node.parentElement)?.closest('table');
+        return table ? { getBoundingClientRect: () => table.getBoundingClientRect() } : null;
+      }}>
+      <div className={bar}>
+        {tool('Add row', () => run().addRowAfter().run())}
+        {tool('Add column', () => run().addColumnAfter().run())}
+        {tool('Delete row', () => run().deleteRow().run())}
+        {tool('Delete column', () => run().deleteColumn().run())}
+        {tool('Delete table', () => run().deleteTable().run())}
+      </div>
+    </BubbleMenu>
   );
 }

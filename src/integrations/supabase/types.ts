@@ -1145,9 +1145,11 @@ export type Database = {
           body_text: string
           created_at: string
           created_by: string | null
+          icon: string | null
           id: string
           manufacturer: string | null
           organization_id: string
+          preview: string | null
           title: string
           tsv: unknown
           type: string
@@ -1158,6 +1160,7 @@ export type Database = {
           body_text?: string
           created_at?: string
           created_by?: string | null
+          icon?: string | null
           id?: string
           manufacturer?: string | null
           organization_id: string
@@ -1170,6 +1173,7 @@ export type Database = {
           body_text?: string
           created_at?: string
           created_by?: string | null
+          icon?: string | null
           id?: string
           manufacturer?: string | null
           organization_id?: string
@@ -1199,6 +1203,7 @@ export type Database = {
           size_bytes: number
           status: string
           storage_path: string
+          thumb_path: string | null
           updated_at: string
         }
         Insert: {
@@ -1212,6 +1217,7 @@ export type Database = {
           size_bytes: number
           status?: string
           storage_path: string
+          thumb_path?: string | null
           updated_at?: string
         }
         Update: {
@@ -1225,6 +1231,7 @@ export type Database = {
           size_bytes?: number
           status?: string
           storage_path?: string
+          thumb_path?: string | null
           updated_at?: string
         }
         Relationships: [

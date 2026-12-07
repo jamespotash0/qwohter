@@ -6,16 +6,19 @@ The company's help center: manufacturer specs, SOPs and anything else the team l
 
 | Route | Page |
 |---|---|
-| `/knowledge` | Articles as square cards by type (SOPs, Manufacturer specs, General), search (`?q=`), and Proposal Style |
-| `/knowledge/new`, `/knowledge/:id/edit` | Title, type, text (Tiptap) and files. Nothing changes until Save |
-| `/knowledge/:id` | The article. `?file=<id>&page=<n>` opens a file at a page |
+| `/knowledge` | Articles as square cards by type, each with a look inside (its file's first page, or how its text begins), and search (`?q=`) |
+| `/knowledge/:id` | The article, read and edited on the same page. `new` is one that isn't saved yet (`?type=` sets its type). `?file=<id>&page=<n>` opens a file at a page |
 | `/knowledge/proposal-style` | Proposal Style. `/settings?tab=proposals` redirects here |
 
-**Adding files.** Dropping files on `/knowledge` makes one article per file: the AI suggests the title, type and manufacturer, and a person confirms them before anything is saved. Attaching a file to a new article fills in an empty title the same way. Without the AI, the title is the file name. Files are up to 50 MB, and one that fails to upload doesn't stop the rest.
+`KnowledgeLayout.tsx` lists every article on the left on wide screens. Write with AI takes that side while it's open.
 
-**Editing.** Save is refused if someone else saved the article after it was opened, and what was typed stays on screen. Leaving with unsaved changes asks first.
+**The page** (`KnowledgeArticle.tsx`, `RichText.tsx`). An icon, the title, its type and manufacturer, files, then the text. Type `/` for blocks (headings, lists, checklists, tables, quotes, dividers, code, files), select text for formatting, and use the handle beside a block to drag it or open its menu. Members see the same page read-only.
 
-**Write with AI** (SOPs and general articles; edge function `knowledge-write`). The dealer says how they work, and the assistant searches Knowledge, puts a draft in the editor beside the chat, and asks about what's missing. Nothing is saved until Save. Code rejects a draft with a number that isn't in the dealer's messages, the article or a Knowledge page the assistant opened; it leaves a blank such as `[cost per day?]` instead. Requests show in AI Activity as Knowledge.
+**Adding files.** Dropping files on `/knowledge` makes one article per file: the AI suggests the title, type and manufacturer, and a person confirms them before anything is saved. Files can also be attached to or dropped on an open article, which fills in an empty title the same way. Without the AI, the title is the file name. Files are up to 50 MB, and one that fails to upload doesn't stop the rest.
+
+**Saving** (`lib/knowledge/autosave.ts`). Changes save after a short pause, one save at a time, and when leaving the page. A failed save keeps trying. Text that couldn't be saved before the page closed is kept in the tab (`lib/knowledge/unsaved.ts`) and is there when the article opens again. A save never overwrites someone else's: the page asks whether to use theirs or keep yours. If the article was deleted, the text stays on screen and saving stops.
+
+**Write with AI** (SOPs and general articles; edge function `knowledge-write`). The dealer says how they work, and the assistant searches Knowledge, puts a draft on the page beside the chat, and asks about what's missing. The draft isn't saved until **Keep**; **Discard** puts the article back. Leave without choosing and it's still waiting when you come back, until the tab closes. Code rejects a draft with a number that isn't in the dealer's messages, the article or a Knowledge page the assistant opened; it leaves a blank such as `[cost per day?]` instead. The AI reads and writes the article as Markdown (`lib/knowledge/markdown.ts`), so anything `articleKit.ts` allows must survive that trip; if something wouldn't, the draft says the formatting may have changed. Requests show in AI Activity as Knowledge.
 
 **The assistants' search** (`_shared/knowledge/search.ts`) covers every type of article. When few pages have all the words, it also searches each word alone, so one extra word doesn't hide a rule. Answers link only to pages that were opened.
 

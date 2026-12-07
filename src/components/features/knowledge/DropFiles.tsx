@@ -12,11 +12,11 @@ import { fileProblem, suggestArticle } from '@/services/knowledgeService';
 import { message } from './articleTypes';
 import { TypeFields } from './TypeFields';
 
-// articleId: the article was made, but its file still has to upload.
-interface Row { id: number; file: File; bad: boolean; draft: Suggestion | null; error: string | null; articleId: string | null }
+// The id is chosen here, so adding again after a failure can't make a second article.
+interface Row { id: number; file: File; bad: boolean; draft: Suggestion | null; error: string | null; articleId: string }
 
 export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: string; files: File[]; manufacturers: string[]; onClose: () => void }) {
-  const [rows, setRows] = useState<Row[]>(() => files.map((file, id) => ({ id, file, bad: !!fileProblem(file), draft: null, error: fileProblem(file), articleId: null })));
+  const [rows, setRows] = useState<Row[]>(() => files.map((file, id) => ({ id, file, bad: !!fileProblem(file), draft: null, error: fileProblem(file), articleId: crypto.randomUUID() })));
   const [saving, setSaving] = useState(false);
   const { save } = useKnowledgeWrites(orgId);
   const patch = (id: number, p: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...p } : r)));
@@ -35,8 +35,8 @@ export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: str
       if (r.bad) continue;
       if (!r.draft?.title.trim()) { patch(r.id, { error: 'Give the article a title.' }); continue; }
       try {
-        const { articleId, errors } = await save(r.articleId, { ...r.draft, body: null, bodyText: '' }, [r.file]);
-        if (errors.length) { patch(r.id, { articleId, error: `The article was added, but its file didn't upload. ${errors.join(' ')}` }); continue; }
+        const errors = await save(r.articleId, { ...r.draft, body: null, bodyText: '' }, [r.file]);
+        if (errors.length) { patch(r.id, { error: `The article was added, but its file didn't upload. ${errors.join(' ')}` }); continue; }
         setRows((all) => all.filter((x) => x.id !== r.id));
         left--;
       } catch (e) {

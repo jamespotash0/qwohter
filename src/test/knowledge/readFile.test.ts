@@ -90,6 +90,14 @@ describe('readPages', () => {
     expect(transcribe).toHaveBeenCalledTimes(1);
   });
 
+  it('never takes a printed page number for the page', async () => {
+    draw.pdf = fakePdf([[item('Page 12', 1)]]);
+    const failed = await readPages(file('x', 'a.pdf'), async () => { throw new Error('Limit reached.'); });
+    expect(failed).toMatchObject({ pages: [], problem: expect.stringContaining('1 scanned page') });
+    const transcribe = vi.fn(async () => 'The real page');
+    expect((await readPages(file('x', 'a.pdf'), transcribe, { saved: new Map([[1, 'Page 12']]) }))?.pages[0]?.text).toBe('The real page');
+  });
+
   it('stops at once when told to', async () => {
     draw.pdf = fakePdf([[], [], []]);
     const transcribe = vi.fn(async () => { throw new StopReading(); });

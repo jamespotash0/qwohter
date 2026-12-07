@@ -1,12 +1,11 @@
 /** Knowledge: the company's help center. Articles by type, search down to the page, and Proposal Style. */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FileText, ListChecks, PenLine, Plus, Ruler, Search } from 'lucide-react';
-import type { ArticleType } from '@shared/knowledge/read.ts';
+import { PenLine, Plus, Search } from 'lucide-react';
 import { InlineError } from '@/components/common/InlineError';
-import { PageContent } from '@/components/common/layout';
 import { message, typeLabel, TYPES } from '@/components/features/knowledge/articleTypes';
+import { ArticleIcon } from '@/components/features/knowledge/ArticleIcon';
 import { DropFiles } from '@/components/features/knowledge/DropFiles';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,8 +33,11 @@ export default function Knowledge() {
   const makers = [...new Set((articles ?? []).flatMap((a) => a.manufacturer ?? []))].sort();
 
   return (
-    <PageContent title="Knowledge" showPageHeader
-      headerActions={canEdit && <Button asChild size="sm"><Link to="/knowledge/new"><Plus />Add Article</Link></Button>}>
+    <div className="px-4 pb-12 pt-4 md:px-8">
+      <div className="mb-6 flex items-center justify-between gap-6">
+        <h1 className="text-3xl font-bold tracking-tight text-[var(--content-header-text)]">Knowledge</h1>
+        {canEdit && <Button asChild size="sm"><Link to="/knowledge/new"><Plus />Add Article</Link></Button>}
+      </div>
       <div data-drop className={cn('min-h-[60vh] rounded-lg', over && 'outline-dashed outline-2 outline-offset-8 outline-[var(--brand-coral-ink)]')}
         onDragOver={(e) => { if (canEdit && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
@@ -55,43 +57,49 @@ export default function Knowledge() {
               </div>
             )}
             {TYPES.map((t) => <Section key={t.type} {...t} articles={(articles ?? []).filter((a) => a.type === t.type)} />)}
-            <section aria-labelledby="k-proposals">
+            <section aria-labelledby="k-proposals" className="lg:hidden">
               <h2 id="k-proposals" className="mb-4 text-base font-semibold text-[var(--content-header-text)]">Proposals</h2>
-              <div className={squares}><Square to="/knowledge/proposal-style" icon={PenLine} title="Proposal Style" note="Layout, wording, locked text and terms" /></div>
+              <Link to="/knowledge/proposal-style" className="flex items-center gap-2 rounded-lg border border-[var(--line)] p-3 text-sm font-medium"><PenLine className="h-4 w-4 text-[var(--content-muted-text)]" aria-hidden />Proposal Style</Link>
             </section>
           </>
         )}
       </div>
       {orgId && dropped.length > 0 && <DropFiles orgId={orgId} files={dropped} manufacturers={makers} onClose={() => setDropped([])} />}
-    </PageContent>
+    </div>
   );
 }
 
-const ICON: Record<ArticleType, typeof FileText> = { sop: ListChecks, spec: Ruler, general: FileText };
-const squares = 'grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,12rem)]';
+const squares = 'grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,13rem)]';
 
-function Square({ to, icon: Icon, title, note }: { to: string; icon: typeof FileText; title: string; note: string }) {
+/** A square with a look inside above its name. */
+function Square({ to, inside, icon, title, note }: { to: string; inside: ReactNode; icon: ReactNode; title: string; note?: string }) {
   return (
-    <Link to={to} className="flex aspect-square flex-col rounded-lg border border-[var(--line)] p-4 text-sm transition-colors hover:border-[var(--brand-coral)] hover:bg-[var(--content-table-row-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <Icon className="mb-auto h-6 w-6 shrink-0 text-[var(--brand-coral-ink)]" aria-hidden />
-      <span className="mt-4 line-clamp-3 break-words font-medium text-[var(--content-header-text)]" title={title}>{title}</span>
-      <span className={cn(muted, 'mt-1 line-clamp-2')}>{note}</span>
+    <Link to={to} title={title} className="group flex aspect-square flex-col overflow-hidden rounded-lg border border-[var(--line)] text-sm transition-shadow hover:shadow-[var(--menu-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <span aria-hidden className="block min-h-0 flex-1 overflow-hidden border-b border-[var(--line)] bg-[var(--sidebar-nav-bg-hover)]">{inside}</span>
+      <span className="block p-3">
+        <span className="flex items-center gap-2 font-medium text-[var(--content-header-text)]">{icon}<span className="truncate">{title}</span></span>
+        {note && <span className={cn(muted, 'block truncate pl-6')}>{note}</span>}
+      </span>
     </Link>
   );
 }
 
-function Section({ type, section, articles }: { type: ArticleType; section: string; articles: ArticleListItem[] }) {
+// The first page of its file, else how its text begins, set small like a page seen from afar.
+const Inside = ({ a }: { a: ArticleListItem }) => (!a.thumb && !a.preview.trim()
+  ? <span className="flex h-full items-center justify-center"><ArticleIcon icon={a.icon} type={a.type} size="lg" /></span>
+  : a.thumb
+  ? <img src={a.thumb} alt="" loading="lazy" className="mx-auto mt-3 w-4/5 rounded-t border border-b-0 border-[var(--line)] bg-white" />
+  : <span className="mx-auto mt-3 block h-full w-4/5 overflow-hidden whitespace-pre-line rounded-t border border-b-0 border-[var(--line)] bg-[var(--content-bg)] p-3 text-[0.5rem] leading-3 text-[var(--content-header-text)]">{a.preview.trim()}</span>);
+
+function Section({ type, section, articles }: { type: string; section: string; articles: ArticleListItem[] }) {
   if (!articles.length) return null;
-  // Makers together, then by title; the maker is on each square.
+  // Makers together, then by title.
   const sorted = [...articles].sort((a, b) => (a.manufacturer ?? '\uffff').localeCompare(b.manufacturer ?? '\uffff') || a.title.localeCompare(b.title));
   return (
     <section aria-labelledby={`k-${type}`} className="mb-8">
       <h2 id={`k-${type}`} className="mb-4 text-base font-semibold text-[var(--content-header-text)]">{section}</h2>
       <div className={squares}>
-        {sorted.map((a) => (
-          <Square key={a.id} to={`/knowledge/${a.id}`} icon={ICON[type]} title={a.title}
-            note={[a.manufacturer, a.files > 0 && `${a.files} file${a.files === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || `Updated ${new Date(a.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`} />
-        ))}
+        {sorted.map((a) => <Square key={a.id} to={`/knowledge/${a.id}`} title={a.title} icon={<ArticleIcon icon={a.icon} type={a.type} />} inside={<Inside a={a} />} {...(a.manufacturer ? { note: a.manufacturer } : {})} />)}
       </div>
     </section>
   );

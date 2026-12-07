@@ -1,10 +1,11 @@
 /** An article's files: open one, see whether it's been read, and try again when it hasn't. */
 
 import { useEffect, useState } from 'react';
-import { FileText, Loader2, RotateCw } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { FileText, Loader2, RotateCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useKnowledgeWrites } from '@/hooks/queries/useKnowledge';
-import { downloadFile, fileState, type FileState, type KnowledgeFile } from '@/services/knowledgeService';
+import { downloadFile, fileState, pictureUrls, type FileState, type KnowledgeFile } from '@/services/knowledgeService';
 import { message } from './articleTypes';
 
 const NOTE: Record<FileState, string | null> = {
@@ -16,7 +17,9 @@ const NOTE: Record<FileState, string | null> = {
 };
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
-export function FileList({ files, canEdit, onOpen }: { files: KnowledgeFile[]; canEdit: boolean; onOpen: (f: KnowledgeFile) => void }) {
+export function FileList({ files, canEdit, onOpen, onRemove }: { files: KnowledgeFile[]; canEdit: boolean; onOpen: (f: KnowledgeFile) => void; onRemove: (f: KnowledgeFile) => void }) {
+  const pictures = files.flatMap((f) => f.thumb_path ?? []);
+  const { data: urls } = useQuery({ queryKey: ['knowledge', files[0]?.organization_id, 'pictures', ...pictures], queryFn: () => pictureUrls(pictures), enabled: pictures.length > 0, staleTime: 30 * 60_000 });
   // A stalled read changes nothing in the database, so look again now and then.
   const [, look] = useState(0);
   const reading = files.some((f) => f.status === 'reading');
@@ -27,12 +30,12 @@ export function FileList({ files, canEdit, onOpen }: { files: KnowledgeFile[]; c
   }, [reading]);
   return (
     <ul className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]">
-      {files.map((f) => <Row key={f.id} file={f} canEdit={canEdit} onOpen={() => onOpen(f)} />)}
+      {files.map((f) => <Row key={f.id} file={f} picture={urls?.get(f.thumb_path ?? '')} canEdit={canEdit} onOpen={() => onOpen(f)} onRemove={() => onRemove(f)} />)}
     </ul>
   );
 }
 
-function Row({ file, canEdit, onOpen }: { file: KnowledgeFile; canEdit: boolean; onOpen: () => void }) {
+function Row({ file, picture, canEdit, onOpen, onRemove }: { file: KnowledgeFile; picture: string | undefined; canEdit: boolean; onOpen: () => void; onRemove: () => void }) {
   const { read, refresh } = useKnowledgeWrites(file.organization_id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,8 +56,10 @@ function Row({ file, canEdit, onOpen }: { file: KnowledgeFile; canEdit: boolean;
   }
 
   return (
-    <li className="flex items-center gap-4 p-4">
-      <FileText className="h-5 w-5 shrink-0 text-[var(--content-muted-text)]" aria-hidden />
+    <li className="group flex items-center gap-4 p-3">
+      <button type="button" tabIndex={-1} aria-hidden onClick={onOpen} className="flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--line)] bg-white">
+        {picture ? <img src={picture} alt="" className="h-full w-full object-cover object-top" /> : <FileText className="h-5 w-5 text-gray-400" />}
+      </button>
       <div className="min-w-0 flex-1 text-sm">
         <button type="button" onClick={onOpen} className="block max-w-full truncate text-left font-medium text-[var(--content-header-text)] hover:underline">{file.filename}</button>
         <p className="flex items-center gap-2 text-[var(--content-muted-text)]">
@@ -65,6 +70,7 @@ function Row({ file, canEdit, onOpen }: { file: KnowledgeFile; canEdit: boolean;
         {error && <p role="alert" className="text-destructive">{error}</p>}
       </div>
       {canEdit && (state === 'failed' || state === 'stalled') && <Button variant="outline" size="sm" onClick={retry}><RotateCw />Retry</Button>}
+      {canEdit && <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Remove ${file.filename}`} onClick={onRemove}><X /></Button>}
     </li>
   );
 }

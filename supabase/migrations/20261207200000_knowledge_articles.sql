@@ -13,9 +13,12 @@ CREATE TABLE IF NOT EXISTS public.knowledge_articles (
   type text NOT NULL CHECK (type IN ('sop', 'spec', 'general')),
   title text NOT NULL CHECK (btrim(title) <> ''),
   manufacturer text,
+  -- An emoji; null shows the type's own icon.
+  icon text CHECK (char_length(icon) <= 16),
   -- The editor's document, and its plain text for search.
   body jsonb,
   body_text text NOT NULL DEFAULT '',
+  preview text GENERATED ALWAYS AS (left(body_text, 280)) STORED,
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL DEFAULT auth.uid(),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -35,6 +38,8 @@ CREATE TABLE IF NOT EXISTS public.knowledge_files (
   filename text NOT NULL,
   mime text NOT NULL,
   size_bytes bigint NOT NULL,
+  -- A small picture of the first page, beside the file.
+  thumb_path text CHECK (thumb_path = storage_path || '.thumb.jpg'),
   -- The browser reads the file; updated_at moves with each batch, so a stalled read can be told apart.
   status text NOT NULL DEFAULT 'reading' CHECK (status IN ('reading', 'ready', 'unsupported', 'failed')),
   error text,

@@ -9,7 +9,7 @@ and checked on every quote; specs are looked up when needed. Products and prices
 
 **Added by James, 2026-12-07:** SOPs can be written with the AI. The AI looks through all of Knowledge for anything relevant, because not every
 company works from manufacturer specs: in parts 2 and 3, the quote check and chats search every type of article, not only specs.
-Articles show as square cards.
+Articles show as square cards. Knowledge should look and work like Notion: one page to read and edit, saved as it's typed.
 
 Items marked **(call)** are proposals James can change.
 

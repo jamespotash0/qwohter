@@ -10,53 +10,85 @@ import { parseSuggestion, type ArticleType, type Suggestion } from '@shared/know
 type Tables = Database['public']['Tables'];
 export type FileStatus = 'reading' | 'ready' | 'unsupported' | 'failed';
 export type KnowledgeFile = Omit<Tables['knowledge_files']['Row'], 'status'> & { status: FileStatus };
-export type KnowledgeArticle = Omit<Tables['knowledge_articles']['Row'], 'type' | 'body' | 'tsv'> & { type: ArticleType; body: JSONContent | null; files: KnowledgeFile[] };
-export type ArticleListItem = Pick<KnowledgeArticle, 'id' | 'type' | 'title' | 'manufacturer' | 'updated_at'> & { files: number };
-export interface ArticleDraft { type: ArticleType; title: string; manufacturer: string | null; body: JSONContent | null; bodyText: string }
+export type KnowledgeArticle = Omit<Tables['knowledge_articles']['Row'], 'type' | 'body' | 'tsv' | 'preview'> & { type: ArticleType; body: JSONContent | null; files: KnowledgeFile[] };
+export type ArticleListItem = Pick<KnowledgeArticle, 'id' | 'type' | 'title' | 'icon' | 'manufacturer' | 'updated_at'> & { preview: string; files: number; thumb: string | null };
+export interface ArticleDraft { type: ArticleType; title: string; icon?: string | null; manufacturer: string | null; body: JSONContent | null; bodyText: string }
 export type SearchHit = Omit<Database['public']['Functions']['search_knowledge']['Returns'][number], 'type'> & { type: ArticleType };
 
 const BUCKET = 'knowledge-files';
 export const MAX_BYTES = 50 * 1024 * 1024;
 const BATCH = 50;
+const pictureOf = (f: Pick<KnowledgeFile, 'storage_path'>) => `${f.storage_path}.thumb.jpg`;
 const STALLED_MS = 10 * 60_000;
 
 export async function fetchArticles(orgId: string): Promise<ArticleListItem[]> {
-  const { data, error } = await supabase.from('knowledge_articles').select('id, type, title, manufacturer, updated_at, knowledge_files(count)')
-    .eq('organization_id', orgId).order('title');
+  const { data, error } = await supabase.from('knowledge_articles').select('id, type, title, icon, manufacturer, preview, updated_at, files:knowledge_files(thumb_path, created_at)')
+    .eq('organization_id', orgId).order('title').order('created_at', { referencedTable: 'knowledge_files' });
   if (error) throw error;
-  return data.map(({ knowledge_files, ...a }) => ({ ...a, type: a.type as ArticleType, files: knowledge_files[0]?.count ?? 0 }));
+  const urls = await pictureUrls(data.flatMap((a) => a.files.find((f) => f.thumb_path)?.thumb_path ?? []));
+  return data.map(({ files, ...a }) => ({
+    ...a, type: a.type as ArticleType, preview: a.preview ?? '', files: files.length, thumb: urls.get(files.find((f) => f.thumb_path)?.thumb_path ?? '') ?? null,
+  }));
+}
+
+/** Short-lived addresses for first-page pictures. A missing one only loses the picture. */
+export async function pictureUrls(paths: string[]): Promise<Map<string, string>> {
+  if (!paths.length) return new Map();
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600);
+  return new Map((data ?? []).flatMap((u) => (u.path && u.signedUrl ? [[u.path, u.signedUrl] as const] : [])));
 }
 
 /** null: removed, or not this company's. */
 export async function fetchArticle(orgId: string, id: string): Promise<KnowledgeArticle | null> {
   const { data, error } = await supabase.from('knowledge_articles')
-    .select('id, organization_id, type, title, manufacturer, body, body_text, created_by, created_at, updated_at, files:knowledge_files(*)')
+    .select('id, organization_id, type, title, icon, manufacturer, body, body_text, created_by, created_at, updated_at, files:knowledge_files(*)')
     .eq('organization_id', orgId).eq('id', id).order('created_at', { referencedTable: 'knowledge_files' }).maybeSingle();
   if (error) throw error;
   return data && { ...data, type: data.type as ArticleType, body: data.body as JSONContent | null, files: data.files as KnowledgeFile[] };
 }
 
-/** `opened` is the updated_at the edit started from: someone else's save since then is never overwritten. */
-export async function saveArticle(orgId: string, id: string | null, d: ArticleDraft, opened?: string): Promise<string> {
-  const row = {
-    type: d.type, title: d.title.trim(), manufacturer: d.type === 'spec' && d.manufacturer?.trim() ? d.manufacturer.trim() : null,
-    body: d.body as Json, body_text: d.bodyText,
-  };
-  if (!id) {
-    const { data, error } = await supabase.from('knowledge_articles').insert({ organization_id: orgId, ...row }).select('id').single();
-    if (error) throw error;
-    return data.id;
+/** Someone else saved this article first. */
+export class ChangedElsewhere extends Error {
+  constructor() { super('Someone else changed this article.'); }
+}
+/** Trying again can't help. */
+export class SaveStopped extends Error {}
+
+const rowOf = (d: ArticleDraft) => ({
+  type: d.type, title: d.title.trim() || 'Untitled', icon: d.icon ?? null, manufacturer: d.type === 'spec' && d.manufacturer?.trim() ? d.manufacturer.trim() : null,
+  body: d.body as Json, body_text: d.bodyText,
+});
+// Postgres returns a document's keys in its own order.
+const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, sorted(x)])) : v);
+const same = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+/**
+ * Saves an article and returns its version. The caller chooses the id, so creating it again after a lost answer can't make a second one.
+ * `opened` is the version the edit started from: someone else's save since then is never overwritten.
+ * `tried` is a draft whose answer was lost: if that's what is there, it was this person's own save.
+ */
+export async function saveArticle(orgId: string, id: string, d: ArticleDraft, { create, opened, tried }: { create?: boolean; opened?: string; tried?: ArticleDraft }): Promise<string> {
+  if (create) {
+    const { data, error } = await supabase.from('knowledge_articles').insert({ id, organization_id: orgId, ...rowOf(d) }).select('updated_at').single();
+    if (!error) return data.updated_at;
+    if (error.code !== '23505') throw new Error(error.message);
   }
-  let q = supabase.from('knowledge_articles').update(row).eq('organization_id', orgId).eq('id', id);
+  let q = supabase.from('knowledge_articles').update(rowOf(d)).eq('organization_id', orgId).eq('id', id);
   if (opened) q = q.eq('updated_at', opened);
-  const { data, error } = await q.select('id').maybeSingle();
-  if (error) throw error;
-  if (data) return data.id;
-  const still = await supabase.from('knowledge_articles').select('id').eq('id', id).maybeSingle();
-  if (still.error) throw still.error;
-  throw new Error(still.data
-    ? 'Someone else changed this article while you were editing, so your version was not saved. Copy what you need, then open the article again.'
-    : 'This article was removed while you were editing. Copy your text if you still need it.');
+  const { data, error } = await q.select('updated_at').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data) return data.updated_at;
+  const now = await supabase.from('knowledge_articles').select('type, title, icon, manufacturer, body, updated_at').eq('organization_id', orgId).eq('id', id).maybeSingle();
+  if (now.error) throw new Error(now.error.message);
+  if (!now.data) throw new SaveStopped('This article was removed while you were editing. Copy your text if you still need it.');
+  // The version matched, so it was the permission that didn't.
+  if (!opened || now.data.updated_at === opened) throw new SaveStopped('You can no longer edit this article. Copy your text if you still need it.');
+  if (tried) {
+    const { updated_at, ...there } = now.data;
+    const mine = rowOf(tried);
+    if (Object.entries(there).every(([k, v]) => same(v, mine[k as keyof typeof there]))) return saveArticle(orgId, id, d, { opened: updated_at });
+  }
+  throw new ChangedElsewhere();
 }
 
 export async function deleteArticle(article: KnowledgeArticle): Promise<void> {
@@ -72,7 +104,7 @@ export async function deleteArticle(article: KnowledgeArticle): Promise<void> {
 export async function removeFile(file: KnowledgeFile): Promise<void> {
   const { error } = await supabase.from('knowledge_files').delete().eq('id', file.id);
   if (error) throw error;
-  await supabase.storage.from(BUCKET).remove([file.storage_path]);
+  await supabase.storage.from(BUCKET).remove([file.storage_path, pictureOf(file)]);
 }
 
 /** Why a file can never be stored, or null. */
@@ -127,6 +159,7 @@ export async function readInto(row: KnowledgeFile, file: File): Promise<void> {
   };
   try {
     await set('reading');
+    await addPicture(row, file).catch((e) => console.warn('No picture for this file', e));
     const saved = new Map((await fetchPages(row.id)).map((p) => [p.page, p.text]));
     const read = await readPages(file, async (image, page) => {
       const text = clean(await transcribe(row.organization_id, image));
@@ -146,6 +179,22 @@ export async function readInto(row: KnowledgeFile, file: File): Promise<void> {
     if (e instanceof StopReading) return;
     await set('failed', e instanceof Error ? e.message : 'This file could not be read.').catch((x) => console.error('Knowledge file status not saved', x));
   }
+}
+
+/** Pictures the first page for cards. Optional: a file without one still works. */
+async function addPicture(row: KnowledgeFile, file: File): Promise<void> {
+  if (row.thumb_path) return;
+  const { firstPageJpeg } = await import('@/lib/knowledge/pdf');
+  const picture = await firstPageJpeg(file);
+  if (!picture) return;
+  const path = pictureOf(row);
+  const up = await supabase.storage.from(BUCKET).upload(path, picture, { contentType: 'image/jpeg' });
+  // Already there: an earlier try stored it but couldn't say so.
+  if (up.error && !/exists/i.test(up.error.message)) throw up.error;
+  const { data, error } = await supabase.from('knowledge_files').update({ thumb_path: path }).eq('id', row.id).select('id');
+  if (error) throw error;
+  // Removed while this was uploading.
+  if (!data.length) await supabase.storage.from(BUCKET).remove([path]);
 }
 
 /** A file's saved text, for showing files the browser can't draw. */

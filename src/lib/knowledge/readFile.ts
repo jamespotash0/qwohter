@@ -96,10 +96,13 @@ async function readPdf(file: File, transcribe: Transcribe, { first = MAX_PAGES, 
       let text = await pageText(page);
       if (text.replace(/\s/g, '').length < MIN_TEXT) {
         try {
-          text = saved?.get(n) ?? (clean(await transcribe(await pageJpeg(page), n)) || text);
+          // An older read may have saved the page number as if it were the page.
+          const before = saved?.get(n);
+          text = before && before !== text ? before : clean(await transcribe(await pageJpeg(page), n)) || text;
         } catch (e) {
           if (e instanceof StopReading) throw e;
           missed++;
+          text = '';
           why = e instanceof Error ? e.message : '';
         }
       }

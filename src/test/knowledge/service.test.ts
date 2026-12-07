@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
   log: [] as string[], failUpload: '', failInsert: '', pages: new Map<number, string>(), updates: [] as Record<string, unknown>[], failPages: '', gone: false,
-  article: { updated_at: 'v1' } as { updated_at: string } | null, stored: ['x.pdf'],
+  article: { updated_at: 'v1' } as Record<string, unknown> | null, stored: ['x.pdf'], exists: false, denied: false,
 }));
+vi.mock('@/lib/knowledge/pdf', () => ({ firstPageJpeg: async () => null }));
 vi.mock('@/lib/knowledge/readFile', async (original) => ({ ...(await original<object>()), readPages: vi.fn() }));
 // A small stand-in database: pages are kept by number, and an article saves only if its version still matches.
 vi.mock('@/integrations/supabase/client', () => {
@@ -27,9 +28,16 @@ vi.mock('@/integrations/supabase/client', () => {
         const r = values as { filename: string };
         return r.filename === db.failInsert ? { data: null, error: { message: 'refused' } } : { data: { id: r.filename, ...r }, error: null };
       }
-      if (table === 'knowledge_articles' && verb === 'update') return { data: db.article && (!filters.updated_at || filters.updated_at === db.article.updated_at) ? { id: 'a' } : null, error: null };
+      if (table === 'knowledge_articles' && verb === 'insert') {
+        db.log.push(`insert:${(values as { id: string }).id}`);
+        return db.exists ? { data: null, error: { code: '23505', message: 'duplicate' } } : { data: { id: 'a', updated_at: 'v1' }, error: null };
+      }
+      if (table === 'knowledge_articles' && verb === 'update') {
+        if (db.exists) db.log.push(`update:${filters.id}`);
+        return { data: !db.denied && db.article && (!filters.updated_at || filters.updated_at === db.article.updated_at) ? { id: 'a', updated_at: 'v2' } : null, error: null };
+      }
       if (table === 'knowledge_articles' && verb === 'delete') return { data: [{ id: 'a' }], error: null };
-      return { data: db.article && { id: 'a' }, error: null };
+      return { data: db.article, error: null };
     };
     const q: Record<string, unknown> = {};
     for (const v of ['insert', 'update', 'upsert', 'delete']) q[v] = (x: unknown) => { verb = v; values = x; return q; };
@@ -49,14 +57,14 @@ vi.mock('@/integrations/supabase/client', () => {
 });
 import { readPages, StopReading } from '@/lib/knowledge/readFile';
 import { supabase } from '@/integrations/supabase/client';
-import { addFiles, deleteArticle, fileState, MAX_BYTES, readInto, saveArticle, suggestArticle, type KnowledgeArticle, type KnowledgeFile } from '@/services/knowledgeService';
+import { addFiles, ChangedElsewhere, SaveStopped, deleteArticle, fileState, MAX_BYTES, readInto, saveArticle, suggestArticle, type KnowledgeArticle, type KnowledgeFile } from '@/services/knowledgeService';
 
 const file = (name: string, size = 10) => Object.defineProperty(new File(['x'], name), 'size', { value: size });
 const row = (over: Partial<KnowledgeFile> = {}) => ({
   id: 'f', organization_id: 'o', article_id: 'a', filename: 'a.pdf', status: 'reading', error: null, updated_at: '2026-12-07T12:00:00Z', ...over,
 }) as KnowledgeFile;
 
-beforeEach(() => { Object.assign(db, { log: [], failUpload: '', failInsert: '', pages: new Map(), updates: [], failPages: '', gone: false, article: { updated_at: 'v1' }, stored: ['x.pdf'] }); });
+beforeEach(() => { Object.assign(db, { log: [], failUpload: '', failInsert: '', pages: new Map(), updates: [], failPages: '', gone: false, article: { updated_at: 'v1' }, stored: ['x.pdf'], exists: false, denied: false }); });
 
 describe('fileState', () => {
   const at = (minutes: number) => Date.parse('2026-12-07T12:00:00Z') + minutes * 60_000;
@@ -155,14 +163,27 @@ describe('suggestArticle', () => {
   });
 });
 
-describe('saving over someone else', () => {
-  const draft = { type: 'sop' as const, title: 'T', manufacturer: null, body: null, bodyText: '' };
-  it('saves the version that was opened', async () => { expect(await saveArticle('o', 'a', draft, 'v1')).toBe('a'); });
-  it('refuses when it has changed, and says when it is gone', async () => {
-    db.article = { updated_at: 'v2' };
-    await expect(saveArticle('o', 'a', draft, 'v1')).rejects.toThrow('Someone else changed this article');
+describe('saving an article', () => {
+  const draft = { type: 'sop' as const, title: 'T', manufacturer: null, body: { type: 'doc', content: [] }, bodyText: '' };
+  it('saves the version that was opened', async () => { expect(await saveArticle('o', 'a', draft, { opened: 'v1' })).toBe('v2'); });
+  it('refuses when someone else changed it, and says when it is gone', async () => {
+    db.article = { updated_at: 'v2', title: 'Theirs' };
+    await expect(saveArticle('o', 'a', draft, { opened: 'v1' })).rejects.toThrow(ChangedElsewhere);
     db.article = null;
-    await expect(saveArticle('o', 'a', draft, 'v1')).rejects.toThrow('was removed');
+    await expect(saveArticle('o', 'a', draft, { opened: 'v1' })).rejects.toThrow(SaveStopped);
+  });
+  it('knows its own save when only the answer was lost', async () => {
+    db.article = { updated_at: 'v2', type: 'sop', title: 'T', icon: null, manufacturer: null, body: { content: [], type: 'doc' } };
+    expect(await saveArticle('o', 'a', { ...draft, title: 'T, more' }, { opened: 'v1', tried: draft })).toBe('v2');
+  });
+  it('creates an article once, even when the first answer was lost', async () => {
+    db.exists = true;
+    expect(await saveArticle('o', 'a', draft, { create: true })).toBe('v2');
+    expect(db.log).toEqual(['insert:a', 'update:a']);
+  });
+  it('tells someone who lost access, instead of blaming a coworker', async () => {
+    db.denied = true;
+    await expect(saveArticle('o', 'a', draft, { opened: 'v1' })).rejects.toThrow('can no longer edit');
   });
 });
 
