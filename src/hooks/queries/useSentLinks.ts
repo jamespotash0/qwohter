@@ -1,8 +1,10 @@
 /** Sending a quote proposal, and the links already sent. */
 
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { bidKeys } from '@/hooks/queries/useBids';
 import { docKeys } from '@/hooks/queries/useProposalDocument';
+import { holdSlot } from '@/services/documentSlot';
 import { contactsService } from '@/services/contactsService';
 import { cancelLink, fetchSentLinks, prepareDocument, sendQuote } from '@/services/sendQuoteService';
 
@@ -26,21 +28,25 @@ export const useCustomer = (contactId: string | null) =>
 /** The document to send, asked for once per opening (`opened`) and variation. It may call the AI, so nothing repeats it unasked. */
 export function useSendDocument(proposalId: string, variationId: string, opened: number | null) {
   const qc = useQueryClient();
-  // The Document tab may be writing this one already; a second request would pay twice.
-  const writing = useIsMutating({ predicate: m => {
-    const v = m.state.variables as { proposalId?: string; variationId?: string } | undefined;
-    return v?.proposalId === proposalId && v.variationId === variationId && !('renderId' in v);
-  } });
-  return useQuery({
+  const turn = `${variationId}:${opened}`;
+  const [started, setStarted] = useState('');
+  const query = useQuery({
     queryKey: ['send-document', proposalId, variationId, opened],
-    enabled: opened !== null && !!variationId && !writing,
-    queryFn: async () => {
+    enabled: opened !== null && !!variationId,
+    queryFn: ({ signal }) => holdSlot(proposalId, variationId, async () => {
+      // Closed, or another variation picked, while a draft ran: don't pay for a document nobody is waiting for.
+      signal.throwIfAborted();
+      setStarted(turn);
       const { ready, saved } = await prepareDocument(proposalId, variationId);
-      qc.setQueryData(docKeys.saved(proposalId, saved.variationId), saved);
+      const key = docKeys.saved(proposalId, saved.variationId);
+      // A read that started earlier must not put the old document back.
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData(key, saved);
       return ready;
-    },
+    }),
     staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
+  return { data: query.data, error: query.error, isFetching: query.isFetching, refetch: query.refetch, /** The Document tab is still writing. */ waiting: query.isFetching && started !== turn };
 }
 
 function useRefresh(proposalId: string) {

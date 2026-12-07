@@ -112,7 +112,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
 
   return (
     <Dialog open={opened !== null} onOpenChange={open => { if (!open && !send.isPending) close(); }}>
-      <DialogContent className="max-h-dvh overflow-y-auto focus:outline-none">
+      <DialogContent className="max-h-dvh overflow-y-auto">
         {sent ? (
           <>
             <DialogHeader>
@@ -126,7 +126,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-wrap gap-2">
-              <Input readOnly aria-label="Signing link" value={sent.result.signingUrl} onFocus={e => e.target.select()} className="min-w-0 flex-1" />
+              <Input autoFocus readOnly aria-label="Signing link" value={sent.result.signingUrl} onFocus={e => e.target.select()} className="min-w-0 flex-1" />
               <CopyLink url={sent.result.signingUrl} shown />
             </div>
             {failure}
@@ -174,7 +174,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
                   <Button type="button" size="sm" variant="outline" onClick={() => doc.refetch()}>Try Again</Button>
                 </div>
               ) : (
-                <p role="status" className={muted}>Getting the document ready. The first one can take a minute.</p>
+                <p role="status" className={muted}>{doc.waiting ? 'The document is still being written. This can take a minute.' : 'Getting the document ready. The first one can take a minute.'}</p>
               )}
             </div>
 

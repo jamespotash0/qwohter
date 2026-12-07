@@ -174,15 +174,15 @@ export default function BidWorkspacePage() {
                 locked={locked}
               />
             </section>
-            <section ref={quoteSection} aria-label="Quote" className="min-h-0 border-t border-[var(--line)] lg:border-t-0">
-              <Tabs value={tab} onValueChange={setTab} className="flex h-full min-h-0 flex-col">
+            <section ref={quoteSection} aria-label="Quote" className="border-t border-[var(--line)] lg:min-h-0 lg:border-t-0">
+              <Tabs value={tab} onValueChange={setTab} className="flex flex-col lg:h-full lg:min-h-0">
                 <TabsList className="shrink-0 px-6">
                   <TabsTrigger value="quote">Quote</TabsTrigger>
                   <TabsTrigger value="document">Document</TabsTrigger>
                   {hasSent && <TabsTrigger value="sent">Sent</TabsTrigger>}
                   <TabsTrigger value="history">History</TabsTrigger>
                 </TabsList>
-                <TabsContent value="quote" className="mt-0 min-h-0 flex-1">
+                <TabsContent value="quote" className="mt-0 lg:min-h-0 lg:flex-1">
               <QuotePanel
                 data={data}
                 variations={variations}
@@ -197,7 +197,7 @@ export default function BidWorkspacePage() {
               />
                 </TabsContent>
                 {/* Stays mounted so a document being written keeps going while someone looks at the Quote. */}
-                <TabsContent value="document" forceMount className="mt-0 min-h-0 flex-1 data-[state=inactive]:hidden">
+                <TabsContent value="document" forceMount className="mt-0 data-[state=inactive]:hidden lg:min-h-0 lg:flex-1">
                   <DocumentPanel
                     bid={data.bid}
                     variationId={current?.id}
@@ -209,11 +209,11 @@ export default function BidWorkspacePage() {
                   />
                 </TabsContent>
                 {hasSent && (
-                  <TabsContent value="sent" className="mt-0 min-h-0 flex-1 overflow-y-auto">
+                  <TabsContent value="sent" className="mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                     <SentLinks proposalId={data.bid.id} status={data.bid.status ?? 'Draft'} versions={data.versions} variations={detail?.variations ?? []} onSendAgain={checkAndSend} />
                   </TabsContent>
                 )}
-                <TabsContent value="history" className="mt-0 min-h-0 flex-1 overflow-y-auto">
+                <TabsContent value="history" className="mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                   <HistoryPanel bidId={data.bid.id} variations={detail?.variations ?? []} />
                 </TabsContent>
               </Tabs>

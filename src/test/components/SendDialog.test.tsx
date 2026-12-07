@@ -65,9 +65,13 @@ describe('SendDialog', () => {
 
   it('waits for the document', () => {
     state.doc = { data: undefined, isFetching: true, error: null };
-    render(dialog());
+    const { rerender } = render(dialog());
     expect(primary()).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent('Getting the document ready');
+    state.doc = { ...state.doc, waiting: true };
+    rerender(dialog());
+    expect(screen.getByRole('status')).toHaveTextContent('still being written');
+    expect(primary()).toBeDisabled();
   });
 
   it('lists what the server says to fix', async () => {
