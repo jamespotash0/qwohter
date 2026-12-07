@@ -1,3 +1,4 @@
+import { deflateSync } from 'node:zlib';
 import * as pdfLib from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { findQuoteBlanks, pdfText, prepareQuotePdf, quoteBlanks, signaturePng, signedDate, signQuotePdf } from '@shared/signing/quote-pdf.ts';
@@ -28,19 +29,34 @@ describe('quoteBlanks', () => {
 });
 
 describe('signaturePng', () => {
-  const png = (w: number, h: number) => {
-    const b = new Uint8Array(33);
-    b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
-    new DataView(b.buffer).setUint32(16, w);
-    new DataView(b.buffer).setUint32(20, h);
-    return btoa(String.fromCharCode(...b));
+  const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
+  const png = (w: number, h: number, over: { colour?: number; pixels?: Uint8Array } = {}) => {
+    const chunk = (type: string, data: Uint8Array) => {
+      const head = Buffer.alloc(8);
+      head.writeUInt32BE(data.length);
+      head.write(type, 4, 'latin1');
+      return Buffer.concat([head, data, Buffer.alloc(4)]);
+    };
+    const ihdr = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, over.colour ?? 2, 0, 0, 0]);
+    ihdr.writeUInt32BE(w);
+    ihdr.writeUInt32BE(h, 4);
+    const pixels = over.pixels ?? deflateSync(Buffer.alloc(Math.min((w * 3 + 1) * h, 1e6)));
+    return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))]);
   };
-  it('takes a PNG with or without its data: prefix', () => {
-    expect(signaturePng(png(360, 120))).toHaveLength(33);
-    expect(signaturePng(`data:image/png;base64,${png(360, 120)}`)).toHaveLength(33);
+  it('takes a whole PNG with or without its data: prefix', async () => {
+    const ok = png(36, 12);
+    expect(await signaturePng(b64(ok))).toHaveLength(ok.length);
+    expect(await signaturePng(`data:image/png;base64,${b64(ok)}`)).toHaveLength(ok.length);
   });
-  it('refuses other files, junk and images that unpack to gigabytes', () => {
-    for (const v of [btoa('hello there, not an image at all....'), 'data:image/svg+xml;base64,AAAA', '%%%', '', null, 7, png(30000, 30000), png(0, 10), 'A'.repeat(3_000_000)]) expect(signaturePng(v)).toBeNull();
+  it('refuses other files and junk', async () => {
+    for (const v of [btoa('hello there, not an image at all....'), 'data:image/svg+xml;base64,AAAA', '%%%', '', null, 7, 'A'.repeat(3_000_000)]) expect(await signaturePng(v)).toBeNull();
+  });
+  it('refuses cut-off and corrupt files at every length, and images that unpack to more than they claim', async () => {
+    const ok = png(36, 12);
+    for (let n = 0; n < ok.length; n++) expect(await signaturePng(b64(ok.subarray(0, n)))).toBeNull();
+    const squeezed = deflateSync(Buffer.alloc(37 * 12));
+    for (const bad of [png(36, 12, { pixels: squeezed.subarray(0, -6) }), png(36, 12, { pixels: Buffer.from('not zlib') }), png(36, 12, { pixels: deflateSync(Buffer.alloc(5_000_000)) }),
+      png(36, 12, { colour: 3 }), png(30000, 30000), png(0, 10)]) expect(await signaturePng(b64(bad))).toBeNull();
   });
 });
 
@@ -90,7 +106,7 @@ describe('stamping', () => {
     const b = quoteBlanks(line(), item)!;
     const at = { signature: { pageIndex: 1, ...b.signature }, date: { pageIndex: 1, ...b.date } };
     const unsigned = await prepareQuotePdf(pdfLib, await doc.save(), at);
-    const signed = await signQuotePdf(pdfLib, unsigned, at, signaturePng(PNG)!, { name: '李 Łukasz', signedAt: new Date(), timeZone: 'America/New_York', ip: '::1' });
+    const signed = await signQuotePdf(pdfLib, unsigned, at, (await signaturePng(PNG))!, { name: '李 Łukasz', signedAt: new Date(), timeZone: 'America/New_York', ip: '::1' });
     const streams = (d: pdfLib.PDFDocument) => d.getPages().map((p) => (p.node.Contents() as pdfLib.PDFArray).size?.() ?? 1);
     const [before, after] = [streams(await pdfLib.PDFDocument.load(unsigned)), streams(await pdfLib.PDFDocument.load(signed))];
     expect(after[1]).toBeGreaterThan(before[1]!);

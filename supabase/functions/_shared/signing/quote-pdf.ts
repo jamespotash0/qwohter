@@ -66,16 +66,54 @@ export async function prepareQuotePdf(lib: Lib, pdfBytes: Uint8Array, at: QuoteP
 }
 
 const MAX_PNG_CHARS = 2_000_000;
+const MAX_PIXELS = 2_000_000;
 
-/** The signature image from the public page, or null. Its size is read first: a small file can unpack to gigabytes. */
-export function signaturePng(data: unknown): Uint8Array | null {
+/**
+ * The signature image from the public page, or null. Read all the way through here, because pdf-lib's own reader never
+ * returns on a cut-off file, and a small file can unpack to gigabytes.
+ */
+export async function signaturePng(data: unknown): Promise<Uint8Array | null> {
   if (typeof data !== 'string' || data.length > MAX_PNG_CHARS) return null;
-  let bytes: Uint8Array;
-  try { bytes = Uint8Array.from(atob(data.replace(/^data:image\/png;base64,/, '')), (c) => c.charCodeAt(0)); } catch { return null; }
-  if (bytes.length < 33 || [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].some((b, i) => bytes[i] !== b)) return null;
-  const view = new DataView(bytes.buffer);
+  let b: Uint8Array;
+  try { b = Uint8Array.from(atob(data.replace(/^data:image\/png;base64,/, '')), (c) => c.charCodeAt(0)); } catch { return null; }
+  if (b.length < 33 || [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].some((x, i) => b[i] !== x)) return null;
+  const view = new DataView(b.buffer);
+  const type = (at: number) => String.fromCharCode(...b.subarray(at + 4, at + 8));
   const w = view.getUint32(16), h = view.getUint32(20);
-  return w > 0 && h > 0 && w <= 4000 && h <= 4000 ? bytes : null;
+  const channels = ({ 0: 1, 2: 3, 4: 2, 6: 4 } as Record<number, number>)[b[25]!];
+  // What a canvas writes: 8 bits a channel, no palette, not interlaced.
+  if (type(8) !== 'IHDR' || !w || !h || w * h > MAX_PIXELS || b[24] !== 8 || !channels || b[28] !== 0) return null;
+  const idat: Uint8Array[] = [];
+  let at = 8;
+  while (at + 12 <= b.length && type(at) !== 'IEND') {
+    const end = at + 12 + view.getUint32(at);
+    if (end > b.length) return null;
+    if (type(at) === 'IDAT') idat.push(b.subarray(at + 8, end - 4));
+    at = end;
+  }
+  if (at + 12 > b.length) return null;
+  return (await unpacksTo(idat, (w * channels + 1) * h)) ? b : null;
+}
+
+/** Whether the parts inflate to exactly `size` bytes; stops as soon as they pass it. */
+async function unpacksTo(parts: Uint8Array[], size: number): Promise<boolean> {
+  const inflate = new DecompressionStream('deflate');
+  const writer = inflate.writable.getWriter();
+  const fed = (async () => { for (const p of parts) await writer.write(p as BufferSource); await writer.close(); })().catch(() => {});
+  const reader = inflate.readable.getReader();
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > size) { await reader.cancel(); return false; }
+    }
+    await fed;
+    return total === size;
+  } catch {
+    return false;
+  }
 }
 
 /** The standard PDF fonts throw on letters outside Latin-1, which would stop someone from signing over their own name. */

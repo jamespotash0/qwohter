@@ -107,7 +107,7 @@ async function logoData(supabase: Client, { proposal, org, render }: Checked): P
   return logo.data;
 }
 
-async function renderPdf(html: string): Promise<Uint8Array> {
+async function renderPdf(html: string, retry = true): Promise<Uint8Array> {
   const url = env('PDF_RENDER_URL'), secret = env('PDF_RENDER_SECRET');
   if (!url || !secret) throw new Error('PDF_RENDER_URL or PDF_RENDER_SECRET is not set');
   let res: Response;
@@ -122,6 +122,11 @@ async function renderPdf(html: string): Promise<Uint8Array> {
   if (res.ok && res.headers.get('content-type')?.includes('application/pdf')) return new Uint8Array(await res.arrayBuffer());
   const { error } = await res.json().catch(() => ({ error: '' }));
   console.error('[send-quote] renderer refused', res.status, error);
+  // Chrome went away mid-render; the same document usually prints the second time.
+  if (res.status === 503 && retry) {
+    await new Promise((r) => setTimeout(r, Math.min(Number(res.headers.get('retry-after')) || 2, 5) * 1000));
+    return renderPdf(html, false);
+  }
   // Its 422s name what is wrong with the document, for the dealer.
   if (res.status === 422 && error) throw new Refused(422, error);
   if (res.status === 413) throw new Refused(422, 'This document is too large to send. Use a smaller logo.');
@@ -132,7 +137,9 @@ async function renderPdf(html: string): Promise<Uint8Array> {
 async function makePdf(supabase: Client, req: SendRequest, c: Checked): Promise<{ bytes: Uint8Array; positions: QuotePositions }> {
   const view = c.render.view_snapshot;
   const body = renderSaved(c.render.template_html, view, await logoData(supabase, c));
-  const printed = await renderPdf(printDocument(body, `${view.proposal.number} ${view.info.projectName ?? ''}`.trim(), { acceptedFor: req.client.company ?? req.client.name }));
+  const printed = await renderPdf(printDocument(body, `${view.proposal.number} ${view.info.projectName ?? ''}`.trim(), {
+    acceptedFor: req.client.company ?? req.client.name, sellerNames: [view.company.name, c.org.name ?? ''],
+  }));
   const positions = await findQuoteBlanks(pdfjs, printed);
   // printDocument always writes exactly one place to sign, so this is our bug and nothing the dealer can fix.
   if (!positions) throw new Error(`No single place to sign in the PDF of document ${c.render.id}`);

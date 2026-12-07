@@ -18,7 +18,7 @@ const short = (v: unknown): v is string => typeof v === 'string' && v.trim().len
 
 /** pdfBytes must already have passed the hash check. */
 export async function signQuote(admin: Client, token: Token, pdfBytes: Uint8Array, s: Signer): Promise<Signed> {
-  const png = signaturePng(s.signatureData);
+  const png = await signaturePng(s.signatureData);
   if (!png || !s.signatureType) return { status: 400, error: 'Please add your signature again.' };
   if (!short(s.signerName) || !short(s.signerEmail) || (s.signerCompany && !short(s.signerCompany))) return { status: 400, error: 'Please check your name and email.' };
   if (!token.signature_positions || !token.unsigned_pdf_hash) {
