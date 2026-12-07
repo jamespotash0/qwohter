@@ -178,8 +178,8 @@ the page. Each one floats as a card or pins into the right dock.
 | `PanelHeader` | `PanelHeader.tsx` | Grip, title or tabs, count, pin, close |
 | `OpenAsPanelButton` | `OpenAsPanelButton.tsx` | "Open as panel" icon button: sidebar rows (hover, expanded only) and the Proposals/Analytics page headers |
 
-- Several cards can float; the last one touched is on top. A first-time card opens
-  bottom-left and steps 32px up-right past any open card on the same spot.
+- Several cards can float; the last one touched is on top. A card always opens
+  bottom-left, wherever it was dragged last time, and steps 32px up-right past any open card on the same spot.
 - Pinned panels share **one** dock, so the page is never squeezed by more than
   one column. Unpinning a tab turns it back into a floating card; closing the
   last tab removes the dock.

@@ -808,6 +808,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
             showArchived={showArchived}
             archivedCount={archivedCount}
             onToggleArchive={onToggleArchive}
+            onArchiveOrRestore={showArchived ? onUnarchiveProposal : onArchiveProposal}
             versionSelection={versionSelection}
             setVersionSelection={setVersionSelection}
             onCreateProposal={onCreateProposal}
@@ -884,7 +885,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               <tbody className="divide-y divide-[var(--content-table-border)]">
                 {table.getRowModel().rows.length === 0 ? (
                   <tr>
-                    <td colSpan={columns.length} className="py-20">
+                    <td colSpan={table.getVisibleLeafColumns().length} className="py-20">
                       <div className="flex flex-col items-center justify-center text-center">
                         {globalFilter ? (
                           <>
@@ -1142,7 +1143,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         {/* Pagination */}
         <div className="flex shrink-0 items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-[var(--content-card-border)]">
           <div className="text-sm text-gray-500">
-            Showing {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1} to{' '}
+            Showing {Math.min(table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1, table.getFilteredRowModel().rows.length)} to{' '}
             {Math.min(
               (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
               table.getFilteredRowModel().rows.length

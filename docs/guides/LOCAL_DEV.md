@@ -138,6 +138,22 @@ older user with another password exists, delete it in Studio and run the script 
 
 ---
 
+## PDF Renderer (`/api/render-pdf`)
+
+The proposal engine's HTML becomes a PDF in a Vercel function (`api/render-pdf.ts`), not an edge function. Locally the same handler runs on :8787:
+
+```bash
+# puppeteer-core is a dependency; Chrome comes from CHROME_PATH locally (Vercel uses @sparticuz/chromium)
+PDF_RENDER_SECRET=dev CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/render-pdf-local.mjs
+
+curl -H 'x-render-secret: dev' --data-binary '{"html":"<p>Hi</p>"}' localhost:8787/api/render-pdf -o out.pdf
+```
+
+Page CSS, the Content-Security-Policy and `hasSignatureMarker` live in `supabase/functions/_shared/proposal-engine/print.ts`.
+Fonts are embedded (`api/_fonts.ts`), so output is the same on every machine. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the variables.
+
+---
+
 ## Edge Functions Reference
 
 All edge functions live in `supabase/functions/<name>/index.ts`. The local gateway routes requests to `http://127.0.0.1:54321/functions/v1/<name>`.

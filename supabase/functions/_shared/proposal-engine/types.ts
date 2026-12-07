@@ -35,7 +35,11 @@ export interface ItemView {
 /** The shape saved in proposal_kits.terms (see proposal-setup set_terms). */
 export interface KitTerms { depositPct?: number; validityDays?: number; paymentTerms?: string }
 
-export interface EngineRequest { proposalId: string; instruction?: string; selectionBlockId?: string; redraft?: boolean }
+export interface EngineRequest {
+  proposalId: string; instruction?: string; selectionBlockId?: string; redraft?: boolean;
+  /** Quote proposals only, and required there. today: the dealer's local date, YYYY-MM-DD. */
+  variationId?: string; today?: string;
+}
 
 export interface ModelUsage {
   input_tokens: number; output_tokens: number;
@@ -58,22 +62,47 @@ export interface SavedVersion {
   proposalId: string; orgId: string; version: number; template: string; view: ProposalView; source: DocSource;
   instruction?: string; model?: string; inputTokens: number; outputTokens: number; costUsd: number;
   lockedOverrides: LockedOverrides;
+  /** Quote proposals only: what the document shows, and its closing text as written, so a later kit edit can't change it. */
+  variationId?: string; proposalVersionId?: string; locked?: Locked;
 }
+
+export interface LatestRender {
+  renderId: string; version: number; template: string; view: ProposalView; lockedOverrides?: LockedOverrides;
+  variationId?: string | null; proposalVersionId?: string | null; locked?: Locked;
+}
+
+export interface Refusal { status: 400 | 403 | 404 | 409 | 422; error: string; details?: string[] }
+
+/** otherNames: the proposal's other variations.
+ *  view.company.logo is the logo's short reference; `logo` is the image, put in only when rendering. */
+export interface LoadedProposal { orgId: string; view: ProposalView; logo: string; quote?: { variationId: string; versionId: string; otherNames: string[] } }
 
 /** Everything generate() needs from the outside world, so the edge function stays thin and this stays testable. */
 export interface EngineDeps {
-  loadProposal(id: string): Promise<{ row: ProposalRow; orgId: string; org: OrgRow } | null>;
-  loadKit(orgId: string): Promise<{ rulesMd: string; locked: Locked; samples: Array<{ title: string; pdfBase64?: string; text?: string }> } | null>;
-  latestVersion(proposalId: string): Promise<{ version: number; template: string; view: ProposalView; lockedOverrides?: LockedOverrides } | null>;
+  loadProposal(id: string): Promise<LoadedProposal | Refusal | null>;
+  loadKit(orgId: string): Promise<{ rulesMd: string; locked: Locked } | null>;
+  /** Only for model calls: samples are large, and most requests are refills. */
+  loadSamples(orgId: string): Promise<Array<{ title: string; pdfBase64?: string; text?: string }>>;
+  /** The variation's latest render, else the proposal's latest of any variation. Numbers are shared by the whole proposal. */
+  latestVersion(proposalId: string, variationId?: string): Promise<{ latest: LatestRender | null; nextVersion: number }>;
+  /** Read fresh, to tell whether a new price was applied while the model was writing. */
+  currentVersionId(proposalId: string): Promise<string | null>;
   monthSpend(orgId: string): Promise<{ usd: number; seats: number }>;
   callModel(call: ModelCall): Promise<ModelReply>;
-  saveVersion(v: SavedVersion): Promise<'ok' | 'conflict'>;
+  saveVersion(v: SavedVersion): Promise<{ id: string } | 'conflict'>;
   recordUsage(u: UsageRow): Promise<void>;
+  /** The AI activity log; called only when the user typed an instruction. */
+  logPrompt(orgId: string, prompt: string): Promise<string | null>;
+  logDocument(promptId: string | null, renderId: string | null, note?: string): Promise<void>;
+  logFailed(promptId: string | null): Promise<void>;
 }
 
 export type EngineResult =
-  | { status: 200; version: number; html: string; source: DocSource; model?: string; costUsd: number; lockedChanges?: { name: string; reason: string }[]; note?: string }
-  | { status: 404 | 409 | 422; error: string; details?: string[] };
+  | { status: 200; renderId: string; version: number; html: string; source: DocSource; model?: string; costUsd: number;
+      lockedChanges?: { name: string; reason: string }[]; note?: string;
+      /** Quote proposals only. current: false when a newer price was applied while this was written. */
+      variationId?: string; proposalVersionId?: string; current?: boolean }
+  | Refusal;
 
 /** A model's edit to a template. Each html is one complete top-level element carrying data-block. */
 export interface Patch {

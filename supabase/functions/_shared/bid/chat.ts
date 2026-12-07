@@ -16,6 +16,8 @@ type ("markup_pct", "target_margin_pct", "labor", "fixed_line", "per_unit_charge
 scope and adjust are {"kind": "all_product" | "manufacturer" | "category" | "product_type" | "spec_section" | "lines", "name", "category", "productType", "section", "lineIds"}, also null when unused. adjust is the lines a target_total changes. Money fields are dollars.
 Reply with the JSON only.
 
+A \`label\` on an op is printed on the customer's proposal, so it must name the work ("Installation", "Permit fee"), never a rate, crew size, markup, margin or cost.
+
 The kinds:
 - kind "propose": the ops to apply. \`ops\` is the complete list after this change, in dollars: copy the current ops you keep, change or drop the ones the dealer changed, and add the new ones. Keep \`message\` to a sentence or two on what you changed.
 - kind "ask": a question, when you must not guess. \`ops\` is null.

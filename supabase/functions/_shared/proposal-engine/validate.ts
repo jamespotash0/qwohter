@@ -9,26 +9,68 @@ const TAGS = new Set(['style', 'div', 'section', 'header', 'footer', 'main', 'ar
   'colgroup', 'col', 'img', 'small', 'sup', 'sub', 'blockquote', 'figure', 'figcaption']);
 const ATTRS = new Set(['class', 'style', 'data-block', 'colspan', 'rowspan', 'align', 'valign', 'width', 'height']);
 const IMG_ATTRS = new Set(['src', 'alt']);
-const UNSAFE_CSS = /@import|url\s*\(|expression\s*\(|javascript|behavior\s*:|-moz-binding/i;
+const UNSAFE_CSS = /@import|url\s*\(|image(?:-set)?\s*\(|\bsrc\s*\(|expression\s*\(|javascript|behavior\s*:|-moz-binding/i;
+
+const EXTERNAL_CSS = 'CSS may not load anything external: no @import, url() or expressions.';
+// CSS properties that print text of their own.
+const PRINTS = /(?<![\w-])(?:content|list-style(?:-type)?|symbols|additive-symbols|prefix|suffix|quotes)\s*:((?:"[^"]*"|'[^']*'|[^;}"'])*)/gi;
+const COUNTS = /counter-(?:reset|set|increment)\s*:[^;}]*(?<![\w-])-?(?!0\b|1\b)\d/i;
+
+/** CSS as the browser reads it: "\\72" is a letter, and an escaped quote doesn't end a string. */
+const readCss = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\\(?:([0-9a-f]{1,6})\s?|([\s\S]))/gi, (_, hex?: string, ch?: string) => {
+  const n = hex ? parseInt(hex, 16) : 0;
+  const c = hex ? (n <= 0x10ffff ? String.fromCodePoint(n) : '') : ch!;
+  return /["']/.test(c) ? ' ' : c;
+});
+
+const TAG = /<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g;
+/** [name, value with its quotes, or undefined], as the browser splits them: a space between attributes is optional. */
+const attributes = (attrs: string): [string, string | undefined][] =>
+  [...attrs.matchAll(/([^\s=/]+)(\s*=\s*("[^"]*"|'[^']*'|[^\s"']+))?/g)].map((m) => [m[1]!.toLowerCase(), m[3]]);
+const attributeValues = (template: string, name: string): string[] => [...blankStyleContents(template).matchAll(TAG)]
+  .flatMap((m) => attributes(m[3]!).filter(([a, v]) => a === name && v).map(([, v]) => v!.replace(/^["']|["']$/g, '')));
+
+const styles = (template: string): string[] => [
+  ...[...template.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]!), ...attributeValues(template, 'style'),
+].map(readCss);
+
+const withoutTags = (template: string, gap = ' ') => template.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, gap);
+const char = (n: number) => (n <= 0x10ffff ? String.fromCodePoint(n) : ' ');
+
+/** Every word the model typed that a reader could see, slots and locked text aside: text, the logo's alt and CSS-made text. */
+export function wording(template: string, gap = ' '): string {
+  const html = [withoutTags(template, gap), ...attributeValues(template, 'alt')].join(' ').replace(BLOCK_REF, '').replace(SLOT, '')
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => char(parseInt(h, 16)))
+    .replace(/&#(\d+);?/g, (_, d: string) => char(Number(d)))
+    .replace(/&\w+;/g, ' ');
+  return [html, ...styles(template).flatMap((css) => [...css.matchAll(PRINTS)].map((m) => m[1]!.replace(/counters?\([^)]*\)/gi, ' ')))].join(' ');
+}
 
 function markupErrors(template: string): string[] {
   const errors: string[] = [];
   if (template.includes('<!--')) errors.push('HTML comments are not allowed.');
-  for (const m of template.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
-    if (UNSAFE_CSS.test(m[1])) errors.push('CSS may not load anything external: no @import, url() or expressions.');
+  // "</style >" would end the style for a browser but not for these checks.
+  if ((template.match(/<style\b/gi) ?? []).length !== (template.match(/<style\b[^>]*>[\s\S]*?<\/style>/gi) ?? []).length) errors.push('Close each <style> with exactly </style>.');
+  for (const css of styles(template)) {
+    if (UNSAFE_CSS.test(css)) errors.push(EXTERNAL_CSS);
+    if (css.includes('{{')) errors.push('A slot may not be used in CSS.');
+    if (COUNTS.test(css) || [...css.matchAll(PRINTS)].some((m) => /(?:attr|var)\s*\(/i.test(m[1]!))) errors.push('CSS generated text may not use attr(), var() or counters that start or step by more than one; write text in the template.');
   }
-  for (const [, , name, attrs] of blankStyleContents(template).matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+  if (/<[a-z!?/]/i.test(withoutTags(template))) errors.push('A tag is never closed with ">".');
+  for (const [, , name, attrs] of blankStyleContents(template).matchAll(TAG)) {
     const tag = name.toLowerCase();
     if (!TAGS.has(tag)) { errors.push(`The <${tag}> tag is not allowed.`); continue; }
     if ((attrs.match(/"/g) ?? []).length % 2 || (attrs.match(/'/g) ?? []).length % 2 || attrs.includes('<')) {
       errors.push(`An attribute in <${tag}> contains "<", ">" or an unbalanced quote; that is not allowed.`);
       continue;
     }
-    for (const [, attr, , value] of attrs.matchAll(/([^\s=/]+)(\s*=\s*("[^"]*"|'[^']*'|[^\s"']+))?/g)) {
-      const a = attr.toLowerCase();
+    for (const [a, value] of attributes(attrs!)) {
       if (!ATTRS.has(a) && !(tag === 'img' && IMG_ATTRS.has(a))) errors.push(`The ${a} attribute is not allowed on <${tag}>.`);
       else if (value !== undefined && !/^["']/.test(value)) errors.push(`Unquoted attribute values are not allowed; quote ${a} on <${tag}>.`);
-      else if (a === 'style' && UNSAFE_CSS.test(value ?? '')) errors.push('CSS may not load anything external: no @import, url() or expressions.');
+      // An entity such as &lpar; would hide a url() from the check above.
+      else if (a === 'style' && /&(?!quot;|apos;|#39;)/.test(value ?? '')) errors.push(`${EXTERNAL_CSS} Write it without HTML entities.`);
+      else if (a === 'src' && !/^["']\{\{\s*company\.logo\s*\}\}["']$/.test(value ?? '')) errors.push('The only image allowed is src="{{company.logo}}".');
+      else if (a !== 'src' && a !== 'alt' && value?.includes('{{')) errors.push(`A slot may not be used in the ${a} attribute.`);
     }
   }
   return errors;
@@ -76,8 +118,10 @@ export function validate(template: string, view: ValidatableView, locked: Locked
   for (const name of new Set(blockRefs)) {
     if (!(name in locked)) errors.push(`Unknown locked block {{block:${name}}}.`);
   }
+  // Counted in text only: inside an attribute or <style> the reader would never see it.
+  const shownRefs = [...withoutTags(template).matchAll(BLOCK_REF)].map((m) => m[1]);
   for (const name of Object.keys(locked)) {
-    const n = blockRefs.filter((b) => b === name).length;
+    const n = shownRefs.filter((b) => b === name).length;
     if (n !== 1) errors.push(`Locked block {{block:${name}}} must appear exactly once (found ${n}).`);
   }
 
@@ -111,13 +155,8 @@ export function validate(template: string, view: ValidatableView, locked: Locked
   }
 
   // Every number must come from a slot, so no digit may appear in visible text.
-  const visible = template
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&#?\w+;/g, ' ')
-    .replace(BLOCK_REF, '')
-    .replace(SLOT, '');
-  for (const m of visible.matchAll(/\d/g)) {
+  const visible = wording(template);
+  for (const m of visible.matchAll(/\p{Nd}/gu)) {
     const near = visible.slice(Math.max(0, (m.index ?? 0) - 30), (m.index ?? 0) + 20).replace(/\s+/g, ' ').trim();
     errors.push(`Typed number in text near "…${near}…"; use a slot.`);
     if (errors.length > 15) break;

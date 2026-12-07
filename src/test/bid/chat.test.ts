@@ -30,6 +30,7 @@ describe('chatCall', () => {
     expect(sys).toContain('30% markup = $13,000 (23.1% margin); 30% margin = $14,286 (42.9% markup)');
     expect(sys).toContain('`ops` is the complete list after this change, in dollars');
     expect(sys).toContain('Reply with the JSON only');
+    expect(sys).toMatch(/printed on the customer's proposal/);
     expect(c.jsonSchema).toBeUndefined();
     const last = String(c.messages.at(-1)!.content);
     expect(last).toContain('"description":"p1"');

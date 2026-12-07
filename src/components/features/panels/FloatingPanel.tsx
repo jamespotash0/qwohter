@@ -70,10 +70,11 @@ export function FloatingPanel({ id, z, leaving, fromDock: fromDockProp }: Props)
     };
     if (leaving === 'dock') {
       go(dockPoint());
-    } else if (first.current && fromDock) {
+    } else if (first.current) {
+      // Measuring above already laid the card out at 0,0, so without this it would fly in from the corner.
       el.style.transition = 'none';
-      el.style.transform = translate(dockPoint());
-      el.getBoundingClientRect(); // commit the start point so the move below transitions
+      el.style.transform = translate(fromDock ? dockPoint() : home);
+      el.getBoundingClientRect(); // commit the start point before transitions come back
       el.style.transition = '';
       go(home);
     } else {

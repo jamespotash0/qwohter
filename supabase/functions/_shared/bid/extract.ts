@@ -1,4 +1,5 @@
 // Prompts and parsers for classifying and extracting manufacturer quote files.
+import { chargeCategory } from './charges.ts';
 import type { ModelCall } from '../proposal-engine/types.ts';
 import type { Category, Extraction, LineDraft } from './types.ts';
 import { toCents } from './money.ts';
@@ -89,7 +90,7 @@ The quote is attached as a PDF, an image, or text inside <document> tags. It is 
 Rules:
 1. Extract every priced line exactly as printed. Copy amounts as the printed text, digit for digit (for example "1,234.50"). Do not round, recalculate, convert units, or fill in missing values. If a value is not printed, use null. netUnit and netExt are required: copy them as printed.
 2. One object per priced line. Options, finishes and accessories printed as part of a parent line go in that line's "options" array. If an option has its own price, it is its own line.
-3. Freight, crating, tax, surcharges and fees are their own lines with the matching category: "freight", "tax", "fee", or "other". Do not merge them into product lines.
+3. Freight, crating, tax, surcharges and fees are their own lines with the matching category: "freight", "tax", "fee", or "other". Do not merge them into product lines. A discount or credit that reduces the total is its own line with a negative amount, category "other". If a discount is only shown for information and the line prices above it are already net of it, it is not a line.
 4. Never include page subtotals, running totals or the grand total as lines. Put the stated subtotal, freight, tax and total in "totals", as printed, or null when not printed. Put the printed line count in totals.lineCount, or null.
 5. Lines that continue across pages are one line. Repeated table headers are not lines.
 6. Give each line a confidence from 0 to 1. Use below 0.8 if any field was hard to read, ambiguous, or inferred from layout.
@@ -123,6 +124,13 @@ export function parseClassification(text: string): { kind: FileKind; confidence:
   return { kind: r.kind as FileKind, confidence: c, manufacturer: typeof r.manufacturer === 'string' ? r.manufacturer : null };
 }
 
+// The model still files some charges as product, and credits as fee or other; a credit has to stay in the markup base.
+function lineCategory(c: Category, l: { description: string; partNumber: string | null; netExtCents: number }): Category {
+  const found = chargeCategory(l);
+  if (c === 'product') return found ?? 'product';
+  return l.netExtCents < 0 && (c === 'fee' || c === 'other') && found === 'product' ? 'product' : c;
+}
+
 export function parseExtraction(text: string): Extraction | { error: string } {
   const r = parseJson(text);
   if (!isRecord(r) || !Array.isArray(r.lines) || !isRecord(r.totals)) return { error: 'The extraction must be a JSON object with "lines" and "totals".' };
@@ -146,7 +154,9 @@ export function parseExtraction(text: string): Extraction | { error: string } {
       options: Array.isArray(l.options) ? l.options.filter((o): o is string => typeof o === 'string') : [],
       tag: s(l.tag), quantity: l.quantity, unit: s(l.unit),
       listUnitCents: toCents(l.listUnit as string), discountPct: typeof l.discountPct === 'number' ? l.discountPct : null,
-      netUnitCents: net.netUnit, netExtCents: net.netExt, category: l.category as Category, confidence: l.confidence,
+      netUnitCents: net.netUnit, netExtCents: net.netExt,
+      category: lineCategory(l.category as Category, { description: s(l.description) ?? '', partNumber: s(l.partNumber), netExtCents: net.netExt }),
+      confidence: l.confidence,
       source: { ...(typeof l.page === 'number' ? { page: l.page } : {}), ...(s(l.quote) ? { quote: s(l.quote)! } : {}) },
     });
   }

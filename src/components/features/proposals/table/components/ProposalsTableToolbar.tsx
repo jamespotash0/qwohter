@@ -31,6 +31,8 @@ interface ProposalsTableToolbarProps {
   showArchived?: boolean;
   archivedCount?: number;
   onToggleArchive?: () => void;
+  /** Archives the proposal, or restores it in the archived view. */
+  onArchiveOrRestore?: (id: string) => void;
   versionSelection: Record<string, boolean>;
   setVersionSelection: (selection: Record<string, boolean>) => void;
   onCreateProposal?: () => void;
@@ -52,6 +54,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   showArchived = false,
   archivedCount = 0,
   onToggleArchive,
+  onArchiveOrRestore,
   versionSelection,
   setVersionSelection,
   onCreateProposal,
@@ -106,6 +109,21 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {onArchiveOrRestore && (
+            <Button
+              variant="outline"
+              size="sm"
+              className={bulkButtonClass}
+              onClick={() => {
+                new Set(allSelectedIds).forEach(id => onArchiveOrRestore(id));
+                resetSelections();
+              }}
+            >
+              {showArchived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+              {showArchived ? 'Restore' : 'Archive'}
+            </Button>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

@@ -62,7 +62,10 @@
 - `ItemView` gains `options: string` and `tag: string` ('' for legacy). `ProposalView` gains `terms: { depositPct: string; depositAmount: string; balanceAmount: string; validityDays: string; paymentTerms: string }` ('' values for legacy).
 
 Rules:
-- Items are the variation's `product` snapshot lines, in snapshot order; price is that line's sell. Everything else priced (labor, freight, fees, tax excluded) is a pricing section named by its label, after one first section for the product named by the variation. `total` = variation `sellCents`, which already includes tax; `tax` = `taxCents`; `subtotal` = the difference. A send's `total_cents` is `sellCents`.
+- Items are the variation's `product` snapshot lines, in snapshot order; price is that line's sell.
+- Sections, in order: the product, named by the variation; then freight; then what the dealer added (labor, fixed lines, charges, discounts). The product section also absorbs every other line from the manufacturer's quote (their tax, fees, discounts, labor): those are pass-through costs, and printing them by their own label gives away the dealer's net. When it absorbs anything, item prices are '' so no list of rows fails to add up. With no product lines there is no product section.
+- Labels: freight is "Freight". A discount is "Discount" unless the dealer typed a label on the op. Labor is the dealer's label, or "Installation" when there is none or it shows how it was priced (a $ amount, a rate, or crew × days). Labels are customer-facing, and the pricing chat's prompt says so.
+- Section keys come from kind and label, never from the op's position, so reordering steps can't move an amount under another heading. `pricing.tax` is '' when there is no tax. `total` = variation `sellCents`, which already includes tax; `tax` = `taxCents`; `subtotal` = the difference. A send's `total_cents` is `sellCents`.
 - `proposal.number` is the proposal number, plus `.{n}` when the snapshot has more than one variation (n = 1-based position by `sort`), matching the Proposals list. `validUntil` = `today` + `validityDays`, '' if unset. `depositAmount` = deposit percent of total, rounded half away from zero in cents; `balanceAmount` = total minus deposit.
 - `info` carries `projectName`, `jobLocation`, `clientName`, `clientCompany` under the names the legacy view already uses (read `infoView` and the fixture).
 - The prompt describes "a dealer that furnishes and installs manufactured products" instead of an operable wall dealer, and explains the new fields. Wall-only fields are '' and the prompt tells the model to leave out empty ones.
@@ -79,6 +82,11 @@ Rules:
 - `loadProposal` returns `{ orgId, view }` so `generate()` no longer knows which flow it is; the legacy path builds its view exactly as before.
 - `latestVersion(proposalId, variationId?)` returns the latest render for that variation, or, when it has none, the proposal's latest render of any variation so wording edits carry over. It also returns `nextVersion`, because `version` is unique per proposal, not per variation. Reusing another variation's render always goes through a patch, never a refill.
 - `saveVersion` stores `variation_id` and `proposal_version_id`; the result gains `renderId: string` in every 200 case.
+- Quote proposals pass `quote: true` to `buildDraftMessages` and `buildPatchMessages`; legacy ones don't.
+- The company logo: `org.logo_data` is `{ logo_url: <path in the private organization-logos bucket> }`. The edge function loads it and the view's `company.logo` is a `data:` URL, or '' when there is none or it isn't a PNG, JPEG, WebP or SVG under 1 MB; a template never shows a broken image. Saved view snapshots store a short reference instead of the image bytes, and rendering (preview and send) puts the image back.
+- `needsModel` also says yes when tax appears or disappears.
+- Locked text that uses a term the kit hasn't set is refused: 409 `Your closing text mentions a deposit, but none is set. Add it in Settings → Proposals.` (same wording pattern for the validity period and payment terms). Legacy proposals keep refusing `{{terms.*}}` as before.
+- The request carries `today` (`YYYY-MM-DD`, the dealer's local date); refused unless it is within a day of the server's date.
 - "Nothing changed" returns the existing render only if its `proposal_version_id` is the current one; otherwise it saves a refill pinned to the current version. No model call in either case.
 - Every instruction is logged with the helpers in `_shared/ask/activity.ts`: `logPrompt(admin, { org, userId, surface: 'document', proposalId, prompt })` before the model call (user id from `getUser()`), then `logDocument(admin, promptId, renderId | null, note?)` (null = no change or declined), or `logFailed(admin, promptId)` on an error. Drafts and refills without an instruction log nothing. The helpers never throw, so a failed log never loses the document.
 - Errors: 409 `Price this proposal first.` with no current version; 409 with `LOCKED` from `_shared/bid/lock.ts` when locked; `proposal_engine_enabled` is checked only for legacy proposals.
@@ -86,13 +94,45 @@ Rules:
 - [ ] Tests first with fake deps: first call drafts once; a price-only new version refills with zero model calls and a new `renderId`; a second variation patches from the first; locked overrides survive; unpriced and locked make no model call; the existing legacy tests pass unchanged apart from the deps shape.
 - [ ] Implement, commit "Let the engine write quote proposals".
 
+### Task 3b: Code writes every row
+
+Review of Task 3 showed that a model placing one slot per item and per price can leave rows out, mislabel them, or run out of room on a long quote. For quote proposals the model now writes the look of **one** row, and code repeats it. Legacy templates keep today's language.
+
+**Files:** Create `_shared/proposal-engine/repeat.ts` and `src/test/proposal-engine/repeat.test.ts`. Modify `slots.ts`, `validate.ts`, `leftovers.ts`, `generate.ts`, `patch.ts`, `prompt.ts`, `quote-view.ts` (adds `pricing.rows`), `types.ts`, and their tests.
+
+**Template language, quote proposals only:**
+- `data-each="items"` on one element: it is repeated for every item in order, with `{{item.<field>}}` inside.
+- `data-each="pricing"` on one element: it is repeated for `view.pricing.rows`, with `{{row.label}}` and `{{row.amount}}`. Code builds the rows and their labels: every section, then Subtotal and Tax when there is tax, then Total. Each repeated element gets `data-kind="section|subtotal|tax|total"` so CSS can style it.
+- `data-if="<path>"` on any element: the element is left out when that value is ''. Every slot that can be '' must be inside an element with a matching `data-if`.
+- Repeats don't nest. `{{items.<id>…}}`, `{{pricing.sections…}}`, `{{pricing.subtotal}}` and `{{pricing.tax}}` are refused. `{{pricing.total}}` is allowed in prose.
+- A template must contain exactly one of each repeat, with `item.name`, `row.label` and `row.amount` in them. CSS may not hide any of it (`display: none`, `visibility`, zero size or opacity, text the colour of its background, off-page positions).
+
+**What follows from that:**
+- Adding, removing, reordering or repricing anything is a refill with no model call. The model runs for a first draft, a user's instruction, a kit change the template can't satisfy, or leftovers in prose.
+- Reply size doesn't depend on the number of lines. A 200-line quote drafts like a 5-line one.
+- The model is shown a sample of at most 12 items and the count, never all of them.
+
+**Numbers in prose (quote only):** refuse every `\p{N}` character, entity or CSS form of one, and number words from two up, hundred, thousand, half, quarter, dozen, percent and dollars. "One" is allowed except before a unit of money, time or quantity. Durations, warranties and percentages belong in closing text or terms.
+
+**Leftovers:** a manufacturer matches on any distinctive word of its name ("Hufcor" from "Hufcor, Inc."), ignoring words such as Company, Door, Systems and Products. Section names no longer on the proposal are checked too, including ordinary ones like Installation.
+
+**Closing text:** an edit must keep every number and slot in the same order and can't be empty. A request to change a number gets a note: `Numbers in your closing text are set in Settings → Proposals.` `lockedChanges` gains `before` and `after` as plain text, so the dealer sees the wording, not the model's description of it. A variation's own closing edit is checked for leftovers again when its products change.
+
+**Also:** archived variations are refused (404). A failure says what happened: too long, declined, or failed checks, and whether an earlier document still stands. A whole request must finish within 140 seconds, or stop with a clear message before the platform cuts it off. `deps.ts` gets tests for access filters, the logo path and the conflict mapping.
+
+- [ ] Every scenario in the Task 3 review becomes a failing test first, with the review's own scripted replies.
+- [ ] Live, at most four model calls, local and invented data: a 120-line draft (time, cost, and every line present), tax added (no call), a second variation, and one instruction.
+- [ ] Commit "Code writes every item and price row".
+
 ### Task 4: Documents as PDFs
 
 **Files:** Create `api/render-pdf.ts`, `supabase/functions/_shared/proposal-engine/print.ts`, `src/test/proposal-engine/print.test.ts`, `scripts/render-pdf-local.mjs` (serves the same handler on :8787 with `CHROME_PATH`). Modify `package.json`, `vercel.json` (memory/duration for this function only), `docs/reference/ENVIRONMENT.md`, `docs/guides/LOCAL_DEV.md`.
 
 **Interfaces (produces):**
 - `printDocument(body: string, title: string): string`: a complete HTML document with the print stylesheet (US Letter, 0.6in margins, repeating table headers, rows and the signature block never split, headings kept with what follows, page numbers).
-- `hasSignatureMarker(html: string): boolean`: true when one text run contains `Signature` followed by at least four underscores, which is what `scanPdfForSignatureMarkers` looks for.
+- `printDocument` also rewrites the customer's signature line into one normalized line of its own (`Signature: ____ Date: ____`, fixed length, no wrapping, no inherited text styles), inside a wrapper that keeps the closing block on one page whatever it is named. The customer's line is the last marker that isn't labelled as the seller's (dealer, contractor, seller, company, submitted by, or the dealer's own name). Only the blank's formatting changes, never the words around it.
+- `hasSignatureMarker(html: string): boolean`: true exactly when `printDocument` would find a customer line to normalize, entities such as `&#95;` included. So a yes here is always found by `scanPdfForSignatureMarkers` in the finished PDF.
+- Nothing is ever clipped: long words wrap, over-wide tables are scaled to fit, and one that would fall below a readable size gets a 422 naming the problem.
 - `POST /api/render-pdf` body `{ html: string }`, header `x-render-secret`. 401 on a missing, unset or wrong secret (constant-time compare), 413 over 2 MB, 504 after 30 s, else `application/pdf`.
 - The page renders with JavaScript off and every network request blocked except `data:` URLs, because the HTML includes text a model wrote and the function runs on our infrastructure.
 
@@ -111,7 +151,7 @@ Order inside `send-quote`:
 2. Recompute blockers on the server with `bidBlockers` and compare live lines with the version (`diffVersions`); 409 `{ error, issues }` if anything is open.
 3. Load render `renderId`; 409 `The document changed. Look it over again before sending.` unless it is the newest one for this version and variation. What the dealer looked at is what goes out.
 4. Rebuild HTML from the stored template and view; 422 `Your closing text has no signature line. Add one in Settings → Proposals.` without a marker.
-5. `printDocument` → `PDF_RENDER_URL` with `PDF_RENDER_SECRET` → scan → prepare → hash → upload to the private `proposal-documents` bucket. 422 if the scan can't find the marker in the finished PDF. Store the path, never a public URL.
+5. `prepareUnsignedPdf` erases only the normalized marker, never the text or borders around it, for quote sends; legacy sends keep today's behaviour. `printDocument` → `PDF_RENDER_URL` with `PDF_RENDER_SECRET` → scan → prepare → hash → upload to the private `proposal-documents` bucket. 422 if the scan can't find the marker in the finished PDF. Store the path, never a public URL.
 6. `record_quote_send`. If it raises or returns `is_new = false`, delete the PDF just uploaded.
 7. Email the link (also when `is_new = false`: that is a retry), log `Sent` activity. An email failure is reported, not thrown.
 - The link's origin is `APP_URL`; a localhost origin from the request is accepted only when `APP_URL` is itself localhost. `message` is escaped. Email is validated. One caller can send at most 20 an hour per organization (count recent tokens).

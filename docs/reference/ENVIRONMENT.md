@@ -186,6 +186,20 @@ VITE_POSTHOG_HOST=https://us.i.posthog.com
 VITE_GOOGLE_CLIENT_ID=...
 ```
 
+### PDF renderer (`/api/render-pdf`)
+
+Server-side only, never `VITE_`. The same secret must also be set as an edge function secret so the callers can send it.
+
+```bash
+PDF_RENDER_SECRET=<long random string>   # required; the function answers 401 to everything while it is unset
+CHROME_PATH=...                          # local only: use this Chrome instead of @sparticuz/chromium
+CHROME_PROFILE_DIR=...                   # local only: temporary profile directory for that Chrome
+PDF_RENDER_TIMEOUT_MS=30000              # optional; default 30000, answers 504 when exceeded
+```
+
+The function (`memory` and `maxDuration` are set for it in `vercel.json`) needs Node 22 or newer, which `@sparticuz/chromium` requires.
+It renders with JavaScript off and aborts every request except `data:` URLs, so the document must carry its logo and any image inline.
+
 ## Validation
 
 ### Frontend Startup

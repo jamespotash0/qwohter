@@ -93,8 +93,8 @@ project_tasks
 
 ### Proposal Engine
 
-AI-written proposal documents ([PROPOSAL_ENGINE_PLAN.md](../plans/PROPOSAL_ENGINE_PLAN.md)). Gated by
-`organizations.proposal_engine_enabled` (boolean, default false).
+AI-written proposal documents ([PROPOSAL_ENGINE_PLAN.md](../plans/PROPOSAL_ENGINE_PLAN.md)). For legacy proposals, gated by
+`organizations.proposal_engine_enabled` (boolean, default false); quote proposals always use it.
 
 ```
 proposal_kits            (one per org)
@@ -112,8 +112,9 @@ proposal_kit_samples     (past proposals the engine imitates)
 
 proposal_renders         (append-only rendered documents; not proposal_documents (attachments) or proposal_versions (priced snapshots))
 ├── organization_id, proposal_id (FK)
-├── version (unique per proposal; a racing second insert fails and the caller retries)
-├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with)
+├── version (unique per proposal, shared by its variations; a racing second insert fails and the caller retries)
+├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with; the logo is a short
+│   reference, and quote documents add `locked`, their closing text as written)
 ├── locked_overrides (JSONB {name: {html, reason}} - this proposal's own edits to locked blocks)
 ├── variation_id, proposal_version_id (quote proposals: what it was written from; null on legacy renders)
 ├── source ('draft' | 'patch' | 'refill'), instruction
@@ -521,16 +522,20 @@ total. The references are `(x_id, proposal_id)` composite FKs, so they stay insi
 variation or document can't be deleted on its own; deleting the proposal removes everything. Two service-role-only
 functions do the writes, each locking the proposal, then its links:
 
-- `record_quote_send(p jsonb) → (token_id, access_token, is_new)`: Draft/Submitted and the current version only. The same
-  document to the same customer returns their open link (`is_new = false`). Otherwise it revokes links on other versions
-  and that customer's earlier link for the variation, adds the new one and sets `Submitted`.
+- `record_quote_send(p jsonb) → (token_id, access_token, is_new)`: Draft/Submitted and the current version only; raises if
+  the document isn't that version and variation's, or `total_cents` isn't its `sellCents` in the version's `totals`. The
+  same document to the same customer returns their open link (`is_new = false`). Otherwise it revokes links on other
+  versions and that customer's earlier link for the variation, and adds the new one. Either way the proposal ends `Submitted`.
 - `accept_quote_signature(p jsonb) → 'ok' | 'already_signed' | 'revoked' | 'expired' | 'closed'`: `ok` stores the signature,
-  sets `Won`, `won_variation_id` and `current_version_id` to what was signed, and revokes the other open links. Anything
-  else writes nothing (`closed` = the proposal isn't `Submitted`).
+  sets `Won`, `won_variation_id`, `current_version_id` and `total_value` to what was signed, and revokes the other open
+  links. Anything else writes nothing (`closed` = the proposal isn't `Submitted`). Moving a proposal back to Draft leaves
+  its links open but `closed` to signing until it is sent again.
 
-Trigger `proposal_signing_tokens_quote_guard` applies to members' direct writes only (its `WHEN` tests `current_user`): on
-a quote proposal they can't insert a link, change what it points at, or set any status but `Revoked`. Legacy links are
-unaffected. Tests: `supabase/scripts/verify_send_and_sign.sql`.
+Two triggers on `proposal_signing_tokens`. `proposal_signing_tokens_rules`, for every role: a link on a quote proposal has
+all four pinned fields and one on a legacy proposal has none, and a quote link never leaves `Revoked`, `Signed` or
+`Expired`. `proposal_signing_tokens_quote_guard`, for members' direct writes (its `WHEN` tests `current_user`): on a quote
+proposal they can't insert a link, and can only set an open one to `Revoked` or change its reminder fields. Legacy links
+change as before. Tests: `supabase/scripts/verify_send_and_sign.sql`.
 
 RLS: `proposals` keeps its production policies. `proposal_variations`, `proposal_lines`, `manufacturer_profiles` -
 members select/insert/update, Owner/Admin delete. `proposal_files` - members select only (inserts via service

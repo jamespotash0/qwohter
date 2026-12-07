@@ -1,6 +1,7 @@
 // A priced, frozen quote version -> the formatted view a template fills from.
 // Only sell figures go in: cost, profit, margin and list prices never reach the view or the model.
-import type { PricedLine, Snapshot, SnapLine, Priced } from '../bid/types.ts';
+import type { PricedLine, PricingOp, Snapshot, SnapLine, Priced } from '../bid/types.ts';
+import { chargeCategory } from '../bid/charges.ts';
 import { fmtCents, roundHalfAway } from '../bid/money.ts';
 import { counted, fmtDate } from './format.ts';
 import { key } from './view.ts';
@@ -9,7 +10,7 @@ import type { ItemView, KitTerms, OrgRow, ProposalView } from './types.ts';
 interface Input {
   proposal: { proposal_number: string; project_name: string | null; job_location: string | null; due_date: string | null };
   client: { name: string; company: string };
-  version: { number: number; snapshot: Snapshot; totals: Priced };
+  version: { number: number; snapshot: Snapshot; totals: Priced; ops: PricingOp[] };
   variationId: string;
   terms: KitTerms;
   today: string; // YYYY-MM-DD
@@ -18,15 +19,19 @@ interface Input {
 
 const s = (v: unknown): string => (v == null ? '' : String(v));
 
-function itemView(l: SnapLine, sellCents: number): ItemView {
+function itemView(l: SnapLine, price: string): ItemView {
   return {
     name: l.description, alias: '', quantity: s(l.quantity), unit: s(l.unit), description: '',
     manufacturer: s(l.manufacturer), series: '', model: s(l.partNumber),
     width: '', height: '', thickness: '', stc: '', finish: '', color: '', trim: '', face: '', core: '',
     trackType: '', stacking: '', sealsTop: '', sealsBottom: '', panelCount: '',
-    price: fmtCents(sellCents), options: l.options.join('\n'), tag: s(l.tag),
+    price, options: l.options.join('\n'), tag: s(l.tag),
   };
 }
+
+const isoRoundTrips = (iso: string): boolean => {
+  try { return new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso; } catch { return false; }
+};
 
 const addDays = (iso: string, days: number): string => {
   const t = new Date(`${iso}T00:00:00Z`);
@@ -34,8 +39,27 @@ const addDays = (iso: string, days: number): string => {
   return t.toISOString().slice(0, 10);
 };
 
+// A dealer's label shows only if it says what the work is, never how it was priced.
+const NUM = '(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|dozen|couple)';
+const UNITS = '(?:days?|hrs?|hours?|man|men|workers?|installers?|techs?|technicians?|people|persons?|crews?)';
+const SHOWS_PRICING = new RegExp(
+  [`[$%×*]`, `\\b(?:markup|mark\\s*-?\\s*up|percent|percentage|pct|margin|profit|overhead|costs?|net|list|wholesale|crews?|rates?|hourly|per)\\b`,
+    `/\\s*(?:day|hr|hour)`, `\\b(?:an|each|every|a)\\s+(?:hour|day)\\b`, `\\d\\s*(?:d|h)\\b`, `\\b${NUM}\\s*-?\\s*${UNITS}\\b`, `\\b${UNITS}\\s*(?:of|x|:)?\\s*${NUM}\\b`, `\\d\\s*x\\s*\\d`].join('|'), 'i');
+const shown = (label: string | undefined, neutral: string): string => (label?.trim() && !SHOWS_PRICING.test(label) ? label.trim() : neutral);
+
+// Short stable hash so labels that sanitize alike ("A & B", "A / B") keep distinct keys.
+const hash = (s: string): string => { let h = 5381; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+
+type Kind = 'products' | 'freight' | 'labor' | 'charge' | 'discount';
+interface Sec { kind: Kind; name: string; total: number }
+
 export function buildQuoteView(input: Input): ProposalView {
   const { proposal, client, version, variationId, terms, today, org } = input;
+  // Round-trip catches 2026-02-31, which Date would silently roll into March.
+  const real = /^\d{4}-\d{2}-\d{2}$/.test(today) && isoRoundTrips(today);
+  if (!real) {
+    throw new Error(`"today" must be a YYYY-MM-DD date, got "${today}".`);
+  }
   const variations = [...version.snapshot.variations].sort((a, b) => a.sort - b.sort);
   const pos = variations.findIndex((v) => v.id === variationId);
   const variation = variations[pos];
@@ -43,23 +67,50 @@ export function buildQuoteView(input: Input): ProposalView {
   if (!variation || !priced) throw new Error('That variation is not in this version.');
 
   const snapById = new Map(version.snapshot.lines.map((l) => [l.id, l]));
-  // Our own tax op's line is the tax; a vendor's tax line on the quote is just another charge.
-  const isTax = (l: PricedLine) => l.category === 'tax' && l.lineId === null;
-  const body = priced.lines.filter((l) => !isTax(l));
-  const productLines = body.filter((l) => l.category === 'product');
-  // A zero freight line is a removed or secondary one; showing "Freight $0.00" would only confuse.
-  const charges = body.filter((l) => l.category !== 'product' && !(l.category === 'freight' && l.sellCents === 0));
+  const sumOf = (ls: PricedLine[]) => ls.reduce((a, l) => a + l.sellCents, 0);
+  const products: PricedLine[] = [];
+  const absorbed: PricedLine[] = [];
+  const freight: PricedLine[] = [];
+  const added: Sec[] = [];
+  for (const l of priced.lines) {
+    if (l.lineId === null) {
+      const op = l.opIndex === null ? undefined : version.ops[l.opIndex];
+      if (l.category === 'tax') continue; // our own tax line: reported as `tax`
+      if (l.category === 'freight') freight.push(l);
+      else if (op?.type === 'labor') added.push({ kind: 'labor', name: shown(op.label, 'Installation'), total: l.sellCents });
+      else if (op?.type === 'discount') added.push({ kind: 'discount', name: shown(op.label, 'Discount'), total: l.sellCents });
+      else added.push({ kind: 'charge', name: shown(l.label, op?.type === 'per_unit_charge' ? 'Additional charge' : 'Additional work'), total: l.sellCents });
+    // Anything else on the manufacturer's quote is a pass-through cost; its own label would give away the dealer's net.
+    } else {
+      const snap = snapById.get(l.key);
+      // Saved versions may hold charges filed as product; the import check catches them again here.
+      const cat = l.category === 'product' && snap ? chargeCategory(snap) ?? 'product' : l.category;
+      // A credit on the quote lowers the dealer's cost, so it is folded in, never shown as an item.
+      (cat === 'product' && (snap?.netExtCents ?? 0) >= 0 ? products : cat === 'freight' ? freight : absorbed).push(l);
+    }
+  }
 
-  const sectionLines = [
-    { id: 'products', name: variation.name, total: productLines.reduce((a, l) => a + l.sellCents, 0) },
-    ...charges.map((l) => ({ id: key(l.key), name: l.label, total: l.sellCents })),
-  ];
-  // Dropped zero-freight lines add nothing, so these still sum to the variation's pre-tax sell.
-  const sub = sectionLines.reduce((a, x) => a + x.total, 0);
+  const secs: Sec[] = [];
+  const productTotal = sumOf(products) + sumOf(absorbed);
+  // Absorbed lines must land somewhere or the sections stop adding up.
+  if (products.length || absorbed.length) secs.push({ kind: 'products', name: variation.name, total: productTotal });
+  if (sumOf(freight) !== 0) secs.push({ kind: 'freight', name: 'Freight', total: sumOf(freight) });
+  secs.push(...added);
+
+  // Same kind and shown label is one section, so reordering steps can't move an amount between headings.
+  const merged = new Map<string, Sec & { id: string }>();
+  for (const x of secs) {
+    const id = x.kind === 'products' || x.kind === 'freight' ? x.kind : `${x.kind}-${key(x.name.toLowerCase())}-${hash(x.name)}`;
+    const m = merged.get(id);
+    if (m) m.total += x.total; else merged.set(id, { id, ...x });
+  }
+  const sections = [...merged.values()];
+  const sub = sections.reduce((a, x) => a + x.total, 0);
   const total = sub + priced.taxCents;
 
-  const items = productLines.map((l) => [key(l.key), snapById.get(l.key)] as const).filter(([, snap]) => snap);
-  const sellOf = new Map(productLines.map((l) => [l.key, l.sellCents]));
+  const items = products.filter((l) => snapById.has(l.key));
+  // With pass-through lines folded in, per-item prices would not add up to the section.
+  const showPrices = absorbed.length === 0;
 
   const hasDeposit = terms.depositPct !== undefined;
   const deposit = hasDeposit ? roundHalfAway((total * terms.depositPct!) / 100) || 0 : 0;
@@ -79,9 +130,9 @@ export function buildQuoteView(input: Input): ProposalView {
       clientName: s(client.name), clientCompany: s(client.company),
       proposalDate: fmtDate(today), estimatedDueDate: proposal.due_date ? fmtDate(proposal.due_date) : '',
     },
-    itemOrder: items.map(([k]) => k),
-    items: Object.fromEntries(items.map(([k, snap]) => [k, itemView(snap!, sellOf.get(snap!.id) ?? 0)])),
-    itemCount: { words: counted(items.length) },
+    itemOrder: items.map((l) => key(l.key)),
+    items: Object.fromEntries(items.map((l) => [key(l.key), itemView(snapById.get(l.key)!, showPrices ? fmtCents(l.sellCents) : '')])),
+    itemCount: { words: items.length ? counted(items.length) : 'NO' },
     terms: {
       depositPct: hasDeposit ? s(terms.depositPct) : '',
       depositAmount: hasDeposit ? fmtCents(deposit) : '',
@@ -90,9 +141,9 @@ export function buildQuoteView(input: Input): ProposalView {
       paymentTerms: s(terms.paymentTerms),
     },
     pricing: {
-      subtotal: fmtCents(sub), tax: fmtCents(priced.taxCents), total: fmtCents(total),
-      sections: Object.fromEntries(sectionLines.map((x) => [x.id, { name: x.name, total: fmtCents(x.total) }])),
-      sectionOrder: sectionLines.map((x) => x.id),
+      subtotal: fmtCents(sub), tax: priced.taxCents ? fmtCents(priced.taxCents) : '', total: fmtCents(total),
+      sections: Object.fromEntries(sections.map((x) => [x.id, { name: x.name, total: fmtCents(x.total) }])),
+      sectionOrder: sections.map((x) => x.id),
     },
     leadTimes: {}, leadTimeOrder: [], misc: {},
   };
