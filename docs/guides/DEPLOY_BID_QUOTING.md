@@ -27,7 +27,7 @@ wrong.
 
 ## 2. Push the migrations
 
-Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Push 4** is what's left.
+Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Pushes 4 and 5** are what's left.
 
 First check that all of push 3 is there. This must print `7`:
 
@@ -42,12 +42,12 @@ Then record it, before any `db push` (this changes only the history table), and 
 
 ```bash
 supabase migration repair --status applied 20261206300000 20261206400000
-supabase migration list            # only 20261207100000 is missing on the remote
-supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql
+supabase migration list            # only 20261207100000 and 20261207200000 are missing on the remote
+supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql and 20261207200000_knowledge_articles.sql
 supabase db push
 ```
 
-If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with push 4.
+If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with pushes 4 and 5.
 
 The quoting flow extends the existing `proposals` table (new columns
 `contact_id`, `company_id`, `due_date`, `current_version_id`, `won_variation_id`;
@@ -87,6 +87,10 @@ Both were run on production by hand, so they are frozen too.
 ### Push 4: crew cost
 
 14. `20261207100000_crew_cost_per_person.sql` (`crews.person_cost` and `cost_unit`). It must be in before the new frontend: **Settings › Crew** reads both.
+
+### Push 5: Knowledge
+
+15. `20261207200000_knowledge_articles.sql` (articles, files, their pages, `search_knowledge`, and the private `knowledge-files` bucket with its policies). Also before the new frontend: **Knowledge** reads them.
 
 ### What push 2 does
 
@@ -146,6 +150,7 @@ supabase secrets list    # must also have ANTHROPIC_API_KEY, RESEND_API_KEY and 
 supabase functions deploy proposal-engine
 supabase functions deploy send-quote
 supabase functions deploy proposal-setup      # together with send-quote, not before
+supabase functions deploy knowledge-read
 supabase functions deploy send-for-signature
 supabase functions deploy submit-signature
 supabase functions deploy get-signing-data
