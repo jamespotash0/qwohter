@@ -1,7 +1,6 @@
 // The Analytics panel's two small charts. Plain HTML bars: the panel loads on every page, Recharts shouldn't.
 import { useMemo, type ReactNode } from 'react';
 import { format } from 'date-fns';
-import { Portal as TooltipPortal } from '@radix-ui/react-tooltip';
 import type { Proposal } from '@/services/proposalsService';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { SERIES, STATUS_COLORS } from '@/components/features/analytics/analyticsConstants';
@@ -30,13 +29,10 @@ function Mark({ value, label, className, children }: { value: string; label: str
           {children}
         </div>
       </TooltipTrigger>
-      {/* Portaled and raised: the card clips its children and floats above z-50. */}
-      <TooltipPortal>
-        <TooltipContent className="z-[60]">
-          <span className="font-semibold tabular-nums">{value}</span>
-          <span className="ml-2 text-muted-foreground">{label}</span>
-        </TooltipContent>
-      </TooltipPortal>
+      <TooltipContent>
+        <span className="font-semibold tabular-nums">{value}</span>
+        <span className="ml-2 text-muted-foreground">{label}</span>
+      </TooltipContent>
     </Tooltip>
   );
 }
