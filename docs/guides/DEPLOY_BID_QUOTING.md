@@ -214,8 +214,10 @@ Sign in, then check:
 
 Upload one small quote to a test proposal and price it once in the chat. Then send and sign for real, with yourself as the customer:
 
-1. Open the Document tab, then send the proposal to your own email address.
-2. Open the link from the email, in a private window. The document shows on the page. Sign it.
+1. Open the Document tab, then send the proposal to an address of yours that isn't the one you sign in with: nobody gets two emails
+   about one signature.
+2. Open the link from the email, in a private window. The PDF must show on the page (if the frame is blank, look in the browser's
+   console for a blocked `frame-src`). Sign it.
 3. The proposal turns Won. In the Sent tab, **Open Signed PDF** shows the signature, the date and the right total.
 4. Both emails arrive, to the customer and to the sender, with the signed PDF attached.
 
