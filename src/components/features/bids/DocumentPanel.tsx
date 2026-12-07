@@ -93,7 +93,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
     return (
       <Message>
         <p>Set up your proposal style first. The document is written from it.</p>
-        <Button asChild size="sm"><Link to="/knowledge">Open Knowledge → Proposal Style</Link></Button>
+        <Button asChild size="sm"><Link to="/knowledge/proposal-style">Open Knowledge → Proposal Style</Link></Button>
       </Message>
     );
   }
@@ -103,7 +103,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
     return (
       <Message>
         <p className="text-red-600" role="alert">{(outcome?.error ?? GENERIC_ERROR).text}</p>
-        {outcome?.error?.style && <p>{STYLE_LEAD}<Link to="/knowledge" className="underline">Knowledge → Proposal Style</Link>.</p>}
+        {outcome?.error?.style && <p>{STYLE_LEAD}<Link to="/knowledge/proposal-style" className="underline">Knowledge → Proposal Style</Link>.</p>}
         <Button size="sm" onClick={() => run()} disabled={running}>Retry</Button>
       </Message>
     );

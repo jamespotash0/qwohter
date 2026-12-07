@@ -117,7 +117,7 @@ const Settings = () => {
   };
 
   // Proposal style moved to Knowledge; AI Activity entries still link here.
-  if (requestedTab === 'proposals') return <Navigate to="/knowledge" replace />;
+  if (requestedTab === 'proposals') return <Navigate to="/knowledge/proposal-style" replace />;
 
   return <div>{renderTab()}</div>;
 };

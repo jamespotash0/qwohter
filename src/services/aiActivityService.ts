@@ -10,7 +10,7 @@ export interface AiActivityAction {
   /** Who applied a price change, which can be someone other than the person who asked. */
   by?: string | null;
 }
-export type AiSurface = 'dashboard' | 'proposal_style' | 'proposal' | 'document';
+export type AiSurface = 'dashboard' | 'proposal_style' | 'proposal' | 'document' | 'knowledge';
 export interface AiActivityEntry {
   id: string; surface: AiSurface; user_id: string | null; user_name: string;
   prompt: string; reply: string | null; failed: boolean; created_at: string;

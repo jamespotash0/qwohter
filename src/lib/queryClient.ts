@@ -432,6 +432,11 @@ persistQueryClient({
         return false;
       }
 
+      // Articles can be long, and browser storage is small.
+      if (queryKey === 'knowledge') {
+        return false;
+      }
+
       // Other people's prompts: owners and admins only, so never left in browser storage.
       if (queryKey === 'ai-activity') {
         return false;

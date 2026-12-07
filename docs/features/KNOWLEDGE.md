@@ -1,10 +1,42 @@
 # Knowledge
 
-What the AI knows about how the dealer works. `/knowledge` in the main sidebar (`src/pages/Knowledge.tsx`), open to every role; Owners and Admins edit. Proposal Style is the only section so far. Old `/settings?tab=proposals` links redirect here.
+The company's help center: manufacturer specs, SOPs and anything else the team looks up, searchable to the page. `/knowledge` in the main sidebar. Everyone in the company reads; Owners and Admins edit (RLS). The dashboard assistant and Write with AI search all of it. Checking quotes against it, and the pricing chat, are parts 2 and 3 of the [design](../superpowers/specs/2026-12-07-knowledge-help-center-design.md).
+
+## Articles
+
+| Route | Page |
+|---|---|
+| `/knowledge` | Articles as square cards by type, each with a look inside (its file's first page, or how its text begins), and search (`?q=`) |
+| `/knowledge/:id` | The article, read and edited on the same page. `new` is one that isn't saved yet (`?type=` sets its type). `?file=<id>&page=<n>` opens a file at a page |
+| `/knowledge/proposal-style` | Proposal Style. `/settings?tab=proposals` redirects here |
+
+`KnowledgeLayout.tsx` lists every article on the left on wide screens. Write with AI takes that side while it's open.
+
+**The page** (`KnowledgeArticle.tsx`, `RichText.tsx`). An icon, the title, its type and manufacturer, files, then the text. Type `/` for blocks (headings, lists, checklists, tables, quotes, dividers, code, files), select text for formatting, and use the handle beside a block to drag it or open its menu. Members see the same page read-only.
+
+**Adding files.** Dropping files on `/knowledge` makes one article per file: the AI suggests the title, type and manufacturer, and a person confirms them before anything is saved. Files can also be attached to or dropped on an open article, which fills in an empty title the same way. Without the AI, the title is the file name. Files are up to 50 MB, and one that fails to upload doesn't stop the rest.
+
+**Saving** (`lib/knowledge/autosave.ts`). Changes save after a short pause, one save at a time, and when leaving the page. A failed save keeps trying. Text that couldn't be saved before the page closed is kept in the tab (`lib/knowledge/unsaved.ts`) and is there when the article opens again. A save never overwrites someone else's: the page asks whether to use theirs or keep yours. If the article was deleted, the text stays on screen and saving stops.
+
+**Write with AI** (SOPs and general articles; edge function `knowledge-write`). The dealer says how they work, and the assistant searches Knowledge, puts a draft on the page beside the chat, and asks about what's missing. The draft isn't saved until **Keep**; **Discard** puts the article back. Leave without choosing and it's still waiting when you come back, until the tab closes. Code rejects a draft with a number that isn't in the dealer's messages, the article or a Knowledge page the assistant opened; it leaves a blank such as `[cost per day?]` instead. The AI reads and writes the article as Markdown (`lib/knowledge/markdown.ts`), so anything `articleKit.ts` allows must survive that trip; if something wouldn't, the draft says the formatting may have changed. Requests show in AI Activity as Knowledge.
+
+**The assistants' search** (`_shared/knowledge/search.ts`) covers every type of article. When few pages have all the words, it also searches each word alone, so one extra word doesn't hide a rule. Answers link only to pages that were opened.
+
+**Reading.** The browser reads each file into pages (`src/lib/knowledge/readFile.ts`) and saves them to `knowledge_pages`:
+
+- PDF (up to 500 pages), Word `.docx`, Excel (one page per sheet), CSV, text and images. Other types can be attached, but search can't read them.
+- A page without text, such as a scan, goes to the `knowledge-read` function to be transcribed: 1,000 pages per company per calendar month (UTC), counted in `proposal_ai_usage`. Naming a dropped scan also transcribes its first page. These calls don't count towards the spending that moves proposal drafts to a cheaper model.
+- If some scanned pages fail, the rest are still searchable and the file says what's missing, with **Retry**, which reads only those.
+- Files are read one at a time per browser tab. Each transcribed page is saved as it's read.
+- Closing the tab stops a read, so the browser asks first. A file that hasn't moved for 10 minutes also offers **Retry**.
+
+**Search** (`search_knowledge`) covers titles, manufacturers, article text, file names and file pages. Words match from their beginning, and punctuation doesn't matter (`14'-6"`, `3/4`). Every word must match, across the article's title, the file's name and one page. A file gives at most three results.
+
+PDFs are drawn with pdf.js, because the site's security policy blocks embedded ones. Word, Excel and text files show the text that was read.
 
 ## Proposal Style
 
-**Location:** `src/components/features/knowledge/ProposalStyle.tsx`, edge function `proposal-setup`
+**Location:** `/knowledge/proposal-style`, `src/components/features/knowledge/ProposalStyle.tsx`, edge function `proposal-setup`
 
 One chat. Owners and admins drop 1–5 past proposals (PDFs, stored in the `proposal-kit-samples` bucket and `proposal_kit_samples`) or just describe how they like proposals laid out. The assistant drafts rules, asks one question at a time about cases the samples don't settle, and shows the closing text it found verbatim. Every change is a card the dealer saves (Save / Edit / Cancel); nothing is written until then, and Save writes through the dealer's own client (`proposal_kits` RLS):
 
