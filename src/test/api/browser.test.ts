@@ -8,7 +8,10 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
 import { findQuoteBlanks } from '../../../supabase/functions/_shared/signing/quote-pdf.ts';
+import { renderQuote } from '../../../supabase/functions/_shared/proposal-engine/repeat.ts';
+import { validateQuote } from '../../../supabase/functions/_shared/proposal-engine/quote-validate.ts';
 import { clash, closings, hostile, partNumbers } from '../proposal-engine/fixtures/closings.ts';
+import { LOCKED, TEMPLATE, line, quoteView } from '../proposal-engine/fixtures/quote.ts';
 
 type Render = (html: string) => Promise<Uint8Array>;
 
@@ -97,6 +100,20 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     expect(text).toContain('$9,999.00');
     expect(text.join('')).toContain('XJ9'.repeat(60));
     expect(text.join(' ')).toContain('$8,888.00');
+  });
+
+  it.each(['p', 'div', 'blockquote'])('prints numbers under their headings when cells wrap them in <%s>', async (tag) => {
+    const view = quoteView([line('a')]);
+    const template = TEMPLATE.replace(/<(t[dh])([^>]*)>(\{\{(?:label|item|row)\.(?:quantity|price|amount)\}\})/g, `<$1$2><${tag}>$3</${tag}>`);
+    expect(template.split(`<${tag}>{{`)).toHaveLength(6);
+    expect(validateQuote(template, view, LOCKED)).toEqual([]);
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await htmlToPdf(wrap(renderQuote(template, view, LOCKED)))), verbosity: 0 }).promise;
+    const items = (await (await doc.getPage(1)).getTextContent()).items.flatMap((t) => ('str' in t ? [t] : []));
+    const right = (text: string) => { const t = items.find((i) => i.str.trim() === text)!; return t.transform[4] + t.width; };
+    // Headings and cells have a few points of different padding.
+    expect(Math.abs(right('Qty') - right('1'))).toBeLessThan(3);
+    expect(Math.abs(right('Price') - right('$1,300.00'))).toBeLessThan(3);
+    await doc.destroy();
   });
 
   it('scales a wide table to the page instead of cutting it off', async () => {

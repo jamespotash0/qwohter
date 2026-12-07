@@ -7,13 +7,15 @@ const esc = (v: string) =>
 // Nothing loads except inline styles and data: images/fonts. The renderer blocks the network too; this is the second lock.
 const CSP = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
-// One font and plain spacing, so every machine paginates alike.
+// One font and plain spacing, so every machine paginates alike. What a cell wraps follows the cell: repeat.ts puts numbers
+// and their headings on the right there.
 const PRINT_CSS = `
 @page { size: Letter; margin: 0.6in; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 8pt "Open Sans", sans-serif; color: #666; } }
 html, body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html, body, body * { font-family: "Open Sans", sans-serif !important; letter-spacing: normal !important; word-spacing: normal !important; font-kerning: none !important; font-variant-ligatures: none !important; overflow-wrap: break-word; }
 body { font-size: 10pt; line-height: 1.4; }
 p, div, li, td, th, blockquote { text-align: left !important; text-justify: none !important; }
+:is(td, th) :is(p, div, li, blockquote) { text-align: inherit !important; }
 img { max-width: 100%; }
 table { border-collapse: collapse; width: 100%; max-width: 100% !important; }
 td, th { vertical-align: top; }
@@ -117,7 +119,7 @@ function closedBody(body: string): string {
       // Text can come from CSS too: content: "Signature ____".
       if (raw.toLowerCase() === 'style') out.push({ html: `<style${notOurs(attrs!)}${css!.replace(/(?:_|\\0{0,4}5f\s?){4,}/gi, '___ ___')}</style>` });
     } else if (tag) {
-      const name = tag.toLowerCase();
+      const name = notOurs(tag.toLowerCase()); // as written out, or its end tag wouldn't match
       if (DROP.has(name)) continue;
       out.push({ html: notOurs(token) });
       if (!slash) { if (!NO_END.has(name)) open.push(name); }

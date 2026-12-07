@@ -69,4 +69,5 @@ export const hostile: Record<string, string> = {
   unclosedTemplate: '<p>a</p><template><div>b',
   bodyTags: '<body style="display:none!important"><p>a</p></body></html>',
   unclosedSelect: '<p>a</p><select><option>b',
+  renamedTag: '<data-qw style="display:none">gone',
 };
