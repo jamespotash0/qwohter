@@ -85,7 +85,7 @@ Rules:
 - Quote proposals pass `quote: true` to `buildDraftMessages` and `buildPatchMessages`; legacy ones don't.
 - The company logo: `org.logo_data` is `{ logo_url: <path in the private organization-logos bucket> }`. The edge function loads it and the view's `company.logo` is a `data:` URL, or '' when there is none or it isn't a PNG, JPEG, WebP or SVG under 1 MB; a template never shows a broken image. Saved view snapshots store a short reference instead of the image bytes, and rendering (preview and send) puts the image back.
 - `needsModel` also says yes when tax appears or disappears.
-- Locked text that uses a term the kit hasn't set is refused: 409 `Your closing text mentions a deposit, but none is set. Add it in Settings → Proposals.` (same wording pattern for the validity period and payment terms). Legacy proposals keep refusing `{{terms.*}}` as before.
+- Locked text that uses a term the kit hasn't set is refused: 409 `Your closing text mentions a deposit, but none is set. Add it in Knowledge → Proposal Style.` (same wording pattern for the validity period and payment terms). Legacy proposals keep refusing `{{terms.*}}` as before.
 - The request carries `today` (`YYYY-MM-DD`, the dealer's local date); refused unless it is within a day of the server's date.
 - "Nothing changed" returns the existing render only if its `proposal_version_id` is the current one; otherwise it saves a refill pinned to the current version. No model call in either case.
 - Every instruction is logged with the helpers in `_shared/ask/activity.ts`: `logPrompt(admin, { org, userId, surface: 'document', proposalId, prompt })` before the model call (user id from `getUser()`), then `logDocument(admin, promptId, renderId | null, note?)` (null = no change or declined), or `logFailed(admin, promptId)` on an error. Drafts and refills without an instruction log nothing. The helpers never throw, so a failed log never loses the document.
@@ -121,7 +121,7 @@ Review of Task 3 showed that a model placing one slot per item and per price can
 
 **Leftovers:** a manufacturer matches on any distinctive word of its name ("Hufcor" from "Hufcor, Inc."), ignoring words such as Company, Door, Systems and Products. Section names no longer on the proposal are checked too, including ordinary ones like Installation.
 
-**Closing text:** an edit must keep every number and slot in the same order and can't be empty. A request to change a number gets a note: `Numbers in your closing text are set in Settings → Proposals.` `lockedChanges` gains `before` and `after` as plain text, so the dealer sees the wording, not the model's description of it. A variation's own closing edit is checked for leftovers again when its products change.
+**Closing text:** an edit must keep every number and slot in the same order and can't be empty. A request to change a number gets a note: `Numbers in your closing text are set in Knowledge → Proposal Style.` `lockedChanges` gains `before` and `after` as plain text, so the dealer sees the wording, not the model's description of it. A variation's own closing edit is checked for leftovers again when its products change.
 
 **Also:** archived variations are refused (404). A failure says what happened: too long, declined, or failed checks, and whether an earlier document still stands. A whole request must finish within 140 seconds, or stop with a clear message before the platform cuts it off. `deps.ts` gets tests for access filters, the logo path and the conflict mapping.
 
@@ -155,7 +155,7 @@ Order inside `send-quote`:
 1. The caller's own client loads the proposal (404 if RLS hides it); 409 `LOCKED` unless Draft/Submitted; 409 if `versionId` isn't current or the variation isn't in its snapshot.
 2. Recompute blockers on the server with `bidBlockers` and compare live lines with the version (`diffVersions`); 409 `{ error, issues }` if anything is open.
 3. Load render `renderId`; 409 `The document changed. Look it over again before sending.` unless it is the newest one for this version and variation. What the dealer looked at is what goes out.
-4. Rebuild HTML from the stored template and view; 422 `Your closing text has no signature line. Add one in Settings → Proposals.` without a marker.
+4. Rebuild HTML from the stored template and view; 422 `Your closing text has no signature line. Add one in Knowledge → Proposal Style.` without a marker.
 5. `prepareUnsignedPdf` erases only the normalized marker, never the text or borders around it, for quote sends; legacy sends keep today's behaviour. `printDocument` → `PDF_RENDER_URL` with `PDF_RENDER_SECRET` → scan → prepare → hash → upload to the private `proposal-documents` bucket. 422 if the scan can't find the marker in the finished PDF. Store the path, never a public URL.
 6. `record_quote_send`. If it raises or returns `is_new = false`, delete the PDF just uploaded.
 7. Email the link (also when `is_new = false`: that is a retry), log `Sent` activity. An email failure is reported, not thrown.
@@ -177,7 +177,7 @@ Signing side:
 - Opening the tab shows the saved document for the picked variation; if there is none for the current version, it generates one, with progress text because a first draft takes up to a minute.
 - The HTML renders in an `iframe` with `sandbox="allow-same-origin"` and no scripts, at Letter width, scaled to fit.
 - Clicking a block selects it and opens the edit bar ("Change this…"); Enter sends the instruction with `selectionBlockId`. The reply's `note` and any `lockedChanges` show above the document. One request at a time; a failed edit keeps the old document and shows why.
-- States: not priced, no proposal style saved (link to Settings → Proposals), generating, error with Retry, unapplied changes (says which version the document shows), locked (read-only).
+- States: not priced, no proposal style saved (link to Knowledge → Proposal Style), generating, error with Retry, unapplied changes (says which version the document shows), locked (read-only).
 
 - [ ] Component tests for the state choice; browser check on :8092 with a priced local proposal: total matches the Quote tab, one edit round-trips, long documents scroll, phone width works.
 - [ ] Commit "Preview and edit the proposal document".
