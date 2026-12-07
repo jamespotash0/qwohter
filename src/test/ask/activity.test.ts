@@ -35,10 +35,11 @@ describe('logPrompt', () => {
       ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { full_name: 'Sam', email: 's@x.test' } }) }) }) }
       : { insert: (r: Record<string, unknown>) => { rows.push(r); return { select: () => ({ single: async () => ({ data: { id: 'p1' }, error: null }) }) }; } }) };
     const who = { org: 'o', userId: 'u', prompt: 'shorter intro' };
-    expect(await logPrompt(db, { ...who, surface: 'document', proposalId: 'x' })).toBe('p1');
+    expect(await logPrompt(db, { ...who, surface: 'document', proposalId: 'x', variationId: 'v' })).toBe('p1');
     await logPrompt(db, { ...who, surface: 'dashboard' });
-    expect(rows[0]).toEqual({ organization_id: 'o', user_id: 'u', user_name: 'Sam', surface: 'document', prompt: 'shorter intro', proposal_id: 'x' });
+    expect(rows[0]).toEqual({ organization_id: 'o', user_id: 'u', user_name: 'Sam', surface: 'document', prompt: 'shorter intro', proposal_id: 'x', variation_id: 'v' });
     expect(rows[1]).not.toHaveProperty('proposal_id');
+    expect(rows[1]).not.toHaveProperty('variation_id');
   });
 });
 

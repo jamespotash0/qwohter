@@ -27,7 +27,7 @@ wrong.
 
 ## 2. Push the migrations
 
-Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Pushes 4 and 5** are what's left.
+Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Pushes 4 to 6** are what's left.
 
 First check that all of push 3 is there. This must print `7`:
 
@@ -42,12 +42,12 @@ Then record it, before any `db push` (this changes only the history table), and 
 
 ```bash
 supabase migration repair --status applied 20261206300000 20261206400000
-supabase migration list            # only 20261207100000 and 20261207200000 are missing on the remote
-supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql and 20261207200000_knowledge_articles.sql
+supabase migration list            # only 20261207100000, 20261207200000 and 20261208100000 are missing on the remote
+supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql, 20261207200000_knowledge_articles.sql and 20261208100000_chat_variation.sql
 supabase db push
 ```
 
-If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with pushes 4 and 5.
+If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with pushes 4 to 6.
 
 The quoting flow extends the existing `proposals` table (new columns
 `contact_id`, `company_id`, `due_date`, `current_version_id`, `won_variation_id`;
@@ -91,6 +91,10 @@ Both were run on production by hand, so they are frozen too.
 ### Push 5: Knowledge
 
 15. `20261207200000_knowledge_articles.sql` (articles, files, their pages, `search_knowledge`, and the private `knowledge-files` bucket with its policies). Also before the new frontend: **Knowledge** reads them.
+
+### Push 6: proposal editor
+
+16. `20261208100000_chat_variation.sql` (the variation each chat message and wording request was about, `proposal_messages.then_wording`). Before the new `bid-chat` and `proposal-engine`, which write these, and the new frontend, which reads them.
 
 ### What push 2 does
 
@@ -148,7 +152,9 @@ supabase secrets set PDF_RENDER_URL=https://www.qwohter.com/api/render-pdf PDF_R
 supabase secrets list    # must also have ANTHROPIC_API_KEY, RESEND_API_KEY and APP_URL (https://www.qwohter.com)
 
 supabase functions deploy proposal-engine
+supabase functions deploy bid-chat
 supabase functions deploy send-quote
+supabase functions deploy download-quote
 supabase functions deploy proposal-setup      # together with send-quote, not before
 supabase functions deploy knowledge-read
 supabase functions deploy knowledge-write
@@ -163,7 +169,7 @@ supabase functions deploy signature-reminders
 The new `proposal-setup` stops asking for a signature line in the closing text, because `send-quote` adds one to every document.
 
 `ask`, `bid-chat`, `bid-ingest`, `proposal-setup` and `track-shipment` were last deployed from `eeec4acc`. Of those,
-`proposal-setup` and `ask` need it again. Nothing `track-shipment` uses has changed, and the other two use only `costUsd` and types from the
+`proposal-setup`, `bid-chat` and `ask` need it again. Nothing `track-shipment` uses has changed, and `bid-ingest` uses only `costUsd` and types from the
 changed `_shared/proposal-engine` files, and `costUsd` is the same. If the branch has moved on, look again:
 
 ```bash
@@ -215,17 +221,17 @@ Until this works, sending fails with "The PDF couldn't be made"; everything else
 Sign in, then check:
 
 - the proposals list loads (legacy and new);
-- a proposal opens its workspace;
+- a proposal opens its editor, with the document on the right;
 - a project page loads its stage rail;
 - **Settings › Crew** loads and saves a cost per person (push 4).
 
 Upload one small quote to a test proposal and price it once in the chat. Then send and sign for real, with yourself as the customer:
 
-1. Open the Document tab, then send the proposal to an address of yours that isn't the one you sign in with: nobody gets two emails
+1. Look the document over and use **Download PDF** once, then send the proposal to an address of yours that isn't the one you sign in with: nobody gets two emails
    about one signature.
 2. Open the link from the email, in a private window. The PDF must show on the page (if the frame is blank, look in the browser's
    console for a blocked `frame-src`). Sign it.
-3. The proposal turns Won. In the Sent tab, **Open Signed PDF** shows the signature, the date and the right total.
+3. The proposal turns Won. Under the status, **Open Signed PDF** shows the signature, the date and the right total.
 4. Both emails arrive, to the customer and to the sender, with the signed PDF attached.
 
 Do it once more with a long quote, 100 lines or more. Hosted functions get 2 seconds of CPU time per request, which the local ones

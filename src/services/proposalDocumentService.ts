@@ -2,10 +2,11 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { functionError } from '@/lib/functionError';
-import { buildRequest, type LockedChange, type SavedDocument, type Signed } from '@/components/features/bids/documentState';
+import { ENGINE_TIMEOUT_MS, buildRequest, type LockedChange, type SavedDocument, type Signed } from '@/components/features/bids/documentState';
 import { renderSaved } from '@shared/proposal-engine/repeat.ts';
 import { LOGO_BUCKET, NO_LOGO, logoFrom } from '@shared/proposal-engine/logo.ts';
 
+export { ENGINE_TIMEOUT_MS };
 export type { LockedChange };
 export interface EngineReply extends SavedDocument {
   version: number;
@@ -55,9 +56,6 @@ export async function fetchSavedDocument(proposalId: string, variationId: string
   const logo = snapshot.company?.logo ? await logoOf(orgId) : '';
   return { renderId: data.id, variationId, proposalVersionId: data.proposal_version_id, html: renderSaved(data.template_html, snapshot, logo) };
 }
-
-/** The engine stops itself at 140 s and the platform cuts requests at 150 s; this is past both, so only a lost request hits it. */
-export const ENGINE_TIMEOUT_MS = 165_000;
 
 /** Writes, edits or (with no instruction) refreshes the document. A refresh costs nothing when nothing changed. */
 export async function requestDocument(args: Parameters<typeof buildRequest>[0]): Promise<EngineReply> {

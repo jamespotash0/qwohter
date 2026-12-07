@@ -10,12 +10,13 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
-import { runChatTurn } from '../_shared/bid/chat.ts';
+import { runChatTurn, type HistoryRow } from '../_shared/bid/chat.ts';
 import { LOCKED, bidLocked } from '../_shared/bid/lock.ts';
 import { diffVersions } from '../_shared/bid/math.ts';
 import { validateOps } from '../_shared/bid/ops.ts';
 import { price, samePriced } from '../_shared/bid/pricing.ts';
 import { snapshotFrom } from '../_shared/bid/snapshot.ts';
+import { changedVariations } from '../_shared/bid/variation.ts';
 import type { Priced, PricingOp, Snapshot } from '../_shared/bid/types.ts';
 import type { ModelCall } from '../_shared/proposal-engine/types.ts';
 
@@ -33,45 +34,49 @@ const MAX_TEXT = 4000;
 
 // deno-lint-ignore no-explicit-any
 type Client = any;
-type Bid = { id: string; organization_id: string; status: string; current_version_id: string | null };
+type Bid = { id: string; organization_id: string; status: string; current_version_id: string | null; proposal_number: string | null };
 type VersionRow = { id: string; number: number; snapshot: Snapshot; ops: PricingOp[]; totals: Priced };
 
 // Lines and the current version, read under the caller's RLS.
 async function load(supabase: Client, bid: Bid) {
   const [vars, lines, current] = await Promise.all([
-    supabase.from('proposal_variations').select('id, name, sort').eq('proposal_id', bid.id),
+    supabase.from('proposal_variations').select('id, name, sort, status').eq('proposal_id', bid.id),
     supabase.from('proposal_lines').select('*').eq('proposal_id', bid.id).is('removed_at', null),
     bid.current_version_id
       ? supabase.from('proposal_versions').select('id, number, snapshot, ops, totals').eq('id', bid.current_version_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
   for (const r of [vars, lines, current]) if (r.error) throw new Error(`Could not load the bid: ${r.error.message}`);
-  return { snapshot: snapshotFrom(vars.data ?? [], lines.data ?? []), current: current.data as VersionRow | null };
+  return {
+    snapshot: snapshotFrom(vars.data ?? [], lines.data ?? []), current: current.data as VersionRow | null,
+    archived: (vars.data ?? []).filter((v: { status: string }) => v.status === 'archived').map((v: { id: string }) => v.id) as string[],
+  };
 }
 
-async function message(supabase: Client, admin: Client, bid: Bid, userId: string, text: string) {
-  const { snapshot, current } = await load(supabase, bid);
+async function message(supabase: Client, admin: Client, bid: Bid, userId: string, text: string, variationId: string | undefined) {
+  const { snapshot, current, archived } = await load(supabase, bid);
+  if (variationId && (archived.includes(variationId) || !snapshot.variations.some(v => v.id === variationId))) return json({ error: 'Unknown variation.' }, 400);
   const ops = current?.ops ?? [];
   const [{ data: recent, error: histError }, { data: packs }] = await Promise.all([
-    supabase.from('proposal_messages').select('role, content').eq('proposal_id', bid.id).in('role', ['user', 'assistant'])
+    supabase.from('proposal_messages').select('role, content, variationId:variation_id, totals:proposed_totals').eq('proposal_id', bid.id).in('role', ['user', 'assistant'])
       .order('created_at', { ascending: false }).limit(HISTORY),
     supabase.from('product_type_packs').select('key, name, labor_methods'),
   ]);
   if (histError) throw new Error(`Could not load the chat: ${histError.message}`);
-  const history = (recent ?? []).reverse() as { role: 'user' | 'assistant'; content: string }[];
+  const history = (recent ?? []).reverse() as HistoryRow[];
   // The model's turns must follow a user turn.
   while (history[0]?.role === 'assistant') history.shift();
 
   const org = bid.organization_id;
   const { data: saved, error } = await admin.from('proposal_messages')
-    .insert({ organization_id: org, proposal_id: bid.id, role: 'user', content: text, created_by: userId }).select('id').single();
+    .insert({ organization_id: org, proposal_id: bid.id, role: 'user', content: text, variation_id: variationId ?? null, created_by: userId }).select('id').single();
   if (error) throw new Error(`Could not save the message: ${error.message}`);
 
   try {
     //@ts-ignore
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
     const turn = await runChatTurn(
-      { snapshot, ops, priced: price(snapshot, ops), history, message: text, packs: packs ?? [], version: current?.number },
+      { snapshot, variationId, archived, number: bid.proposal_number ?? undefined, ops, priced: price(snapshot, ops), history, message: text, packs: packs ?? [] },
       { callModel: (call: ModelCall) => callModel(anthropic, call) },
     );
     const { error: usageError } = await admin.from('proposal_ai_usage').insert(turn.usage.map(u => ({
@@ -80,11 +85,20 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
     })));
     if (usageError) console.error('[bid-chat] usage not recorded', usageError.message);
 
+    if (turn.kind === 'wording') {
+      // The document writer logs the request itself, so keeping it here would show it twice.
+      const { error: dropError } = await admin.from('proposal_messages').delete().eq('id', saved.id);
+      if (dropError) console.error('[bid-chat] wording request kept in the chat', dropError.message);
+      return json({ wording: true });
+    }
+
     const sum = (f: (u: typeof turn.usage[number]) => number) => turn.usage.reduce((a, u) => a + f(u), 0);
     const proposed = turn.kind === 'propose';
     const { data: reply, error: replyError } = await admin.from('proposal_messages').insert({
       organization_id: org, proposal_id: bid.id, role: 'assistant', content: turn.message, reply_to: saved.id,
-      proposed_ops: proposed ? turn.ops : null, state: proposed ? 'proposed' : null,
+      // With none on screen, the dealer named one; its figures are what the price card shows.
+      variation_id: variationId ?? (proposed ? changedVariations(price(snapshot, ops), turn.priced)[0] : undefined) ?? null,
+      proposed_ops: proposed ? turn.ops : null, then_wording: proposed ? turn.thenWording ?? null : null, state: proposed ? 'proposed' : null,
       base_version_id: proposed ? bid.current_version_id : null, proposed_totals: proposed ? turn.priced : null,
       model: turn.usage[0]?.model ?? null, input_tokens: sum(u => u.inputTokens), output_tokens: sum(u => u.outputTokens),
       cost_usd: sum(u => u.costUsd),
@@ -200,11 +214,11 @@ serve(async (req: Request) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) return json({ error: 'Unauthorized' }, 401);
 
-    const body = await req.json() as { bidId?: string; action?: string; text?: unknown; messageId?: string };
+    const body = await req.json() as { bidId?: string; action?: string; text?: unknown; variationId?: unknown; messageId?: string };
     if (!body?.bidId) return json({ error: 'bidId is required' }, 400);
 
     // RLS decides whether the caller can see the bid at all; writes then use the service role.
-    const { data: bid } = await supabase.from('proposals').select('id, organization_id, status, current_version_id')
+    const { data: bid } = await supabase.from('proposals').select('id, organization_id, status, current_version_id, proposal_number')
       .eq('id', body.bidId).eq('flow', 'quote').maybeSingle();
     if (!bid) return json({ error: 'Bid not found.' }, 404);
     //@ts-ignore
@@ -216,7 +230,8 @@ serve(async (req: Request) => {
         if (typeof body.text !== 'string' || body.text.length > MAX_TEXT) return json({ error: `text must be a string of at most ${MAX_TEXT} characters.` }, 400);
         const text = body.text.trim();
         if (!text) return json({ error: 'Type a message first.' }, 400);
-        return await message(supabase, admin, bid, user.id, text);
+        if (body.variationId !== undefined && typeof body.variationId !== 'string') return json({ error: 'Unknown variation.' }, 400);
+        return await message(supabase, admin, bid, user.id, text, body.variationId);
       }
       case 'apply':
         if (!body.messageId) return json({ error: 'messageId is required' }, 400);

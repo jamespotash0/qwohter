@@ -17,10 +17,10 @@ import * as pdfjs from 'npm:pdfjs-dist@4.8.69/legacy/build/pdf.mjs';
 import { LOCKED } from '../_shared/bid/lock.ts';
 import { fmtCents } from '../_shared/bid/money.ts';
 import { snapshotFrom } from '../_shared/bid/snapshot.ts';
-import { LOGO_BUCKET, NO_LOGO, logoFrom } from '../_shared/proposal-engine/logo.ts';
 import { printDocument } from '../_shared/proposal-engine/print.ts';
 import { renderSaved } from '../_shared/proposal-engine/repeat.ts';
 import { sendSigningEmail } from '../_shared/signing/email.ts';
+import { Refused, readLogo, renderPdf } from '../_shared/signing/make-pdf.ts';
 import { computePdfHash } from '../_shared/signing/pdf.ts';
 import { type QuotePositions, findQuoteBlanks, prepareQuotePdf } from '../_shared/signing/quote-pdf.ts';
 import { CHANGED, NOT_SENT, SENDS_PER_HOUR, STALE, type SendRequest, earlierEmail, sendIssues, sendRequest, signingOrigin } from '../_shared/signing/send.ts';
@@ -34,20 +34,12 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 const BUCKET = 'proposal-documents';
-// The renderer gives up after 30 s; the rest is its cold start.
-const RENDER_MS = 55_000;
 const EMAIL_MS = 10_000;
-const SLOW = 'Making the PDF took too long. Try again.';
-const NO_PDF = "The PDF couldn't be made. Try again.";
 
 // deno-lint-ignore no-explicit-any
 type Client = any;
 //@ts-ignore
 const env = (name: string): string | undefined => Deno.env.get(name);
-
-class Refused extends Error {
-  constructor(readonly status: number, message: string, readonly issues?: string[]) { super(message); }
-}
 
 // deno-lint-ignore no-explicit-any
 async function read(what: string, query: PromiseLike<{ data: any; error: { message: string } | null }>) {
@@ -99,48 +91,15 @@ type Checked = Awaited<ReturnType<typeof check>>;
 
 /** The logo as the engine reads it. A different one than the document was saved with is one the dealer hasn't seen. */
 async function logoData(supabase: Client, { proposal, org, render }: Checked): Promise<string> {
-  const path = org.logo_data?.logo_url;
-  let logo = NO_LOGO;
-  if (typeof path === 'string' && path.startsWith(`${proposal.organization_id}/`) && !path.includes('..')) {
-    const { data, error } = await supabase.storage.from(LOGO_BUCKET).download(path);
-    if (error || !data) console.error('[send-quote] logo not read', error?.message);
-    else logo = await logoFrom(new Uint8Array(await data.arrayBuffer()));
-  }
+  const logo = await readLogo(supabase, proposal.organization_id, org.logo_data);
   if (logo.ref !== render.view_snapshot.company.logo) throw new Refused(409, CHANGED);
   return logo.data;
-}
-
-async function renderPdf(html: string, retry = true): Promise<Uint8Array> {
-  const url = env('PDF_RENDER_URL'), secret = env('PDF_RENDER_SECRET');
-  if (!url || !secret) throw new Error('PDF_RENDER_URL or PDF_RENDER_SECRET is not set');
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-render-secret': secret }, body: JSON.stringify({ html }), signal: AbortSignal.timeout(RENDER_MS),
-    });
-  } catch (e) {
-    console.error('[send-quote] renderer not reached', e);
-    throw e instanceof Error && e.name === 'TimeoutError' ? new Refused(504, SLOW) : new Refused(502, NO_PDF);
-  }
-  if (res.ok && res.headers.get('content-type')?.includes('application/pdf')) return new Uint8Array(await res.arrayBuffer());
-  const { error } = await res.json().catch(() => ({ error: '' }));
-  console.error('[send-quote] renderer refused', res.status, error);
-  // Chrome went away mid-render; the same document usually prints the second time.
-  if (res.status === 503 && retry) {
-    await new Promise((r) => setTimeout(r, Math.min(Number(res.headers.get('retry-after')) || 2, 5) * 1000));
-    return renderPdf(html, false);
-  }
-  // Its 422s name what is wrong with the document, for the dealer.
-  if (res.status === 422 && error) throw new Refused(422, error);
-  if (res.status === 413) throw new Refused(422, 'This document is too large to send. Use a smaller logo.');
-  if (res.status === 504) throw new Refused(504, SLOW);
-  throw new Refused(502, NO_PDF);
 }
 
 async function makePdf(supabase: Client, req: SendRequest, c: Checked): Promise<{ bytes: Uint8Array; positions: QuotePositions }> {
   const view = c.render.view_snapshot;
   const body = renderSaved(c.render.template_html, view, await logoData(supabase, c));
-  const printed = await renderPdf(printDocument(body, `${view.proposal.number} ${view.info.projectName ?? ''}`.trim(), { acceptedFor: req.client.company ?? req.client.name }));
+  const printed = await renderPdf(printDocument(body, `${view.proposal.number} ${view.info.projectName ?? ''}`.trim(), { acceptedFor: req.client.company ?? req.client.name }), { url: env('PDF_RENDER_URL'), secret: env('PDF_RENDER_SECRET') });
   const positions = await findQuoteBlanks(pdfjs, printed);
   // printDocument always writes exactly one place to sign, so this is our bug and nothing the dealer can fix.
   if (!positions) throw new Error(`No single place to sign in the PDF of document ${c.render.id}`);

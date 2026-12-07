@@ -1,0 +1,155 @@
+/** The proposal as the customer gets it. Click a part to say in the chat what should change there. */
+
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { useBid } from '@/hooks/queries/useBids';
+import { docKeys, type useProposalDocument } from '@/hooks/queries/useProposalDocument';
+import type { Bid } from '@/services/bidsService';
+import { printDocument } from '@shared/proposal-engine/print.ts';
+import { DocumentFrame } from './DocumentFrame';
+import { DocumentNotice } from './DocumentNotice';
+import { GENERIC_ERROR, STYLE_LEAD, docState, isBehind, isEditable, type Block } from './documentState';
+import { OpenedWatch } from './OpenedWatch';
+
+interface Props {
+  bid: Bid;
+  doc: ReturnType<typeof useProposalDocument>;
+  variationId: string | undefined;
+  versionId: string | null | undefined;
+  versions: { id: string; number: number }[];
+  hasLines: boolean;
+  priced: boolean;
+  /** Nothing is over the preview; only then does it count as looked at. */
+  active: boolean;
+  /** The part the next message is about. */
+  part: Block | null;
+  blocks: Block[];
+  onPart: (b: Block | null) => void;
+  onBlocks: (b: Block[]) => void;
+  /** Opens the file picker. */
+  onUpload: () => void;
+  /** Puts the cursor in the message box. */
+  onAsk: () => void;
+}
+
+const Message = ({ children }: { children: ReactNode }) => (
+  <div className="mx-auto max-w-md space-y-4 px-4 py-16 text-center text-sm text-[var(--content-muted-text)]">{children}</div>
+);
+
+export function PreviewPanel({ bid, doc, variationId, versionId, versions, hasLines, priced, active, part, blocks, onPart, onBlocks, onUpload, onAsk }: Props) {
+  const qc = useQueryClient();
+  const status = bid.status ?? 'Draft';
+  const { styleSaved, saved, view, signed, outcome, savedError, slot, run, tried } = doc;
+  const [, setParams] = useSearchParams();
+  const { data: detail } = useBid(bid.id);
+  const [now, setNow] = useState(Date.now());
+  const vid = variationId ?? '';
+  // One request per proposal: it may be for another variation than the one showing.
+  const running = !!slot;
+  const runningHere = slot?.variationId === vid;
+  const editable = isEditable(status);
+  const state = docState({ priced, status, styleSaved, saved, running: runningHere, failed: !!outcome?.error, tried });
+  const seconds = slot ? Math.max(0, Math.floor((now - slot.since) / 1000)) : 0;
+
+  // A change can remove the part that was picked; never send an id the list no longer shows.
+  useEffect(() => { if (part && blocks.length && !blocks.some(b => b.id === part.id)) onPart(null); }, [blocks, part, onPart]);
+  useEffect(() => {
+    if (!slot) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [slot]);
+
+  const title = `${bid.proposal_number ?? 'Proposal'} ${bid.project_name ?? ''}`.trim();
+  const html = useMemo(
+    () => (saved ? printDocument(saved.html, title, { acceptedFor: [bid.client_company, bid.client_name].find(n => n?.trim()) ?? undefined }) : ''),
+    [saved?.html, title, bid.client_company, bid.client_name] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const number = (id: string | null | undefined) => versions.find(v => v.id === id)?.number;
+  const behind = editable && isBehind(saved, versionId);
+  const nameOf = (id: string) => {
+    const list = (detail?.variations ?? []).filter(v => v.status !== 'archived');
+    const i = list.findIndex(v => v.id === id);
+    return i < 0 ? 'another variation' : `${bid.proposal_number}.${i + 1} ${list[i]!.name}`;
+  };
+
+  if (savedError) return <Message><p className="text-red-600">Could not load the document: {savedError.message}</p></Message>;
+  if (view?.kind === 'elsewhere') {
+    return (
+      <Message>
+        <p>The customer signed {nameOf(view.variationId)}, not this one.</p>
+        <Button size="sm" variant="outline" className="h-10" onClick={() => setParams(p => { const n = new URLSearchParams(p); n.set('variation', view.variationId); return n; }, { replace: true })}>Show the signed document</Button>
+      </Message>
+    );
+  }
+  if (state === 'unpriced') {
+    if (!editable) return <Message>No document was saved for this proposal.</Message>;
+    return hasLines
+      ? <Message><p>Your proposal shows here once it has a price.</p><Button size="sm" className="h-10" onClick={onAsk}>Price it in the chat</Button></Message>
+      : <Message><p>Your proposal shows here. Start with the manufacturer's quote.</p><Button size="sm" className="h-10" onClick={onUpload}>Upload a quote</Button></Message>;
+  }
+  if (state === 'loading') return <Message>Loading…</Message>;
+  if (state === 'no-style') {
+    return (
+      <Message>
+        <p>Set up your proposal style first. The document is written from it.</p>
+        <Button asChild size="sm" className="h-10"><Link to="/knowledge/proposal-style">Open Proposal Style</Link></Button>
+      </Message>
+    );
+  }
+  if (state === 'none') return <Message>No document was saved for this proposal.</Message>;
+  if (state === 'generating') {
+    return (
+      <Message>
+        <p role="status">{running && !runningHere ? "Waiting for another variation's document to finish. Yours starts next." : `Writing your document. A first draft takes 10 seconds to a minute. ${seconds} s`}</p>
+      </Message>
+    );
+  }
+  if (state === 'error') {
+    return (
+      <Message>
+        <p className="text-red-600" role="alert">{(outcome?.error ?? GENERIC_ERROR).text}</p>
+        {outcome?.error?.style && <p>{STYLE_LEAD}<Link to="/knowledge/proposal-style" className="underline">Knowledge → Proposal Style</Link>.</p>}
+        <Button size="sm" className="h-10" onClick={() => run()} disabled={running}>Retry</Button>
+      </Message>
+    );
+  }
+
+  const failed = behind && !running && !!outcome?.error;
+  const line = !editable
+    ? view?.kind === 'signed' ? `This is the document ${signed?.clientName || 'your customer'} signed.` : 'This proposal is closed. The document can no longer be changed.'
+    : runningHere ? `Updating the document. ${seconds} s`
+      : failed ? `This document still shows version ${number(saved?.proposalVersionId) ?? 'an earlier price'}. Version ${number(versionId) ?? ''} couldn't be written.`
+        : behind ? 'A newer price has been applied. This document is about to be updated.'
+          : status === 'Submitted' ? 'Changes here reach your customer when you send again.' : null;
+
+  return (
+    <>
+      {line && (
+        <div role="status" className={`flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2 text-sm ${failed ? 'bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200' : 'bg-[var(--content-bg)] text-[var(--content-muted-text)]'}`}>
+          <span>{line}</span>
+          {failed && <Button size="sm" variant="outline" className="h-8" onClick={() => run()}>Retry</Button>}
+        </div>
+      )}
+      {outcome && (outcome.note !== undefined || outcome.error !== undefined || !!outcome.changes?.length) && (
+        <div className="bg-[var(--content-bg)]">
+          <DocumentNotice outcome={outcome} busy={running} onDismiss={() => qc.setQueryData(docKeys.outcome(bid.id, vid), {})} onFresh={() => run({ redraft: true })} />
+        </div>
+      )}
+      <OpenedWatch variationId={vid} renderId={saved?.renderId ?? ''} html={html} active={active && !!saved}>
+        <div className="mx-auto w-full max-w-[816px]">
+          <DocumentFrame
+            html={html}
+            title={`Proposal ${title}`}
+            selected={part?.id ?? null}
+            readOnly={!editable || running}
+            onSelect={id => onPart(blocks.find(b => b.id === id) ?? null)}
+            onBlocks={onBlocks}
+            onEnter={onAsk}
+          />
+        </div>
+      </OpenedWatch>
+    </>
+  );
+}

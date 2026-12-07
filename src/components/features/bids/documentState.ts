@@ -1,4 +1,4 @@
-// What the Document tab shows and sends; pure, so the rules are tested without a browser.
+// What the preview shows and sends; pure, so the rules are tested without a browser.
 
 export interface SavedDocument {
   renderId: string;
@@ -57,6 +57,13 @@ export function shouldAutoGenerate(i: AutoInput, variationId: string, tried: Rea
 export const isBehind = (saved: SavedDocument | null | undefined, versionId: string | null | undefined) =>
   !!saved && !!versionId && saved.proposalVersionId !== versionId;
 
+/** Why the document can't be downloaded now; null when it can. A closed proposal keeps the document it closed with. */
+export function downloadBlock(i: { saved: SavedDocument | null | undefined; running: boolean; status: string; versionId: string | null | undefined }): string | null {
+  if (i.running) return 'The document is being written.';
+  if (!i.saved) return 'There is no document yet.';
+  return isEditable(i.status) && isBehind(i.saved, i.versionId) ? "The document doesn't show the latest price yet." : null;
+}
+
 export const needsRefresh = (reply: { current: boolean }, alreadyRefreshed: boolean) => !reply.current && !alreadyRefreshed;
 
 /** The dealer's own calendar date; the engine checks it against its clock to within a day. */
@@ -66,6 +73,9 @@ export function localDate(d = new Date()): string {
 }
 
 export const MAX_INSTRUCTION = 4000;
+
+/** The engine stops itself at 140 s and the platform cuts requests at 150 s; this is past both, so only a lost request hits it. */
+export const ENGINE_TIMEOUT_MS = 165_000;
 
 export interface EngineBody { proposalId: string; variationId: string; today: string; instruction?: string; selectionBlockId?: string; redraft?: true }
 
@@ -92,10 +102,8 @@ export function classifyBlock(id: string, text: string, hasBlank = false): Block
 }
 
 export function blockHint(b: Block): string | null {
-  if (b.kind === 'items') return "Ask to change how the items are laid out. Prices change in the chat.";
-  if (b.kind === 'pricing') return 'Ask to change how the prices are laid out. Prices change in the chat.';
   if (b.kind === 'signature') return "Your closing text prints as written. Qwohter adds the customer's signature block below it.";
-  if (b.amounts) return 'Amounts come from the quote. Change prices in the chat.';
+  if (b.amounts) return 'Amounts come from the price. To change one, set this to Anything.';
   return null;
 }
 

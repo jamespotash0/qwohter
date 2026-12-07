@@ -10,6 +10,7 @@ import {
   sendChat,
   applyProposal,
   rejectProposal,
+  setBidStatus,
   type BidDetail,
   type BidLinePatch,
   type BidListRow,
@@ -59,13 +60,24 @@ export const useAcceptDifference = (bidId: string) =>
     acceptDifference(documentId, reason)
   );
 
-export const useSendChat = (bidId: string) => useBidMutation(bidId, (text: string) => sendChat(bidId, text));
+export const useSendChat = (bidId: string) => useBidMutation(bidId, (m: { text: string; variationId?: string }) => sendChat(bidId, m.text, m.variationId));
 
 // Apply changes the list's price (and proposals.total_value), so refresh both lists.
 export function useApplyProposal(bidId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (messageId: string) => applyProposal(bidId, messageId),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: bidKeys.all }), qc.invalidateQueries({ queryKey: ['proposals'] })]),
+  });
+}
+
+// The status shows on both lists.
+export function useSetBidStatus(bidId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (s: { status: 'Won' | 'Rejected'; wonVariationId?: string }) => setBidStatus(bidId, s.status, s.wonVariationId),
+    // Asking again is the dealer's call: a retry could lock a proposal someone just reopened.
+    retry: false,
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: bidKeys.all }), qc.invalidateQueries({ queryKey: ['proposals'] })]),
   });
 }

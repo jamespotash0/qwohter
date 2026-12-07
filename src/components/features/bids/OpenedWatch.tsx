@@ -10,7 +10,7 @@ interface Props {
   renderId: string;
   /** Exactly what the frame was given, so a load of the previous document can't count for this one. */
   html: string;
-  /** The Document tab is showing with nothing over it. */
+  /** Nothing is over the preview. */
   active: boolean;
   children: ReactNode;
 }

@@ -8,7 +8,9 @@ export function localEnv() {
   const status = Object.fromEntries(execSync('supabase status -o env', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
     .split('\n').map((l) => l.match(/^(\w+)="?(.*?)"?$/)).filter(Boolean).map((m) => [m[1], m[2]]));
   const env = { url: status.API_URL?.replace(/\/$/, ''), anonKey: status.ANON_KEY, serviceKey: status.SERVICE_ROLE_KEY };
-  if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(env.url ?? '')) throw new Error(`Refusing to test against a non-local Supabase (${env.url}).`);
+  // FUNCTIONS_URL: another local server's functions, e.g. a second worktree's, against the same database.
+  env.functions = process.env.FUNCTIONS_URL ?? `${env.url}/functions/v1`;
+  if (![env.url, env.functions.replace('/functions/v1', '')].every((u) => /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(u ?? ''))) throw new Error(`Refusing to test against a non-local Supabase (${env.url}).`);
   return env;
 }
 
@@ -33,7 +35,7 @@ export async function steadyFetch(input, init) {
 export async function requireNoEmailKey(env, admin) {
   const { count, error } = await admin.from('proposal_signing_tokens').select('id', { count: 'exact', head: true }).not('reminder_config', 'is', null).in('status', ['Pending', 'Viewed']);
   if (error || count) throw new Error(`Not started: ${error ? error.message : `${count} local links have reminders, so asking the server about its email key could send them`}.`);
-  const res = await steadyFetch(`${env.url}/functions/v1/signature-reminders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const res = await steadyFetch(`${env.functions}/signature-reminders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   const answer = await res.json().catch(() => null);
   if (answer?.reason !== 'No email service') throw new Error('Not started: the functions server may have an email key. Serve the functions without RESEND_API_KEY.');
 }

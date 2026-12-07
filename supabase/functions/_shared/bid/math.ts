@@ -1,47 +1,12 @@
-// Plain-text readback of priced totals and of what changed between two versions.
-import type { PricedLine, PricedVariation, Priced, PricingOp, Snapshot } from './types.ts';
+// Plain-text readback of what changed between two versions.
+import type { Priced, PricingOp, Snapshot } from './types.ts';
 import { fmtCents, pct1 } from './money.ts';
 import { opLabel } from './ops.ts';
 
-const sum = (ls: PricedLine[], f: (l: PricedLine) => number) => ls.reduce((a, l) => a + f(l), 0);
 const signed = (c: number) => (c > 0 ? `+${fmtCents(c)}` : fmtCents(c));
 const plural = (n: number, what: string) => `${n} line${n === 1 ? '' : 's'} ${what}`;
 
-// Vendor tax (a quote line) passes through at cost; our tax op's line has no lineId.
-const GROUPS: { name: string; match: (l: PricedLine) => boolean }[] = [
-  { name: 'Product', match: l => l.category === 'product' },
-  { name: 'Labor', match: l => l.category === 'labor' },
-  { name: 'Freight', match: l => l.category === 'freight' },
-  { name: 'Fees and discounts', match: l => l.category === 'fee' },
-  { name: 'Other', match: l => l.category === 'other' },
-  { name: 'Tax (from quote)', match: l => l.category === 'tax' && l.lineId != null },
-];
-
-function variationMath(v: PricedVariation, prev: { v?: PricedVariation; number: number } | null): string[] {
-  const out: string[] = [];
-  for (const g of GROUPS) {
-    const ls = v.lines.filter(g.match);
-    if (ls.length) out.push(`${g.name}: cost ${fmtCents(sum(ls, l => l.costCents))}, sell ${fmtCents(sum(ls, l => l.sellCents))}`);
-  }
-  if (v.taxCents) out.push(`Sales tax: ${fmtCents(v.taxCents)}`);
-  out.push(`Total ${fmtCents(v.sellCents)} · Profit ${fmtCents(v.profitCents)} (${pct1(v.margin)} margin)`);
-  if (prev?.v) {
-    out.push(`Change from v${prev.number}: ${signed(v.sellCents - prev.v.sellCents)}, margin ${pct1(prev.v.margin)} → ${pct1(v.margin)}`);
-  }
-  return out;
-}
-
 const byId = (p: Priced, id: string) => p.variations.find(x => x.variationId === id);
-
-export function describeMath(snap: Snapshot, next: Priced, prev: { priced: Priced; number: number } | null): string {
-  const many = snap.variations.length > 1;
-  return snap.variations.flatMap(sv => {
-    const v = byId(next, sv.id);
-    if (!v) return [];
-    const lines = variationMath(v, prev && { v: byId(prev.priced, sv.id), number: prev.number });
-    return [(many ? [sv.name, ...lines] : lines).join('\n')];
-  }).join('\n\n');
-}
 
 type Version = { snapshot: Snapshot; ops: PricingOp[]; priced: Priced };
 

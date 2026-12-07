@@ -415,7 +415,7 @@ persistQueryClient({
   queryClient,
   persister,
   maxAge: 5 * 60 * 1000, // 5 minutes - balance between speed and freshness
-  buster: 'v3.0.2-proposals-no-persist', // Clear cache on version change (update this when breaking changes)
+  buster: 'v3.0.3-proposal-editor', // Clear cache on version change (update this when breaking changes)
   dehydrateOptions: {
     // Control what gets persisted
     shouldDehydrateQuery: (query) => {
@@ -442,7 +442,7 @@ persistQueryClient({
         return false;
       }
 
-      // A stored document or style flag could make the Document tab write when it shouldn't.
+      // A stored document or style flag could make the editor write when it shouldn't.
       if (queryKey === 'proposal-style-saved' || (queryKey === 'bids' && query.queryKey[3] === 'document')) {
         return false;
       }

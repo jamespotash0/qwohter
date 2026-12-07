@@ -46,7 +46,7 @@ export function useSendDocument(proposalId: string, variationId: string, opened:
     }),
     staleTime: Infinity, gcTime: 0, ...ONCE, refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
-  return { data: query.data, error: query.error, isFetching: query.isFetching, refetch: query.refetch, /** The Document tab is still writing. */ waiting: query.isFetching && started !== turn };
+  return { data: query.data, error: query.error, isFetching: query.isFetching, refetch: query.refetch, /** The document is still being written. */ waiting: query.isFetching && started !== turn };
 }
 
 function useRefresh(proposalId: string) {

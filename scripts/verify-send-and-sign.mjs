@@ -14,10 +14,11 @@ const { admin, dealer, colleague, outsider, anon, org, cleanup } = await testCom
 const BUCKET = 'proposal-documents';
 const SIGNATURE = `data:image/png;base64,${png(360, 120, 'signature').toString('base64')}`;
 
+const post = (fn, body, token) => steadyFetch(`${env.functions}/${fn}`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', apikey: env.anonKey, ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body),
+});
 const call = async (fn, body, token) => {
-  const res = await steadyFetch(`${env.url}/functions/v1/${fn}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: env.anonKey, ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body),
-  });
+  const res = await post(fn, body, token);
   return { status: res.status, body: await res.json() };
 };
 const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
@@ -98,6 +99,30 @@ try {
     must(await admin.from('proposal_variations').update({ status: 'archived' }).eq('id', b.variations[1]));
     refused(await send(b, { variationId: b.variations[1], renderId: b.renders[1] }), 409, /isn't in the current price/);
     assert.deepEqual([await rows('proposal_signing_tokens', b.id), await files(b.id)], [[], []]);
+  });
+
+  // ---- download ----
+  const ids = (x, over = {}) => ({ proposalId: x.id, variationId: x.variations[0], renderId: x.renders[0], ...over });
+  const usd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+  await check('download: the saved document as a PDF, for this company only, and nothing is recorded', async () => {
+    const d = await makeQuote({ number: 'T-190' });
+    assert.equal((await call('download-quote', ids(d))).status, 401);
+    refused(await call('download-quote', ids(d), outsider.token), 404, /^Proposal not found\.$/);
+    refused(await call('download-quote', ids(d, { renderId: d.renders[1] }), dealer.token), 404, /not found/);
+    refused(await call('download-quote', ids(d, { renderId: 'x' }), dealer.token), 400, /renderId is required/);
+    const res = await post('download-quote', ids(d), dealer.token);
+    assert.deepEqual([res.status, res.headers.get('content-type')], [200, 'application/pdf']);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    keep('downloaded', bytes);
+    const text = JSON.stringify(await pagesOf(bytes));
+    const { totals } = await row('proposal_versions', d.versionId);
+    const v = totals.variations.find((x) => x.variationId === d.variations[0]);
+    assert.ok(text.includes(usd(v.sellCents)), `no ${usd(v.sellCents)} in: ${text}`);
+    for (const secret of [v.costCents, v.profitCents]) assert.ok(!text.includes(usd(secret)), `${usd(secret)} must not be printed`);
+    assert.deepEqual([await rows('proposal_signing_tokens', d.id), await files(d.id), (await row('proposals', d.id)).status], [[], [], 'Draft']);
+    // A locked proposal can still be downloaded.
+    must(await admin.from('proposals').update({ status: 'Rejected' }).eq('id', d.id));
+    assert.equal((await post('download-quote', ids(d), dealer.token)).status, 200);
   });
 
   // ---- send ----
