@@ -40,7 +40,7 @@ const CLAIMS = new RegExp(`\\b(?:${[
 // Ordinary sentences the word lists above would refuse. Whole phrases only; the words stay refused anywhere else.
 const PLAIN_PHRASES = /\b(?:have\s+a\s+great\s+day|second\s+to\s+none|total\s+satisfaction|for\s+many\s+years|delivering\s+(?:quality|excellence|results|service))\b/giu;
 // Whether install is in scope can change with the labor charge, so only the dealer's trade description may name it.
-const INSTALL_OK = /\b(?:furnish(?:ed)?|supply)\s+and\s+install(?:ed)?\b|\bfurnishing\s+and\s+installing\b|\binstallers?\b/giu;
+const INSTALL_OK = /\b(?:furnish(?:ed)?|supply|supplied)\s+and\s+install(?:ed)?\b|\b(?:furnishing|supplying)\s+and\s+installing\b|\binstallers?\b/giu;
 const INSTALL = /\binstall\w*|\b(?:materials?|supply)[\s-]+only\b/giu;
 // Above the product table these would read as its headings.
 const ITEM_HEADING = /\b(?:prices?|qty|quantit(?:y|ies)|amounts?|costs?|each)\b/giu;

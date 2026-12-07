@@ -36,7 +36,7 @@ describe('installation claims', () => {
   it.each(['Material only.', 'Materials only.', 'Supply only.', 'Installation is not in our scope.', 'We install doors.'])('refuses %s', (words) => {
     expect(errors(withIntro(words)).join()).toMatch(/installation or labor|may not be in prose/);
   });
-  it.each(['We furnish and install walls.', 'Furnished and installed.', 'Furnishing and installing walls.', 'We supply and install walls.', 'Our installer calls.', 'Our installers call.'])('allows %s', (words) => {
+  it.each(['We furnish and install walls.', 'Furnished and installed.', 'Furnishing and installing walls.', 'We supply and install walls.', 'Supplied and installed by our team.', 'Supplying and installing walls.', 'Our installer calls.', 'Our installers call.'])('allows %s', (words) => {
     expect(errors(withIntro(words))).toEqual([]);
   });
   it('allows a Furnish and install heading', () => {
