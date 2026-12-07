@@ -2,7 +2,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { functionError } from '@/lib/functionError';
-import { buildRequest, type SavedDocument } from '@/components/features/bids/documentState';
+import { buildRequest, type SavedDocument, type Signed } from '@/components/features/bids/documentState';
 import { renderSaved } from '@shared/proposal-engine/repeat.ts';
 import { LOGO_BUCKET, NO_LOGO, logoFrom } from '@shared/proposal-engine/logo.ts';
 
@@ -25,13 +25,6 @@ export async function fetchStyleSaved(orgId: string): Promise<boolean> {
   return !!data;
 }
 
-/** The dealer's own name, so print can tell its signature line from the customer's. */
-export async function fetchCompanyName(orgId: string): Promise<string> {
-  const { data, error } = await supabase.from('organizations').select('name').eq('id', orgId).maybeSingle();
-  if (error) throw error;
-  return data?.name ?? '';
-}
-
 async function logoOf(orgId: string): Promise<string> {
   const { data } = await supabase.from('organizations').select('logo_data').eq('id', orgId).maybeSingle();
   const path = (data?.logo_data as { logo_url?: unknown } | null)?.logo_url;
@@ -41,12 +34,21 @@ async function logoOf(orgId: string): Promise<string> {
   return file.data ? (await logoFrom(new Uint8Array(await file.data.arrayBuffer()))).data : NO_LOGO.data;
 }
 
-/** The newest saved document for a variation, rebuilt without calling the engine. */
-export async function fetchSavedDocument(proposalId: string, variationId: string, orgId: string): Promise<SavedDocument | null> {
-  const { data, error } = await supabase.from('proposal_renders')
+/** The customer's signature on a quote proposal: the render that link pinned. Null when nobody signed. */
+export async function fetchSigned(proposalId: string): Promise<Signed | null> {
+  const { data, error } = await supabase.from('proposal_signing_tokens')
+    .select('render_id, variation_id, client_name').eq('proposal_id', proposalId).eq('status', 'Signed')
+    .not('render_id', 'is', null).order('signed_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data?.render_id ? { renderId: data.render_id, variationId: data.variation_id, clientName: data.client_name } : null;
+}
+
+/** A saved document for a variation (the newest, or one render by id), rebuilt without calling the engine. */
+export async function fetchSavedDocument(proposalId: string, variationId: string, orgId: string, renderId?: string): Promise<SavedDocument | null> {
+  const q = supabase.from('proposal_renders')
     .select('id, variation_id, proposal_version_id, template_html, view_snapshot')
-    .eq('proposal_id', proposalId).eq('variation_id', variationId)
-    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    .eq('proposal_id', proposalId).eq('variation_id', variationId);
+  const { data, error } = await (renderId ? q.eq('id', renderId) : q.order('created_at', { ascending: false })).limit(1).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const snapshot = data.view_snapshot as unknown as Parameters<typeof renderSaved>[1];

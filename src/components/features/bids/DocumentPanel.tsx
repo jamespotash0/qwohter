@@ -1,7 +1,8 @@
 /** The Document tab: the finished proposal as the customer gets it. Click a part, say what to change. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useBid } from '@/hooks/queries/useBids';
 import { Button } from '@/components/ui/button';
 import { useProposalDocument } from '@/hooks/queries/useProposalDocument';
 import { EngineError } from '@/services/proposalDocumentService';
@@ -32,7 +33,9 @@ function explain(e: unknown) {
 }
 
 export function DocumentPanel({ bid, variationId, versionId, versions, priced, unapplied, active }: Props) {
-  const { styleSaved, saved, company, savedError, write } = useProposalDocument(bid.id, variationId, bid.organization_id ?? '');
+  const { styleSaved, saved, view, signed, savedError, write } = useProposalDocument(bid.id, variationId, bid.organization_id ?? '', bid.status ?? 'Draft');
+  const [, setParams] = useSearchParams();
+  const { data: detail } = useBid(bid.id);
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
@@ -79,14 +82,27 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
 
   const title = `${bid.proposal_number ?? 'Proposal'} ${bid.project_name ?? ''}`.trim();
   const html = useMemo(
-    () => (saved ? printDocument(saved.html, title, { sellerNames: [company], acceptedFor: [bid.client_company, bid.client_name].find(n => n?.trim()) ?? undefined }) : ''),
-    [saved, title, company, bid.client_company, bid.client_name]
+    () => (saved ? printDocument(saved.html, title, { acceptedFor: [bid.client_company, bid.client_name].find(n => n?.trim()) ?? undefined }) : ''),
+    [saved?.html, title, bid.client_company, bid.client_name]
   );
   const shown = versions.find(v => v.id === saved?.proposalVersionId)?.number;
   const progress = !saved ? `Writing your document. A first draft takes 10 seconds to a minute. ${seconds} s` : `Making the change. ${seconds} s`;
-  const lockedLine = bid.status === 'Submitted' ? 'Sent to the customer. This document can no longer be changed.' : !editable ? 'This proposal is closed. The document can no longer be changed.' : null;
+  const lockedLine = editable ? null : view?.kind === 'signed' ? `This is the document ${signed?.clientName ? `${signed.clientName} ` : 'your customer '}signed. It can no longer be changed.` : 'This proposal is closed. The document can no longer be changed.';
+  const quoteName = (id: string) => {
+    const list = (detail?.variations ?? []).filter(v => v.status !== 'archived');
+    const i = list.findIndex(v => v.id === id);
+    return i < 0 ? 'another quote' : `${list.length > 1 ? `${bid.proposal_number}.${i + 1} ` : ''}${list[i]!.name}`.trim();
+  };
 
   if (savedError) return <Message><p className="text-red-600">Could not load the document: {savedError.message}</p></Message>;
+  if (view?.kind === 'elsewhere') {
+    return (
+      <Message>
+        <p>The customer signed {quoteName(view.variationId)}, not this quote.</p>
+        <Button size="sm" variant="outline" onClick={() => setParams(p => { const n = new URLSearchParams(p); n.set('variation', view.variationId); return n; }, { replace: true })}>Show the signed document</Button>
+      </Message>
+    );
+  }
   if (state === 'loading') return <Message>Loading…</Message>;
   if (state === 'unpriced') return <Message>Nothing to show yet. Apply a price in the chat and the document appears here.</Message>;
   if (state === 'no-style') {
@@ -119,6 +135,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
         <p className="px-4 pt-3 text-xs tabular-nums text-[var(--content-muted-text)] md:px-6">
           {lockedLine ?? (shown ? `Shows version ${shown}.` : 'Shows an earlier version.')}
           {isBehind(saved, versionId) && editable && !running && ' A newer price has been applied.'}
+          {bid.status === 'Submitted' && ' Changes here reach your customer when you send again.'}
           {unapplied && editable && " Changes since aren't applied yet. Apply a price in the chat to include them."}
         </p>
         <div className="p-4 md:px-6">

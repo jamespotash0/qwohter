@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  blockHint, buildRequest, classifyBlock, docState, explainError, isBehind, localDate, needsRefresh, shouldAutoGenerate,
+  blockHint, buildRequest, isEditable, signedView, classifyBlock, docState, explainError, isBehind, localDate, needsRefresh, shouldAutoGenerate,
   type AutoInput, type SavedDocument,
 } from '@/components/features/bids/documentState';
 
@@ -19,7 +19,7 @@ describe('docState', () => {
   it('a style-less Draft asks for the style; a locked one just has no document', () => {
     expect(docState({ ...base, styleSaved: false })).toBe('no-style');
     expect(docState({ ...base, status: 'Won' })).toBe('none');
-    expect(docState({ ...base, status: 'Submitted', styleSaved: false })).toBe('none');
+    expect(docState({ ...base, status: 'Submitted', styleSaved: false })).toBe('no-style');
   });
   it('generating, then error once it failed', () => {
     expect(docState(base)).toBe('generating');
@@ -38,8 +38,8 @@ describe('shouldAutoGenerate', () => {
     expect(shouldAutoGenerate({ ...base, saved: saved('v0') }, 'a', none)).toBe(true);
     expect(shouldAutoGenerate({ ...base, saved: saved('v1') }, 'a', none)).toBe(false);
   });
-  it('makes no call when unpriced, style-less, locked, submitted, running or still loading', () => {
-    for (const patch of [{ priced: false }, { styleSaved: false }, { styleSaved: undefined }, { status: 'Won' }, { status: 'Rejected' }, { status: 'Submitted' }, { running: true }, { saved: undefined }, { versionId: null }]) {
+  it('makes no call when unpriced, style-less, locked, running or still loading', () => {
+    for (const patch of [{ priced: false }, { styleSaved: false }, { styleSaved: undefined }, { status: 'Won' }, { status: 'Rejected' }, { running: true }, { saved: undefined }, { versionId: null }]) {
       expect(shouldAutoGenerate({ ...base, ...patch }, 'a', none)).toBe(false);
     }
   });
@@ -99,4 +99,28 @@ describe('explainError', () => {
     expect(explainError(502, 'boom')).toEqual({ text: 'boom', style: false, fresh: false });
   });
   it('closing text problems point there', () => expect(explainError(409, 'Your closing text mentions a deposit, but none is set.').style).toBe(true));
+});
+
+describe('sent and locked proposals', () => {
+  it('Draft and Submitted are editable; Won and Rejected are not', () => {
+    expect(['Draft', 'Submitted'].map(isEditable)).toEqual([true, true]);
+    expect(['Won', 'Rejected'].map(isEditable)).toEqual([false, false]);
+  });
+  it('a Submitted proposal may write a newer version', () => {
+    expect(shouldAutoGenerate({ ...base, status: 'Submitted', saved: saved('v0') }, 'a', new Set())).toBe(true);
+    expect(shouldAutoGenerate({ ...base, status: 'Submitted', saved: saved('v1') }, 'a', new Set())).toBe(false);
+    expect(docState({ ...base, status: 'Submitted', styleSaved: false })).toBe('no-style');
+  });
+  it('a locked proposal never writes', () => {
+    for (const status of ['Won', 'Rejected']) expect(shouldAutoGenerate({ ...base, status, saved: saved('v0') }, 'a', new Set())).toBe(false);
+    expect(docState({ ...base, status: 'Won' })).toBe('none');
+  });
+  const signed = { renderId: 'r9', variationId: 'a', clientName: 'Jane' };
+  it('Won shows the signed render, not the newest', () => expect(signedView('Won', signed, 'a')).toEqual({ kind: 'signed', renderId: 'r9' }));
+  it('with no signed link it shows the newest', () => {
+    expect(signedView('Won', null, 'a')).toEqual({ kind: 'newest' });
+    expect(signedView('Rejected', null, 'a')).toEqual({ kind: 'newest' });
+  });
+  it('another quote picked: says which was signed instead of showing this one', () => expect(signedView('Won', signed, 'b')).toEqual({ kind: 'elsewhere', variationId: 'a' }));
+  it('an editable proposal ignores a signature', () => expect(signedView('Submitted', signed, 'a')).toEqual({ kind: 'newest' }));
 });

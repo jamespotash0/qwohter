@@ -19,8 +19,18 @@ export interface StateInput {
   failed: boolean;
 }
 
-// Only a Draft may call the engine; a sent or closed proposal shows what was saved and never writes.
-export const isEditable = (status: string) => status === 'Draft';
+// Dealers revise and resend, so a sent proposal stays editable; the sent PDF is stored apart. Won and Rejected are locked.
+export const isEditable = (status: string) => status === 'Draft' || status === 'Submitted';
+
+export interface Signed { renderId: string; variationId: string | null; clientName: string | null }
+export type SignedView = { kind: 'newest' } | { kind: 'signed'; renderId: string } | { kind: 'elsewhere'; variationId: string };
+
+/** A locked proposal shows the document that was signed, never a newer one; with no signature, the newest saved. */
+export function signedView(status: string, signed: Signed | null, variationId: string): SignedView {
+  if (isEditable(status) || !signed) return { kind: 'newest' };
+  if (signed.variationId && signed.variationId !== variationId) return { kind: 'elsewhere', variationId: signed.variationId };
+  return { kind: 'signed', renderId: signed.renderId };
+}
 
 export function docState(i: StateInput): DocState {
   if (!i.priced) return 'unpriced';
@@ -81,7 +91,7 @@ export function classifyBlock(id: string, text: string): Block {
 export function blockHint(b: Block): string | null {
   if (b.kind === 'items') return "Ask to change how the items are laid out. Prices change in the chat.";
   if (b.kind === 'pricing') return 'Ask to change how the prices are laid out. Prices change in the chat.';
-  if (b.kind === 'signature') return 'The signature line is added by Qwohter. You can change the words around it.';
+  if (b.kind === 'signature') return "Your closing text prints as written. Qwohter adds the customer's signature block below it.";
   if (b.amounts) return 'Amounts come from the quote. Change prices in the chat.';
   return null;
 }

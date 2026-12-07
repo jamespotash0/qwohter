@@ -6,7 +6,9 @@ import { classifyBlock, type Block } from './documentState';
 
 const LETTER_PX = 816;
 // Written by the app into the frame; the frame's own CSP allows inline styles.
+// The 0.6in page margin lives in @page, which only print applies; the preview gets it as padding.
 const FRAME_CSS = `
+body{padding:0.6in !important;box-sizing:border-box;margin:0}
 [data-block]:not(style){cursor:pointer}
 [data-block]:not(style):hover{outline:2px solid #d1d5db;outline-offset:2px}
 [data-block][data-selected]{outline:2px solid #e8604c;outline-offset:2px}
