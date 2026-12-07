@@ -21,7 +21,7 @@ export const DocumentEditBar = forwardRef<HTMLTextAreaElement, Props>(function D
   const hint = block && blockHint(block);
   const send = () => { if (text.trim() && !busy) onSend(); };
   return (
-    <div className="space-y-2 border-t border-[var(--line)] bg-[var(--content-bg)] px-4 py-3 md:px-6">
+    <div className="sticky bottom-0 z-10 space-y-2 border-t border-[var(--line)] bg-[var(--content-bg)] px-4 py-3 md:px-6 lg:static">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label htmlFor="doc-part" className="text-xs text-[var(--content-muted-text)]">Change</label>
         {/* A list as well as clicking, so the keyboard reaches every part. */}

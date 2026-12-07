@@ -59,8 +59,10 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
     const target = vid;
     try {
       const reply = await write.mutateAsync({ proposalId: bid.id, variationId: target, ...args });
-      if (args.instruction) setTexts(t => ({ ...t, [target]: '' }));
-      setOutcomes(o => ({ ...o, [reply.variationId]: { ...(refreshed ? o[reply.variationId] : undefined), note: reply.note ?? (refreshed ? o[reply.variationId]?.note : undefined), changes: reply.lockedChanges?.length ? reply.lockedChanges : refreshed ? o[reply.variationId]?.changes : undefined } }));
+      // Same document back with a note: the request was declined, so the words stay to be rephrased.
+      const declined = !!args.instruction && !!reply.note && reply.renderId === saved?.renderId;
+      if (args.instruction && !declined) setTexts(t => ({ ...t, [target]: '' }));
+      setOutcomes(o => ({ ...o, [reply.variationId]: { ...(refreshed ? o[reply.variationId] : undefined), declined, note: reply.note ?? (refreshed ? o[reply.variationId]?.note : undefined), changes: reply.lockedChanges?.length ? reply.lockedChanges : refreshed ? o[reply.variationId]?.changes : undefined } }));
       // The price moved while this was written: one free refresh, never a loop.
       if (needsRefresh(reply, refreshed)) await run({}, true);
     } catch (e) {
@@ -108,8 +110,8 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="flex flex-col lg:h-full lg:min-h-0">
+      <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {runningHere && <p className="border-b border-[var(--line)] px-4 py-2 text-sm text-[var(--content-muted-text)] md:px-6" role="status">{progress}</p>}
         {outcome && (outcome.note !== undefined || outcome.error !== undefined || !!outcome.changes?.length) && (
           <DocumentNotice outcome={outcome} busy={running} onDismiss={() => setOutcomes(o => ({ ...o, [vid]: {} }))} onFresh={() => run({ redraft: true })} />

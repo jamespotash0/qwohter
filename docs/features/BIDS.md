@@ -17,6 +17,17 @@ A dealer uploads manufacturer quote files to a proposal (internally "bid": TS na
 
 The workspace prices in the browser too: `price(snapshotFrom(variations, lines), currentVersion.ops)` feeds the sell column, the pricing summary (sell, profit and margin, plus the change vs. the previous version) and the version menu (`vN ▾` with each version's diff).
 
+## Document tab
+
+The **Document** tab (between Quote and History; `?tab=document` opens it) shows the proposal as the customer gets it, for the picked quote.
+
+- **Saved first.** Opening it reads `proposal_renders` (`fetchSavedDocument`) and rebuilds the document with `renderSaved`, so looking never writes. Only a **Draft** with a priced quote and a saved Proposal Style calls `proposal-engine`, once per quote and version: for a first draft, or to bring a document that is behind the applied version up to date (free when only numbers moved). Unpriced, style-less, Submitted, Won and Rejected proposals make no call; a closed one shows what was saved, read-only.
+- **The frame.** The HTML (wrapped by `printDocument`, the same wrapper as the PDF) loads by `srcdoc` into `<iframe sandbox="allow-same-origin">`: no scripts, and the app attaches its listeners from outside. Link clicks are cancelled. The app reads block ids and plain text from it and never puts any of it into its own DOM as HTML. It shows at Letter width, scaled down to fit.
+- **Editing.** Hover outlines a part, a click selects it, Escape clears, arrow keys move between parts, and a list in the edit bar reaches every part from the keyboard. Enter sends the instruction with `selectionBlockId`. Items, prices and the signature line are written by code, so the bar says what can be changed there; prices change in the chat.
+- **What comes back.** The engine's `note` or error shows above the document and the typed text stays for rephrasing, with a pointer to closing text in Knowledge → Proposal Style. `lockedChanges` always show, before and after, until dismissed. One request runs at a time and is never retried automatically.
+- **Stale replies.** Replies are cached under the quote they were written for, so switching quotes or versions mid-request cannot show one quote's document under another's name. A reply with `current: false` triggers one free refresh, never a loop. The tab stays mounted, so a draft keeps running if the dealer visits Quote and comes back.
+- The Send step can ask for the current document with `requestDocument({ proposalId, variationId })` (no instruction: a free refresh that returns `renderId` and `proposalVersionId`) and open the tab with `?tab=document`.
+
 ## Dashboard assistant
 
 The dashboard (`/dashboard`) is only the assistant, laid out like claude.ai: with no messages, a greeting, the composer ("Ask anything, or drop a manufacturer quote…") and three suggestion chips, centred; once a conversation starts, messages scroll in their own container above a composer fixed at the bottom. A chat list sits on the left (`ChatHistory`; below `lg` it opens from **Chats**): **New chat** returns to the greeting, and past chats are grouped Today, Yesterday, Previous 7 Days and Older. Switching is locked while an answer is loading. Replies render light markdown through `AskMarkdown` (paragraphs, lists, bold, inline code, and in-app links only, via `isAppHref`; React elements, never HTML). A failed question shows its error under it with **Retry**. Dropping or pasting files runs the new-bid flow (`useBidUpload`: create, upload, ingest) and opens the bid. A question goes to the `ask` function; chats are saved in the browser, last 20 per organization (`src/lib/askChats.ts`). Every action the assistant proposes shows as a card and runs only on **Confirm**, from the browser: `create_bid` (`createBid`, with an optional customer), `create_task` (`createProjectTask`), `set_bid_status` (`setBidStatus`: won → `Won`, lost → `Rejected`), `draft_email` (Copy or Open in mail; never sent), `open_bid_chat` (opens `/bids/:id?ask=…`, which prefills the chat input without sending). The UI says "proposal" for bids.
@@ -63,7 +74,7 @@ Members read everything under RLS. Members can't insert `proposal_versions` or `
 | `supabase/functions/bid-ingest/` | Upload → documents and lines |
 | `supabase/functions/bid-chat/` | `message` / `apply` / `reject` |
 | `src/services/bidsService.ts`, `src/hooks/queries/useBids.ts` | Reads, line edits, `sendChat`, `applyProposal`, `rejectProposal` |
-| `src/pages/BidWorkspace.tsx`, `src/components/features/bids/` | Workspace UI: `ChatPanel`, `ReviewCard`, `QuotePanel`, `LinesPanel`, `QuotePicker`, `StatusBadge`, `VersionMenu` |
+| `src/pages/BidWorkspace.tsx`, `src/components/features/bids/` | Workspace UI: `ChatPanel`, `ReviewCard`, `QuotePanel`, `LinesPanel`, `QuotePicker`, `StatusBadge`, `VersionMenu`; Document tab: `DocumentPanel`, `DocumentFrame`, `DocumentEditBar`, `DocumentNotice`, `documentState` (pure rules, tested); `proposalDocumentService.ts`, `useProposalDocument.ts` |
 | `src/pages/Dashboard.tsx`, `src/components/features/dashboard/`, `src/services/askService.ts` | Dashboard assistant: `AskBox`, `AskThread`, `ChatHistory`, `AskMarkdown`, `ActionCard`; `ask` and `runAction` |
 
 Every AI call logs to `proposal_ai_usage` with `proposal_id` and `call` (`classify`, `extract`, `map`, `chat`).
