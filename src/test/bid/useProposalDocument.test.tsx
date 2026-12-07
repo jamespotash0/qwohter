@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLayoutEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 
 const m = vi.hoisted(() => ({ request: vi.fn(), saved: vi.fn(), signed: vi.fn(), style: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
