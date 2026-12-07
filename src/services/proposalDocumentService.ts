@@ -2,11 +2,11 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { functionError } from '@/lib/functionError';
-import { buildRequest, type SavedDocument, type Signed } from '@/components/features/bids/documentState';
+import { buildRequest, type LockedChange, type SavedDocument, type Signed } from '@/components/features/bids/documentState';
 import { renderSaved } from '@shared/proposal-engine/repeat.ts';
 import { LOGO_BUCKET, NO_LOGO, logoFrom } from '@shared/proposal-engine/logo.ts';
 
-export interface LockedChange { name: string; reason: string; before: string; after: string }
+export type { LockedChange };
 export interface EngineReply extends SavedDocument {
   version: number;
   source: 'draft' | 'patch' | 'refill';

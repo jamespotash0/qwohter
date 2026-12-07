@@ -1,19 +1,73 @@
-/** The document for one variation. Replies are stored under the variation they were written for, so a slow reply can never show under another name. */
+/** The document for one quote. Replies are stored under the quote they were written for, so a slow reply can never show under another name. */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { bidKeys } from '@/hooks/queries/useBids';
-import { fetchSavedDocument, fetchSigned, fetchStyleSaved, requestDocument, type EngineReply } from '@/services/proposalDocumentService';
-import { isEditable, signedView, type SavedDocument, type Signed } from '@/components/features/bids/documentState';
+import { EngineError, fetchSavedDocument, fetchSigned, fetchStyleSaved, requestDocument } from '@/services/proposalDocumentService';
+import { autoTried, holdSlot, slotFor, subscribeSlot } from '@/services/documentSlot';
+import {
+  explainError, isEditable, needsRefresh, shouldAutoGenerate, signedView, type Outcome, type SavedDocument, type Signed,
+} from '@/components/features/bids/documentState';
 
 type Args = Parameters<typeof requestDocument>[0];
+export type RunResult = 'ok' | 'declined' | 'failed' | 'busy';
 
+// Everything under 'document' stays out of browser storage and out of the refresh after a write.
 export const docKeys = {
   saved: (proposalId: string, variationId: string, renderId = '') => [...bidKeys.detail(proposalId), 'document', variationId, renderId] as const,
+  outcome: (proposalId: string, variationId: string) => [...bidKeys.detail(proposalId), 'document', 'outcome', variationId] as const,
   signed: (proposalId: string) => [...bidKeys.detail(proposalId), 'document-signed'] as const,
   style: (orgId: string) => ['proposal-style-saved', orgId] as const,
 };
 
-export function useProposalDocument(proposalId: string, variationId: string | undefined, orgId: string, status: string) {
+function explain(e: unknown) {
+  // A technical 502 is no use to a dealer; the other messages are written for them.
+  if (e instanceof EngineError && e.status !== 502) return explainError(e.status, e.message);
+  return { text: 'The document could not be written right now. Try again.', style: false, fresh: false };
+}
+
+/** Writes, edits or refreshes a quote's document, one request at a time per proposal. It runs to the end even if the tab is closed. */
+export async function writeDocument(qc: QueryClient, args: Args): Promise<RunResult> {
+  const { proposalId, variationId } = args;
+  if (slotFor(proposalId)) return 'busy';
+  return holdSlot(proposalId, variationId, async () => {
+    const before = qc.getQueryData<SavedDocument | null>(docKeys.saved(proposalId, variationId))?.renderId;
+    const store = async (reply: SavedDocument) => {
+      // Under the quote the engine answered for, and a read that started earlier must not put the old document back.
+      await qc.cancelQueries({ queryKey: docKeys.saved(proposalId, reply.variationId) });
+      qc.setQueryData(docKeys.saved(proposalId, reply.variationId), reply);
+    };
+    try {
+      const first = await requestDocument(args);
+      await store(first);
+      let last = first;
+      // The price moved while this was written: one free refresh, never a loop.
+      if (needsRefresh(first, false)) { last = await requestDocument({ proposalId, variationId }); await store(last); }
+      const changes = last.lockedChanges?.length ? last.lockedChanges : first.lockedChanges;
+      const note = last.note ?? first.note;
+      const declined = !!args.instruction && !!note && last.renderId === before;
+      qc.setQueryData<Outcome>(docKeys.outcome(proposalId, variationId), { declined, note, changes: changes?.length ? changes : undefined });
+      void qc.invalidateQueries({ queryKey: bidKeys.detail(proposalId), predicate: q => q.queryKey[3] !== 'document' });
+      return declined ? 'declined' : 'ok';
+    } catch (e) {
+      qc.setQueryData<Outcome>(docKeys.outcome(proposalId, variationId), { error: explain(e) });
+      return 'failed';
+    }
+  });
+}
+
+interface Options {
+  proposalId: string;
+  variationId: string | undefined;
+  orgId: string;
+  status: string;
+  priced: boolean;
+  versionId: string | null | undefined;
+  /** The tab is showing; nothing is written until someone opens it. */
+  active: boolean;
+}
+
+export function useProposalDocument({ proposalId, variationId, orgId, status, priced, versionId, active }: Options) {
   const qc = useQueryClient();
   const style = useQuery({ queryKey: docKeys.style(orgId), queryFn: () => fetchStyleSaved(orgId), staleTime: 30_000 });
   // A locked proposal shows what was signed, so it asks which render that was before reading any document.
@@ -27,17 +81,29 @@ export function useProposalDocument(proposalId: string, variationId: string | un
     staleTime: 15_000,
     queryFn: () => fetchSavedDocument(proposalId, variationId!, orgId, renderId),
   });
-  const write = useMutation<EngineReply, Error, Args>({
-    // A model call is never repeated behind the dealer's back; Retry is theirs to press.
-    retry: false,
-    mutationFn: async (args) => {
-      const reply = await requestDocument(args);
-      // Keyed by the variation the engine answered for, not the one on screen now.
-      qc.setQueryData(docKeys.saved(proposalId, reply.variationId), reply satisfies SavedDocument);
-      return reply;
-    },
-    // History reads under the same key; the document itself is already in the cache.
-    onSuccess: () => qc.invalidateQueries({ queryKey: bidKeys.detail(proposalId), predicate: q => q.queryKey[3] !== 'document' }),
-  });
-  return { styleSaved: style.data, saved: view?.kind === 'elsewhere' ? null : view ? saved.data : undefined, view, signed: signed.data, savedError: saved.error ?? style.error ?? signed.error, write };
+  const shown = view?.kind === 'elsewhere' ? null : view ? saved.data : undefined;
+  const outcome = useQuery<Outcome | null>({ queryKey: docKeys.outcome(proposalId, variationId ?? ''), queryFn: () => null, enabled: false, staleTime: Infinity });
+  const slot = useSyncExternalStore(subscribeSlot, () => slotFor(proposalId));
+
+  const run = useCallback(
+    (args: Omit<Args, 'proposalId' | 'variationId'> = {}) => (variationId ? writeDocument(qc, { proposalId, variationId, ...args }) : Promise.resolve('busy' as const)),
+    [qc, proposalId, variationId]
+  );
+
+  // Starts by itself when the slot frees up, if this quote is still the one showing; marked as tried only when it starts.
+  useEffect(() => {
+    if (!active || !variationId) return;
+    const input = { priced, status, styleSaved: style.data, saved: shown, running: !!slot, failed: false, versionId };
+    if (!shouldAutoGenerate(input, variationId, autoTried)) return;
+    autoTried.add(`${variationId}:${versionId}`);
+    qc.setQueryData<Outcome>(docKeys.outcome(proposalId, variationId), {});
+    void run({});
+  }, [active, variationId, priced, status, versionId, style.data, shown, slot, qc, proposalId, run]);
+
+  return {
+    styleSaved: style.data, saved: shown, view, signed: signed.data, outcome: outcome.data ?? undefined,
+    savedError: saved.error ?? style.error ?? signed.error,
+    /** What is being written for this proposal, if anything: it may be for another quote. */
+    slot, run,
+  };
 }

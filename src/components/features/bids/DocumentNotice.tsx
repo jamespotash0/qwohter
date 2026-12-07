@@ -2,16 +2,7 @@
 
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { STYLE_LEAD, type Explained } from './documentState';
-import type { LockedChange } from '@/services/proposalDocumentService';
-
-export interface Outcome {
-  note?: string;
-  /** The engine left the document as it was and said why. */
-  declined?: boolean;
-  error?: Explained;
-  changes?: LockedChange[];
-}
+import { STYLE_LEAD, type Outcome } from './documentState';
 
 export function DocumentNotice({ outcome, onDismiss, onFresh, busy }: { outcome: Outcome; onDismiss: () => void; onFresh: () => void; busy: boolean }) {
   const { note, error, changes, declined } = outcome;

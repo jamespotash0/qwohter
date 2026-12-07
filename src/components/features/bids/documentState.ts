@@ -96,6 +96,20 @@ export function blockHint(b: Block): string | null {
   return null;
 }
 
+export interface LockedChange { name: string; reason: string; before: string; after: string }
+
+/** What the engine said about the last request for a quote. */
+export interface Outcome {
+  note?: string;
+  error?: Explained;
+  changes?: LockedChange[];
+  /** The engine left the document as it was and said why. */
+  declined?: boolean;
+}
+
+/** The block to send with an edit: only one that is still in the document the dealer is looking at. */
+export const liveSelection = (selected: string | null, blocks: { id: string }[]): string | null => (selected && blocks.some(b => b.id === selected) ? selected : null);
+
 export const STYLE_LEAD = 'For wording like this, add it as closing text in ';
 
 export interface Explained { text: string; style: boolean; fresh: boolean }

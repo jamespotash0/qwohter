@@ -124,3 +124,14 @@ describe('sent and locked proposals', () => {
   it('another quote picked: says which was signed instead of showing this one', () => expect(signedView('Won', signed, 'b')).toEqual({ kind: 'elsewhere', variationId: 'a' }));
   it('an editable proposal ignores a signature', () => expect(signedView('Submitted', signed, 'a')).toEqual({ kind: 'newest' }));
 });
+
+describe('liveSelection', () => {
+  it('sends a block that is still there, and none that was removed', async () => {
+    const { liveSelection } = await import('@/components/features/bids/documentState');
+    const blocks = [{ id: 'intro' }, { id: 'closing' }];
+    expect(liveSelection('intro', blocks)).toBe('intro');
+    expect(liveSelection('thanks', blocks)).toBeNull();
+    expect(liveSelection(null, blocks)).toBeNull();
+    expect(liveSelection('intro', [])).toBeNull();
+  });
+});

@@ -4,14 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useBid } from '@/hooks/queries/useBids';
 import { Button } from '@/components/ui/button';
-import { useProposalDocument } from '@/hooks/queries/useProposalDocument';
-import { EngineError } from '@/services/proposalDocumentService';
+import { useQueryClient } from '@tanstack/react-query';
+import { docKeys, useProposalDocument } from '@/hooks/queries/useProposalDocument';
 import type { Bid } from '@/services/bidsService';
 import { printDocument } from '@shared/proposal-engine/print.ts';
 import { DocumentEditBar } from './DocumentEditBar';
 import { DocumentFrame } from './DocumentFrame';
-import { DocumentNotice, type Outcome } from './DocumentNotice';
-import { docState, STYLE_LEAD, explainError, isBehind, isEditable, needsRefresh, shouldAutoGenerate, type Block } from './documentState';
+import { DocumentNotice } from './DocumentNotice';
+import { docState, STYLE_LEAD, isBehind, isEditable, liveSelection, type Block } from './documentState';
 
 interface Props {
   bid: Bid;
@@ -26,59 +26,40 @@ interface Props {
 
 const Message = ({ children }: { children: React.ReactNode }) => <div className="space-y-3 px-4 py-8 text-sm text-[var(--content-muted-text)] md:px-6">{children}</div>;
 
-function explain(e: unknown) {
-  // A technical 502 is no use to a dealer; the other messages are written for them.
-  if (e instanceof EngineError && e.status !== 502) return explainError(e.status, e.message);
-  return { text: 'The document could not be written right now. Try again.', style: false, fresh: false };
-}
-
 export function DocumentPanel({ bid, variationId, versionId, versions, priced, unapplied, active }: Props) {
-  const { styleSaved, saved, view, signed, savedError, write } = useProposalDocument(bid.id, variationId, bid.organization_id ?? '', bid.status ?? 'Draft');
+  const qc = useQueryClient();
+  const status = bid.status ?? 'Draft';
+  const { styleSaved, saved, view, signed, outcome, savedError, slot, run } = useProposalDocument({
+    proposalId: bid.id, variationId, orgId: bid.organization_id ?? '', status, priced, versionId, active,
+  });
   const [, setParams] = useSearchParams();
   const { data: detail } = useBid(bid.id);
-  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
-  const [seconds, setSeconds] = useState(0);
-  const tried = useRef(new Set<string>());
+  const [now, setNow] = useState(Date.now());
   const field = useRef<HTMLTextAreaElement>(null);
   const vid = variationId ?? '';
-  const outcome = outcomes[vid];
-  const running = write.isPending;
-  const runningHere = running && write.variables?.variationId === vid;
-  const editable = isEditable(bid.status ?? 'Draft');
-  const input = { priced, status: bid.status ?? 'Draft', styleSaved, saved, running: runningHere, failed: !!outcome?.error, versionId };
-  const state = docState(input);
+  // One request per proposal: it may be for another quote than the one showing.
+  const running = !!slot;
+  const runningHere = slot?.variationId === vid;
+  const editable = isEditable(status);
+  const state = docState({ priced, status, styleSaved, saved, running: runningHere, failed: !!outcome?.error });
+  const seconds = slot ? Math.max(0, Math.floor((now - slot.since) / 1000)) : 0;
 
   useEffect(() => setSelected(null), [vid]);
+  // A change can remove the part that was picked; never send an id the list no longer shows.
+  useEffect(() => { if (selected && blocks.length && liveSelection(selected, blocks) === null) setSelected(null); }, [blocks, selected]);
   useEffect(() => {
-    if (!running) return setSeconds(0);
-    const t = setInterval(() => setSeconds(s => s + 1), 1000);
+    if (!slot) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [running]);
+  }, [slot]);
 
-  async function run(args: { instruction?: string; selectionBlockId?: string | null; redraft?: boolean }, refreshed = false) {
-    const target = vid;
-    try {
-      const reply = await write.mutateAsync({ proposalId: bid.id, variationId: target, ...args });
-      // Same document back with a note: the request was declined, so the words stay to be rephrased.
-      const declined = !!args.instruction && !!reply.note && reply.renderId === saved?.renderId;
-      if (args.instruction && !declined) setTexts(t => ({ ...t, [target]: '' }));
-      setOutcomes(o => ({ ...o, [reply.variationId]: { ...(refreshed ? o[reply.variationId] : undefined), declined, note: reply.note ?? (refreshed ? o[reply.variationId]?.note : undefined), changes: reply.lockedChanges?.length ? reply.lockedChanges : refreshed ? o[reply.variationId]?.changes : undefined } }));
-      // The price moved while this was written: one free refresh, never a loop.
-      if (needsRefresh(reply, refreshed)) await run({}, true);
-    } catch (e) {
-      setOutcomes(o => ({ ...o, [target]: { ...o[target], error: explain(e) } }));
-    }
+  async function send(args: { instruction?: string; redraft?: boolean }) {
+    const result = await run({ ...args, selectionBlockId: args.instruction ? liveSelection(selected, blocks) : null });
+    if (result === 'ok' && args.instruction) setTexts(t => ({ ...t, [vid]: '' }));
   }
-
-  useEffect(() => {
-    if (!active || !variationId || !shouldAutoGenerate(input, variationId, tried.current)) return;
-    tried.current.add(`${variationId}:${versionId}`);
-    setOutcomes(o => ({ ...o, [variationId]: {} }));
-    void run({});
-  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const title = `${bid.proposal_number ?? 'Proposal'} ${bid.project_name ?? ''}`.trim();
   const html = useMemo(
@@ -86,7 +67,9 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
     [saved?.html, title, bid.client_company, bid.client_name]
   );
   const shown = versions.find(v => v.id === saved?.proposalVersionId)?.number;
-  const progress = !saved ? `Writing your document. A first draft takes 10 seconds to a minute. ${seconds} s` : `Making the change. ${seconds} s`;
+  const progress = !runningHere && running && !saved
+    ? "Waiting for another quote's document to finish. Yours starts next."
+    : !saved ? `Writing your document. A first draft takes 10 seconds to a minute. ${seconds} s` : `Making the change. ${seconds} s`;
   const lockedLine = editable ? null : view?.kind === 'signed' ? `This is the document ${signed?.clientName ? `${signed.clientName} ` : 'your customer '}signed. It can no longer be changed.` : 'This proposal is closed. The document can no longer be changed.';
   const quoteName = (id: string) => {
     const list = (detail?.variations ?? []).filter(v => v.status !== 'archived');
@@ -120,7 +103,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
       <Message>
         <p className="text-red-600" role="alert">{outcome?.error?.text}</p>
         {outcome?.error?.style && <p>{STYLE_LEAD}<Link to="/knowledge" className="underline">Knowledge → Proposal Style</Link>.</p>}
-        <Button size="sm" onClick={() => run({})} disabled={running}>Retry</Button>
+        <Button size="sm" onClick={() => run()} disabled={running}>Retry</Button>
       </Message>
     );
   }
@@ -130,7 +113,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
       <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {runningHere && <p className="border-b border-[var(--line)] px-4 py-2 text-sm text-[var(--content-muted-text)] md:px-6" role="status">{progress}</p>}
         {outcome && (outcome.note !== undefined || outcome.error !== undefined || !!outcome.changes?.length) && (
-          <DocumentNotice outcome={outcome} busy={running} onDismiss={() => setOutcomes(o => ({ ...o, [vid]: {} }))} onFresh={() => run({ redraft: true })} />
+          <DocumentNotice outcome={outcome} busy={running} onDismiss={() => qc.setQueryData(docKeys.outcome(bid.id, vid), {})} onFresh={() => send({ redraft: true })} />
         )}
         <p className="px-4 pt-3 text-xs tabular-nums text-[var(--content-muted-text)] md:px-6">
           {lockedLine ?? (shown ? `Shows version ${shown}.` : 'Shows an earlier version.')}
@@ -159,7 +142,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
           text={texts[vid] ?? ''}
           onText={t => setTexts(x => ({ ...x, [vid]: t }))}
           busy={running}
-          onSend={() => run({ instruction: texts[vid], selectionBlockId: selected })}
+          onSend={() => send({ instruction: texts[vid] })}
         />
       )}
     </div>
