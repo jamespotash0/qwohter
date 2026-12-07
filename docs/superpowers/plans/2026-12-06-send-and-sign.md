@@ -135,11 +135,10 @@ Review of Task 3 showed that a model placing one slot per item and per price can
 
 **Interfaces (produces):**
 - `printDocument(body: string, title: string): string`: a complete HTML document with the print stylesheet (US Letter, 0.6in margins, repeating table headers, rows and the signature block never split, headings kept with what follows, page numbers).
-- **Code writes the customer's signature block; it never guesses whose line is whose.** `printDocument(body, title, { acceptedFor, sellerNames })`:
-  - The closing text has exactly one signature line and its own label doesn't name the seller (customer words such as "Accepted by" are fine): that line becomes the customer's, normalized in place (`Signature: ____ Date: ____`, one line of its own, no inherited text styles).
-  - Anything else (none, several, or one labelled Dealer, Contractor, Seller, Company or the dealer's name): the closing text prints as written, and code adds its own block after it: "Accepted for {customer}", signature, date, printed name.
-  - Every other blank in the document is drawn as a rule instead of underscores, so it looks the same but can never be picked up as the place to sign.
-  - The block code writes stays on one page with the line before it. Long terms above it may break normally.
+- **Code always writes the customer's signature block, and never rewrites the closing text.** `printDocument(body, title, { acceptedFor })`:
+  - The body prints as written: no words removed, moved or reordered. Every blank in it (four or more underscores) is drawn as a rule, so it looks the same but can never be picked up as the place to sign.
+  - After it, code always adds one block: "Accepted for {customer}", signature, date, printed name. This holds even when the closing text has its own signature lines. There is no matching of seller or customer words.
+  - The whole block is on one page, whatever the length of the text above it.
 - So a document can always be signed, and nothing is refused for a missing line. `hasSignatureMarker` is true for every output of `printDocument`; the scan of the finished PDF finds exactly one place to sign, and it is the customer's.
 - Nothing is ever clipped: long words wrap, over-wide tables are scaled to fit, and one that would fall below a readable size gets a 422 naming the problem.
 - `POST /api/render-pdf` body `{ html: string }`, header `x-render-secret`. 401 on a missing, unset or wrong secret (constant-time compare), 413 over 2 MB, 504 after 30 s, else `application/pdf`.
