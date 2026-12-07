@@ -271,3 +271,6 @@ verify_jwt = false
 
 [functions.send-quote]
 verify_jwt = false
+
+[functions.download-quote]
+verify_jwt = false

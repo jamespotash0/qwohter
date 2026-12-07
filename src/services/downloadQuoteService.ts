@@ -1,0 +1,25 @@
+/** Saves a proposal's document to the dealer's computer as a PDF. */
+
+import { supabase } from '@/integrations/supabase/client';
+import { functionError } from '@/lib/functionError';
+import { NO_PDF } from '@shared/signing/make-pdf.ts';
+
+/** "1001.1 Conference room divider.pdf", without the characters Windows and macOS refuse. */
+export function pdfName(number: string, project: string | null): string {
+  // eslint-disable-next-line no-control-regex -- control characters are what this removes
+  const clean = `${number} ${project ?? ''}`.replace(/[\u0000-\u001f\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+  return `${clean || 'Proposal'}.pdf`;
+}
+
+export async function downloadQuote({ fileName, ...ids }: { proposalId: string; variationId: string; renderId: string; fileName: string }): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('download-quote', { body: ids });
+  if (error) throw new Error(await functionError(error));
+  if (!(data instanceof Blob)) throw new Error(NO_PDF);
+  const url = URL.createObjectURL(data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  // Safari reads the link after the click returns.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
