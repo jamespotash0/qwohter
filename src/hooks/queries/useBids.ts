@@ -11,6 +11,7 @@ import {
   applyProposal,
   rejectProposal,
   setBidStatus,
+  editDraftBid,
   type BidDetail,
   type BidLinePatch,
   type BidListRow,
@@ -61,6 +62,15 @@ export const useAcceptDifference = (bidId: string) =>
   );
 
 export const useSendChat = (bidId: string) => useBidMutation(bidId, (m: { text: string; variationId?: string }) => sendChat(bidId, m.text, m.variationId));
+
+// The name shows on both lists.
+export function useRenameBid(bid: { id: string; organization_id: string | null }) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => editDraftBid(bid.organization_id ?? '', bid.id, { project_name: name }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: bidKeys.all }), qc.invalidateQueries({ queryKey: ['proposals'] })]),
+  });
+}
 
 // Apply changes the list's price (and proposals.total_value), so refresh both lists.
 export function useApplyProposal(bidId: string) {

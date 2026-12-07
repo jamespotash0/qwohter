@@ -38,6 +38,12 @@ function show(over: Partial<Props> = {}) {
   const { rerender } = render(ui(over));
   return (next: Partial<Props>) => rerender(ui({ ...over, ...next }));
 }
+it('starts with words, not an upload box', () => {
+  show({ lines: [], hasDocument: false, variationId: undefined });
+  expect(screen.getByText(/Let's build this quote/)).toBeTruthy();
+  expect(screen.queryByText('Upload quote files')).toBeNull();
+});
+
 const box = () => screen.getByRole('textbox') as HTMLTextAreaElement;
 const say = (text: string) => { fireEvent.change(box(), { target: { value: text } }); fireEvent.keyDown(box(), { key: 'Enter' }); };
 

@@ -4,6 +4,8 @@ export interface SavedDocument {
   renderId: string;
   variationId: string;
   proposalVersionId: string | null;
+  /** The job name it prints. */
+  projectName?: string;
   /** Body markup from the engine or from renderSaved; wrap with printDocument before showing. */
   html: string;
 }

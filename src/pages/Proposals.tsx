@@ -20,6 +20,7 @@ import {
 } from '@/hooks/queries/useProposals';
 import { useBidsList } from '@/hooks/queries/useBids';
 import { isQuoteProposal, withQuoteDetails } from '@/utils/bidProposalRows';
+import { NEW_PROPOSAL } from '@shared/bid/jobName.ts';
 import { createBid } from '@/services/bidsService';
 import { toast } from '@/components/ui/sonner';
 import { PageContent } from '@/components/common/layout';
@@ -78,7 +79,7 @@ export default function Proposals() {
     if (!organization?.id || creating) return;
     setCreating(true);
     try {
-      const bid = await createBid(organization.id, 'New proposal');
+      const bid = await createBid(organization.id, NEW_PROPOSAL);
       navigate(`/bids/${bid.id}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not start the proposal.');

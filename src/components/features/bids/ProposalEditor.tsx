@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { WarningCircle } from '@phosphor-icons/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { toast } from '@/components/ui/sonner';
+import { useRenameBid } from '@/hooks/queries/useBids';
 import { useProposalDocument } from '@/hooks/queries/useProposalDocument';
 import { useSentLinks } from '@/hooks/queries/useSentLinks';
 import { checkOf, docName, type BidDetail } from '@/services/bidsService';
@@ -134,6 +135,18 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
   const doc = useProposalDocument({
     proposalId: data.bid.id, variationId: current?.id, orgId: data.bid.organization_id ?? '', status, priced: priceable, versionId: data.bid.current_version_id, active: send.opened === null,
   });
+  const rename = useRenameBid(data.bid);
+  // A saved document prints the name it was written with. Refreshing it is free; once per name, in case it can't be.
+  const refreshed = useRef('');
+  const printed = doc.saved?.proposalVersionId === data.bid.current_version_id ? doc.saved?.projectName : undefined;
+  const runDoc = doc.run;
+  useEffect(() => {
+    const name = data.bid.project_name ?? '';
+    const key = `${current?.id}:${name}`;
+    if (printed === undefined || printed === name || doc.slot || status !== 'Draft' || refreshed.current === key) return;
+    refreshed.current = key;
+    void runDoc({});
+  }, [printed, data.bid.project_name, current?.id, doc.slot, status, runDoc]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [part, setPart] = useState<Block | null>(null);
   // Another variation's parts aren't this one's, even while its document is still loading.
@@ -161,6 +174,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
     <>
       <EditorHeader
         title={data.bid.project_name || 'Proposal'}
+        {...(status === 'Draft' ? { rename: (name: string) => rename.mutateAsync(name) } : {})}
         detail={[number, data.bid.client_company || data.bid.client_name].filter(Boolean).join(', ')}
         onBack={onBack}
         status={
@@ -220,7 +234,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
                 bid={data.bid} doc={doc} variationId={current?.id} versionId={data.bid.current_version_id} versions={data.versions}
                 hasLines={data.lines.some(l => l.variation_id === current?.id && !l.removed_at)} priced={priceable} active={send.opened === null}
                 part={part} blocks={blocks} onPart={setPart} onBlocks={setBlocks}
-                onUpload={() => picker.current?.click()} onAsk={() => field.current?.focus()}
+                onAsk={() => field.current?.focus()}
               />
             </div>
           </section>

@@ -21,6 +21,7 @@ import { unzipSync } from 'npm:fflate@0.8.2';
 //@ts-ignore
 import { Buffer } from 'node:buffer';
 import { ingestFile } from '../_shared/bid/ingest.ts';
+import { defaultNames, jobName } from '../_shared/bid/jobName.ts';
 import type { IngestDeps, IngestResult } from '../_shared/bid/ingest.ts';
 import { LOCKED, bidLocked } from '../_shared/bid/lock.ts';
 import { toLineRows } from '../_shared/bid/rows.ts';
@@ -272,6 +273,12 @@ serve(async (req: Request) => {
     }
     // Only once everything saved: a rollback above must leave the old failed rows in place.
     for (const stale of replaced) await dropFailed(admin, stale, att.id);
+    const name = jobName(fresh.map(f => f.r));
+    if (name) {
+      // The filter is the check: a name the dealer chose, even a moment ago, stays.
+      const { error } = await admin.from('proposals').update({ project_name: name }).eq('id', bid.id).eq('status', 'Draft').in('project_name', defaultNames(att.file_name));
+      if (error) console.error('[bid-ingest] proposal not named', error.message);
+    }
     return json({ documents, duplicates });
   } catch (error) {
     console.error('[bid-ingest]', error);
