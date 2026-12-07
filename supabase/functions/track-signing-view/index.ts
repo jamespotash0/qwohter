@@ -8,6 +8,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isSigningToken, signingBlock } from '../_shared/signing/status.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -70,11 +71,13 @@ serve(async (req) => {
     }
 
     // Get signing token with sent_by for notification
-    const { data: signingToken, error: tokenError } = await supabaseAdmin
-      .from('proposal_signing_tokens')
-      .select('id, organization_id, proposal_id, status, first_viewed_at, sent_by, client_name, client_email')
-      .eq('access_token', accessToken)
-      .single();
+    const { data: signingToken, error: tokenError } = isSigningToken(accessToken)
+      ? await supabaseAdmin
+        .from('proposal_signing_tokens')
+        .select('id, organization_id, proposal_id, status, expires_at, first_viewed_at, sent_by, client_name, client_email')
+        .eq('access_token', accessToken)
+        .single()
+      : { data: null, error: 'malformed' };
 
     if (tokenError || !signingToken) {
       return new Response(
@@ -84,12 +87,11 @@ serve(async (req) => {
     }
 
     // Only track if not already signed/revoked/expired
-    if (!['Pending', 'Viewed'].includes(signingToken.status)) {
-      return new Response(
-        JSON.stringify({ success: true, message: 'Token already processed' }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const alreadyProcessed = () => new Response(
+      JSON.stringify({ success: true, message: 'Token already processed' }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+    if (signingBlock(signingToken, new Date())) return alreadyProcessed();
 
     const now = new Date().toISOString();
     const isFirstView = !signingToken.first_viewed_at;
@@ -110,10 +112,14 @@ serve(async (req) => {
       updateData.first_viewed_at = now;
     }
 
-    await supabaseAdmin
+    // Only while still open: a resend, cancel or signature may have landed since the read, and must not be undone.
+    const { data: viewed } = await supabaseAdmin
       .from('proposal_signing_tokens')
       .update(updateData)
-      .eq('id', signingToken.id);
+      .eq('id', signingToken.id)
+      .in('status', ['Pending', 'Viewed'])
+      .select('id');
+    if (!viewed?.length) return alreadyProcessed();
 
     // Log activity (only log first view to avoid spam)
     if (isFirstView) {
@@ -133,7 +139,7 @@ serve(async (req) => {
           // Get proposal info
           const { data: proposal } = await supabaseAdmin
             .from('proposals')
-            .select('proposal_number, project_name')
+            .select('proposal_number, project_name, flow')
             .eq('id', signingToken.proposal_id)
             .single();
 
@@ -164,7 +170,7 @@ serve(async (req) => {
                   proposalName: proposal?.project_name,
                   signerEmail: signingToken.client_email,
                   signerName: signingToken.client_name,
-                  link: `/proposals/${signingToken.proposal_id}`,
+                  link: `/${proposal?.flow === 'quote' ? 'bids' : 'proposals'}/${signingToken.proposal_id}`,
                 },
               }),
             }).catch(err => console.error('[track-signing-view] Notification error:', err));
@@ -190,7 +196,7 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : 'Failed to track view',
+        error: 'Failed to track view',
       }),
       {
         status: 500,

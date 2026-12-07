@@ -8,6 +8,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { type SigningBlock, documentNumber, isSigningToken, markExpired, quoteClosed, signingBlock } from '../_shared/signing/status.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -71,11 +72,9 @@ serve(async (req) => {
     }
 
     // Get signing token by access token
-    const { data: signingToken, error: tokenError } = await supabaseAdmin
-      .from('proposal_signing_tokens')
-      .select('*')
-      .eq('access_token', accessToken)
-      .single();
+    const { data: signingToken, error: tokenError } = isSigningToken(accessToken)
+      ? await supabaseAdmin.from('proposal_signing_tokens').select('*').eq('access_token', accessToken).single()
+      : { data: null, error: 'malformed' };
 
     if (tokenError || !signingToken) {
       console.error('[get-signing-data] Token not found:', tokenError);
@@ -85,46 +84,20 @@ serve(async (req) => {
       );
     }
 
-    // Check if token is valid
-    if (signingToken.status === 'signed') {
-      return new Response(
-        JSON.stringify({ error: 'This proposal has already been signed', alreadySigned: true }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    if (signingToken.status === 'revoked') {
-      return new Response(
-        JSON.stringify({ error: 'This signing link has been revoked' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    if (signingToken.status === 'expired') {
-      return new Response(
-        JSON.stringify({ error: 'This signing link has expired' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Check expiration
-    if (signingToken.expires_at && new Date(signingToken.expires_at) < new Date()) {
-      // Update status to expired
-      await supabaseAdmin
-        .from('proposal_signing_tokens')
-        .update({ status: 'expired' })
-        .eq('id', signingToken.id);
-
-      return new Response(
-        JSON.stringify({ error: 'This signing link has expired' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const refuse = (block: SigningBlock) => new Response(
+      JSON.stringify({ error: block.message, code: block.code, ...(block.code === 'already_signed' && { alreadySigned: true }) }),
+      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+    const block = signingBlock(signingToken, new Date());
+    if (block) {
+      if (block.code === 'expired') await markExpired(supabaseAdmin, signingToken.id);
+      return refuse(block);
     }
 
     // Get proposal data
     const { data: proposal, error: proposalError } = await supabaseAdmin
       .from('proposals')
-      .select('id, proposal_number, project_name')
+      .select('id, proposal_number, project_name, flow, status')
       .eq('id', signingToken.proposal_id)
       .single();
 
@@ -135,6 +108,9 @@ serve(async (req) => {
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    const closed = quoteClosed(proposal);
+    if (closed) return refuse(closed);
 
     // Get organization data (optional - for display purposes only)
     // Don't block signing if org lookup fails
@@ -203,13 +179,21 @@ serve(async (req) => {
       }
     }
 
+    // Nobody should be asked to sign a quote they can't read.
+    if (!pdfUrl && proposal.flow === 'quote') {
+      return new Response(
+        JSON.stringify({ error: "We couldn't open this proposal. Please try again." }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     console.log('[get-signing-data] Success - returning data');
 
     return new Response(
       JSON.stringify({
         proposal: {
           id: proposal.id,
-          proposal_number: proposal.proposal_number || 'Proposal',
+          proposal_number: (await documentNumber(supabaseAdmin, signingToken.render_id, proposal.proposal_number)) || 'Proposal',
           project_name: proposal.project_name || 'Your Project',
         },
         organization: organizationData,
@@ -233,7 +217,7 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : 'Failed to get signing data',
+        error: 'Failed to get signing data',
       }),
       {
         status: 500,

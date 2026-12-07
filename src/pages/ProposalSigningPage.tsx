@@ -51,8 +51,8 @@ export function ProposalSigningPage() {
 
       try {
         const data = await getSigningData(token);
-        if (!data) {
-          setError('This signing link is invalid or has expired');
+        if ('error' in data) {
+          setError(data.error);
           setPageState('error');
           return;
         }
@@ -106,6 +106,7 @@ export function ProposalSigningPage() {
         signatureType: signatureData.type,
         signatureData: signatureData.data,
         signatureFont: signatureData.font,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
 
       if (!result.success) {
@@ -144,7 +145,7 @@ export function ProposalSigningPage() {
           <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Warning className="w-8 h-8 text-red-500" />
           </div>
-          <h1 className="text-xl font-semibold text-gray-900 mb-2">Unable to Load</h1>
+          <h1 className="text-xl font-semibold text-gray-900 mb-2">{signingData ? 'Unable to Sign' : 'Unable to Load'}</h1>
           <p className="text-gray-600 mb-6">{error || 'Something went wrong'}</p>
           <p className="text-sm text-gray-500">
             If you believe this is an error, please contact the sender.

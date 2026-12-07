@@ -11,7 +11,7 @@ describe('signingBlock', () => {
   });
 
   it('stops signed, revoked and expired links in any casing', () => {
-    for (const [s, code] of [['Signed', 'already_signed'], ['Revoked', 'revoked'], ['Expired', 'expired']]) {
+    for (const [s, code] of [['Signed', 'already_signed'], ['Revoked', 'revoked'], ['Expired', 'expired']] as const) {
       for (const v of [s, s.toLowerCase(), s.toUpperCase()]) expect(signingBlock(link(v), now)?.code).toBe(code);
     }
   });
