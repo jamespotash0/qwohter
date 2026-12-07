@@ -12,11 +12,13 @@ export function localEnv() {
   return env;
 }
 
-/** Saving any function file restarts the local functions server, and the gateway answers 502 for a moment; that isn't our result. */
+// Saving any function file restarts the local functions server (the gateway answers 502 for a moment), and a busy
+// local machine times out storage's database connection. Neither is a result of what is tested.
+const PASSING = /upstream server|connection to the database timed out/;
 export async function steadyFetch(input, init) {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(input, init);
-    if (res.status !== 502 || attempt === 20 || !(await res.clone().text()).includes('upstream server')) return res;
+    if (res.status < 500 || attempt === 20 || !PASSING.test(await res.clone().text())) return res;
     await new Promise((r) => setTimeout(r, 1000));
   }
 }

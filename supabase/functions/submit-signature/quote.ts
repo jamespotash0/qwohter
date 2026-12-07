@@ -1,6 +1,7 @@
 // Signing a quote: the signed PDF is stored first, then the database takes the signature and wins the proposal in one step.
+// The same copy index.ts loads: a second one would double its memory.
 //@ts-ignore
-import * as pdfLib from 'npm:pdf-lib@1.17.1';
+import * as pdfLib from 'https://esm.sh/pdf-lib@1.17.1';
 import { type QuotePositions, signQuotePdf, signaturePng } from '../_shared/signing/quote-pdf.ts';
 import { type BlockCode, blocked } from '../_shared/signing/status.ts';
 
