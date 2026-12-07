@@ -135,3 +135,12 @@ describe('liveSelection', () => {
     expect(liveSelection('intro', [])).toBeNull();
   });
 });
+
+describe('generating means running or about to start', () => {
+  it('an automatic write already tried, nothing running, no document: the error state', () => {
+    expect(docState({ ...base, tried: true })).toBe('error');
+    expect(docState({ ...base, tried: true, running: true })).toBe('generating');
+    expect(docState({ ...base, tried: false })).toBe('generating');
+    expect(docState({ ...base, tried: true, saved: saved() })).toBe('ready');
+  });
+});

@@ -56,9 +56,15 @@ export async function fetchSavedDocument(proposalId: string, variationId: string
   return { renderId: data.id, variationId, proposalVersionId: data.proposal_version_id, html: renderSaved(data.template_html, snapshot, logo) };
 }
 
+/** The engine stops itself at 140 s and the platform cuts requests at 150 s; this is past both, so only a lost request hits it. */
+export const ENGINE_TIMEOUT_MS = 165_000;
+
 /** Writes, edits or (with no instruction) refreshes the document. A refresh costs nothing when nothing changed. */
 export async function requestDocument(args: Parameters<typeof buildRequest>[0]): Promise<EngineReply> {
-  const { data, error } = await supabase.functions.invoke('proposal-engine', { body: buildRequest(args) });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lost = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new EngineError('Writing the document took too long. Try again.', 504)), ENGINE_TIMEOUT_MS); });
+  // A late answer is saved on the server; Retry then refreshes it for free.
+  const { data, error } = await Promise.race([supabase.functions.invoke('proposal-engine', { body: buildRequest(args) }), lost]).finally(() => clearTimeout(timer));
   if (error) {
     const status = (error.context as Response | undefined)?.status;
     throw new EngineError(await functionError(error), status);

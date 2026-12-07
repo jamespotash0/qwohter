@@ -11,7 +11,7 @@ import { printDocument } from '@shared/proposal-engine/print.ts';
 import { DocumentEditBar } from './DocumentEditBar';
 import { DocumentFrame } from './DocumentFrame';
 import { DocumentNotice } from './DocumentNotice';
-import { docState, STYLE_LEAD, isBehind, isEditable, liveSelection, type Block } from './documentState';
+import { docState, GENERIC_ERROR, STYLE_LEAD, isBehind, isEditable, liveSelection, type Block } from './documentState';
 
 interface Props {
   bid: Bid;
@@ -29,7 +29,7 @@ const Message = ({ children }: { children: React.ReactNode }) => <div className=
 export function DocumentPanel({ bid, variationId, versionId, versions, priced, unapplied, active }: Props) {
   const qc = useQueryClient();
   const status = bid.status ?? 'Draft';
-  const { styleSaved, saved, view, signed, outcome, savedError, slot, run } = useProposalDocument({
+  const { styleSaved, saved, view, signed, outcome, savedError, slot, run, tried } = useProposalDocument({
     proposalId: bid.id, variationId, orgId: bid.organization_id ?? '', status, priced, versionId, active,
   });
   const [, setParams] = useSearchParams();
@@ -44,7 +44,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
   const running = !!slot;
   const runningHere = slot?.variationId === vid;
   const editable = isEditable(status);
-  const state = docState({ priced, status, styleSaved, saved, running: runningHere, failed: !!outcome?.error });
+  const state = docState({ priced, status, styleSaved, saved, running: runningHere, failed: !!outcome?.error, tried });
   const seconds = slot ? Math.max(0, Math.floor((now - slot.since) / 1000)) : 0;
 
   useEffect(() => setSelected(null), [vid]);
@@ -101,7 +101,7 @@ export function DocumentPanel({ bid, variationId, versionId, versions, priced, u
   if (state === 'error' && !saved) {
     return (
       <Message>
-        <p className="text-red-600" role="alert">{outcome?.error?.text}</p>
+        <p className="text-red-600" role="alert">{(outcome?.error ?? GENERIC_ERROR).text}</p>
         {outcome?.error?.style && <p>{STYLE_LEAD}<Link to="/knowledge" className="underline">Knowledge → Proposal Style</Link>.</p>}
         <Button size="sm" onClick={() => run()} disabled={running}>Retry</Button>
       </Message>

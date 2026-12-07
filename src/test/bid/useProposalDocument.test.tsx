@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLayoutEffect } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -10,6 +11,7 @@ vi.mock('@/services/proposalDocumentService', () => ({
   requestDocument: m.request, fetchSavedDocument: m.saved, fetchSigned: m.signed, fetchStyleSaved: m.style,
 }));
 import { useProposalDocument, writeDocument } from '@/hooks/queries/useProposalDocument';
+import { docState } from '@/components/features/bids/documentState';
 import { autoTried, holdSlot, slotFor } from '@/services/documentSlot';
 
 const reply = (variationId: string, over = {}) => ({ renderId: `r-${variationId}`, variationId, proposalVersionId: 'v1', html: `<p>${variationId}</p>`, version: 1, source: 'draft', current: true, ...over });
@@ -144,6 +146,44 @@ describe('one engine request per proposal', () => {
     const other = writeDocument(qc, { proposalId: 'p2', variationId: 'X' });
     await waitFor(() => expect(calls).toHaveLength(2));
     await act(async () => { calls[0]!.ok(reply('A')); calls[1]!.ok(reply('X')); await other; });
+  });
+});
+
+describe('no stuck "writing" state', () => {
+  it('after a failure the outcome is dropped from the cache: a remount shows the error state with Retry, and makes no call', async () => {
+    const calls = pending();
+    const first = mount('A');
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await act(async () => { calls[0]!.fail(new Error('boom')); });
+    await waitFor(() => expect(first.result.current.outcome?.error).toBeTruthy());
+    first.unmount();
+    qc.removeQueries({ queryKey: ['bids', 'detail', 'p1', 'document', 'outcome'] });
+    const again = mount('A');
+    await settle();
+    expect(m.request).toHaveBeenCalledTimes(1);
+    expect(again.result.current.outcome).toBeUndefined();
+    expect(again.result.current.saved).toBeNull();
+    expect(again.result.current.tried).toBe(true);
+    expect(docState({ priced: true, status: 'Draft', styleSaved: true, saved: again.result.current.saved, running: false, failed: false, tried: again.result.current.tried })).toBe('error');
+  });
+
+  it('the slot taken between render and effect is not a tried write; it makes exactly one call once freed', async () => {
+    const calls = pending();
+    let release!: () => void;
+    let taken = false;
+    renderHook(() => {
+      const r = useProposalDocument({ ...base, variationId: 'A' });
+      // After this render, before its effects: the Send dialog takes the slot.
+      useLayoutEffect(() => { if (!taken) { taken = true; void holdSlot('p1', 'A', () => new Promise<void>(res => { release = res; })); } }, []);
+      return r;
+    }, { wrapper });
+    await settle();
+    expect(m.request).not.toHaveBeenCalled();
+    expect(autoTried.has('A:v1')).toBe(false);
+    await act(async () => { release(); });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await settle();
+    expect(m.request).toHaveBeenCalledTimes(1);
   });
 });
 

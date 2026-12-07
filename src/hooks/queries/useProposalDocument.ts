@@ -6,7 +6,7 @@ import { bidKeys } from '@/hooks/queries/useBids';
 import { EngineError, fetchSavedDocument, fetchSigned, fetchStyleSaved, requestDocument } from '@/services/proposalDocumentService';
 import { autoTried, holdSlot, slotFor, subscribeSlot } from '@/services/documentSlot';
 import {
-  explainError, isEditable, needsRefresh, shouldAutoGenerate, signedView, type Outcome, type SavedDocument, type Signed,
+  GENERIC_ERROR, explainError, isEditable, needsRefresh, shouldAutoGenerate, signedView, type Outcome, type SavedDocument, type Signed,
 } from '@/components/features/bids/documentState';
 
 type Args = Parameters<typeof requestDocument>[0];
@@ -23,7 +23,7 @@ export const docKeys = {
 function explain(e: unknown) {
   // A technical 502 is no use to a dealer; the other messages are written for them.
   if (e instanceof EngineError && e.status !== 502) return explainError(e.status, e.message);
-  return { text: 'The document could not be written right now. Try again.', style: false, fresh: false };
+  return GENERIC_ERROR;
 }
 
 /** Writes, edits or refreshes a quote's document, one request at a time per proposal. It runs to the end even if the tab is closed. */
@@ -95,9 +95,12 @@ export function useProposalDocument({ proposalId, variationId, orgId, status, pr
     if (!active || !variationId) return;
     const input = { priced, status, styleSaved: style.data, saved: shown, running: !!slot, failed: false, versionId };
     if (!shouldAutoGenerate(input, variationId, autoTried)) return;
-    autoTried.add(`${variationId}:${versionId}`);
+    // The slot may have been taken since this render; wait for it, and mark the quote tried only once a call really starts.
+    if (slotFor(proposalId)) return;
+    const key = `${variationId}:${versionId}`;
+    autoTried.add(key);
     qc.setQueryData<Outcome>(docKeys.outcome(proposalId, variationId), {});
-    void run({});
+    void run({}).then(r => { if (r === 'busy') autoTried.delete(key); });
   }, [active, variationId, priced, status, versionId, style.data, shown, slot, qc, proposalId, run]);
 
   return {
@@ -105,5 +108,7 @@ export function useProposalDocument({ proposalId, variationId, orgId, status, pr
     savedError: saved.error ?? style.error ?? signed.error,
     /** What is being written for this proposal, if anything: it may be for another quote. */
     slot, run,
+    /** An automatic write already started for this quote and version, so the tab must not say "writing" when nothing runs. */
+    tried: !!variationId && autoTried.has(`${variationId}:${versionId}`),
   };
 }

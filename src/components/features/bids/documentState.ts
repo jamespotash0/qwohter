@@ -17,6 +17,8 @@ export interface StateInput {
   saved: SavedDocument | null | undefined;
   running: boolean;
   failed: boolean;
+  /** An automatic write was already started for this quote and version. */
+  tried?: boolean;
 }
 
 // Dealers revise and resend, so a sent proposal stays editable; the sent PDF is stored apart. Won and Rejected are locked.
@@ -39,7 +41,8 @@ export function docState(i: StateInput): DocState {
   if (i.running) return 'generating';
   if (!isEditable(i.status)) return 'none';
   if (!i.styleSaved) return 'no-style';
-  return i.failed ? 'error' : 'generating';
+  // 'generating' is only for a request that is running or about to start; a tried one that left nothing is an error.
+  return i.failed || i.tried ? 'error' : 'generating';
 }
 
 export interface AutoInput extends StateInput { versionId: string | null | undefined }
@@ -109,6 +112,9 @@ export interface Outcome {
 
 /** The block to send with an edit: only one that is still in the document the dealer is looking at. */
 export const liveSelection = (selected: string | null, blocks: { id: string }[]): string | null => (selected && blocks.some(b => b.id === selected) ? selected : null);
+
+/** Shown when a failure's own message is gone (the outcome cache expires). */
+export const GENERIC_ERROR: Explained = { text: 'The document could not be written. Try again.', style: false, fresh: false };
 
 export const STYLE_LEAD = 'For wording like this, add it as closing text in ';
 
