@@ -83,10 +83,10 @@ export function buildRequest(a: { proposalId: string; variationId: string; instr
 export type BlockKind = 'text' | 'items' | 'pricing' | 'signature';
 export interface Block { id: string; label: string; kind: BlockKind; amounts: boolean }
 
-/** Item rows, price rows and the signature line are written by code, so they can't be reworded number by number. */
-export function classifyBlock(id: string, text: string): Block {
+/** `hasBlank`: printing draws blanks as lines, so they are elements in the page and not in its text. */
+export function classifyBlock(id: string, text: string, hasBlank = false): Block {
   const t = text.replace(/\s+/g, ' ').trim();
-  const kind: BlockKind = id === 'items' ? 'items' : id === 'pricing' ? 'pricing' : /signature/i.test(t) && /_{4,}/.test(t) ? 'signature' : 'text';
+  const kind: BlockKind = id === 'items' ? 'items' : id === 'pricing' ? 'pricing' : /signature/i.test(t) && hasBlank ? 'signature' : 'text';
   const label = kind === 'items' ? 'Items' : kind === 'pricing' ? 'Prices' : kind === 'signature' ? 'Closing and signature' : t.length > 48 ? `${t.slice(0, 48)}…` : t || id;
   return { id, label, kind, amounts: kind === 'text' && /\$\s?\d/.test(t) };
 }
