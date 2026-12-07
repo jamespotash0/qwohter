@@ -4,7 +4,7 @@
 import * as pdfLib from 'https://esm.sh/pdf-lib@1.17.1';
 import { isEmail } from '../_shared/signing/email.ts';
 import { type QuotePositions, signQuotePdf, signaturePng } from '../_shared/signing/quote-pdf.ts';
-import { settleSignature } from '../_shared/signing/settle.ts';
+import { MAYBE_SIGNED, settleSignature } from '../_shared/signing/settle.ts';
 import { type BlockCode, blocked } from '../_shared/signing/status.ts';
 
 // deno-lint-ignore no-explicit-any
@@ -14,17 +14,17 @@ interface Signer {
   signatureData: unknown; signatureType: 'Draw' | 'Type' | null; signatureFont?: unknown; signerName: unknown; signerEmail: unknown; signerCompany?: unknown;
   timeZone?: unknown; ipAddress: string; userAgent: string;
 }
-export type Signed = { pdf: Uint8Array; url: string } | { status: number; error: string; code?: BlockCode };
+/** retry: certainly nothing was saved and trying again can work, so the page shows the error on the form. */
+export type Signed = { pdf: Uint8Array; url: string } | { status: number; error: string; code?: BlockCode; retry?: true };
 
 const RETRY = "Your signature wasn't saved. Please try again.";
-const UNKNOWN = "We couldn't confirm that your signature was saved. Please open your link again to check before you sign again.";
 const short = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 254;
 
 /** pdfBytes must already have passed the hash check. */
 export async function signQuote(admin: Client, token: Token, pdfBytes: Uint8Array, s: Signer): Promise<Signed> {
   const png = await signaturePng(s.signatureData);
-  if (!png || !s.signatureType) return { status: 400, error: 'Please add your signature again.' };
-  if (!short(s.signerName) || !short(s.signerEmail) || !isEmail(s.signerEmail.trim()) || (s.signerCompany && !short(s.signerCompany))) return { status: 400, error: 'Please check your name and email.' };
+  if (!png || !s.signatureType) return { status: 400, error: 'Please add your signature again.', retry: true };
+  if (!short(s.signerName) || !short(s.signerEmail) || !isEmail(s.signerEmail.trim()) || (s.signerCompany && !short(s.signerCompany))) return { status: 400, error: 'Please check your name and email.', retry: true };
   if (!token.signature_positions || !token.unsigned_pdf_hash) {
     console.error('[submit-signature] quote link without positions or hash', token.id);
     return { status: 500, error: "This proposal can't be signed online. Please contact the sender." };
@@ -36,7 +36,7 @@ export async function signQuote(admin: Client, token: Token, pdfBytes: Uint8Arra
   } catch (e) {
     // The PDF was read when it was sent, so what failed is the image.
     console.error('[submit-signature] signature not drawn', e);
-    return { status: 400, error: 'Please add your signature again.' };
+    return { status: 400, error: 'Please add your signature again.', retry: true };
   }
 
   // Unique per attempt: the loser of a double submit deletes its own file, never the winner's.
@@ -45,7 +45,7 @@ export async function signQuote(admin: Client, token: Token, pdfBytes: Uint8Arra
   const { error: uploadError } = await files.upload(path, pdf, { contentType: 'application/pdf', upsert: false });
   if (uploadError) {
     console.error('[submit-signature] signed PDF not saved', uploadError.message);
-    return { status: 500, error: RETRY };
+    return { status: 500, error: RETRY, retry: true };
   }
 
   const signature = {
@@ -61,8 +61,8 @@ export async function signQuote(admin: Client, token: Token, pdfBytes: Uint8Arra
       if (error) console.error('[submit-signature] refused PDF not deleted', path, error.message);
     },
   });
-  if (outcome === 'failed') return { status: 500, error: RETRY };
-  if (outcome === 'unknown') return { status: 500, error: UNKNOWN };
+  if (outcome === 'failed') return { status: 500, error: RETRY, retry: true };
+  if (outcome === 'unknown') return { status: 500, error: MAYBE_SIGNED };
   if (outcome !== 'ok') {
     const block = blocked(outcome);
     return { status: 409, error: block.message, code: block.code };
