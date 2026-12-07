@@ -125,7 +125,7 @@ Sign in, then check:
 - the proposals list loads (legacy and new);
 - a proposal opens its workspace;
 - a project page loads its stage rail;
-- **Settings › Crews** loads (after push 2).
+- **Settings › Crew** loads (after push 2).
 
 Upload one small quote to a test proposal and price it once in the chat.
 

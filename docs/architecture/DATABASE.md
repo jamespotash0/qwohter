@@ -278,7 +278,7 @@ site_visits / site_visit_lines     (install and other visits to the site)
 │   EXCLUDE (crew_id, tstzrange) — a crew cannot be double-booked
 └── site_visit_lines: description, quantity, completed_quantity, proposal_line_id
 
-crews                              (name, crew_type, size, hourly_cost; admin-only writes)
+crews                              (one row per person; size > 1 is an older group; name, crew_type, person_cost per cost_unit day/hour; hourly_cost is the old, unconfirmed cost; admin-only writes)
 
 change_orders                      (events on a won proposal, design §20; ships in push 1)
 ├── proposal_id (composite FK to proposals), from_version_id, to_version_id (FKs to proposal_versions)
