@@ -1153,6 +1153,7 @@ export type Database = {
           manufacturer: string | null
           organization_id: string
           preview: string | null
+          section_id: string | null
           title: string
           tsv: unknown
           type: string
@@ -1167,6 +1168,7 @@ export type Database = {
           id?: string
           manufacturer?: string | null
           organization_id: string
+          section_id?: string | null
           title: string
           type: string
           updated_at?: string
@@ -1180,6 +1182,7 @@ export type Database = {
           id?: string
           manufacturer?: string | null
           organization_id?: string
+          section_id?: string | null
           title?: string
           type?: string
           updated_at?: string
@@ -1287,6 +1290,35 @@ export type Database = {
           },
           {
             foreignKeyName: "knowledge_pages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      knowledge_sections: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_sections_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"

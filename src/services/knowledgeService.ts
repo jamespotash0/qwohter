@@ -11,18 +11,21 @@ type Tables = Database['public']['Tables'];
 export type FileStatus = 'reading' | 'ready' | 'unsupported' | 'failed';
 export type KnowledgeFile = Omit<Tables['knowledge_files']['Row'], 'status'> & { status: FileStatus };
 export type KnowledgeArticle = Omit<Tables['knowledge_articles']['Row'], 'type' | 'body' | 'tsv' | 'preview'> & { type: ArticleType; body: JSONContent | null; files: KnowledgeFile[] };
-export type ArticleListItem = Pick<KnowledgeArticle, 'id' | 'type' | 'title' | 'icon' | 'manufacturer' | 'updated_at'> & { preview: string; files: number; thumb: string | null };
-export interface ArticleDraft { type: ArticleType; title: string; icon?: string | null; manufacturer: string | null; body: JSONContent | null; bodyText: string }
+export type ArticleListItem = Pick<KnowledgeArticle, 'id' | 'type' | 'title' | 'icon' | 'manufacturer' | 'section_id' | 'updated_at'> & { preview: string; files: number; thumb: string | null };
+export interface KnowledgeSection { id: string; name: string }
+export interface ArticleDraft { type: ArticleType; sectionId?: string | null; title: string; icon?: string | null; manufacturer: string | null; body: JSONContent | null; bodyText: string }
 export type SearchHit = Omit<Database['public']['Functions']['search_knowledge']['Returns'][number], 'type'> & { type: ArticleType };
 
 const BUCKET = 'knowledge-files';
 export const MAX_BYTES = 50 * 1024 * 1024;
 const BATCH = 50;
+// foreign_key_violation: what this row belongs to was deleted.
+const GONE = '23503';
 const pictureOf = (f: Pick<KnowledgeFile, 'storage_path'>) => `${f.storage_path}.thumb.jpg`;
 const STALLED_MS = 10 * 60_000;
 
 export async function fetchArticles(orgId: string): Promise<ArticleListItem[]> {
-  const { data, error } = await supabase.from('knowledge_articles').select('id, type, title, icon, manufacturer, preview, updated_at, files:knowledge_files(thumb_path, created_at)')
+  const { data, error } = await supabase.from('knowledge_articles').select('id, type, section_id, title, icon, manufacturer, preview, updated_at, files:knowledge_files(thumb_path, created_at)')
     .eq('organization_id', orgId).order('title').order('created_at', { referencedTable: 'knowledge_files' });
   if (error) throw error;
   const urls = await pictureUrls(data.flatMap((a) => a.files.find((f) => f.thumb_path)?.thumb_path ?? []));
@@ -41,7 +44,7 @@ export async function pictureUrls(paths: string[]): Promise<Map<string, string>>
 /** null: removed, or not this company's. */
 export async function fetchArticle(orgId: string, id: string): Promise<KnowledgeArticle | null> {
   const { data, error } = await supabase.from('knowledge_articles')
-    .select('id, organization_id, type, title, icon, manufacturer, body, body_text, created_by, created_at, updated_at, files:knowledge_files(*)')
+    .select('id, organization_id, type, section_id, title, icon, manufacturer, body, body_text, created_by, created_at, updated_at, files:knowledge_files(*)')
     .eq('organization_id', orgId).eq('id', id).order('created_at', { referencedTable: 'knowledge_files' }).maybeSingle();
   if (error) throw error;
   return data && { ...data, type: data.type as ArticleType, body: data.body as JSONContent | null, files: data.files as KnowledgeFile[] };
@@ -55,7 +58,7 @@ export class ChangedElsewhere extends Error {
 export class SaveStopped extends Error {}
 
 const rowOf = (d: ArticleDraft) => ({
-  type: d.type, title: d.title.trim() || 'Untitled', icon: d.icon ?? null, manufacturer: d.type === 'spec' && d.manufacturer?.trim() ? d.manufacturer.trim() : null,
+  type: d.type, section_id: d.type === 'general' ? d.sectionId ?? null : null, title: d.title.trim() || 'Untitled', icon: d.icon ?? null, manufacturer: d.type === 'spec' && d.manufacturer?.trim() ? d.manufacturer.trim() : null,
   body: d.body as Json, body_text: d.bodyText,
 });
 // Postgres returns a document's keys in its own order.
@@ -71,14 +74,17 @@ export async function saveArticle(orgId: string, id: string, d: ArticleDraft, { 
   if (create) {
     const { data, error } = await supabase.from('knowledge_articles').insert({ id, organization_id: orgId, ...rowOf(d) }).select('updated_at').single();
     if (!error) return data.updated_at;
+    if (error.code === GONE && d.sectionId) return saveArticle(orgId, id, { ...d, sectionId: null }, { create });
     if (error.code !== '23505') throw new Error(error.message);
   }
   let q = supabase.from('knowledge_articles').update(rowOf(d)).eq('organization_id', orgId).eq('id', id);
   if (opened) q = q.eq('updated_at', opened);
   const { data, error } = await q.select('updated_at').maybeSingle();
+  // Its section was deleted meanwhile, and that moves articles to General.
+  if (error?.code === GONE && d.sectionId) return saveArticle(orgId, id, { ...d, sectionId: null }, { ...(opened ? { opened } : {}), ...(tried ? { tried } : {}) });
   if (error) throw new Error(error.message);
   if (data) return data.updated_at;
-  const now = await supabase.from('knowledge_articles').select('type, title, icon, manufacturer, body, updated_at').eq('organization_id', orgId).eq('id', id).maybeSingle();
+  const now = await supabase.from('knowledge_articles').select('type, section_id, title, icon, manufacturer, body, updated_at').eq('organization_id', orgId).eq('id', id).maybeSingle();
   if (now.error) throw new Error(now.error.message);
   if (!now.data) throw new SaveStopped('This article was removed while you were editing. Copy your text if you still need it.');
   // The version matched, so it was the permission that didn't.
@@ -89,6 +95,36 @@ export async function saveArticle(orgId: string, id: string, d: ArticleDraft, { 
     if (Object.entries(there).every(([k, v]) => same(v, mine[k as keyof typeof there]))) return saveArticle(orgId, id, d, { opened: updated_at });
   }
   throw new ChangedElsewhere();
+}
+
+export async function fetchSections(orgId: string): Promise<KnowledgeSection[]> {
+  const { data, error } = await supabase.from('knowledge_sections').select('id, name').eq('organization_id', orgId).order('created_at');
+  if (error) throw error;
+  return data;
+}
+
+const BUILT_IN = ['sops', 'manufacturer specs', 'general'];
+const taken = (name: string) => new Error(`You already have a section called ${name}.`);
+
+export async function createSection(orgId: string, typed: string): Promise<KnowledgeSection> {
+  const name = typed.trim();
+  if (BUILT_IN.includes(name.toLowerCase())) throw taken(name);
+  const { data, error } = await supabase.from('knowledge_sections').insert({ organization_id: orgId, name }).select('id, name').single();
+  if (error) throw error.code === '23505' ? taken(name) : new Error(error.message);
+  return data;
+}
+
+export async function renameSection(id: string, typed: string): Promise<void> {
+  const name = typed.trim();
+  if (BUILT_IN.includes(name.toLowerCase())) throw taken(name);
+  const { error } = await supabase.from('knowledge_sections').update({ name }).eq('id', id);
+  if (error) throw error.code === '23505' ? taken(name) : new Error(error.message);
+}
+
+/** Its articles move to General. */
+export async function deleteSection(id: string): Promise<void> {
+  const { error } = await supabase.from('knowledge_sections').delete().eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteArticle(article: KnowledgeArticle): Promise<void> {
@@ -143,8 +179,6 @@ export async function touchFile(id: string): Promise<void> {
   await supabase.from('knowledge_files').update({ status: 'reading' }).eq('id', id).eq('status', 'reading');
 }
 
-const FILE_GONE = '23503'; // foreign_key_violation: the file's row was deleted
-
 /** Reads the file here and saves its pages. Never throws: the outcome is the file's status. */
 export async function readInto(row: KnowledgeFile, file: File): Promise<void> {
   const set = async (status: FileStatus, error: string | null = null) => {
@@ -155,7 +189,7 @@ export async function readInto(row: KnowledgeFile, file: File): Promise<void> {
   // Upsert: someone may have pressed Retry on a read that is still going.
   const keep = async (pages: { page: number; label: string | null; text: string }[]) => {
     const { error } = await supabase.from('knowledge_pages').upsert(pages.map((p) => ({ ...p, file_id: row.id, organization_id: row.organization_id })));
-    if (error) throw error.code === FILE_GONE ? new StopReading() : new Error(error.message);
+    if (error) throw error.code === GONE ? new StopReading() : new Error(error.message);
   };
   try {
     await set('reading');

@@ -4,14 +4,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-const s = vi.hoisted(() => ({ role: 'Admin', articles: [] as unknown[], article: null as unknown, hits: [] as unknown[] }));
-const api = vi.hoisted(() => ({ saveArticle: vi.fn(), addFiles: vi.fn(), readInto: vi.fn(async () => {}), pictureUrls: vi.fn(async () => new Map()), removeFile: vi.fn(async () => {}), suggestArticle: vi.fn(), writeArticle: vi.fn(), touchFile: vi.fn(async () => {}), downloadFile: vi.fn(async () => new File(['x'], 'x')) }));
+const s = vi.hoisted(() => ({ role: 'Admin', articles: [] as unknown[], article: null as unknown, hits: [] as unknown[], sections: [] as { id: string; name: string }[] }));
+const api = vi.hoisted(() => ({ createSection: vi.fn(), renameSection: vi.fn(async () => {}), deleteSection: vi.fn(async () => {}), saveArticle: vi.fn(), addFiles: vi.fn(), readInto: vi.fn(async () => {}), pictureUrls: vi.fn(async () => new Map()), removeFile: vi.fn(async () => {}), suggestArticle: vi.fn(), writeArticle: vi.fn(), touchFile: vi.fn(async () => {}), downloadFile: vi.fn(async () => new File(['x'], 'x')) }));
 vi.mock('@/auth', () => ({ useUser: () => ({ id: 'u' }) }));
 vi.mock('@/hooks/queries/useOrganization', () => ({ useCurrentOrganization: () => ({ organization: { id: 'o' }, role: s.role }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/services/knowledgeService', async (original) => ({
   ...(await original<object>()), ...api,
-  fetchArticles: async () => s.articles, fetchArticle: async () => s.article, searchKnowledge: async () => s.hits,
+  fetchArticles: async () => s.articles, fetchSections: async () => s.sections, fetchArticle: async () => s.article, searchKnowledge: async () => s.hits,
 }));
 import { unsaved } from '@/lib/knowledge/unsaved';
 import Knowledge from '@/pages/Knowledge';
@@ -19,7 +19,7 @@ import KnowledgeArticle from '@/pages/KnowledgeArticle';
 import KnowledgeLayout from '@/components/features/knowledge/KnowledgeLayout';
 import { ChangedElsewhere, SaveStopped } from '@/services/knowledgeService';
 
-const article = (over: object) => ({ id: 'a1', type: 'general', title: 'Office hours', manufacturer: null, updated_at: '2026-12-07T12:00:00Z', files: 0, icon: null, preview: '', thumb: null, ...over });
+const article = (over: object) => ({ id: 'a1', type: 'general', title: 'Office hours', manufacturer: null, updated_at: '2026-12-07T12:00:00Z', files: 0, icon: null, preview: '', thumb: null, section_id: null, ...over });
 const file = (over: object) => ({ id: 'f1', organization_id: 'o', article_id: 'a1', filename: 'spec.pdf', mime: 'application/pdf', size_bytes: 2048, status: 'ready', error: null, storage_path: 'o/a', created_at: '', updated_at: new Date().toISOString(), ...over });
 const Where = () => { const l = useLocation(); return <output data-testid="at">{l.pathname + l.search}</output>; };
 const show = (at: string) => {
@@ -33,7 +33,8 @@ const at = () => screen.getByTestId('at').textContent;
 beforeEach(() => {
   // Drafts left waiting by the test before.
   for (const id of ['new', 'a1']) unsaved.clear(`o/${id}`);
-  Object.assign(s, { role: 'Admin', articles: [], article: null, hits: [] });
+  Object.assign(s, { role: 'Admin', articles: [], article: null, hits: [], sections: [] });
+  api.createSection.mockReset().mockImplementation(async (_: string, name: string) => { const n = { id: 'sec9', name }; s.sections = [...s.sections, n]; return n; });
   api.saveArticle.mockReset().mockResolvedValue('v2');
   api.readInto.mockReset().mockResolvedValue(undefined);
   api.addFiles.mockReset().mockResolvedValue({ added: [], errors: [] });
@@ -48,9 +49,9 @@ describe('Knowledge home', () => {
     expect(within(specs).getByText('KWIK-WALL')).toBeTruthy();
     expect(within(specs).getByRole('link', { name: /2030 data/ }).getAttribute('href')).toBe('/knowledge/a2');
     expect(within(screen.getByRole('region', { name: 'General' })).getByText('Office hours')).toBeTruthy();
-    const list = within(screen.getByRole('navigation', { name: 'Articles', hidden: true }));
-    expect(list.getByText('Acousti-Seal').closest('a')!.getAttribute('href')).toBe('/knowledge/a3');
-    expect(list.getByText('Proposal Style').closest('a')!.getAttribute('href')).toBe('/knowledge/proposal-style');
+    expect(screen.getByRole('link', { name: 'Proposal Style' }).getAttribute('href')).toBe('/knowledge/proposal-style');
+    // The cards are the list: no second sidebar.
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('lets members read but not add', async () => {
@@ -126,6 +127,63 @@ describe('dropped files', () => {
   });
 });
 
+describe('sections', () => {
+  const night = { id: 'sec1', name: 'Night work' };
+  it('shows a new section at once, ready for its first article', async () => {
+    show('/knowledge');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Section' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Warranty' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Section' }));
+    const section = await screen.findByRole('region', { name: 'Warranty' });
+    expect(within(section).getByRole('link', { name: 'Add to Warranty' }).getAttribute('href')).toBe('/knowledge/new?section=sec9');
+  });
+
+  it('keeps the dialog open and says why when a name is taken', async () => {
+    api.createSection.mockRejectedValue(new Error('You already have a section called SOPs.'));
+    show('/knowledge');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Section' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'SOPs' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Section' }));
+    expect(await within(dialog).findByText(/already have a section/)).toBeTruthy();
+  });
+
+  it('puts articles in their own section and not in General too', async () => {
+    s.sections = [night]; s.articles = [article({ section_id: 'sec1', title: 'Quiet hours' }), article({ id: 'a2' })];
+    show('/knowledge');
+    expect(within(await screen.findByRole('region', { name: 'Night work' })).getByText('Quiet hours')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'General' })).queryByText('Quiet hours')).toBeNull();
+  });
+
+  it('says where the articles go before deleting one', async () => {
+    s.sections = [night]; s.articles = [article({ section_id: 'sec1' })];
+    show('/knowledge');
+    fireEvent.keyDown(await screen.findByRole('button', { name: 'Change Night work' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const q = await screen.findByRole('alertdialog');
+    expect(q.textContent).toContain('1 article will move to General');
+    fireEvent.click(within(q).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.deleteSection).toHaveBeenCalledWith('sec1'));
+  });
+
+  it('members see sections that have something in them, and cannot change them', async () => {
+    s.role = 'Member'; s.sections = [night, { id: 'sec2', name: 'Empty' }]; s.articles = [article({ section_id: 'sec1' })];
+    show('/knowledge');
+    await screen.findByRole('region', { name: 'Night work' });
+    expect(screen.queryByRole('region', { name: 'Empty' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Section|Change/ })).toBeNull();
+  });
+
+  it('starts a new article in the section it was added to, whatever its file suggests', async () => {
+    s.sections = [night];
+    const { container } = show('/knowledge/new?section=sec1');
+    await screen.findByLabelText('Title');
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['x'], 'a.pdf')] } });
+    await waitFor(() => expect(api.saveArticle).toHaveBeenLastCalledWith('o', expect.any(String), expect.objectContaining({ title: 'About a.pdf', type: 'general', sectionId: 'sec1' }), expect.anything()), { timeout: 3000 });
+  });
+});
+
 it('keeps the search in the address, so Back returns to it', async () => {
   s.hits = [{ article_id: 'a2', title: '2030 data', type: 'spec', file_id: null, filename: null, page: null, label: null, snippet: '' }];
   show('/knowledge?q=STC%2051');
@@ -185,7 +243,7 @@ describe('editing an article in place', () => {
     await screen.findByLabelText('Title');
     fireEvent.click(screen.getAllByText('Knowledge')[0]!);
     await waitFor(() => expect(at()).toBe('/knowledge'));
-    fireEvent.click(within(await screen.findByRole('region', { name: 'General' })).getByRole('link'));
+    fireEvent.click(within(await screen.findByRole('region', { name: 'General' })).getByRole('link', { name: /Office hours/ }));
     expect(await screen.findByLabelText('Title')).toBeTruthy();
   });
 
@@ -196,7 +254,7 @@ describe('editing an article in place', () => {
     await type('Title', 'Typed, then left at once');
     fireEvent.click(screen.getAllByText('Knowledge')[0]!);
     await waitFor(() => expect(api.saveArticle).toHaveBeenCalled());
-    fireEvent.click(within(await screen.findByRole('region', { name: 'General' })).getByRole('link'));
+    fireEvent.click(within(await screen.findByRole('region', { name: 'General' })).getByRole('link', { name: /Office hours/ }));
     expect(await screen.findByDisplayValue('Typed, then left at once')).toBeTruthy();
     expect(await screen.findByText(/Someone else changed this article/, {}, { timeout: 3000 })).toBeTruthy();
     api.saveArticle.mockResolvedValue('v9');
@@ -319,7 +377,7 @@ describe('Write with AI', () => {
     fireEvent.click(screen.getAllByText('Knowledge')[0]!);
     await waitFor(() => expect(at()).toBe('/knowledge'));
     expect(api.saveArticle).not.toHaveBeenCalled();
-    fireEvent.click(within(await screen.findByRole('region', { name: 'General' })).getByRole('link'));
+    fireEvent.click(within(await screen.findByRole('region', { name: 'General' })).getByRole('link', { name: /Office hours/ }));
     expect(await screen.findByText('Over 14 feet: add a lift')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByText('Over 14 feet: add a lift')).toBeNull());

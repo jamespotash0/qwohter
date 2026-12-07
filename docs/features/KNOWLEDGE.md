@@ -6,13 +6,15 @@ The company's help center: manufacturer specs, SOPs and anything else the team l
 
 | Route | Page |
 |---|---|
-| `/knowledge` | Articles as square cards by type, each with a look inside (its file's first page, or how its text begins), and search (`?q=`) |
-| `/knowledge/:id` | The article, read and edited on the same page. `new` is one that isn't saved yet (`?type=` sets its type). `?file=<id>&page=<n>` opens a file at a page |
+| `/knowledge` | Articles as square cards by section, each with a look inside (its file's first page, or how its text begins), and search (`?q=`) |
+| `/knowledge/:id` | The article, read and edited on the same page. `new` is one that isn't saved yet (`?type=` or `?section=` says where it was added). `?file=<id>&page=<n>` opens a file at a page |
 | `/knowledge/proposal-style` | Proposal Style. `/settings?tab=proposals` redirects here |
 
-`KnowledgeLayout.tsx` lists every article on the left on wide screens. Write with AI takes that side while it's open.
+The cards are the only list. `KnowledgeLayout.tsx` opens a panel on the left only for Write with AI.
 
-**The page** (`KnowledgeArticle.tsx`, `RichText.tsx`). An icon, the title, its type and manufacturer, files, then the text. Type `/` for blocks (headings, lists, checklists, tables, quotes, dividers, code, files), select text for formatting, and use the handle beside a block to drag it or open its menu. Members see the same page read-only.
+**Sections.** SOPs, Manufacturer specs and General are built in and follow the article's `type`. Owners and Admins can add, rename and delete their own (`knowledge_sections`). An article in one of those has the type `general`, and deleting the section moves it to General.
+
+**The page** (`KnowledgeArticle.tsx`, `RichText.tsx`). An icon, the title, its section and manufacturer, files, then the text. Type `/` for blocks (headings, lists, checklists, tables, quotes, dividers, code, files), select text for formatting, and use the handle beside a block to drag it or open its menu. Members see the same page read-only.
 
 **Adding files.** Dropping files on `/knowledge` makes one article per file: the AI suggests the title, type and manufacturer, and a person confirms them before anything is saved. Files can also be attached to or dropped on an open article, which fills in an empty title the same way. Without the AI, the title is the file name. Files are up to 50 MB, and one that fails to upload doesn't stop the rest.
 

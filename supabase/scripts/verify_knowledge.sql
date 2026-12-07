@@ -4,7 +4,7 @@ BEGIN;
 
 CREATE TEMP TABLE t_ids (k text PRIMARY KEY, v uuid DEFAULT gen_random_uuid());
 GRANT ALL ON t_ids TO authenticated;
-INSERT INTO t_ids (k) VALUES ('admin'), ('member'), ('outsider'), ('org'), ('other_org'), ('article'), ('other_article'), ('file');
+INSERT INTO t_ids (k) VALUES ('admin'), ('member'), ('outsider'), ('org'), ('other_org'), ('article'), ('other_article'), ('file'), ('section'), ('other_section'), ('night');
 CREATE FUNCTION pg_temp.id(key text) RETURNS uuid LANGUAGE sql AS $$ SELECT v FROM pg_temp.t_ids WHERE k = key $$;
 
 INSERT INTO auth.users (id, email, aud, role) SELECT v, k || '-kb@example.test', 'authenticated', 'authenticated' FROM t_ids WHERE k IN ('admin', 'member', 'outsider');
@@ -30,6 +30,8 @@ CREATE FUNCTION pg_temp.hits(q text) RETURNS bigint LANGUAGE sql AS $$ SELECT co
 SELECT pg_temp.act_as('outsider');
 INSERT INTO public.knowledge_articles (id, organization_id, type, title) VALUES (pg_temp.id('other_article'), pg_temp.id('other_org'), 'sop', 'Secret lift rates');
 
+INSERT INTO public.knowledge_sections (id, organization_id, name) VALUES (pg_temp.id('other_section'), pg_temp.id('other_org'), 'Night work');
+
 SELECT pg_temp.act_as('admin');
 INSERT INTO public.knowledge_articles (id, organization_id, type, title, manufacturer, body_text)
   VALUES (pg_temp.id('article'), pg_temp.id('org'), 'spec', 'Model 2030 technical data', 'KWIK-WALL', 'Hinged in pairs');
@@ -41,12 +43,21 @@ INSERT INTO public.knowledge_files (organization_id, article_id, storage_path, f
   VALUES (pg_temp.id('org'), pg_temp.id('article'), pg_temp.id('org') || '/d.dwg', 'Pocket_Detail.dwg', 'x', 10, 'unsupported');
 SELECT pg_temp.refused('file on another company''s article', format('INSERT INTO public.knowledge_files (organization_id, article_id, storage_path, filename, mime, size_bytes) VALUES (%L, %L, %L, ''x'', ''x'', 1)', pg_temp.id('org'), pg_temp.id('other_article'), pg_temp.id('org') || '/x'));
 SELECT pg_temp.refused('file path in another company''s folder', format('INSERT INTO public.knowledge_files (organization_id, article_id, storage_path, filename, mime, size_bytes) VALUES (%L, %L, %L, ''x'', ''x'', 1)', pg_temp.id('org'), pg_temp.id('article'), pg_temp.id('other_org') || '/x'));
+INSERT INTO public.knowledge_sections (id, organization_id, name) VALUES (pg_temp.id('section'), pg_temp.id('org'), 'Night work');
+INSERT INTO public.knowledge_articles (id, organization_id, type, title, section_id) VALUES (pg_temp.id('night'), pg_temp.id('org'), 'general', 'zebra crossing', pg_temp.id('section'));
+SELECT pg_temp.refused('another company''s section', format('INSERT INTO public.knowledge_articles (organization_id, type, title, section_id) VALUES (%L, ''general'', ''x'', %L)', pg_temp.id('org'), pg_temp.id('other_section')));
+SELECT pg_temp.refused('a spec in a company''s own section', format('UPDATE public.knowledge_articles SET section_id = %L WHERE id = %L', pg_temp.id('section'), pg_temp.id('article')));
+DO $$ BEGIN
+  INSERT INTO public.knowledge_sections (organization_id, name) VALUES (pg_temp.id('org'), ' night WORK');
+  ASSERT false, 'two sections with one name';
+EXCEPTION WHEN unique_violation THEN NULL; END $$;
 SELECT pg_temp.refused('manufacturer on an SOP', format('INSERT INTO public.knowledge_articles (organization_id, type, title, manufacturer) VALUES (%L, ''sop'', ''x'', ''y'')', pg_temp.id('org')));
 SELECT pg_temp.refused('writing to another company', format('INSERT INTO public.knowledge_articles (organization_id, type, title) VALUES (%L, ''sop'', ''x'')', pg_temp.id('other_org')));
 
 SELECT pg_temp.act_as('member');
 DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM public.knowledge_articles) = 1, 'member sees only their company''s articles';
+  ASSERT (SELECT count(*) FROM public.knowledge_articles) = 2, 'member sees only their company''s articles';
+  ASSERT (SELECT count(*) FROM public.knowledge_sections) = 1, 'member sees only their company''s sections';
   ASSERT (SELECT page FROM public.search_knowledge(pg_temp.id('org'), 'STC 51') LIMIT 1) = 5, 'finds the page';
   ASSERT pg_temp.hits('acoust') = 1, 'half-typed word';
   ASSERT pg_temp.hits('14''') = 1, 'feet mark';
@@ -63,6 +74,8 @@ DO $$ BEGIN
   ASSERT (SELECT count(*) FROM public.search_knowledge(pg_temp.id('other_org'), 'lift')) = 0, 'search stays in the company';
 END $$;
 SELECT pg_temp.refused('member adds', format('INSERT INTO public.knowledge_articles (organization_id, type, title) VALUES (%L, ''sop'', ''x'')', pg_temp.id('org')));
+SELECT pg_temp.refused('member adds a section', format('INSERT INTO public.knowledge_sections (organization_id, name) VALUES (%L, ''x'')', pg_temp.id('org')));
+SELECT pg_temp.refused('member deletes a section', 'DELETE FROM public.knowledge_sections');
 SELECT pg_temp.refused('member edits', 'UPDATE public.knowledge_articles SET title = ''x''');
 SELECT pg_temp.refused('member deletes', 'DELETE FROM public.knowledge_articles');
 SELECT pg_temp.refused('member changes page text', 'UPDATE public.knowledge_pages SET text = ''x''');
@@ -86,6 +99,8 @@ SELECT set_config('role', 'postgres', true);
 INSERT INTO public.proposal_ai_usage (organization_id, call, model, input_tokens, output_tokens, cost_usd) VALUES (pg_temp.id('org'), 'knowledge_transcribe', 'm', 1, 1, 5), (pg_temp.id('org'), 'chat', 'm', 1, 1, 1), (pg_temp.id('org'), NULL, 'm', 1, 1, 1);
 DO $$ BEGIN
   ASSERT (SELECT cost_usd FROM public.proposal_ai_spend_monthly WHERE organization_id = pg_temp.id('org')) = 2, 'Knowledge spending is left out of the draft budget';
+  DELETE FROM public.knowledge_sections WHERE id = pg_temp.id('section');
+  ASSERT (SELECT section_id IS NULL FROM public.knowledge_articles WHERE id = pg_temp.id('night')), 'deleting a section keeps its articles';
   DELETE FROM public.knowledge_articles WHERE id = pg_temp.id('article');
   ASSERT NOT EXISTS (SELECT 1 FROM public.knowledge_pages WHERE organization_id = pg_temp.id('org')), 'deleting an article removes its pages';
 END $$;

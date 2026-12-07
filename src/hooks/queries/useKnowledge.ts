@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useUser } from '@/auth';
 import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
 import { hasAdminPermissions } from '@/utils/permissions';
-import { addFiles, fetchArticle, fetchArticles, fileState, readInto, saveArticle, searchKnowledge, touchFile, type ArticleDraft, type KnowledgeFile } from '@/services/knowledgeService';
+import { addFiles, fetchArticle, fetchArticles, fetchSections, fileState, readInto, saveArticle, searchKnowledge, touchFile, type ArticleDraft, type KnowledgeFile } from '@/services/knowledgeService';
 
 /** The company, and whether this person can edit. `canEdit` is undefined until their role is known. */
 export function useKnowledgeAccess() {
@@ -13,6 +13,9 @@ export function useKnowledgeAccess() {
 
 export const useArticles = (orgId: string | undefined) =>
   useQuery({ queryKey: ['knowledge', orgId, 'list'], queryFn: () => fetchArticles(orgId!), enabled: !!orgId });
+
+export const useSections = (orgId: string | undefined) =>
+  useQuery({ queryKey: ['knowledge', orgId, 'sections'], queryFn: () => fetchSections(orgId!), enabled: !!orgId });
 
 export const useArticle = (orgId: string | undefined, id: string | undefined) =>
   useQuery({

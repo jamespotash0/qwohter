@@ -13,7 +13,7 @@ import { message } from './articleTypes';
 import { TypeFields } from './TypeFields';
 
 // The id is chosen here, so adding again after a failure can't make a second article.
-interface Row { id: number; file: File; bad: boolean; draft: Suggestion | null; error: string | null; articleId: string }
+interface Row { id: number; file: File; bad: boolean; draft: (Suggestion & { sectionId: string | null }) | null; error: string | null; articleId: string }
 
 export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: string; files: File[]; manufacturers: string[]; onClose: () => void }) {
   const [rows, setRows] = useState<Row[]>(() => files.map((file, id) => ({ id, file, bad: !!fileProblem(file), draft: null, error: fileProblem(file), articleId: crypto.randomUUID() })));
@@ -25,7 +25,7 @@ export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: str
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void (async () => { for (const r of rows) if (!r.bad) patch(r.id, { draft: await suggestArticle(orgId, r.file) }); })();
+    void (async () => { for (const r of rows) if (!r.bad) patch(r.id, { draft: { ...await suggestArticle(orgId, r.file), sectionId: null } }); })();
   }, [orgId, rows]);
 
   async function addAll() {
@@ -68,7 +68,7 @@ export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: str
               {r.draft && (
                 <>
                   <Input aria-label="Title" value={r.draft.title} onChange={(e) => patch(r.id, { draft: { ...r.draft!, title: e.target.value }, error: null })} />
-                  <TypeFields value={r.draft} manufacturers={manufacturers} onChange={(v) => patch(r.id, { draft: { ...r.draft!, ...v } })} />
+                  <TypeFields orgId={orgId} value={r.draft} manufacturers={manufacturers} onChange={(v) => patch(r.id, { draft: { ...r.draft!, ...v } })} />
                 </>
               )}
               <InlineError message={r.error} />

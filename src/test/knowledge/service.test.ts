@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
   log: [] as string[], failUpload: '', failInsert: '', pages: new Map<number, string>(), updates: [] as Record<string, unknown>[], failPages: '', gone: false,
-  article: { updated_at: 'v1' } as Record<string, unknown> | null, stored: ['x.pdf'], exists: false, denied: false,
+  article: { updated_at: 'v1' } as Record<string, unknown> | null, stored: ['x.pdf'], exists: false, denied: false, sectionGone: false,
 }));
 vi.mock('@/lib/knowledge/pdf', () => ({ firstPageJpeg: async () => null }));
 vi.mock('@/lib/knowledge/readFile', async (original) => ({ ...(await original<object>()), readPages: vi.fn() }));
@@ -34,6 +34,7 @@ vi.mock('@/integrations/supabase/client', () => {
       }
       if (table === 'knowledge_articles' && verb === 'update') {
         if (db.exists) db.log.push(`update:${filters.id}`);
+        if (db.sectionGone && (values as { section_id: unknown }).section_id) return { data: null, error: { code: '23503', message: 'no section' } };
         return { data: !db.denied && db.article && (!filters.updated_at || filters.updated_at === db.article.updated_at) ? { id: 'a', updated_at: 'v2' } : null, error: null };
       }
       if (table === 'knowledge_articles' && verb === 'delete') return { data: [{ id: 'a' }], error: null };
@@ -64,7 +65,7 @@ const row = (over: Partial<KnowledgeFile> = {}) => ({
   id: 'f', organization_id: 'o', article_id: 'a', filename: 'a.pdf', status: 'reading', error: null, updated_at: '2026-12-07T12:00:00Z', ...over,
 }) as KnowledgeFile;
 
-beforeEach(() => { Object.assign(db, { log: [], failUpload: '', failInsert: '', pages: new Map(), updates: [], failPages: '', gone: false, article: { updated_at: 'v1' }, stored: ['x.pdf'], exists: false, denied: false }); });
+beforeEach(() => { Object.assign(db, { log: [], failUpload: '', failInsert: '', pages: new Map(), updates: [], failPages: '', gone: false, article: { updated_at: 'v1' }, stored: ['x.pdf'], exists: false, denied: false, sectionGone: false }); });
 
 describe('fileState', () => {
   const at = (minutes: number) => Date.parse('2026-12-07T12:00:00Z') + minutes * 60_000;
@@ -173,13 +174,17 @@ describe('saving an article', () => {
     await expect(saveArticle('o', 'a', draft, { opened: 'v1' })).rejects.toThrow(SaveStopped);
   });
   it('knows its own save when only the answer was lost', async () => {
-    db.article = { updated_at: 'v2', type: 'sop', title: 'T', icon: null, manufacturer: null, body: { content: [], type: 'doc' } };
+    db.article = { updated_at: 'v2', type: 'sop', title: 'T', icon: null, manufacturer: null, section_id: null, body: { content: [], type: 'doc' } };
     expect(await saveArticle('o', 'a', { ...draft, title: 'T, more' }, { opened: 'v1', tried: draft })).toBe('v2');
   });
   it('creates an article once, even when the first answer was lost', async () => {
     db.exists = true;
     expect(await saveArticle('o', 'a', draft, { create: true })).toBe('v2');
     expect(db.log).toEqual(['insert:a', 'update:a']);
+  });
+  it('moves to General when its section was deleted meanwhile', async () => {
+    db.sectionGone = true;
+    expect(await saveArticle('o', 'a', { ...draft, type: 'general', sectionId: 'x' }, { opened: 'v1' })).toBe('v2');
   });
   it('tells someone who lost access, instead of blaming a coworker', async () => {
     db.denied = true;

@@ -97,7 +97,8 @@ AI-written proposal documents ([PROPOSAL_ENGINE_PLAN.md](../plans/PROPOSAL_ENGIN
 `organizations.proposal_engine_enabled` (boolean, default false); quote proposals always use it.
 
 ```
-knowledge_articles       (Knowledge help center: type sop | spec | general; manufacturer only on spec)
+knowledge_sections       (the company's own sections; names unique per company)
+knowledge_articles       (Knowledge help center: type sop | spec | general; manufacturer only on spec; section_id only on general)
 ├── icon (an emoji), body (Tiptap JSON), body_text (its plain text, for search), preview (its start, for cards)
 └── knowledge_files      (private bucket knowledge-files; status reading | ready | unsupported | failed; thumb_path, a picture of page 1)
     └── knowledge_pages  (text per page or sheet, with a full-text index)

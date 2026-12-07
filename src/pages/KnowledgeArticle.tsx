@@ -13,7 +13,7 @@ import type { ArticleType } from '@shared/knowledge/read.ts';
 import { InlineError } from '@/components/common/InlineError';
 import { IconPicker, ArticleIcon } from '@/components/features/knowledge/ArticleIcon';
 import { ArticleProperties } from '@/components/features/knowledge/ArticleProperties';
-import { message, TYPES } from '@/components/features/knowledge/articleTypes';
+import { message, typeOf, TYPES } from '@/components/features/knowledge/articleTypes';
 import { Ask, type Question } from '@/components/features/knowledge/Ask';
 import { FileList } from '@/components/features/knowledge/FileList';
 import { FileViewer } from '@/components/features/knowledge/FileViewer';
@@ -23,7 +23,7 @@ import { WriteWithAi } from '@/components/features/knowledge/WriteWithAi';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useArticle, useArticles, useKnowledgeAccess, useKnowledgeWrites } from '@/hooks/queries/useKnowledge';
+import { useArticle, useArticles, useKnowledgeAccess, useKnowledgeWrites, useSections } from '@/hooks/queries/useKnowledge';
 import { createAutosave, type Autosave, type SaveState } from '@/lib/knowledge/autosave';
 import { fromMarkdown, survives, toMarkdown } from '@/lib/knowledge/markdown';
 import { unsaved, type Unsaved } from '@/lib/knowledge/unsaved';
@@ -62,22 +62,25 @@ function Page({ articleId, onBorn }: { articleId: string | undefined; onBorn: (i
     );
   }
   if (!opened || !orgId || canEdit === undefined) return <div className="p-8">{error ? <InlineError message={`Couldn't load this article. ${message(error)}`} /> : <p className={muted}>Loading…</p>}</div>;
-  const type = TYPES.find((t) => t.type === params.get('type'))?.type ?? null;
-  return <Sheet key={opened.n} orgId={orgId} canEdit={canEdit} start={opened.article} live={data ?? null} newType={type} onBorn={onBorn} onReopen={reopen} />;
+  // Where Add was pressed.
+  const section = params.get('section');
+  const type = TYPES.find((t) => t.type === params.get('type'))?.type ?? (section ? 'general' : null);
+  return <Sheet key={opened.n} orgId={orgId} canEdit={canEdit} start={opened.article} live={data ?? null} newType={type} newSection={section} onBorn={onBorn} onReopen={reopen} />;
 }
 
-interface SheetProps { orgId: string; canEdit: boolean; start: Article | null; live: Article | null; newType: ArticleType | null; onBorn: (id: string) => void; onReopen: (a: Article) => void }
+interface SheetProps { orgId: string; canEdit: boolean; start: Article | null; live: Article | null; newType: ArticleType | null; newSection: string | null; onBorn: (id: string) => void; onReopen: (a: Article) => void }
 
-function Sheet({ orgId, canEdit, start, live, newType, onBorn, onReopen }: SheetProps) {
+function Sheet({ orgId, canEdit, start, live, newType, newSection, onBorn, onReopen }: SheetProps) {
   const navigate = useNavigate();
   const frame = useKnowledgeFrame();
   const [params, setParams] = useSearchParams();
   const { attach, refresh } = useKnowledgeWrites(orgId);
   const { data: articles } = useArticles(orgId);
+  const { data: sections } = useSections(orgId);
   const shelf = `${orgId}/${start?.id ?? 'new'}`;
   const [back] = useState(() => unsaved.get(shelf));
   const [draft, setDraft] = useState<ArticleDraft>(() => back?.draft ?? {
-    title: start && start.title !== UNTITLED ? start.title : '', type: start?.type ?? newType ?? 'general', icon: start?.icon ?? null, manufacturer: start?.manufacturer ?? null, body: start?.body ?? null, bodyText: start?.body_text ?? '',
+    title: start && start.title !== UNTITLED ? start.title : '', type: start?.type ?? newType ?? 'general', sectionId: start ? start.section_id : newSection, icon: start?.icon ?? null, manufacturer: start?.manufacturer ?? null, body: start?.body ?? null, bodyText: start?.body_text ?? '',
   });
   const now = useRef(draft);
   // Chosen here, so a first save that has to be repeated can't make two articles.
@@ -128,7 +131,7 @@ function Sheet({ orgId, canEdit, start, live, newType, onBorn, onReopen }: Sheet
   const show = (d: Partial<ArticleDraft>) => { now.current = { ...now.current, ...d }; setDraft(now.current); };
   const set = (d: Partial<ArticleDraft>) => { show(d); if (!undecided.current) auto.current!.change(now.current); };
   const suggestion = (s: { title: string; type: ArticleType; manufacturer?: string | null }): Partial<ArticleDraft> =>
-    ({ ...(mine.current.title ? {} : { title: s.title }), ...(mine.current.type ? {} : { type: s.type, manufacturer: s.manufacturer ?? null }) });
+    ({ ...(mine.current.title ? {} : { title: s.title }), ...(mine.current.type ? {} : { type: s.type, sectionId: null, manufacturer: s.manufacturer ?? null }) });
 
   // Leaving saves the last words. What can't be saved, or is an AI draft nobody decided on, waits for the page to open again.
   useEffect(() => {
@@ -210,8 +213,9 @@ function Sheet({ orgId, canEdit, start, live, newType, onBorn, onReopen }: Sheet
 
   const files = live?.files ?? start?.files ?? [];
   const open = files.find((f) => f.id === params.get('file'));
+  const sectionName = sections?.find((x) => x.id === draft.sectionId)?.name ?? typeOf(draft.type).section;
   const makers = [...new Set((articles ?? []).flatMap((a) => a.manufacturer ?? []))].sort();
-  const startWriting = () => { mine.current.type = mine.current.type || draft.type !== 'general'; setWriting(true); };
+  const startWriting = () => { mine.current.type = mine.current.type || draft.type !== 'general' || !!draft.sectionId; setWriting(true); };
 
   return (
     <div className="min-h-full" onDragOver={(e) => { if (canEdit && e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
@@ -219,6 +223,7 @@ function Sheet({ orgId, canEdit, start, live, newType, onBorn, onReopen }: Sheet
       <div className="sticky top-0 z-20 flex h-12 items-center gap-2 bg-[var(--content-bg)] px-4 text-sm">
         <nav aria-label="Where you are" className="flex min-w-0 flex-1 items-center gap-2 text-[var(--content-muted-text)]">
           <Link to="/knowledge" className="hover:text-[var(--content-header-text)]">Knowledge</Link><span aria-hidden>/</span>
+          <span className="hidden max-w-40 truncate sm:inline">{sectionName}</span><span aria-hidden className="hidden sm:inline">/</span>
           <ArticleIcon icon={draft.icon ?? null} type={draft.type} /><span className="truncate text-[var(--content-header-text)]">{draft.title || UNTITLED}</span>
         </nav>
         {canEdit && (
@@ -262,7 +267,7 @@ function Sheet({ orgId, canEdit, start, live, newType, onBorn, onReopen }: Sheet
             onKeyDown={(e) => { if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'ArrowDown') { e.preventDefault(); editor?.commands.setTextSelection(0); editor?.view.focus(); } }}
             className="mt-2 block w-full resize-none bg-transparent text-4xl font-bold leading-tight tracking-tight text-[var(--content-header-text)] outline-none [field-sizing:content] placeholder:text-[var(--content-muted-text)] placeholder:opacity-50" />
         ) : <h1 className="mt-2 break-words text-4xl font-bold leading-tight tracking-tight text-[var(--content-header-text)]">{draft.title || UNTITLED}</h1>}
-        <ArticleProperties value={draft} updatedAt={live?.updated_at ?? start?.updated_at} canEdit={canEdit} makers={makers} onChange={(v) => { mine.current.type = true; set(v); }} />
+        <ArticleProperties orgId={orgId} sectionName={sectionName} value={{ ...draft, sectionId: draft.sectionId ?? null }} updatedAt={live?.updated_at ?? start?.updated_at} canEdit={canEdit} makers={makers} onChange={(v) => { mine.current.type = true; set(v); }} />
         {state.kind === 'failed' && <InlineError className="mb-4" message={`${/fetch|network|load failed/i.test(state.message) ? "You're offline, or the connection dropped." : `Couldn't save: ${state.message}`} Your changes are still here, and it keeps trying.`} />}
         {state.kind === 'stopped' && <InlineError className="mb-4" message={state.message} />}
         <InlineError message={problem} className="mb-4" />

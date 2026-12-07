@@ -1,16 +1,19 @@
-/** Knowledge: the company's help center. Articles by type, search down to the page, and Proposal Style. */
+/** Knowledge: the company's help center. Articles by section, search down to the page, and Proposal Style. */
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { PenLine, Plus, Search } from 'lucide-react';
+import { MoreHorizontal, PenLine, Plus, Search } from 'lucide-react';
 import { InlineError } from '@/components/common/InlineError';
 import { message, typeLabel, TYPES } from '@/components/features/knowledge/articleTypes';
 import { ArticleIcon } from '@/components/features/knowledge/ArticleIcon';
+import { Ask, type Question } from '@/components/features/knowledge/Ask';
 import { DropFiles } from '@/components/features/knowledge/DropFiles';
+import { SectionDialog } from '@/components/features/knowledge/SectionDialog';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { useArticles, useKnowledgeAccess, useKnowledgeSearch } from '@/hooks/queries/useKnowledge';
-import type { ArticleListItem, SearchHit } from '@/services/knowledgeService';
+import { useArticles, useKnowledgeAccess, useKnowledgeSearch, useKnowledgeWrites, useSections } from '@/hooks/queries/useKnowledge';
+import { deleteSection, type ArticleListItem, type KnowledgeSection, type SearchHit } from '@/services/knowledgeService';
 import { cn } from '@/lib/utils';
 
 const card = 'divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]';
@@ -25,6 +28,19 @@ export default function Knowledge() {
   const [text, setText] = useState(query);
   const [dropped, setDropped] = useState<File[]>([]);
   const [over, setOver] = useState(false);
+  const { data: sections = [] } = useSections(orgId);
+  const { refresh } = useKnowledgeWrites(orgId);
+  const [naming, setNaming] = useState<{ section?: KnowledgeSection } | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const inSection = (id: string) => (articles ?? []).filter((a) => a.section_id === id);
+  function askDelete(s: KnowledgeSection) {
+    const n = inSection(s.id).length;
+    setQuestion({
+      title: `Delete ${s.name}?`, text: n ? `${n} article${n === 1 ? '' : 's'} will move to General. Nothing in ${n === 1 ? 'it' : 'them'} is deleted.` : 'This section is empty.', yes: 'Delete', no: 'Cancel',
+      onYes: () => void deleteSection(s.id).then(refresh, (e) => setProblem(message(e))),
+    });
+  }
   useEffect(() => {
     if (text.trim() === query) return;
     const t = setTimeout(() => setParams(text.trim() ? { q: text.trim() } : {}, { replace: true }), 200);
@@ -36,7 +52,12 @@ export default function Knowledge() {
     <div className="px-4 pb-12 pt-4 md:px-8">
       <div className="mb-6 flex items-center justify-between gap-6">
         <h1 className="text-3xl font-bold tracking-tight text-[var(--content-header-text)]">Knowledge</h1>
-        {canEdit && <Button asChild size="sm"><Link to="/knowledge/new"><Plus />Add Article</Link></Button>}
+        {canEdit && (
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setNaming({})}><Plus className="hidden sm:block" />Add Section</Button>
+            <Button asChild size="sm"><Link to="/knowledge/new"><Plus className="hidden sm:block" />Add Article</Link></Button>
+          </div>
+        )}
       </div>
       <div data-drop className={cn('min-h-[60vh] rounded-lg', over && 'outline-dashed outline-2 outline-offset-8 outline-[var(--brand-coral-ink)]')}
         onDragOver={(e) => { if (canEdit && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }}
@@ -56,14 +77,29 @@ export default function Knowledge() {
                 <p className={cn(muted, 'mt-1')}>{canEdit ? 'Drop manufacturer specs and SOPs here, or add an article.' : 'Owners and admins can add manufacturer specs and SOPs here.'}</p>
               </div>
             )}
-            {TYPES.map((t) => <Section key={t.type} {...t} articles={(articles ?? []).filter((a) => a.type === t.type)} />)}
-            <section aria-labelledby="k-proposals" className="lg:hidden">
-              <h2 id="k-proposals" className="mb-4 text-base font-semibold text-[var(--content-header-text)]">Proposals</h2>
-              <Link to="/knowledge/proposal-style" className="flex items-center gap-2 rounded-lg border border-[var(--line)] p-3 text-sm font-medium"><PenLine className="h-4 w-4 text-[var(--content-muted-text)]" aria-hidden />Proposal Style</Link>
+            <InlineError message={problem} className="mb-8" />
+            {TYPES.map((t) => <Section key={t.type} name={t.section} add={canEdit ? `type=${t.type}` : null} articles={(articles ?? []).filter((a) => a.type === t.type && !a.section_id)} />)}
+            {articles && sections.map((x) => (
+              <Section key={x.id} name={x.name} add={canEdit ? `section=${x.id}` : null} articles={inSection(x.id)} keepEmpty={!!canEdit}
+                menu={canEdit && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Change ${x.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem onSelect={() => setNaming({ section: x })}>Rename</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => askDelete(x)}>Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )} />
+            ))}
+            <section aria-labelledby="k-proposals">
+              <h2 id="k-proposals" className="mb-4 flex min-h-8 items-center text-base font-semibold text-[var(--content-header-text)]">Proposals</h2>
+              <div className={squares}><Square to="/knowledge/proposal-style" title="Proposal Style" icon={<PenLine className="h-4 w-4 shrink-0 text-[var(--content-muted-text)]" aria-hidden />} inside={<span className="flex h-full items-center justify-center"><PenLine className="h-12 w-12 stroke-[1.25] text-[var(--content-muted-text)]" /></span>} /></div>
             </section>
           </>
         )}
       </div>
+      {orgId && naming && <SectionDialog orgId={orgId} {...naming} onClose={() => setNaming(null)} />}
+      <Ask question={question} onClose={() => setQuestion(null)} />
       {orgId && dropped.length > 0 && <DropFiles orgId={orgId} files={dropped} manufacturers={makers} onClose={() => setDropped([])} />}
     </div>
   );
@@ -91,15 +127,20 @@ const Inside = ({ a }: { a: ArticleListItem }) => (!a.thumb && !a.preview.trim()
   ? <img src={a.thumb} alt="" loading="lazy" className="mx-auto mt-3 w-4/5 rounded-t border border-b-0 border-[var(--line)] bg-white" />
   : <span className="mx-auto mt-3 block h-full w-4/5 overflow-hidden whitespace-pre-line rounded-t border border-b-0 border-[var(--line)] bg-[var(--content-bg)] p-3 text-[0.5rem] leading-3 text-[var(--content-header-text)]">{a.preview.trim()}</span>);
 
-function Section({ type, section, articles }: { type: string; section: string; articles: ArticleListItem[] }) {
-  if (!articles.length) return null;
+/** `add`: the new article's starting place, for people who can add. Our own sections only show once they have something. */
+function Section({ name, articles, add, menu, keepEmpty = false }: { name: string; articles: ArticleListItem[]; add: string | null; menu?: ReactNode; keepEmpty?: boolean }) {
+  const id = useId();
+  if (!articles.length && !keepEmpty) return null;
   // Makers together, then by title.
   const sorted = [...articles].sort((a, b) => (a.manufacturer ?? '\uffff').localeCompare(b.manufacturer ?? '\uffff') || a.title.localeCompare(b.title));
   return (
-    <section aria-labelledby={`k-${type}`} className="mb-8">
-      <h2 id={`k-${type}`} className="mb-4 text-base font-semibold text-[var(--content-header-text)]">{section}</h2>
+    <section aria-labelledby={id} className="mb-8">
+      <div className="mb-4 flex min-h-8 items-center gap-1"><h2 id={id} className="text-base font-semibold text-[var(--content-header-text)]">{name}</h2>{menu}</div>
       <div className={squares}>
         {sorted.map((a) => <Square key={a.id} to={`/knowledge/${a.id}`} title={a.title} icon={<ArticleIcon icon={a.icon} type={a.type} />} inside={<Inside a={a} />} {...(a.manufacturer ? { note: a.manufacturer } : {})} />)}
+        {add && (
+          <Link to={`/knowledge/new?${add}`} aria-label={`Add to ${name}`} title={`Add to ${name}`} className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-[var(--line)] text-[var(--content-muted-text)] hover:bg-[var(--sidebar-nav-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Plus className="h-6 w-6" aria-hidden /></Link>
+        )}
       </div>
     </section>
   );
