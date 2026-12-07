@@ -98,8 +98,8 @@ AI-written proposal documents ([PROPOSAL_ENGINE_PLAN.md](../plans/PROPOSAL_ENGIN
 
 ```
 knowledge_articles       (Knowledge help center: type sop | spec | general; manufacturer only on spec)
-├── body (Tiptap JSON), body_text (its plain text, for search)
-└── knowledge_files      (private bucket knowledge-files; status reading | ready | unsupported | failed)
+├── icon (an emoji), body (Tiptap JSON), body_text (its plain text, for search), preview (its start, for cards)
+└── knowledge_files      (private bucket knowledge-files; status reading | ready | unsupported | failed; thumb_path, a picture of page 1)
     └── knowledge_pages  (text per page or sheet, with a full-text index)
     (members read, Owners and Admins write; search_knowledge(org, query) runs under the caller's RLS)
 

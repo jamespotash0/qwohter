@@ -11,6 +11,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runAsk, ASK_MODEL } from '../_shared/ask/run.ts';
+import { knowledgeReader } from '../_shared/knowledge/search.ts';
 import type { AskDeps } from '../_shared/ask/run.ts';
 import { localNow, logFailed, logPrompt, logTurn } from '../_shared/ask/activity.ts';
 import { READ_NAMES } from '../_shared/ask/tools.ts';
@@ -51,6 +52,8 @@ async function currentTotals(db: Client, bids: In[]) {
 // "Late" rule (also stated in the docs): job = target completion date passed and the proposal not complete.
 function readTools(db: Client, org: string, me: string, today: string) {
   const run: Record<string, (i: In) => Promise<unknown>> = {
+    ...knowledgeReader(db, org),
+
     async search_records(i) {
       if (typeof i.query !== 'string' || !i.query.trim()) throw new Error('query is required');
       const p = likePattern(i.query);

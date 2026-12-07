@@ -157,6 +157,8 @@ supabase functions deploy send-quote
 supabase functions deploy download-quote
 supabase functions deploy proposal-setup      # together with send-quote, not before
 supabase functions deploy knowledge-read
+supabase functions deploy knowledge-write
+supabase functions deploy ask                 # searches Knowledge, so after push 5
 supabase functions deploy send-for-signature
 supabase functions deploy submit-signature
 supabase functions deploy get-signing-data
@@ -166,8 +168,8 @@ supabase functions deploy signature-reminders
 
 The new `proposal-setup` stops asking for a signature line in the closing text, because `send-quote` adds one to every document.
 
-`ask`, `bid-chat`, `bid-ingest`, `proposal-setup` and `track-shipment` were last deployed from `eeec4acc`. Of those
-`proposal-setup` and `bid-chat` need it again. Nothing `track-shipment` uses has changed, and the other two use only `costUsd` and types from the
+`ask`, `bid-chat`, `bid-ingest`, `proposal-setup` and `track-shipment` were last deployed from `eeec4acc`. Of those,
+`proposal-setup`, `bid-chat` and `ask` need it again. Nothing `track-shipment` uses has changed, and `bid-ingest` uses only `costUsd` and types from the
 changed `_shared/proposal-engine` files, and `costUsd` is the same. If the branch has moved on, look again:
 
 ```bash

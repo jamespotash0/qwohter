@@ -13,7 +13,7 @@ import { useOrganizationMembers } from '@/hooks/queries/useOrganization';
 import { AI_ACTIVITY_PAGE, fetchAiActivity, type AiActionState, type AiActivityAction, type AiActivityEntry, type AiSurface } from '@/services/aiActivityService';
 import { isAppHref } from '@shared/ask/tools.ts';
 
-const SURFACES: Record<AiSurface, string> = { dashboard: 'Dashboard', proposal: 'Proposal chat', document: 'Document', proposal_style: 'Proposal style' };
+const SURFACES: Record<AiSurface, string> = { dashboard: 'Dashboard', proposal: 'Proposal chat', document: 'Document', proposal_style: 'Proposal style', knowledge: 'Knowledge' };
 const STATES: Record<AiActionState, { text: string; tone: Tone }> = {
   proposed: { text: 'Not confirmed', tone: 'neutral' }, confirmed: { text: 'Confirmed, result unknown', tone: 'warn' },
   done: { text: 'Done', tone: 'success' }, failed: { text: 'Failed', tone: 'danger' }, cancelled: { text: 'Cancelled', tone: 'neutral' },
