@@ -188,7 +188,7 @@ VITE_GOOGLE_CLIENT_ID=...
 
 ### PDF renderer (`/api/render-pdf`)
 
-Server-side only, never `VITE_`. The same secret must also be set as an edge function secret so the callers can send it.
+Server-side only, never `VITE_`. `send-quote` calls it, so the edge functions need the same secret and the address: `PDF_RENDER_URL=https://<app>/api/render-pdf`.
 
 ```bash
 PDF_RENDER_SECRET=<long random string>   # required; the function answers 401 to everything while it is unset

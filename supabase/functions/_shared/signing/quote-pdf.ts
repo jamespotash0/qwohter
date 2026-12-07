@@ -30,7 +30,7 @@ type Lib = any;
 
 /** The one place to sign. None, or a second line that reads like one, means the document is wrong: null. */
 export async function findQuoteBlanks(pdfjs: Lib, pdfBytes: Uint8Array): Promise<QuotePositions | null> {
-  // A copy: pdf.js takes the buffer it is given and leaves it empty.
+  // A copy: outside the edge runtime pdf.js empties the buffer it is given.
   const pdf = await pdfjs.getDocument({ data: pdfBytes.slice(), useSystemFonts: true }).promise;
   const found: (QuotePositions | null)[] = [];
   try {

@@ -252,6 +252,23 @@ getMissingForCompletion(proposal) → string[]
 
 ## E-Signature Flow
 
+Quote proposals (`flow = 'quote'`) and legacy ones share the signing page, the link table and the PDF hash check.
+
+| | Legacy (Google Docs) | Quote |
+|---|---|---|
+| Sent by | `send-for-signature` | `send-quote` (see [EDGE_FUNCTIONS.md](../guides/EDGE_FUNCTIONS.md#send-quote)) |
+| Document | Google Doc export | The saved document (`proposal_renders`), printed by `/api/render-pdf` |
+| Link is for | The proposal | One version, variation, document and total, which can't change |
+| Sending again | Adds a link; older ones keep working | Replaces that customer's link, and every link to an older version |
+| Place to sign | First `Signature: ____` found, else an added page | The one line `printDocument()` writes; the date goes on its own blank |
+| Signing | Separate writes | One database step, after the signed PDF is stored. Refused: no signature row and no file are kept |
+
+**Links that can't be used** (`_shared/signing/status.ts`, both flows): signed, replaced or cancelled (`Revoked`), and expired
+links don't open, record views, sign or get reminders. A quote's link also needs its proposal to be `Submitted`. The page
+shows the reason. An unknown link and a malformed one get the same answer.
+
+The steps below are the legacy flow.
+
 **Location:** `src/services/proposalSigningService.ts`
 
 ```
@@ -325,7 +342,7 @@ Automated email reminders for unsigned proposals:
 - `reminder_count` - number of reminders sent so far
 
 **Processing:** The `signature-reminders` edge function runs hourly via `pg_cron`. It:
-1. Queries tokens with `status = 'pending'` or `'viewed'` where reminders are enabled
+1. Queries tokens with `status = 'Pending'` or `'Viewed'` where reminders are enabled, and skips expired ones and quotes that are no longer `Submitted`
 2. Checks if enough time has elapsed since `last_reminder_sent_at` (or `created_at` for the first reminder)
 3. Skips tokens that have reached `max_reminders`
 4. Sends reminder email via Resend
