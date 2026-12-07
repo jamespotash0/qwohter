@@ -2,6 +2,7 @@
 // the rendered checks at the end look at what the customer would actually see.
 import { lockedBlockErrors } from '../proposal-setup/tools.ts';
 import { LABEL_SLOTS, aloneErrors, headingErrors, rowWordErrors } from './quote-amounts.ts';
+import { headingScope } from './quote-headings.ts';
 import { cssErrors, luminance } from './quote-css.ts';
 import { type El, INLINE, TemplateError, type TplNode, attr, decode, isEl, parseTemplate, renderQuote, visibleText, walk } from './repeat.ts';
 import { BLOCK_REF, SLOT } from './slots.ts';
@@ -36,6 +37,11 @@ const CLAIMS = new RegExp(`\\b(?:${[
   '(?:sub)?totals?', 'deposits?', 'balances?', 'unit\\s+(?:prices?|costs?)', 'per\\s+(?:unit|item|piece|each)',
   '(?:second|minute|hour|day|week|month|year|decade)s?', 'hourly', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'annual(?:ly)?',
 ].join('|')})\\b`, 'giu');
+// Ordinary sentences the word lists above would refuse. Whole phrases only; the words stay refused anywhere else.
+const PLAIN_PHRASES = /\b(?:have\s+a\s+great\s+day|second\s+to\s+none|total\s+satisfaction|for\s+many\s+years|delivering\s+(?:quality|excellence|results|service))\b/giu;
+// Whether install is in scope can change with the labor charge, so only the dealer's trade description may name it.
+const INSTALL_OK = /\b(?:furnish(?:ed)?|supply)\s+and\s+install(?:ed)?\b|\bfurnishing\s+and\s+installing\b|\binstallers?\b/giu;
+const INSTALL = /\binstall\w*|\b(?:materials?|supply)[\s-]+only\b/giu;
 // Above the product table these would read as its headings.
 const ITEM_HEADING = /\b(?:prices?|qty|quantit(?:y|ies)|amounts?|costs?|each)\b/giu;
 
@@ -69,8 +75,10 @@ function proseErrors(nodes: TplNode[], source: string): string[] {
       if (errors.length < 12) errors.push(`${message(m[0])} (near "…${near}…")`);
     }
   };
-  for (const text of new Set([wording(nodes), wording(nodes, '')])) {
+  for (const said of new Set([wording(nodes), wording(nodes, '')])) {
+    const text = said.replace(PLAIN_PHRASES, ' ');
     for (const p of [TYPED_NUMBER, ROMAN]) say(text, p, (w) => `Typed number "${w}". Amounts, durations, percentages and counts are never typed; leave it out.`);
+    say(text.replace(INSTALL_OK, ' '), INSTALL, (w) => `"${w}" may not be in prose: whether installation or labor is in the price is shown by code. Only "furnish and install" or "supply and install" may be written.`);
     say(text, CLAIMS, (w) => `"${w}" may not be in prose: charges, taxes, what is included and time are shown by code or the locked text. Leave the sentence out or reword it.`);
   }
   return errors;
@@ -238,7 +246,8 @@ export function validateQuote(template: string, view: ProposalView, locked: Lock
     if (e instanceof TemplateError) return [e.message];
     throw e;
   }
-  const errors = [...cssErrors(template), ...proseErrors(nodes, template)];
+  const beside = headingScope(nodes);
+  const errors = [...cssErrors(template), ...beside.errors, ...proseErrors(beside.nodes, template)];
   const each: string[] = [];
   walk(nodes, (n, around) => {
     if (isEl(n)) {

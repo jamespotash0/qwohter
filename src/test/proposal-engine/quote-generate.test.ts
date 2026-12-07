@@ -190,16 +190,16 @@ describe('text about something no longer there', () => {
   const withIntro = (words: string) => TEMPLATE.replace('Thank you for the opportunity.', words);
   it.each<[string, string, PricingOp[], SnapLine[]]>([
     ['a replaced maker', 'Hufcor quality throughout.', [markup(30)], [line('c', 'v1', { manufacturer: 'Southfield Door Company' })]],
-    ['a removed charge, even an ordinary one', 'Installation matters.', [markup(30)], [BASE]],
+    ['a removed charge, even an ordinary one', 'Demolition matters.', [markup(30)], [BASE]],
   ])('brings the model back for %s', async (_, words, ops, lines) => {
-    const x = await drafted({ version: version('ver-1', [markup(30), labor]) }, withIntro(words));
+    const x = await drafted({ version: version('ver-1', [markup(30), labor, demo]) }, withIntro(words));
     x.w.version = version('ver-2', ops, lines);
     x.w.replies = [patch(), patch()];
     expect(await x.run(ask())).toMatchObject({ status: 422 });
     x.w.replies = [patch(intro('Quality throughout.'))];
     const res = await x.run(ask());
     expect(res).toMatchObject({ status: 200, source: 'patch' });
-    expect(text(res)).not.toMatch(/Hufcor|Installation/);
+    expect(text(res)).not.toMatch(/Hufcor|Demolition/);
   });
   it('brings the model back when the variation is renamed, even to a longer name', async () => {
     const x = await drafted({}, withIntro('This is our Base bid.'));

@@ -33,6 +33,7 @@ Structure
 <section data-block="pricing"><h2>Pricing</h2><table><tbody><tr data-each="pricing"><td>{{row.label}}</td><td>{{row.amount}}</td></tr></tbody></table></section>
   Code writes every row and its label: each section, Subtotal and Tax when there is tax, and Total. Style them with [data-kind="section"], "subtotal", "tax", "total". It has no words of its own; a heading row, if any, is {{label.description}} and {{label.amount}}. Code aligns the numbers in both tables.
 - Payment: {{terms.summary}} is code's own wording of the deposit, balance, payment terms and how long the proposal stands. Use it at most once, alone in its paragraph: <section data-block="payment" data-if="terms.summary"><h2>Payment</h2><p>{{terms.summary}}</p></section>. Amounts appear nowhere else.
+- Beside amounts, in the pricing block and in the block that holds {{terms.summary}}, the only text you may type is a heading, and only from these. Pricing block: Pricing, Price, Investment, Cost summary, Proposal total, Summary (and the column headings Description, Item, Amount). Payment block: Payment, Payment terms, Terms of payment, Deposit and payment. Case and a trailing colon don't matter. No sentence, note or label there, such as "Price per door" or "Optional items"; put any other prose in a block of its own.
 - Place each locked block once as {{block:<name>}}, directly in a <section> or <div> of its own block, never in a <p>. Never paste or paraphrase its text.
 
 Values
@@ -42,7 +43,7 @@ Values
 Prose
 - Write only what stays true whatever the products, charges and terms turn out to be: thanks, an introduction, an invitation to call.
 - Never type a number, in digits, words or Roman numerals, nor any unit of time (days, weeks, months, years).
-- Never mention tax, freight, shipping, delivery, discounts, fees, deposits, balances, totals, or anything being free, extra, included, excluded or done by others. Never name particular products, makers or charges. "Furnish and install" is fine. If the company rules or samples say such things in prose, leave them out: the tables and locked text cover them.
+- Never mention tax, freight, shipping, delivery, discounts, fees, deposits, balances, totals, or anything being free, extra, included, excluded or done by others. Never name particular products, makers or charges. "Furnish and install" is fine. Say nothing else about installation: only "furnish(ed) and install(ed)", "furnishing and installing", "supply and install" and "installer(s)" are accepted, never "installation", "material only" or "supply only", since whether labor is in the price is shown by code. If the company rules or samples say such things in prose, leave them out: the tables and locked text cover them.
 
 HTML and CSS
 - Tags: style, div, section, header, footer, main, article, p, span, b, strong, i, em, u, br, hr, h1-h6, ul, ol, li, table, thead, tbody, tfoot, tr, td, th, colgroup, col, img, small, sup, sub, blockquote, figure, figcaption. Attributes: class, style, data-block, data-each, data-if, data-band, colspan, align, valign, width, height, and src/alt on img. Double-quote every value, close every element, no comments. Only text and inline tags go in a <p> or heading.

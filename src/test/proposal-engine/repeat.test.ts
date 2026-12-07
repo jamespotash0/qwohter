@@ -240,7 +240,7 @@ describe('claims in prose', () => {
   const say = (words: string) => swap('Thank you for the opportunity.', words);
   it.each([
     'Installation is by others.', 'Prices do not include sales tax.', 'Taxes are extra.', 'Freight to the site.', 'Shipping is on us.', 'Delivery at no charge.', 'A special discount.', 'Installation is free.', 'Everything is included.',
-    'Electrical work is excluded.', 'Painting by owner.', 'A complimentary visit.', 'At no additional cost.', 'Total before tax', 'No deposit needed.', 'The balance is due later.', 'Fees are waived.', 'Done in a few weeks.', 'For many years.', 'A monthly visit.', 'Same-day service.',
+    'Electrical work is excluded.', 'Painting by owner.', 'A complimentary visit.', 'At no additional cost.', 'Total before tax', 'No deposit needed.', 'The balance is due later.', 'Fees are waived.', 'Done in a few weeks.', 'A monthly visit.', 'Same-day service.',
     'Priced per unit.', 'in<b>clu</b>ded', 'TAX-EXEMPT',
   ])('refuses "%s"', (words) => refused(say(words), /prose|number/i));
   it.each(['We will furnish and install the products below.', 'Please feel free to call us.', 'Quality products, freely chosen.', 'We look forward to working with you today.', 'Pricing', 'Taxonomy'])('allows "%s"', (words) => expect(errors(say(words))).toEqual([]));

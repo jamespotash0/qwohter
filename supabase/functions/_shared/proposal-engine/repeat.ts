@@ -122,8 +122,11 @@ const PART = new RegExp(`${BLOCK_REF.source}|${SLOT.source}`, 'g');
 export function renderQuote(template: string, view: ProposalView, locked: Locked): string {
   const write = (nodes: TplNode[], scope: object): string => nodes.map((n) => (isEl(n) ? element(n, scope) : text(n, scope))).join('');
   const base = { ...view, label: LABELS };
+  // Written text goes in as a mark until tidy is done, so tidy only ever edits what the template itself wrote.
+  const kept: string[] = [];
+  const keep = (html: string) => (html ? `\ue000${kept.push(html) - 1}\ue001` : '');
   const text = (t: string, scope: object) => t.replace(PART, (_, block?: string, path?: string) =>
-    (block ? render(locked[block] ?? '', view, {}) : fillSlot(scope, path!, undefined, false)));
+    keep(block ? render(locked[block] ?? '', view, {}) : fillSlot(scope, path!, undefined, false)));
   const tagged = (el: El, scope: object, extra = ''): string => {
     const align = alignment(el);
     const attrs = el.attrs.filter(([a]) => a !== 'data-each' && a !== 'data-if' && !(align && a === 'align'))
@@ -163,7 +166,7 @@ export function renderQuote(template: string, view: ProposalView, locked: Locked
   };
   const nodes = parseTemplate(template);
   const bands = [...new Set(nodes.flatMap((n) => (isEl(n) && attr(n, 'data-band')) || []))];
-  return (bands.length ? bandCss(bands) : '') + write(nodes, base);
+  return ((bands.length ? bandCss(bands) : '') + write(nodes, base)).replace(/\ue000(\d+)\ue001/g, (_, i: string) => kept[Number(i)]!);
 }
 
 const NAMED: Record<string, string> = {
