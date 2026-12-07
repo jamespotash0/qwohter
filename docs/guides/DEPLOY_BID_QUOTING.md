@@ -7,6 +7,10 @@ frontend is live. So the migrations can go to production ahead of the code, and
 the live `main` frontend keeps working. The one migration that drops tables removes the
 retired AI assistant, which `main` doesn't mount or read.
 
+Run everything from a checkout of the branch being shipped, in this order: backup, migrations, renderer on a preview,
+functions, storage, frontend, smoke test, cleanup. The renderer ships with the frontend, and only the new frontend sends quotes, so
+the functions can go first.
+
 Below, `$DB_URL` is the production session-mode connection string (port 5432,
 see [NEW_PROJECT_SETUP.md](NEW_PROJECT_SETUP.md)). The project is linked
 (`supabase link`) or passed with `--db-url`.
@@ -23,20 +27,33 @@ wrong.
 
 ## 2. Push the migrations
 
-Two pushes. **Push 1** is the proposal flow, Knowledge › Proposal Style and change orders.
-**Push 2** is the back office (crews, shipments, receipts, site visits, project
-notes and progress) and goes later, on its own.
+Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Push 4** is what's left.
+
+First check that all of push 3 is there. This must print `7`:
+
+```bash
+psql "$DB_URL" -Atc "select count(distinct proname) from (
+  select proname from pg_proc where pronamespace = 'public'::regnamespace
+    and proname in ('decide_ai_action', 'list_ai_activity', 'proposal_ai_history', 'record_quote_send', 'accept_quote_signature')
+  union all select tgname from pg_trigger where tgname in ('proposal_signing_tokens_rules', 'proposal_signing_tokens_quote_guard')) x"
+```
+
+Then record it, before any `db push` (this changes only the history table), and push:
+
+```bash
+supabase migration repair --status applied 20261206300000 20261206400000
+supabase migration list            # only 20261207100000 is missing on the remote
+supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql
+supabase db push
+```
+
+If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with push 4.
 
 The quoting flow extends the existing `proposals` table (new columns
 `contact_id`, `company_id`, `due_date`, `current_version_id`, `won_variation_id`;
 new-flow rows have `flow = 'quote'`; `proposal_source` stays the legacy lead source). Its child tables are
 `proposal_variations`, `proposal_files`, `proposal_lines`, `proposal_versions` and
 `proposal_messages`; the proposal engine's rendered documents are `proposal_renders`.
-
-```bash
-supabase migration list            # compare local vs remote
-supabase db push --dry-run         # must list exactly the files of the push you're doing
-```
 
 ### Push 1: proposal flow
 
@@ -49,15 +66,7 @@ supabase db push --dry-run         # must list exactly the files of the push you
 7. `20261203300000_proposal_lock_and_apply_guard.sql`
 8. `20261203300001_proposal_lock_side_doors.sql`
 
-To push only these while the push 2 files are in the repo, move them out of `supabase/migrations/` for the push (or
-paste the eight files into the SQL editor in order). The live `main` frontend
-keeps working on push 1. The **new** frontend needs push 2 too (the project pages
-read `project_progress`, `project_activity` and `project_notes`), so the order is:
-
-**push 1 → push 2 → new frontend → cleanup.**
-
-Until push 2, the dashboard assistant's schedule tool answers "Scheduling isn't
-set up yet." Push 1 drops `contacts_emails_not_empty` (contacts may be a name
+Push 1 drops `contacts_emails_not_empty` (contacts may be a name
 only); that's the one removal, and it only loosens.
 
 ### Push 2: back office
@@ -73,26 +82,70 @@ Push 2 is on production (2026-12-06), so files 9 to 11 are frozen: changes need 
 12. `20261206300000_ai_activity.sql` (`ai_prompts`, `ai_actions`, `proposal_messages.reply_to`, `decide_ai_action`, `list_ai_activity`, `proposal_ai_history`)
 13. `20261206400000_send_quote_proposals.sql` (what each signing link and document was made from, `record_quote_send`, `accept_quote_signature`, and triggers that keep quote links pinned, finished once finished, and only cancellable by members; legacy links change as before)
 
+Both were run on production by hand, so they are frozen too.
+
+### Push 4: crew cost
+
+14. `20261207100000_crew_cost_per_person.sql` (`crews.person_cost` and `cost_unit`). It must be in before the new frontend: **Settings › Crew** reads both.
+
 ### What push 2 does
 
 It copies `project_attachments` rows into `attachments` and leaves the old table
 in place, and links shipment, receipt and site-visit lines to `proposal_lines`.
 
-Every file is safe to run twice, and both pushes were applied to a copy of the
+Every file is safe to run twice, and pushes 1 and 2 were applied to a copy of the
 production schema (push 1 alone, then push 2 on top) before release.
 
-## 3. Deploy edge functions
+## 3. Try the PDF renderer on a preview
+
+`/api/render-pdf` is a Vercel function in this branch, so `main` doesn't have it yet. Nobody has run it on Vercel before:
+prove it on a preview first.
+
+1. Make the secret, and keep this terminal open (step 4 uses it again):
+
+   ```bash
+   export PDF_RENDER_SECRET=$(openssl rand -hex 32); echo "$PDF_RENDER_SECRET"
+   ```
+
+2. In Vercel › Settings › Environment Variables add `PDF_RENDER_SECRET` with that value, for **Production and Preview**. A
+   deployment only sees variables that were there when it was built.
+3. Node: nothing to set. `engines` in `package.json` asks for 22.x, which Vercel uses over the project setting.
+   `@sparticuz/chromium` needs it.
+4. Push the branch to GitHub, or redeploy its preview if it has one. The build must pass with the 2 GB and 60 seconds `vercel.json` asks for.
+5. Ask the preview for a PDF:
+
+   ```bash
+   SITE=https://<preview>.vercel.app
+   BYPASS=<bypass secret>
+   curl -sS -o check.pdf -w '%{http_code} %{content_type}\n' "$SITE/api/render-pdf" \
+     -H "x-render-secret: $PDF_RENDER_SECRET" -H 'content-type: application/json' \
+     -H "x-vercel-protection-bypass: $BYPASS" \
+     -d '{"html":"<p>Hello</p>"}'
+   ```
+
+   Expect `200 application/pdf`, and `check.pdf` opens and says Hello. The first call is the slowest, because it unpacks Chrome.
+
+Previews are normally behind Vercel's Deployment Protection. The bypass secret is made under Settings › Deployment Protection ›
+Protection Bypass for Automation. If protection is off, leave that header out.
+
+| Answer | Meaning |
+|---|---|
+| 401, a web page | Deployment Protection: wrong or missing bypass secret |
+| 401 `{"error":"Unauthorized"}` | The renderer's own check: the secret differs, or was added after this deployment was built |
+| 404, 405 or the app's own page | The function isn't in this deployment |
+| 500 or 504 | Chrome didn't start or took too long; the reason is in the function's log. Don't go on |
+
+## 4. Deploy edge functions
+
+`PDF_RENDER_URL` is the production address, with `www`. It starts to work when the frontend ships in step 6.
 
 ```bash
-supabase secrets list | grep ANTHROPIC_API_KEY   # must be set
-supabase functions deploy bid-ingest
-supabase functions deploy bid-chat
-supabase functions deploy ask
-supabase functions deploy proposal-setup
+supabase secrets set PDF_RENDER_URL=https://www.qwohter.com/api/render-pdf PDF_RENDER_SECRET="$PDF_RENDER_SECRET"
+supabase secrets list    # must also have ANTHROPIC_API_KEY, RESEND_API_KEY and APP_URL (https://www.qwohter.com)
+
 supabase functions deploy proposal-engine
-supabase functions deploy track-shipment   # now reads shipments.project_id
-# Sending and signing, after push 3 and with PDF_RENDER_URL and PDF_RENDER_SECRET set (also in Vercel, then redeploy there).
 supabase functions deploy send-quote
+supabase functions deploy proposal-setup      # together with send-quote, not before
 supabase functions deploy send-for-signature
 supabase functions deploy submit-signature
 supabase functions deploy get-signing-data
@@ -100,36 +153,39 @@ supabase functions deploy track-signing-view
 supabase functions deploy signature-reminders
 ```
 
-Push `20261206300000_ai_activity.sql` **before** deploying `ask`, `bid-chat` and
-`proposal-setup`: `bid-chat` writes `proposal_messages.reply_to`, which that file adds.
+The new `proposal-setup` stops asking for a signature line in the closing text, because `send-quote` adds one to every document.
 
-`supabase/config.toml` sets `verify_jwt = false` for the bid, ask and proposal
-functions, because each one checks the user itself. Deploy from the repo so
-that setting goes with them.
+`ask`, `bid-chat`, `bid-ingest`, `proposal-setup` and `track-shipment` were last deployed from `eeec4acc`. Of those only
+`proposal-setup` needs it again. Nothing `track-shipment` uses has changed, and the other three use only `costUsd` and types from the
+changed `_shared/proposal-engine` files, and `costUsd` is the same. If the branch has moved on, look again:
 
-## 4. Storage
+```bash
+git diff --stat eeec4acc -- supabase/functions
+```
 
-Run `supabase/scripts/new-app-storage.sql` **only if** the
-`projects-attachments` bucket or its policies are missing (bid files and job
-paperwork live there). Sending needs `proposal-documents`, which must be private:
+`supabase/config.toml` sets `verify_jwt = false` for these functions, because each one checks the user or the signing link itself.
+Deploy from the repo so that setting goes with them.
+
+## 5. Storage
+
+Bid files and job paperwork live in `projects-attachments`, proposal PDFs in `proposal-documents`.
 
 ```bash
 psql "$DB_URL" -c "select id, public from storage.buckets where id in ('projects-attachments', 'proposal-documents')"
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/scripts/new-app-storage.sql   # only if missing
+psql "$DB_URL" -c "select policyname, cmd, roles, qual from pg_policies where schemaname = 'storage' and tablename = 'objects'
+  and cmd in ('SELECT', 'ALL') and (qual like '%projects-attachments%' or qual like '%proposal-documents%')"
 ```
 
-## 5. Smoke test
+Expect both buckets with `public` = `f`, and for each a select policy for members of the company whose folder it is
+(`projects_attachments_select`, `proposal_documents_select`). Without the second one, **Open Signed PDF** fails. If a bucket or policy is missing:
 
-Sign in, then check:
+```bash
+psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/scripts/new-app-storage.sql
+```
 
-- the proposals list loads (legacy and new);
-- a proposal opens its workspace;
-- a project page loads its stage rail;
-- **Settings › Crew** loads (after push 2).
+The script leaves an existing bucket as it is. If `proposal-documents` is public, make it private in the dashboard.
 
-Upload one small quote to a test proposal and price it once in the chat.
-
-## 6. Ship the frontend, then remove the old tables
+## 6. Ship the frontend
 
 Merge to `main` and let Vercel deploy. Straight away, switch task statuses to
 the new board slugs (the new frontend reads slugs, the old one read words):
@@ -137,6 +193,38 @@ the new board slugs (the new frontend reads slugs, the old one read words):
 ```bash
 psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/cleanup/task_status_slugs.sql
 ```
+
+Then ask production for a PDF, and expect `200 application/pdf` again:
+
+```bash
+curl -sS -o check.pdf -w '%{http_code} %{content_type}\n' https://www.qwohter.com/api/render-pdf \
+  -H "x-render-secret: $PDF_RENDER_SECRET" -H 'content-type: application/json' -d '{"html":"<p>Hello</p>"}'
+```
+
+Until this works, sending fails with "The PDF couldn't be made"; everything else is unaffected.
+
+## 7. Smoke test
+
+Sign in, then check:
+
+- the proposals list loads (legacy and new);
+- a proposal opens its workspace;
+- a project page loads its stage rail;
+- **Settings › Crew** loads and saves a cost per person (push 4).
+
+Upload one small quote to a test proposal and price it once in the chat. Then send and sign for real, with yourself as the customer:
+
+1. Open the Document tab, then send the proposal to your own email address.
+2. Open the link from the email, in a private window. The document shows on the page. Sign it.
+3. The proposal turns Won. In the Sent tab, **Open Signed PDF** shows the signature, the date and the right total.
+4. Both emails arrive, to the customer and to the sender, with the signed PDF attached.
+
+Do it once more with a long quote, 100 lines or more. Hosted functions get 2 seconds of CPU time per request, which the local ones
+don't enforce, and reading and stamping a long PDF uses the most. If it runs out, the dealer sees "We couldn't confirm whether this
+was sent" or the customer "We couldn't confirm that your signature was saved", and the log of `send-quote` or `submit-signature`
+says the CPU limit was reached.
+
+## 8. Remove the old tables
 
 Once the smoke test passes, export what the cleanup drops, then run it:
 
