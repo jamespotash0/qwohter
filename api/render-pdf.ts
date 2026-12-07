@@ -40,9 +40,11 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof html !== 'string') return refuse(400, 'Body must be {"html": string}');
   try {
     const { htmlToPdf } = await import('./_browser.js');
-    return new Response(await htmlToPdf(html), { headers: { 'content-type': 'application/pdf' } });
+    const pdf = await htmlToPdf(html);
+    return new Response(new Uint8Array(pdf), { headers: { 'content-type': 'application/pdf' } });
   } catch (e) {
     if (e instanceof Error && e.name === 'Timeout') return refuse(504, 'Render timed out');
+    if (e instanceof Error && e.name === 'Unrenderable') return refuse(422, e.message);
     console.error('[render-pdf] failed:', e instanceof Error ? e.name : 'error'); // never the html or secret
     return refuse(500, 'Render failed');
   }

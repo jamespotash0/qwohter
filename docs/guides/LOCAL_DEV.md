@@ -150,7 +150,9 @@ curl -H 'x-render-secret: dev' --data-binary '{"html":"<p>Hi</p>"}' localhost:87
 ```
 
 Page CSS, the Content-Security-Policy and `hasSignatureMarker` live in `supabase/functions/_shared/proposal-engine/print.ts`.
-Fonts are embedded (`api/_fonts.ts`), so output is the same on every machine. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the variables.
+Latin text uses an embedded font (`api/_fonts.ts`), so it prints the same on every machine. Other scripts (Chinese, Arabic, Hebrew and so on) fall back to whatever fonts the machine has, so they differ between a Mac and Vercel and may print as boxes there.
+
+The real-Chrome tests (`src/test/api/browser.test.ts`) run when `CHROME_PATH` is set and `puppeteer-core` is installed; otherwise they show as skipped with the reason. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the variables.
 
 ---
 

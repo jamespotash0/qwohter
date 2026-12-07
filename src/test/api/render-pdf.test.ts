@@ -34,3 +34,35 @@ describe('POST /api/render-pdf refusals', () => {
     expect((await call('{"html":5}', { 'x-render-secret': 's3cret' })).status).toBe(400);
   });
 });
+
+describe('POST /api/render-pdf outcomes', () => {
+  const run = async (fail: Error | null) => {
+    vi.resetModules();
+    vi.doMock('../../../api/_browser.ts', () => ({ htmlToPdf: async () => { if (fail) throw fail; return new Uint8Array([37, 80, 68, 70]); } }));
+    const { POST: post } = await import('../../../api/render-pdf.ts');
+    return post(new Request('http://x/api/render-pdf', { method: 'POST', body: '{"html":"<p>secret text</p>"}', headers: { 'x-render-secret': 's3cret' } }));
+  };
+  beforeEach(() => vi.stubEnv('PDF_RENDER_SECRET', 's3cret'));
+  afterEach(() => { vi.unstubAllEnvs(); vi.doUnmock('../../../api/_browser.ts'); });
+
+  it('200 with the PDF bytes', async () => {
+    const r = await run(null);
+    expect([r.status, r.headers.get('content-type')]).toEqual([200, 'application/pdf']);
+    expect(new Uint8Array(await r.arrayBuffer())).toEqual(new Uint8Array([37, 80, 68, 70]));
+  });
+  it('422 with the reason when the document cannot be printed as written', async () => {
+    const e = Object.assign(new Error('A table is too wide for the page.'), { name: 'Unrenderable' });
+    const r = await run(e);
+    expect(r.status).toBe(422);
+    expect(await r.json()).toEqual({ error: 'A table is too wide for the page.' });
+  });
+  it('504 on a timeout, and a bare 500 that leaks neither html nor the secret', async () => {
+    expect((await run(Object.assign(new Error('t'), { name: 'Timeout' }))).status).toBe(504);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const r = await run(new Error('boom <p>secret text</p> s3cret'));
+    expect(r.status).toBe(500);
+    expect(await r.text()).not.toMatch(/secret/);
+    expect(JSON.stringify(spy.mock.calls)).not.toMatch(/secret/);
+    spy.mockRestore();
+  });
+});
