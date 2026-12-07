@@ -86,6 +86,5 @@ export function needsModel(prev: ProposalView | null, next: ProposalView): boole
     || !sameSet(prev.leadTimeOrder, next.leadTimeOrder)
     || !sameSet(Object.keys(prev.misc), Object.keys(next.misc))
     || !sameSet(prev.pricing.sectionOrder, next.pricing.sectionOrder)
-    || !prev.pricing.tax !== !next.pricing.tax
     || stcDiffers(prev) !== stcDiffers(next);
 }

@@ -178,12 +178,12 @@ describe('sections and labels', () => {
     expect(build(clean([A, B]), []).view.pricing.sectionOrder).toEqual(['products']);
   });
 
-  it('has no product section and says "NO" for no product lines', () => {
+  it('has no product section and no count for no product lines', () => {
     const { view } = build(clean([]), [{ type: 'fixed_line', label: 'Setup', sellCents: 1001 }]);
     expect(names(view)).toEqual(['Additional work'.replace('Additional work', 'Setup')]);
     expect(view.pricing.sectionOrder).toHaveLength(1);
     expect(view.pricing.sections.products).toBeUndefined();
-    expect(view.itemCount.words).toBe('NO');
+    expect(view.itemCount.words).toBe('');
   });
 });
 

@@ -106,45 +106,6 @@ describe('validate', () => {
     expect(errorsFor(good.replace('Operable Walls.', 'Operable Walls &#8212; the client&#39;s choice.'))).toEqual([]);
   });
 
-  it.each([
-    ['&#36;&#53;'], ['&#x35;'], ['５'],
-  ])('sees a number written as %s', (n) => expectError(good.replace('{{pricing.total}}', n), /Typed number/));
-
-  it('sees numbers that CSS would print', () => {
-    const css = (rule: string) => good.replace('td { padding: 4px }', rule);
-    expectError(css('p::after { content: "$500" }'), /Typed number/);
-    expectError(css('p::after { c\\6fntent: "\\35 00" }'), /Typed number/);
-    expectError(css('p::after { content: attr(class) }'), /generated text/);
-    expectError(css('p { counter-reset: x 50000 } p::after { content: counter(x) }'), /generated text/);
-    expect(errorsFor(css('ol { counter-reset: n } li::before { counter-increment: n 1; content: "\\2022 " counter(n) }'))).toEqual([]);
-  });
-
-  it('allows only the company logo as an image', () => {
-    for (const src of ['//evil.test/x.png', 'data:image/png;base64,AA', '{{items.p_7.name}}']) {
-      expectError(good.replace('{{company.logo}}', src), /company\.logo/);
-    }
-  });
-
-  it('keeps slots out of CSS, where a manufacturer\'s text could load something', () => {
-    expectError(good.replace('td { padding: 4px }', 'td { color: {{items.p_7.name}} }'), /slot/i);
-    expectError(good.replace('<header data-block="intro">', '<header data-block="intro" style="{{items.p_7.name}}">'), /slot/i);
-  });
-
-  it('rejects disguised external CSS', () => {
-    for (const bad of ['background:u\\72l(//evil)', 'background:u&#114;l(//evil)', 'background:url&lpar;//evil)', "background:image-set('//evil' 1x)"]) {
-      expectError(good.replace('<header data-block="intro">', `<header data-block="intro" style="${bad}">`), /CSS/);
-    }
-    expectError(good.replace('td { padding: 4px }</style>', '@import "//evil";</style >'), /<style>/);
-  });
-
-  it('does not accept locked text hidden in an attribute or a style', () => {
-    expectError(good.replace('{{block:terms}}', '<p class="{{block:terms}}"></p>'), /terms.*exactly once/);
-  });
-
-  it('rejects a tag left open at the end, which the page around it would close', () => {
-    expectError(`${good}<img src="//evil" `, /never closed/);
-  });
-
   it('requires at least one block', () => {
     expectError(good.replace(/ data-block="[^"]+"/g, ''), /no data-block/);
   });

@@ -76,16 +76,23 @@ server's). Every figure comes from the proposal's current `proposal_versions` ro
 `{ renderId, version, html, source, variationId, proposalVersionId, current, lockedChanges?, note? }`; `current` is false
 when a newer price was applied while the document was written, and asking again refills it without AI.
 
-- **History:** one variation's document is refilled or patched from its own latest. A variation with none starts from the
-  proposal's latest of any variation, always through a patch, and the result may not name the other one's products,
-  manufacturer, options or sections (`leftovers.ts`).
-- **No model call** when the proposal is unpriced or locked, nothing changed, or only values changed. Closing text that
-  uses a term the kit hasn't set is refused (409) before any call.
+- **Template language (quote only):** the model designs one product row (`data-each="items"`, `{{item.name}}`…) and one
+  price row (`data-each="pricing"`, `{{row.label}}`, `{{row.amount}}`); code in `repeat.ts` writes every row and label,
+  marking price rows `data-kind="section|subtotal|tax|total"`. `data-if="<path>"` leaves an element out when its value is
+  empty. Blocks `items` and `pricing` always exist. Legacy templates keep one block per item (`validate.ts`).
+- **Checks (quote only):** `quote-validate.ts` refuses markup it can't read exactly, typed numbers in digits or words, and
+  any template whose rendered page doesn't show every product and price row once and in order. `quote-css.ts` allows a
+  short list of CSS (dark text, light backgrounds, no positioning) and drops the rest; attempts to hide text are refused.
+- **When the model runs (quote only):** a first document, an instruction, a kit change the template can't satisfy, or
+  prose that names a product, maker or charge no longer there (`leftovers.ts`). Every price, item, charge or tax change is
+  a refill. The model sees at most 12 products. A variation's first document is patched from the proposal's latest.
+- **Closing text:** an edit keeps every number, slot and signature line in order; otherwise the text stays and `note` says
+  where numbers are set. `lockedChanges` is `[{ name, reason, before, after }]`, the last two as plain text.
+- **Refusals:** unpriced, locked, archived variation, or a term the kit hasn't set, all before any model call. 422 says
+  whether the document was too long, declined or failed checks; 504 means it ran out of time (a request ends within 140 s).
 - **Saved documents** (`view_snapshot`) include the closing text as written and a short logo reference. `renderSaved()` in
-  `slots.ts` turns one back into HTML, with the image from `logoFrom()` in `logo.ts` (PNG, JPEG, WebP or a safe SVG under
-  1 MB, judged by its bytes).
-- **Templates** may show no image but the logo, and no digits, however they are written. Show the HTML through
-  `printDocument()`, whose CSP blocks loading anything.
+  `repeat.ts` turns one back into HTML, with the image from `logoFrom()` in `logo.ts` (PNG, JPEG, WebP or a safe SVG under
+  1 MB, judged by its bytes). Show it through `printDocument()`, whose CSP blocks loading anything.
 
 ### Carrier tracking
 

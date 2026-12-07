@@ -50,6 +50,7 @@ export interface ModelCall {
   system: Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }>;
   messages: Array<{ role: 'user' | 'assistant'; content: string | Array<Record<string, unknown>> }>;
   jsonSchema?: Record<string, unknown>;
+  maxTokens?: number;
 }
 export interface ModelReply { text: string; usage: ModelUsage; stopReason?: string }
 
@@ -71,7 +72,7 @@ export interface LatestRender {
   variationId?: string | null; proposalVersionId?: string | null; locked?: Locked;
 }
 
-export interface Refusal { status: 400 | 403 | 404 | 409 | 422; error: string; details?: string[] }
+export interface Refusal { status: 400 | 403 | 404 | 409 | 422 | 504; error: string; details?: string[] }
 
 /** otherNames: the proposal's other variations.
  *  view.company.logo is the logo's short reference; `logo` is the image, put in only when rendering. */
@@ -88,7 +89,10 @@ export interface EngineDeps {
   /** Read fresh, to tell whether a new price was applied while the model was writing. */
   currentVersionId(proposalId: string): Promise<string | null>;
   monthSpend(orgId: string): Promise<{ usd: number; seats: number }>;
-  callModel(call: ModelCall): Promise<ModelReply>;
+  /** Milliseconds a model call may still take, leaving time to save before the platform ends the request. */
+  timeLeft(): number;
+  /** Gives up after timeoutMs with stopReason 'timeout'. */
+  callModel(call: ModelCall, timeoutMs: number): Promise<ModelReply>;
   saveVersion(v: SavedVersion): Promise<{ id: string } | 'conflict'>;
   recordUsage(u: UsageRow): Promise<void>;
   /** The AI activity log; called only when the user typed an instruction. */
@@ -99,7 +103,7 @@ export interface EngineDeps {
 
 export type EngineResult =
   | { status: 200; renderId: string; version: number; html: string; source: DocSource; model?: string; costUsd: number;
-      lockedChanges?: { name: string; reason: string }[]; note?: string;
+      lockedChanges?: { name: string; reason: string; before: string; after: string }[]; note?: string;
       /** Quote proposals only. current: false when a newer price was applied while this was written. */
       variationId?: string; proposalVersionId?: string; current?: boolean }
   | Refusal;
@@ -115,6 +119,8 @@ export interface Patch {
   note?: string;
 }
 
+export interface PriceRow { kind: 'section' | 'subtotal' | 'tax' | 'total'; label: string; amount: string }
+
 /** Everything a template may show, already formatted. The model references it only by path. */
 export interface ProposalView {
   company: { name: string; logo: string; address: string; phone: string; fax: string; website: string };
@@ -125,7 +131,9 @@ export interface ProposalView {
   itemCount: { words: string };
   /** From the kit's default terms; '' where unset or for wall proposals. */
   terms: { depositPct: string; depositAmount: string; balanceAmount: string; validityDays: string; paymentTerms: string };
-  pricing: { subtotal: string; tax: string; total: string; sections: Record<string, { name: string; total: string }>; sectionOrder: string[] };
+  pricing: { subtotal: string; tax: string; total: string; sections: Record<string, { name: string; total: string }>; sectionOrder: string[];
+    /** Quote views only: the price table as it prints, and 'yes' when products are priced one by one ('' when as one total). */
+    rows?: PriceRow[]; itemPrices?: string };
   leadTimes: Record<string, { name: string; duration: string }>;
   leadTimeOrder: string[];
   misc: Record<string, { label: string; value: string }>;
