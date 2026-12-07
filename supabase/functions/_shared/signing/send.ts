@@ -4,6 +4,7 @@ import { LOCKED } from '../bid/lock.ts';
 import { diffVersions } from '../bid/math.ts';
 import { price } from '../bid/pricing.ts';
 import type { Priced, PricingOp, Snapshot } from '../bid/types.ts';
+import { isEmail } from './email.ts';
 
 export const CHANGED = 'The document changed. Look it over again before sending.';
 export const STALE = 'A newer price was applied. Look the document over again before sending.';
@@ -11,8 +12,6 @@ export const NOT_SENT = "The proposal wasn't sent. Try again.";
 export const SENDS_PER_HOUR = 20;
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-// One plain address: no spaces, lists or "Name <address>" forms.
-const EMAIL = /^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[^\s@<>()",;:\\.]{2,}$/;
 const DEFAULT_DAYS = 30;
 
 const IDS = ['proposalId', 'variationId', 'versionId', 'renderId'] as const;
@@ -28,7 +27,7 @@ export function sendRequest(body: unknown): SendRequest | { error: string } {
   const name = text(c.name), email = text(c.email), company = text(c.company), message = text(b.message);
   if (!name) return { error: "Enter the customer's name." };
   if (name.length > 200 || company.length > 200) return { error: "The customer's name and company can be up to 200 characters." };
-  if (email.length > 254 || !EMAIL.test(email)) return { error: "Enter the customer's email address." };
+  if (!isEmail(email)) return { error: "Enter the customer's email address." };
   if (message.length > 5000) return { error: 'The message can be up to 5000 characters.' };
   const expiresInDays = b.expiresInDays ?? DEFAULT_DAYS;
   if (!Number.isInteger(expiresInDays) || (expiresInDays as number) < 1 || (expiresInDays as number) > 365) return { error: 'The link can stay open for 1 to 365 days.' };
@@ -72,8 +71,10 @@ export function sendIssues(
 
 const DOUBLE_CLICK_MS = 60_000;
 
-/** For a link that already existed: was it emailed moments ago (a double click), or is this a retry that should email it? */
-export function earlierEmail(last: { created_at: string; event_data: { email_sent?: boolean } | null } | null, now: Date): 'sent' | 'send' | 'wait' {
+/** For a link that already existed: was this same message emailed moments ago (a double click), or should it go out now? */
+export function earlierEmail(
+  last: { created_at: string; event_data: { email_sent?: boolean; custom_body?: string | null } | null } | null, message: string | null, now: Date,
+): 'sent' | 'send' | 'wait' {
   if (!last) return 'wait';
-  return last.event_data?.email_sent && now.getTime() - new Date(last.created_at).getTime() < DOUBLE_CLICK_MS ? 'sent' : 'send';
+  return last.event_data?.email_sent && (last.event_data.custom_body ?? null) === message && now.getTime() - new Date(last.created_at).getTime() < DOUBLE_CLICK_MS ? 'sent' : 'send';
 }

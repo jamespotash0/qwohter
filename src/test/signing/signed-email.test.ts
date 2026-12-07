@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ATTACHMENT_BYTES, attachmentFor, pdfName, signedEmails } from '@shared/signing/signed-email.ts';
+import { MAX_ATTACHMENT_BYTES, attachmentFor, creatorEmail, pdfName, signedEmails, signedRecipients } from '@shared/signing/signed-email.ts';
 
 const pdf = Uint8Array.from({ length: 100_003 }, (_, i) => (i * 31) % 256);
-const base = { orgEmail: 'office@example.test', customerEmail: 'jane@example.test', proposalNumber: 'P1003', projectName: 'A & B', signerName: 'Jane <i>H</i>', pdfUrl: 'https://x/signed.pdf?token=1' };
+const base = { dealerEmail: 'office@example.test', customerEmail: 'jane@example.test', proposalNumber: 'P1003', projectName: 'A & B', signerName: 'Jane <i>H</i>', pdfUrl: 'https://x/signed.pdf?token=1' };
 const emails = (over: object = {}) => signedEmails({ ...base, attachment: attachmentFor('P1003', pdf), ...over });
 
 describe('attachmentFor', () => {
@@ -53,7 +53,64 @@ describe('signedEmails', () => {
     }
   });
 
+  it('writes subjects as plain text on one line', () => {
+    const [dealer, customer] = emails({ signerName: "Pat O'Brien\r\nBcc: x@y.co", proposalNumber: 'P&1\n2' });
+    expect(dealer!.subject).toBe("✓ Proposal P&1 2 Signed by Pat O'Brien Bcc: x@y.co");
+    expect(customer!.subject).toBe('Your Signed Proposal - P&1 2');
+  });
+
+  it("sends only the customer's when there is no dealer address", () => {
+    expect(emails({ dealerEmail: null }).map((m) => m.to)).toEqual([['jane@example.test']]);
+  });
+
   it('leaves out a button that would go nowhere', () => {
     for (const m of emails({ pdfUrl: '' })) expect(m.html).not.toContain('href=');
+  });
+});
+
+describe('signedRecipients', () => {
+  const sender = { id: 's', email: 'sam@dealer.test', full_name: 'Sam' }, creator = { id: 'c', email: 'cho@dealer.test', full_name: 'Cho' };
+  const pick = (over: object = {}) => {
+    const r = signedRecipients({ customerEmail: 'jane@example.test', sender, creator, creatorWantsEmail: true, ...over });
+    return [r.dealerEmail, r.creator?.email ?? null];
+  };
+  it('tells the sender, and the creator when that is someone else', () => {
+    expect(pick()).toEqual(['sam@dealer.test', 'cho@dealer.test']);
+    expect(pick({ creator: sender })).toEqual(['sam@dealer.test', null]);
+    expect(pick({ creatorWantsEmail: false })).toEqual(['sam@dealer.test', null]);
+  });
+  it("falls back to the creator, once, whatever their preference for the extra email", () => {
+    for (const s of [null, { ...sender, email: null }, { ...sender, email: ' ' }]) {
+      expect(pick({ sender: s })).toEqual(['cho@dealer.test', null]);
+      expect(pick({ sender: s, creatorWantsEmail: false })).toEqual(['cho@dealer.test', null]);
+    }
+  });
+  it("never uses the customer's address for the dealer", () => {
+    expect(pick({ sender: null, creator: null })).toEqual([null, null]);
+  });
+  it('sends one email per person, whatever the casing', () => {
+    expect(pick({ creator: { ...creator, email: 'SAM@Dealer.test' } })).toEqual(['sam@dealer.test', null]);
+    expect(pick({ customerEmail: 'Sam@dealer.test' })).toEqual([null, 'cho@dealer.test']);
+    expect(pick({ customerEmail: 'CHO@dealer.test' })).toEqual(['sam@dealer.test', null]);
+    expect(pick({ customerEmail: 'Sam@dealer.test', creator: sender })).toEqual([null, null]);
+  });
+});
+
+describe('creatorEmail', () => {
+  const mail = (over: object = {}) => creatorEmail({
+    to: 'cho@dealer.test', name: 'Cho <b>', signerName: "Pat O'Brien\n", signerEmail: 'pat@example.test', proposalNumber: 'P&1', pdfUrl: 'https://x/1', attachment: attachmentFor('P&1', pdf), ...over,
+  });
+  it('greets by name, attaches the PDF and escapes what people typed', () => {
+    const m = mail();
+    expect([m.to, m.subject, m.attachments?.length]).toEqual([['cho@dealer.test'], "Pat O'Brien signed P&1!", 1]);
+    expect(m.html).toContain('Hi Cho &lt;b&gt;,');
+    expect(m.html).toContain('is attached');
+    expect(mail({ name: null }).html).toContain('Hi there,');
+  });
+  it('claims no attachment or link it does not have', () => {
+    const m = mail({ attachment: null, pdfUrl: '' });
+    expect(m).not.toHaveProperty('attachments');
+    expect(m.html).not.toContain('is attached');
+    expect(m.html).not.toContain('View Signed Document');
   });
 });

@@ -12,6 +12,13 @@ export function escapeHtml(text: string): string {
     .replace(/'/g, '&#039;');
 }
 
+// One plain address: no spaces, lists or "Name <address>" forms.
+const EMAIL = /^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[^\s@<>()",;:\\.]{2,}$/;
+export const isEmail = (v: string) => v.length <= 254 && EMAIL.test(v);
+
+/** Subjects are plain text on one line: HTML escapes would show, and a line break could add headers. */
+export const subjectLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
 /**
  * Send signing request email
  */
@@ -49,7 +56,7 @@ export async function sendSigningEmail(params: {
   const fromAddress = `${organizationName} via Qwohter <noreply@qwohter.com>`;
 
   // Use custom subject or default (escape HTML in custom subject)
-  const subject = params.subject?.replace(/\s+/g, ' ').trim() || (customSubject
+  const subject = subjectLine(params.subject ?? '') || (customSubject
     ? escapeHtml(customSubject)
     : `Please sign: ${escapeHtml(proposalNumber)} - ${escapeHtml(projectName)}`);
 

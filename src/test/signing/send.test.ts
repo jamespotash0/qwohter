@@ -85,13 +85,17 @@ describe('sendIssues', () => {
 
 describe('earlierEmail', () => {
   const now = new Date('2026-12-06T12:00:00Z');
-  const row = (secondsAgo: number, email_sent: boolean) => ({ created_at: new Date(now.getTime() - secondsAgo * 1000).toISOString(), event_data: { email_sent } });
+  const row = (secondsAgo: number, email_sent: boolean, custom_body: string | null = null) => ({ created_at: new Date(now.getTime() - secondsAgo * 1000).toISOString(), event_data: { email_sent, custom_body } });
   it('counts a double click as sent, and a retry as a new email', () => {
-    expect(earlierEmail(row(3, true), now)).toBe('sent');
-    expect(earlierEmail(row(3, false), now)).toBe('send');
-    expect(earlierEmail(row(61, true), now)).toBe('send');
+    expect(earlierEmail(row(3, true), null, now)).toBe('sent');
+    expect(earlierEmail(row(3, true, 'Hi'), 'Hi', now)).toBe('sent');
+    expect(earlierEmail(row(3, false), null, now)).toBe('send');
+    expect(earlierEmail(row(61, true), null, now)).toBe('send');
   });
-  it('waits while the first click may still be sending', () => expect(earlierEmail(null, now)).toBe('wait'));
+  it('waits while the first click may still be sending', () => expect(earlierEmail(null, null, now)).toBe('wait'));
+  it('sends a changed message, however soon', () => {
+    for (const [before, after] of [[null, 'Hi'], ['Hi', null], ['Hi', 'Hi there']] as const) expect(earlierEmail(row(3, true, before), after, now)).toBe('send');
+  });
 });
 
 describe('sendSigningEmail', () => {

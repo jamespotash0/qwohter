@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import * as pdfLib from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { findQuoteBlanks, pdfText, prepareQuotePdf, quoteBlanks, signaturePng, signedDate, signQuotePdf } from '@shared/signing/quote-pdf.ts';
+import { findQuoteBlanks, fitName, pdfText, prepareQuotePdf, quoteBlanks, signaturePng, signedDate, signQuotePdf } from '@shared/signing/quote-pdf.ts';
 
 const line = (a = ': ', b = ': ') => `Signature${a}${'_'.repeat(30)} Date${b}${'_'.repeat(12)}`;
 // Measured in a PDF from the renderer: 10pt Open Sans at x 43.5.
@@ -90,11 +90,36 @@ describe('findQuoteBlanks', () => {
   it('finds the line on its own page', async () => {
     expect(await find(['Walls'], ['Terms', line(), 'Name: Jane'])).toMatchObject({ signature: { pageIndex: 1 }, date: { pageIndex: 1 } });
   });
+  it("finds the printed-name rule under the signature, never the closing text's own", async () => {
+    const at = (str: string, y: number, x = 43.5, width = 65.84) => ({ str, width, height: 10, transform: [10, 0, 0, 10, x, y] });
+    const name = async (...items: ReturnType<typeof at>[]) => {
+      const page = { numPages: 1, destroy: async () => {}, getPage: async () => ({ getTextContent: async () => ({ items: [at(line(), 300, 43.5, 263.457), ...items] }) }) };
+      return (await findQuoteBlanks({ getDocument: () => ({ promise: Promise.resolve(page) }) }, new Uint8Array(1)))!.printedName;
+    };
+    const ours = at('Printed name:', 273.75);
+    expect(await name(ours)).toMatchObject({ pageIndex: 0, y: 273.75, width: 180 });
+    expect((await name(ours))!.x).toBeCloseTo(111.9, 0);
+    expect(await name(at('Printed name:', 357), ours)).toMatchObject({ y: 273.75 });
+    for (const items of [[], [at('Printed name:', 357)], [at('Printed name:', 273.75, 200)], [at('Printed name:', 100)], [at('Printed name: Bob', 273.75)], [ours, at('Printed name:', 260)]]) expect(await name(...items)).toBeUndefined();
+  });
   it('refuses none, two, or a second line that only looks like one', async () => {
     expect(await find(['Walls'])).toBeNull();
     expect(await find([line()], [line()])).toBeNull();
     expect(await find(['Signature: ________'], [line()])).toBeNull();
     expect(await find(['Signature: ________'])).toBeNull();
+  });
+});
+
+describe('fitName', () => {
+  it('shrinks a long name to the rule, and gives up rather than cut it or guess letters', async () => {
+    const font = await (await pdfLib.PDFDocument.create()).embedFont(pdfLib.StandardFonts.Helvetica);
+    expect(fitName(font, '  Jane \n Hartwell ', 180)).toEqual({ text: 'Jane Hartwell', size: 10 });
+    expect(fitName(font, 'Zoë Núñez-O’Brien', 180)?.size).toBe(10);
+    const long = fitName(font, 'Maximiliana Alexandrina Featherstonehaugh-Cholmondeley', 180)!;
+    expect(long.size).toBeLessThan(10);
+    expect(long.size).toBeGreaterThanOrEqual(6);
+    expect(font.widthOfTextAtSize(long.text, long.size)).toBeLessThanOrEqual(176);
+    for (const name of ['李 Wei', 'Nguyễn An', 'Łukasz', 'ש', '🙂', 'x'.repeat(200), ' ', 'a\u0007b']) expect(fitName(font, name, 180)).toBeNull();
   });
 });
 
@@ -106,7 +131,11 @@ describe('stamping', () => {
     const b = quoteBlanks(line(), item)!;
     const at = { signature: { pageIndex: 1, ...b.signature }, date: { pageIndex: 1, ...b.date } };
     const unsigned = await prepareQuotePdf(pdfLib, await doc.save(), at);
-    const signed = await signQuotePdf(pdfLib, unsigned, at, (await signaturePng(PNG))!, { name: '李 Łukasz', signedAt: new Date(), timeZone: 'America/New_York', ip: '::1' });
+    const signer = { name: '李 Łukasz', signedAt: new Date(), timeZone: 'America/New_York', ip: '::1' };
+    const signed = await signQuotePdf(pdfLib, unsigned, at, (await signaturePng(PNG))!, signer);
+    // A bad place for the name must not stop the signature.
+    const odd = { ...at, printedName: { pageIndex: 9, x: NaN, y: 0, width: 180, height: 10 } };
+    expect((await signQuotePdf(pdfLib, unsigned, odd, (await signaturePng(PNG))!, { ...signer, name: 'Jane' })).length).toBeGreaterThan(0);
     const streams = (d: pdfLib.PDFDocument) => d.getPages().map((p) => (p.node.Contents() as pdfLib.PDFArray).size?.() ?? 1);
     const [before, after] = [streams(await pdfLib.PDFDocument.load(unsigned)), streams(await pdfLib.PDFDocument.load(signed))];
     expect(after[1]).toBeGreaterThan(before[1]!);

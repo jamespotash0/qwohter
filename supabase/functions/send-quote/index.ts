@@ -23,7 +23,8 @@ import { renderSaved } from '../_shared/proposal-engine/repeat.ts';
 import { sendSigningEmail } from '../_shared/signing/email.ts';
 import { computePdfHash } from '../_shared/signing/pdf.ts';
 import { type QuotePositions, findQuoteBlanks, prepareQuotePdf } from '../_shared/signing/quote-pdf.ts';
-import { CHANGED, NOT_SENT, SENDS_PER_HOUR, STALE, type SendRequest, earlierEmail, sendIssues, sendRefusal, sendRequest, signingOrigin } from '../_shared/signing/send.ts';
+import { CHANGED, NOT_SENT, SENDS_PER_HOUR, STALE, type SendRequest, earlierEmail, sendIssues, sendRequest, signingOrigin } from '../_shared/signing/send.ts';
+import { type Link, recordSend } from '../_shared/signing/settle.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -54,6 +55,9 @@ async function read(what: string, query: PromiseLike<{ data: any; error: { messa
   if (error) throw new Error(`Could not load ${what}: ${error.message}`);
   return data;
 }
+
+const newestRender = (supabase: Client, req: SendRequest, columns: string) => read('the document', supabase.from('proposal_renders').select(columns)
+  .eq('proposal_id', req.proposalId).eq('variation_id', req.variationId).eq('proposal_version_id', req.versionId).order('version', { ascending: false }).limit(1).maybeSingle());
 
 /** Everything the send is checked against, read as the caller. */
 async function check(supabase: Client, req: SendRequest) {
@@ -86,8 +90,7 @@ async function check(supabase: Client, req: SendRequest) {
   const issues = sendIssues(version, snapshotFrom(variations, lines), docs, lines);
   if (issues.length) throw new Refused(409, `Not sent: ${issues.length} to fix first.`, issues);
 
-  const render = await read('the document', of('proposal_renders', 'id, template_html, view_snapshot')
-    .eq('variation_id', req.variationId).eq('proposal_version_id', req.versionId).order('version', { ascending: false }).limit(1).maybeSingle());
+  const render = await newestRender(supabase, req, 'id, template_html, view_snapshot');
   // The second check can only fail if a saved document and its price disagree; such a document must never go out.
   if (render?.id !== req.renderId || render.view_snapshot.pricing.total !== fmtCents(priced.sellCents)) throw new Refused(409, CHANGED);
   return { proposal, org, render, totalCents: priced.sellCents as number };
@@ -144,9 +147,7 @@ async function makePdf(supabase: Client, req: SendRequest, c: Checked): Promise<
   return { bytes: await prepareQuotePdf(pdfLib, printed, positions), positions };
 }
 
-interface Link { token_id: string; access_token: string; is_new: boolean }
-
-async function record(admin: Client, userId: string, req: SendRequest, c: Checked, pdf: Awaited<ReturnType<typeof makePdf>>): Promise<Link> {
+async function record(supabase: Client, admin: Client, userId: string, req: SendRequest, c: Checked, pdf: Awaited<ReturnType<typeof makePdf>>): Promise<Link> {
   const { proposal, totalCents } = c;
   // Unique per request: two clicks in one second must not share, and then delete, one file.
   const number = String(c.render.view_snapshot.proposal.number || 'proposal').replace(/[^a-zA-Z0-9-]/g, '_');
@@ -155,29 +156,33 @@ async function record(admin: Client, userId: string, req: SendRequest, c: Checke
   const { error: uploadError } = await files.upload(path, pdf.bytes, { contentType: 'application/pdf', upsert: false });
   if (uploadError) throw new Error(`Could not save the PDF: ${uploadError.message}`);
 
-  const { data, error } = await admin.rpc('record_quote_send', { p: {
+  const p = {
     proposal_id: proposal.id, version_id: req.versionId, variation_id: req.variationId, render_id: req.renderId, total_cents: totalCents,
     client_email: req.client.email, client_name: req.client.name, client_company: req.client.company,
     pdf_path: path, pdf_hash: await computePdfHash(pdf.bytes), signature_positions: pdf.positions,
     expires_at: new Date(Date.now() + req.expiresInDays * 86_400_000).toISOString(), sent_by: userId,
-  } });
-  let link: Link | undefined = data?.[0];
-  if (!link) {
-    console.error('[send-quote] send not recorded', error?.message);
-    // The answer can be lost after the send was saved. Deleting the PDF then would break a live link.
-    const { data: saved, error: unsure } = await admin.from('proposal_signing_tokens').select('token_id:id, access_token').eq('unsigned_pdf_path', path).maybeSingle();
-    if (unsure) throw new Refused(502, NOT_SENT);
-    if (saved) link = { ...saved, is_new: true } as Link;
-  }
-  if (!link?.is_new) {
-    const { error: removeError } = await files.remove([path]);
-    if (removeError) console.error('[send-quote] unused PDF not deleted', path, removeError.message);
-  }
-  if (!link) {
-    const refused = sendRefusal(error?.message ?? '');
-    throw new Refused(refused.status, refused.error);
-  }
-  return link;
+  };
+  const links = () => admin.from('proposal_signing_tokens');
+  const result = await recordSend({
+    // Printing can take a minute, and someone may have reworded the document meanwhile.
+    isNewest: async () => (await newestRender(supabase, req, 'id'))?.id === req.renderId,
+    record: () => admin.rpc('record_quote_send', { p }),
+    findByPdf: async () => {
+      const { data } = await links().select('token_id:id, access_token').eq('unsigned_pdf_path', path).maybeSingle();
+      return data && { ...data, is_new: true };
+    },
+    details: (id) => read('the earlier link', links().select('name:client_name, company:client_company').eq('id', id).single()),
+    cancel: async (id) => {
+      const { data, error } = await links().update({ status: 'Revoked' }).eq('id', id).in('status', ['Pending', 'Viewed']).select('id');
+      return { cancelled: !!data?.length, error };
+    },
+    dropPdf: async () => {
+      const { error } = await files.remove([path]);
+      if (error) console.error('[send-quote] unused PDF not deleted', path, error.message);
+    },
+  }, req.client);
+  if ('error' in result) throw new Refused(result.status, result.error);
+  return result.link;
 }
 
 /** Emails the link and logs the send. Never throws: the link works whether or not the email went out. */
@@ -187,7 +192,7 @@ async function deliver(admin: Client, userId: string, req: SendRequest, c: Check
     for (let waited = 0; waited <= EMAIL_MS + 2000; waited += 500) {
       const { data } = await admin.from('proposal_signing_activity').select('created_at, event_data')
         .eq('signing_token_id', link.token_id).eq('event_type', 'Sent').order('created_at', { ascending: false }).limit(1).maybeSingle();
-      const earlier = earlierEmail(data, new Date());
+      const earlier = earlierEmail(data, req.message, new Date());
       if (earlier === 'sent') return { emailSent: true, emailError: null };
       if (earlier === 'send') break;
       await new Promise((r) => setTimeout(r, 500));
@@ -247,7 +252,7 @@ serve(async (req: Request) => {
     if (await overLimit(admin, user.id, checked.proposal.organization_id)) {
       return json({ error: `You've sent ${SENDS_PER_HOUR} proposals in the last hour. Try again later.` }, 429);
     }
-    const link = await record(admin, user.id, request, checked, await makePdf(supabase, request, checked));
+    const link = await record(supabase, admin, user.id, request, checked, await makePdf(supabase, request, checked));
     const signingUrl = `${signingOrigin(env('APP_URL'), req.headers.get('origin'))}/sign/${link.access_token}`;
     const email = await deliver(admin, user.id, request, checked, link, signingUrl);
     return json({ tokenId: link.token_id, signingUrl, ...email, resent: !link.is_new });

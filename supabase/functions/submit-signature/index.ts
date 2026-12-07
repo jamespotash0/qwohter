@@ -19,26 +19,13 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
 import { documentNumber, isSigningToken, markExpired, signingBlock } from '../_shared/signing/status.ts';
-import { attachmentFor, signedEmails } from '../_shared/signing/signed-email.ts';
+import { notifySigned } from './notify.ts';
 import { signQuote } from './quote.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-/**
- * Escape HTML special characters to prevent XSS/injection in email templates
- */
-function escapeHtml(text: string | undefined | null): string {
-  if (!text) return '';
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
 
 // ============================================================================
 // Database Field Normalizers
@@ -656,20 +643,6 @@ async function drawSignatureBlock(
   });
 }
 
-/** One failed email must not stop the next, so this reports instead of throwing. */
-async function sendEmail(resendApiKey: string, email: Record<string, unknown>): Promise<void> {
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(email),
-    });
-    if (!res.ok) console.error('[submit-signature] Email refused:', res.status, await res.text());
-  } catch (e) {
-    console.error('[submit-signature] Email sending failed:', e);
-  }
-}
-
 /** Copies the signed PDF to the organization's Drive. Never throws. */
 async function copyToDrive(
   supabase: ReturnType<typeof createClient>,
@@ -722,91 +695,6 @@ async function copyToDrive(
   }
 
   return { url: googleDriveUrl, fileId: googleDriveFileId };
-}
-
-/** Emails the organization, the signer and the proposal's creator. Never throws. */
-async function notifySigned(
-  // deno-lint-ignore no-explicit-any
-  { supabase, resendApiKey, organization, organizationId, proposal, signingToken, signerName, signerEmail }: any,
-  signedPdfUrl: string,
-  signedPdf: Uint8Array
-): Promise<void> {
-  // Send email notifications
-  if (resendApiKey) {
-    let orgEmail = organization.organization_info?.email || signingToken.client_email;
-    if (signingToken.render_id && !organization.organization_info?.email && signingToken.sent_by) {
-      // "Great news, they signed" is for the dealer: a quote's goes to whoever sent it, not to the customer.
-      const { data: sender } = await supabase.from('profiles').select('email').eq('id', signingToken.sent_by).maybeSingle();
-      orgEmail = sender?.email || orgEmail;
-    }
-    let attachment: ReturnType<typeof attachmentFor> = null;
-    try {
-      attachment = attachmentFor(proposal.proposal_number, signedPdf);
-      for (const email of signedEmails({
-        orgEmail, customerEmail: signerEmail, proposalNumber: proposal.proposal_number, projectName: proposal.project_name || '', signerName, pdfUrl: signedPdfUrl, attachment,
-      })) await sendEmail(resendApiKey, email);
-    } catch (emailError) {
-      console.error('[submit-signature] Emails not built:', emailError);
-    }
-
-    // Send notification to proposal creator based on their preferences
-    if (proposal.created_by) {
-      try {
-        // Get creator's notification preferences
-        const { data: prefs } = await supabase
-          .from('notification_preferences')
-          .select('email_enabled, email_on_signature_signed')
-          .eq('user_id', proposal.created_by)
-          .eq('organization_id', organizationId)
-          .single();
-
-        // Default to enabled if no preferences set
-        const shouldSendEmail = !prefs || (prefs.email_enabled !== false && prefs.email_on_signature_signed !== false);
-
-        if (shouldSendEmail) {
-          // Get creator's email from profiles
-          const { data: creatorProfile } = await supabase
-            .from('profiles')
-            .select('email, first_name')
-            .eq('id', proposal.created_by)
-            .single();
-
-          if (creatorProfile?.email && creatorProfile.email !== orgEmail) {
-            // Send immediate notification to creator
-            await sendEmail(resendApiKey, {
-              from: 'Qwohter Notifications <notifications@qwohter.com>',
-              to: [creatorProfile.email],
-              subject: `${signerName} signed ${proposal.proposal_number}!`,
-              html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                  <div style="background: #10b981; color: white; padding: 24px; text-align: center;">
-                    <h1 style="margin: 0; font-size: 20px;">Document Signed!</h1>
-                  </div>
-                  <div style="padding: 24px;">
-                    <p>Hi ${creatorProfile.first_name || 'there'},</p>
-                    <p>Great news! <strong>${escapeHtml(signerName)}</strong> (${escapeHtml(signerEmail)}) has signed your document <strong>${proposal.proposal_number}</strong>.</p>
-                    ${attachment ? '<p>The signed PDF is attached to this email.</p>' : ''}
-                    ${signedPdfUrl ? `<div style="text-align: center; margin: 24px 0;">
-                      <a href="${signedPdfUrl}" style="display: inline-block; background: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600;">View Signed Document</a>
-                    </div>` : ''}
-                  </div>
-                  <div style="background: #f8f9fa; padding: 16px; text-align: center; font-size: 12px; color: #6b7280;">
-                    <p style="margin: 0;">Sent from <a href="https://www.qwohter.com" style="color: #EE6C4D;">Qwohter</a></p>
-                    <p style="margin: 8px 0 0 0;"><a href="https://www.qwohter.com/settings?tab=notifications" style="color: #EE6C4D;">Manage preferences</a></p>
-                  </div>
-                </div>
-              `,
-              ...(attachment && { attachments: [attachment] }),
-            });
-            console.log('[submit-signature] Creator notification sent');
-          }
-        }
-      } catch (notifError) {
-        console.error('[submit-signature] Creator notification failed:', notifError);
-        // Don't fail the request if notification fails
-      }
-    }
-  }
 }
 
 //@ts-ignore
@@ -906,18 +794,6 @@ serve(async (req) => {
 
     const organizationId = proposal.organization_id;
 
-    // Get organization data (optional - for email notifications)
-    let organization = { name: 'Company', organization_info: null as Record<string, unknown> | null };
-    const { data: orgData } = await supabase
-      .from('organizations')
-      .select('id, name, organization_info')
-      .eq('id', organizationId)
-      .single();
-
-    if (orgData) {
-      organization = orgData;
-    }
-
     // Fetch unsigned PDF from storage
     console.log('[submit-signature] Fetching unsigned PDF...');
     const unsignedPdfPath = signingToken.unsigned_pdf_path;
@@ -980,7 +856,10 @@ serve(async (req) => {
       console.log('[submit-signature] PDF integrity verified');
     }
 
-    const followUp = { supabase, resendApiKey, organization, organizationId, proposal, signingToken, signerName, signerEmail };
+    const followUp = {
+      supabase, resendApiKey, organizationId, sentBy: signingToken.sent_by, createdBy: proposal.created_by,
+      proposalNumber: proposal.proposal_number, projectName: proposal.project_name, signerName, signerEmail,
+    };
 
     if (isQuote) {
       const result = await signQuote(supabase, signingToken, pdfBytes, { signatureData, signatureType: normalizeSignatureType(signatureType), signatureFont, signerName, signerEmail, signerCompany, timeZone, ipAddress, userAgent });
@@ -999,7 +878,7 @@ serve(async (req) => {
         const { data: activity } = await supabase.from('proposal_signing_activity').insert({
           organization_id: organizationId, proposal_id: proposal.id, signing_token_id: signingToken.id, event_type: 'Signed', event_data: event, ip_address: ipAddress, user_agent: userAgent,
         }).select('id').single();
-        await notifySigned({ ...followUp, proposal: numbered }, result.url, result.pdf);
+        await notifySigned({ ...followUp, proposalNumber: quoteNumber, pdfUrl: result.url, pdf: result.pdf });
         const drive = await copyToDrive(supabase, organizationId, numbered, result.pdf);
         if (drive.url && activity) {
           await supabase.from('proposal_signing_activity').update({ event_data: { ...event, google_drive_url: drive.url, google_drive_file_id: drive.fileId } }).eq('id', activity.id);
@@ -1189,7 +1068,7 @@ serve(async (req) => {
         user_agent: userAgent,
       });
 
-    await notifySigned(followUp, signedPdfUrl, signedPdfBytes);
+    await notifySigned({ ...followUp, pdfUrl: signedPdfUrl, pdf: signedPdfBytes });
 
     console.log('[submit-signature] Success!');
 

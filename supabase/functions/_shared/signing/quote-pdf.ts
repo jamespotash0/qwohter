@@ -1,8 +1,9 @@
 // The signature line of a quote's PDF: where it is, how it looks before signing, and the signature on it.
-// printDocument writes that line itself, so its text and font are known and only its two blanks are touched.
+// printDocument writes that block itself, so its text and font are known and only its own blanks are touched.
 import type { DetectedPosition } from './pdf.ts';
 
-export interface QuotePositions { signature: DetectedPosition; date: DetectedPosition }
+/** printedName is missing when its rule wasn't found; signing then goes ahead without it. */
+export interface QuotePositions { signature: DetectedPosition; date: DetectedPosition; printedName?: DetectedPosition }
 type Blank = Omit<DetectedPosition, 'pageIndex'>;
 
 const LINE = /^Signature(.{0,40}?)_{30} Date(.{0,40}?)_{12}$/;
@@ -28,6 +29,18 @@ export function quoteBlanks(text: string, item: { x: number; y: number; width: n
 // deno-lint-ignore no-explicit-any
 type Lib = any;
 
+interface Run { str?: string; width: number; height: number; transform: number[] }
+
+/** The rule after "Printed name:" right under our signature line. The closing text can have its own, but only above ours. */
+function printedName(items: Run[], line: Run): Blank | null {
+  const [x, y] = [line.transform[4]!, line.transform[5]!];
+  const labels = items.filter((i) => i.str?.trim() === 'Printed name:' && Math.abs(i.transform[4]! - x) < 1 && y - i.transform[5]! > 10 && y - i.transform[5]! < 60);
+  if (labels.length !== 1) return null;
+  const size = line.height, label = labels[0]!;
+  // The label's space isn't in its measured width; the rule is 18 ems (see signatureBlock in print.ts).
+  return { x: x + label.width + (label.str!.endsWith(' ') ? 0 : EMS[' ']! * size), y: label.transform[5]!, width: 18 * size, height: size };
+}
+
 /** The one place to sign. None, or a second line that reads like one, means the document is wrong: null. */
 export async function findQuoteBlanks(pdfjs: Lib, pdfBytes: Uint8Array): Promise<QuotePositions | null> {
   // A copy: outside the edge runtime pdf.js empties the buffer it is given.
@@ -39,7 +52,8 @@ export async function findQuoteBlanks(pdfjs: Lib, pdfBytes: Uint8Array): Promise
       for (const i of items) {
         if (!i.str?.includes('Signature') || !i.str.includes('____')) continue;
         const b = quoteBlanks(i.str.trim(), { x: i.transform[4], y: i.transform[5], width: i.width, size: i.height });
-        found.push(b && { signature: { pageIndex, ...b.signature }, date: { pageIndex, ...b.date } });
+        const name = b && printedName(items, i);
+        found.push(b && { signature: { pageIndex, ...b.signature }, date: { pageIndex, ...b.date }, ...(name && { printedName: { pageIndex, ...name } }) });
       }
     }
   } finally {
@@ -128,6 +142,16 @@ export function signedDate(at: Date, timeZone: unknown): string {
   try { return read(typeof timeZone === 'string' && timeZone ? timeZone : 'UTC'); } catch { return read('UTC'); }
 }
 
+/** The name at the largest size from 10 down to 6 that fits, or null: a cut or misspelled name is worse on a contract than none. */
+export function fitName(font: Lib, name: string, width: number): { text: string; size: number } | null {
+  const text = name.normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (!text || /\p{C}/u.test(text)) return null;
+  try {
+    for (let size = 10; size >= 6; size -= 0.5) if (font.widthOfTextAtSize(text, size) <= width - 4) return { text, size };
+  } catch { /* the font lacks a letter */ }
+  return null;
+}
+
 export async function signQuotePdf(
   lib: Lib, pdfBytes: Uint8Array, at: QuotePositions, png: Uint8Array, signer: { name: string; signedAt: Date; timeZone: unknown; ip: string },
 ): Promise<Uint8Array> {
@@ -140,6 +164,12 @@ export async function signQuotePdf(
   page.drawText(signedDate(signer.signedAt, signer.timeZone), { x: at.date.x + 2, y: at.date.y + 1, size: 9, font, color: lib.rgb(0, 0, 0) });
   const record = `Signed electronically by ${pdfText(signer.name, 80)} | ${signer.signedAt.toISOString().slice(0, 16).replace('T', ' ')} UTC | ${pdfText(signer.ip, 45)}`;
   page.drawText(record, { x: at.signature.x, y: at.signature.y - 9, size: 5, font, color: lib.rgb(0.45, 0.45, 0.45) });
+  try {
+    const fitted = at.printedName && fitName(font, signer.name, at.printedName.width);
+    if (fitted) doc.getPage(at.printedName!.pageIndex).drawText(fitted.text, { x: at.printedName!.x + 2, y: at.printedName!.y + 2, size: fitted.size, font, color: lib.rgb(0, 0, 0) });
+  } catch (e) {
+    console.error('[signing] name not printed', e);
+  }
   // The drawing pad's image has a white background; Multiply lets the words behind it show through.
   const { width, height } = image.scaleToFit(at.signature.width - 4, 32);
   page.drawImage(image, { x: at.signature.x + 2, y: at.signature.y - 6, width, height, blendMode: lib.BlendMode.Multiply });
