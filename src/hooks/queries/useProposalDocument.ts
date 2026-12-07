@@ -95,12 +95,12 @@ export function useProposalDocument({ proposalId, variationId, orgId, status, pr
     if (!active || !variationId) return;
     const input = { priced, status, styleSaved: style.data, saved: shown, running: !!slot, failed: false, versionId };
     if (!shouldAutoGenerate(input, variationId, autoTried)) return;
-    // The slot may have been taken since this render; wait for it, and mark the quote tried only once a call really starts.
+    // The slot may have been taken since this render; wait for it. Nothing else can take it before `run` below, so tried means started.
     if (slotFor(proposalId)) return;
     const key = `${variationId}:${versionId}`;
     autoTried.add(key);
     qc.setQueryData<Outcome>(docKeys.outcome(proposalId, variationId), {});
-    void run({}).then(r => { if (r === 'busy') autoTried.delete(key); });
+    void run({});
   }, [active, variationId, priced, status, versionId, style.data, shown, slot, qc, proposalId, run]);
 
   return {

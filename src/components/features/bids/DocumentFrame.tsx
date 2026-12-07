@@ -35,10 +35,20 @@ export function DocumentFrame({ html, title, selected, readOnly, onSelect, onBlo
   const live = useRef({ selected, readOnly, onSelect, onEnter });
   live.current = { selected, readOnly, onSelect, onEnter };
 
+  // A hidden tab has no layout (height 0), so this is also redone whenever the pane gets a width. Same value in, same state out: no loop.
+  const measure = () => {
+    const h = frame.current?.contentDocument?.documentElement.offsetHeight ?? 0;
+    if (h > 0) setHeight(Math.max(h, 200));
+  };
+
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const fit = () => el.clientWidth > 0 && setScale(Math.min(1, el.clientWidth / LETTER_PX));
+    const fit = () => {
+      if (el.clientWidth <= 0) return;
+      setScale(Math.min(1, el.clientWidth / LETTER_PX));
+      measure();
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -86,7 +96,7 @@ export function DocumentFrame({ html, title, selected, readOnly, onSelect, onBlo
     doc.addEventListener('click', click);
     doc.addEventListener('keydown', key);
     cleanup.current = () => { doc.removeEventListener('click', click); doc.removeEventListener('keydown', key); };
-    setHeight(Math.max(doc.documentElement.offsetHeight, 200));
+    measure();
     mark();
   }, [onBlocks]);
 
