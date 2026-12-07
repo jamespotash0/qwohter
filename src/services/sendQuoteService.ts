@@ -3,7 +3,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { needsRefresh, type SavedDocument } from '@/components/features/bids/documentState';
 import { EngineError, requestDocument } from '@/services/proposalDocumentService';
-import { NOT_SENT, STALE, type SendRequest } from '@shared/signing/send.ts';
+import { STALE, type SendRequest } from '@shared/signing/send.ts';
+import { MAYBE_SENT } from '@shared/signing/settle.ts';
 import { quoteClosed, signingBlock } from '@shared/signing/status.ts';
 
 export type SendInput = SendRequest;
@@ -12,13 +13,23 @@ export class SendError extends Error {
   constructor(message: string, readonly issues: string[] = []) { super(message); }
 }
 
+// The server's slowest send is about 137 s: two 55 s prints 5 s apart, 12 s for a double click's email, 10 s for its own.
+// Supabase ends a request that hasn't answered after 150 s, so by now no answer is coming.
+export const SEND_TIMEOUT_MS = 160_000;
+
 export async function sendQuote(body: SendInput): Promise<SendResult> {
-  const { data, error } = await supabase.functions.invoke('send-quote', { body });
-  if (!error) return data as SendResult;
-  if (!(error.context instanceof Response)) throw new SendError("We couldn't reach the server. Check your connection and try again.");
-  // Only our function answers with `error`; a gateway's own words mean nothing to a dealer.
-  const answer = (await error.context.json().catch(() => null)) as { error?: string; issues?: string[] } | null;
-  throw new SendError(answer?.error ?? NOT_SENT, answer?.issues);
+  const stop = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Raced as well as aborted: signing in again before the request can hang too, and an aborted request never starts.
+  const late = new Promise<null>(resolve => { timer = setTimeout(() => { stop.abort(); resolve(null); }, SEND_TIMEOUT_MS); });
+  const reply = await Promise.race([supabase.functions.invoke('send-quote', { body, signal: stop.signal }).catch(() => null), late]);
+  clearTimeout(timer);
+  if (reply && !reply.error && reply.data?.signingUrl) return reply.data as SendResult;
+  const res = reply?.error?.context;
+  const answer = (res instanceof Response ? await res.json().catch(() => null) : null) as { error?: unknown; issues?: string[] } | null;
+  // Only our function answers with `error`. Anything else, a gateway's error included, doesn't say whether it went out.
+  if (typeof answer?.error === 'string') throw new SendError(answer.error, answer.issues);
+  throw new SendError(MAYBE_SENT);
 }
 
 /** The document a send would go out with, in the words printed on it. */
@@ -27,6 +38,8 @@ export interface ReadyDocument {
   number: string; total: string; deposit: string | null; validityDays: number | null;
   /** The render the AI wrote this from; the same after a refresh by code. */
   writtenId: string;
+  /** The proposal's customer, as far as the document prints it. */
+  madeOutTo: { name?: string; company?: string };
   note?: string;
 }
 
@@ -48,16 +61,18 @@ export async function prepareDocument(proposalId: string, variationId: string): 
   const reply = needsRefresh(first, false) ? await requestDocument({ proposalId, variationId }) : first;
   if (!reply.current || !reply.proposalVersionId) throw new EngineError(STALE, 409);
   const { data, error } = await supabase.from('proposal_renders')
-    .select('number:view_snapshot->proposal->>number, total:view_snapshot->pricing->>total, depositPct:view_snapshot->terms->>depositPct, deposit:view_snapshot->terms->>depositAmount, validityDays:view_snapshot->terms->>validityDays')
+    .select('number:view_snapshot->proposal->>number, total:view_snapshot->pricing->>total, depositPct:view_snapshot->terms->>depositPct, deposit:view_snapshot->terms->>depositAmount, validityDays:view_snapshot->terms->>validityDays, clientName:view_snapshot->info->>clientName, clientCompany:view_snapshot->info->>clientCompany, locked:view_snapshot->locked, template_html')
     .eq('id', reply.renderId).single();
   if (error) throw new Error(`Could not load the document: ${error.message}`);
-  const d = data as unknown as Record<'number' | 'total' | 'depositPct' | 'deposit' | 'validityDays', string | null>;
+  const d = data as unknown as Record<'number' | 'total' | 'depositPct' | 'deposit' | 'validityDays' | 'clientName' | 'clientCompany', string | null> & { template_html: string; locked: Record<string, string> | null };
+  const text = [d.template_html, ...Object.values(d.locked ?? {})].join(' ');
+  const printed = (slot: 'clientName' | 'clientCompany') => (new RegExp(`\\{\\{\\s*info\\.${slot}\\s*\\}\\}`).test(text) ? d[slot]?.trim() : undefined);
   return {
     saved: reply,
     ready: {
       renderId: reply.renderId, variationId: reply.variationId, versionId: reply.proposalVersionId,
       number: d.number ?? '', total: d.total ?? '', deposit: Number(d.depositPct) > 0 ? `${d.depositPct}% (${d.deposit})` : null, validityDays: Number(d.validityDays) || null,
-      writtenId: await fetchWrittenId(reply.renderId), note: first.note ?? reply.note,
+      madeOutTo: { name: printed('clientName'), company: printed('clientCompany') }, writtenId: await fetchWrittenId(reply.renderId), note: first.note ?? reply.note,
     },
   };
 }
@@ -109,7 +124,7 @@ export async function cancelLink(id: string): Promise<void> {
   // Only an open link: one the customer signed a moment ago must not look cancelled.
   const { data, error } = await supabase.from('proposal_signing_tokens').update({ status: 'Revoked' })
     .eq('id', id).in('status', ['Pending', 'Viewed']).select('id');
-  if (error) throw new Error("The link couldn't be cancelled. Try again.");
+  if (error) throw new Error("We couldn't confirm the link was cancelled. Try again.");
   if (!data.length) throw new Error('This link was already signed, replaced or cancelled.');
 }
 

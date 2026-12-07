@@ -44,7 +44,7 @@ export function useSendDocument(proposalId: string, variationId: string, opened:
       qc.setQueryData(key, saved);
       return ready;
     }),
-    staleTime: Infinity, gcTime: 0, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    staleTime: Infinity, gcTime: 0, ...ONCE, refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   return { data: query.data, error: query.error, isFetching: query.isFetching, refetch: query.refetch, /** The Document tab is still writing. */ waiting: query.isFetching && started !== turn };
 }
@@ -58,13 +58,16 @@ function useRefresh(proposalId: string) {
   };
 }
 
+// Never repeated, and never held back while offline to go out later by itself.
+const ONCE = { retry: false, networkMode: 'always' } as const;
+
 // Refreshed on failure too: a send whose answer got lost may still have gone out.
 export function useSendQuote(proposalId: string) {
   const refresh = useRefresh(proposalId);
-  return useMutation({ mutationFn: sendQuote, retry: false, onSettled: refresh });
+  return useMutation({ mutationFn: sendQuote, ...ONCE, onSettled: refresh });
 }
 
 export function useCancelLink(proposalId: string) {
   const refresh = useRefresh(proposalId);
-  return useMutation({ mutationFn: cancelLink, retry: false, onSettled: refresh });
+  return useMutation({ mutationFn: cancelLink, ...ONCE, onSettled: refresh });
 }

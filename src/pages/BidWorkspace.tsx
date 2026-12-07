@@ -6,7 +6,6 @@ import { ArrowLeft } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { bidKeys, useBid } from '@/hooks/queries/useBids';
-import { useSentLinks } from '@/hooks/queries/useSentLinks';
 import { useRealtimeSubscription } from '@/lib/realtimeSubscriptions';
 import { ChatPanel } from '@/components/features/bids/ChatPanel';
 import { QuotePanel } from '@/components/features/bids/QuotePanel';
@@ -30,23 +29,25 @@ import { diffVersions } from '@shared/bid/math.ts';
 import { snapshotFrom } from '@shared/bid/snapshot.ts';
 import type { LineStatus, Priced, PricingOp, Snapshot } from '@shared/bid/types.ts';
 
+/** One workspace per proposal: going from one to another must not carry a typed customer, draft or issue along. */
 export default function BidWorkspacePage() {
   const { bidId } = useParams();
+  return <Workspace key={bidId} bidId={bidId} />;
+}
+
+function Workspace({ bidId }: { bidId: string | undefined }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: detail, error } = useBid(bidId);
   const data = useMemo(() => detail && lockedDetail(detail), [detail]);
-  const { data: links } = useSentLinks(bidId);
   // A customer's signature turns the proposal Won while it's open here.
   useRealtimeSubscription('proposals', bidKeys.detail(bidId ?? ''), { filter: `id=eq.${bidId}`, events: ['UPDATE'] }, !!bidId);
   useTrackRecent(data ? { href: `/bids/${data.bid.id}`, title: `${data.bid.proposal_number} ${data.bid.project_name ?? ''}`, kind: 'Proposal' } : null);
   // The URL holds the picked variation for links; replace, so Back leaves the proposal instead of undoing a tab.
   const picked = searchParams.get('variation');
   // ?tab=document opens the Document tab, so the Send dialog can send people there.
-  const hasSent = !!links?.length || (!!data && data.bid.status !== 'Draft');
-  const asked = searchParams.get('tab') ?? 'quote';
-  const tab = asked === 'sent' && !hasSent ? 'quote' : asked;
+  const tab = searchParams.get('tab') ?? 'quote';
   const setTab = (t: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('tab', t); return n; }, { replace: true });
   const setPicked = (id: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('variation', id); return n; }, { replace: true });
   // A direct link has no history to go back to.
@@ -111,15 +112,22 @@ export default function BidWorkspacePage() {
       data.documents.map(d => ({ ...d, name: docName(d, data.fileNames), check_result: checkOf(d) })),
       rows.map(l => ({ status: l.status as LineStatus, source_document_id: l.source_document_id }))
     );
-    if (issues.length || blockers.length) {
+    const wanted = variations.find(v => v.id === (again ? again.variation_id : current?.id));
+    const option = options.find(o => o.id === wanted?.id);
+    // Never another variation than the one asked for.
+    if (!issues.length && !option) {
+      issues.push(wanted ? `${[quoteLabel(wanted.id), wanted.name].filter(Boolean).join(' ')} has no price yet. Apply a price in the chat, or pick another quote to send.`
+        : again ? 'The variation in that link is no longer on this proposal. Pick a quote at the top, then send it from there.' : 'This quote is still empty. Pick another quote at the top to send.');
+    }
+    if (issues.length || blockers.length || !option) {
       setSendIssues(issues);
-      toast.error(`Not sent: ${issues.length + blockers.length} to fix first. They're in the chat.`);
+      const [only, ...more] = [...issues, ...blockers];
+      toast.error(more.length ? `Not sent: ${more.length + 1} to fix first. They're in the chat.` : `Not sent. ${only}`);
       return;
     }
     setSendIssues(null);
-    const wanted = again?.variation_id ?? current?.id;
     setSend(s => ({
-      ...s, opened: Date.now(), looking: false, variationId: (options.find(o => o.id === wanted) ?? options[0])!.id,
+      ...s, opened: Date.now(), looking: false, variationId: option.id,
       // Back from Look It Over, the header's button carries on with the same customer and form.
       ...(s.looking && !again ? {} : { from: again?.id ?? '', to: again && { name: again.client_name, email: again.client_email, company: again.client_company } }),
     }));
@@ -180,7 +188,7 @@ export default function BidWorkspacePage() {
                 <TabsList className="shrink-0 px-6">
                   <TabsTrigger value="quote">Quote</TabsTrigger>
                   <TabsTrigger value="document">Document</TabsTrigger>
-                  {hasSent && <TabsTrigger value="sent">Sent</TabsTrigger>}
+                  <TabsTrigger value="sent">Sent</TabsTrigger>
                   <TabsTrigger value="history">History</TabsTrigger>
                 </TabsList>
                 <TabsContent value="quote" className="mt-0 lg:min-h-0 lg:flex-1">
@@ -209,11 +217,9 @@ export default function BidWorkspacePage() {
                     active={tab === 'document' && send.opened === null}
                   />
                 </TabsContent>
-                {hasSent && (
-                  <TabsContent value="sent" className="mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                    <SentLinks proposalId={data.bid.id} status={data.bid.status ?? 'Draft'} versions={data.versions} variations={detail?.variations ?? []} onSendAgain={checkAndSend} />
-                  </TabsContent>
-                )}
+                <TabsContent value="sent" className="mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                  <SentLinks proposalId={data.bid.id} status={data.bid.status ?? 'Draft'} versions={data.versions} variations={detail?.variations ?? []} onSendAgain={checkAndSend} />
+                </TabsContent>
                 <TabsContent value="history" className="mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                   <HistoryPanel bidId={data.bid.id} variations={detail?.variations ?? []} />
                 </TabsContent>

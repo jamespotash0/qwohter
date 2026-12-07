@@ -15,6 +15,7 @@ import { EngineError } from '@/services/proposalDocumentService';
 import { SendError, type SendInput, type SendResult } from '@/services/sendQuoteService';
 import { fmtCents } from '@shared/bid/money.ts';
 import { CHANGED, STALE, sendRequest } from '@shared/signing/send.ts';
+import { MAYBE_SENT } from '@shared/signing/settle.ts';
 import { CopyLink } from './CopyLink';
 import { wasOpened } from './documentOpened';
 import { explainError } from './documentState';
@@ -40,6 +41,10 @@ const FIELDS = ['name', 'email', 'company', 'message', 'days'] as const;
 type Field = typeof FIELDS[number];
 const muted = 'text-sm text-[var(--content-muted-text)]';
 
+// The server may say first that it cancelled the earlier link.
+const documentMoved = (text: string | undefined) => [CHANGED, STALE].some(m => text?.endsWith(m));
+const same = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+
 function explain(e: Error): { text: string; style: boolean } {
   if (/proposal kit/.test(e.message)) return { text: 'Set up your proposal style first. The document is written from it.', style: true };
   if (e instanceof EngineError && e.status && e.status < 500) return explainError(e.status, e.message);
@@ -56,6 +61,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
   const [error, setError] = useState<{ text: string; issues: string[] } | null>(null);
   const [sent, setSent] = useState<{ request: SendInput; result: SendResult; retried: boolean } | null>(null);
   const userId = useUser()?.id ?? '';
+  const sending = useRef(false);
   const form = useRef<HTMLFormElement>(null);
 
   const ready = doc.isFetching || doc.error ? undefined : doc.data;
@@ -64,18 +70,25 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
     name: customer.name ?? '', email: customer.email, company: customer.company ?? '', message: '', days: String(Math.min(ready?.validityDays ?? 30, 365)), ...typed,
   };
   const unread = !!ready && !wasOpened(userId, ready);
-  const mustLook = unread || error?.text === CHANGED || error?.text === STALE;
+  const mustLook = unread || documentMoved(error?.text);
+  const { name: printedName, company: printedCompany } = ready?.madeOutTo ?? {};
+  const otherCustomer = (!!printedName && !same(printedName, values.name)) || (!!printedCompany && !same(printedCompany, values.company));
   const problem = doc.error && !doc.isFetching ? explain(doc.error) : null;
 
   async function run(request: SendInput, retried: boolean) {
+    // Two clicks can land before the pending state renders.
+    if (sending.current) return;
+    sending.current = true;
     setError(null);
     try {
       setSent({ request, result: await send.mutateAsync(request), retried });
     } catch (e) {
-      const text = e instanceof Error ? e.message : "The proposal wasn't sent. Try again.";
+      const text = e instanceof Error ? e.message : MAYBE_SENT;
       setError({ text, issues: e instanceof SendError ? e.issues : [] });
       // Fetch the newer document now, so Look It Over shows the one that would go out.
-      if (!retried && (text === CHANGED || text === STALE)) void doc.refetch();
+      if (documentMoved(text)) void doc.refetch();
+    } finally {
+      sending.current = false;
     }
   }
 
@@ -112,7 +125,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
   );
   const version = versions.find(v => v.id === ready?.versionId)?.number;
   const close = () => { setError(null); onClose(!!sent); };
-  const look = () => { setError(null); onLook(variationId); };
+  const look = () => { setError(null); setSent(null); onLook(variationId); };
 
   return (
     <Dialog open={opened !== null} onOpenChange={open => { if (!open && !send.isPending) close(); }}>
@@ -135,7 +148,9 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
             </div>
             {failure}
             <DialogFooter>
-              {!sent.result.emailSent && (
+              {documentMoved(error?.text) ? (
+                <Button variant="outline" disabled={!ready} onClick={look}>Look It Over</Button>
+              ) : !sent.result.emailSent && (
                 <Button variant="outline" disabled={send.isPending} onClick={() => run(sent.request, true)}>{send.isPending ? 'Sending…' : 'Try Again'}</Button>
               )}
               <Button disabled={send.isPending} onClick={close}>Done</Button>
@@ -165,10 +180,17 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
                 <>
                   <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm tabular-nums">
                     <Fact label={`Proposal ${ready.number}`} value={version ? `Version ${version}` : 'Newest version'} />
+                    {options.length === 1 && <Fact label="Variation" value={options[0]!.name} />}
                     <Fact label="Total" value={ready.total} />
                     {ready.deposit && <Fact label="Deposit" value={ready.deposit} />}
                   </dl>
                   {unread && <p className="text-sm text-[var(--content-header-text)]">The AI wrote this document and you haven't opened it yet. Look it over, then send it.</p>}
+                  {otherCustomer && (
+                    <p className="text-sm text-[var(--content-header-text)]">
+                      The document is made out to {[printedName, printedCompany].filter(Boolean).join(', ')}.
+                      {bid.status === 'Draft' && " If that's wrong, ask the dashboard chat to change this proposal's customer."}
+                    </p>
+                  )}
                   {ready.note && <p className={muted}>{ready.note}</p>}
                 </>
               ) : problem ? (

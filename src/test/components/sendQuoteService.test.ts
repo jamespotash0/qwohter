@@ -1,18 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { invoke, requestDocument, single, maybeSingle, query, calls } = vi.hoisted(() => {
+const { invoke, requestDocument, single, maybeSingle, query, calls, thenable } = vi.hoisted(() => {
+  const thenable: { value?: object } = {};
   const calls: unknown[][] = [];
   const single = vi.fn(), maybeSingle = vi.fn();
   // Every filter is recorded and returns the same query.
-  const query: unknown = new Proxy({}, { get: (_, name: string) => (name === 'single' ? single : name === 'maybeSingle' ? maybeSingle : name === 'then' ? undefined
+  const query: unknown = new Proxy({}, { get: (_, name: string) => (name === 'single' ? single : name === 'maybeSingle' ? maybeSingle : name === 'then' ? thenable.value && ((ok: (v: unknown) => void) => ok(thenable.value))
     : (...args: unknown[]) => { calls.push([name, ...args]); return query; }) });
-  return { invoke: vi.fn(), requestDocument: vi.fn(), single, maybeSingle, query, calls };
+  return { invoke: vi.fn(), requestDocument: vi.fn(), single, maybeSingle, query, calls, thenable };
 });
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke }, from: () => query } }));
 vi.mock('@/services/proposalDocumentService', () => ({
   requestDocument, EngineError: class extends Error { constructor(m: string, readonly status?: number) { super(m); } },
 }));
-import { fetchWrittenId, linkStatus, prepareDocument, sendQuote, type SendInput, type SentLink } from '@/services/sendQuoteService';
+import { cancelLink, fetchWrittenId, SEND_TIMEOUT_MS, linkStatus, prepareDocument, sendQuote, type SendInput, type SentLink } from '@/services/sendQuoteService';
 
 const now = new Date('2026-12-07T12:00:00Z');
 const link = (over: Partial<SentLink> = {}): SentLink => ({
@@ -66,11 +67,50 @@ describe('sendQuote', () => {
     await expect(sendQuote(input)).rejects.toMatchObject({ message: 'Not sent: 1 to fix first.', issues: ['1 line needs review.'] });
   });
 
-  it('never shows gateway or library wording', async () => {
-    invoke.mockResolvedValue(answer(504, { msg: 'upstream timed out' }));
-    await expect(sendQuote(input)).rejects.toThrow("The proposal wasn't sent. Try again.");
-    invoke.mockResolvedValue({ data: null, error: { message: 'Failed to send a request to the Edge Function', context: new TypeError('x') } });
-    await expect(sendQuote(input)).rejects.toThrow(/couldn't reach the server/i);
+  const unsure = /couldn't confirm whether this was sent/;
+  it.each([
+    ['a gateway timeout', answer(504, { msg: 'upstream timed out' })],
+    ['a killed worker', answer(546, { code: 'WORKER_LIMIT', message: 'Worker exceeded limits' })],
+    ['an HTML error page', { data: null, error: { context: new Response('<html>', { status: 502 }) } }],
+    ['a dropped connection', { data: null, error: { context: new TypeError('Failed to fetch') } }],
+    ['an answer cut short', { data: null, error: null }],
+  ])('claims nothing after %s', async (_, reply) => {
+    invoke.mockResolvedValue(reply);
+    await expect(sendQuote(input)).rejects.toThrow(unsure);
+  });
+
+  describe('with no answer at all', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+    it("stops waiting only after the server's slowest send, and drops the request", async () => {
+      invoke.mockReturnValue(new Promise(() => {}));
+      const done = vi.fn();
+      sendQuote(input).catch(done);
+      await vi.advanceTimersByTimeAsync(150_000);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(SEND_TIMEOUT_MS - 150_000);
+      expect(done.mock.calls[0]![0].message).toMatch(unsure);
+      expect(invoke.mock.calls[0]![1].signal.aborted).toBe(true);
+    });
+  });
+});
+
+describe('cancelLink', () => {
+  // The update ends in .select('id'), which is awaited.
+  const result = (value: object) => { thenable.value = value; calls.length = 0; };
+  afterEach(() => { thenable.value = undefined; });
+  it('only touches a link that is still open', async () => {
+    result({ data: [{ id: 'l1' }], error: null });
+    await cancelLink('l1');
+    expect(calls).toEqual([['update', { status: 'Revoked' }], ['eq', 'id', 'l1'], ['in', 'status', ['Pending', 'Viewed']], ['select', 'id']]);
+  });
+  it('says so when the link was signed or replaced first', async () => {
+    result({ data: [], error: null });
+    await expect(cancelLink('l1')).rejects.toThrow(/already signed, replaced or cancelled/);
+  });
+  it('says so when the database refuses', async () => {
+    result({ data: null, error: { message: 'x' } });
+    await expect(cancelLink('l1')).rejects.toThrow(/couldn't confirm the link was cancelled/);
   });
 });
 
@@ -90,6 +130,17 @@ describe('prepareDocument', () => {
     requestDocument.mockResolvedValue(reply);
     single.mockResolvedValue({ data: { id: 'r1', source: 'draft', number: '1001', total: '$10.00', depositPct: '0', deposit: '$0.00', validityDays: '' }, error: null });
     expect((await prepareDocument('p', 'x')).ready).toMatchObject({ deposit: null, validityDays: null });
+  });
+
+  it('names the customer only where the document prints one', async () => {
+    requestDocument.mockResolvedValue(reply);
+    const customer = async (template_html: string, locked = {}) => {
+      single.mockResolvedValue({ data: { id: 'r1', source: 'draft', template_html, locked, clientName: 'Jane', clientCompany: 'Hartwell' }, error: null });
+      return (await prepareDocument('p', 'x')).ready.madeOutTo;
+    };
+    expect(await customer('<p>Hi</p><p data-if="info.clientName">there</p>')).toEqual({});
+    expect(await customer('<p>For {{info.clientCompany}}</p>')).toEqual({ company: 'Hartwell' });
+    expect(await customer('<p>{{block:terms}}</p>', { terms: '<p>{{info.clientName}} agrees</p>' })).toEqual({ name: 'Jane' });
   });
 
   it('asks once more when a newer price landed, then gives up', async () => {

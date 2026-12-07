@@ -19,7 +19,7 @@ import { EngineError } from '@/services/proposalDocumentService';
 import { CHANGED } from '@shared/signing/send.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-const ready: ReadyDocument = { renderId: id(4), variationId: id(2), versionId: id(3), number: '1001', total: '$28,992.60', deposit: '40% ($11,597.04)', validityDays: 45, writtenId: id(6) };
+const ready: ReadyDocument = { renderId: id(4), variationId: id(2), versionId: id(3), number: '1001', total: '$28,992.60', deposit: '40% ($11,597.04)', validityDays: 45, writtenId: id(6), madeOutTo: { company: 'Hartwell Builders' } };
 const bid = { id: id(1), organization_id: id(9), proposal_number: '1001', contact_id: 'c', client_name: 'Jane H', client_company: 'Hartwell Builders' };
 const one = [{ id: id(2), number: '1001', name: 'Base', sellCents: 2899260 }];
 const look = vi.fn(), close = vi.fn();
@@ -102,6 +102,38 @@ describe('SendDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     await screen.findByText('Proposal Sent');
     expect(send.mock.calls[2]).toEqual(send.mock.calls[0]);
+  });
+
+  it('offers Look It Over when trying the email again finds a changed document', async () => {
+    send.mockResolvedValueOnce({ tokenId: 't', signingUrl: url, emailSent: false, emailError: null, resent: false });
+    const { rerender } = render(dialog());
+    fireEvent.click(primary());
+    await screen.findByText('Email Not Sent');
+    send.mockRejectedValueOnce(new SendError(CHANGED));
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    await screen.findByText(CHANGED);
+    expect(screen.getByDisplayValue(url)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try Again' })).toBeNull();
+    expect(state.doc.refetch).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Look It Over' }));
+    expect(look).toHaveBeenCalledWith(id(2));
+    rerender(dialog({ opened: null })); rerender(dialog({ opened: 2 }));
+    expect(primary()).toBeEnabled();
+  });
+
+  it('says who the document is made out to when that differs, and still sends', () => {
+    render(dialog());
+    expect(screen.queryByText(/made out to/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: ' hartwell  builders ' } });
+    expect(screen.queryByText(/made out to/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: 'Other Co' } });
+    expect(screen.getByText(/made out to Hartwell Builders/)).toBeTruthy();
+    expect(primary()).toBeEnabled();
+  });
+
+  it('names the variation even when there is only one', () => {
+    render(dialog());
+    expect(screen.getByText('Base')).toBeTruthy();
   });
 
   it('must be looked over again when the document changed', async () => {
