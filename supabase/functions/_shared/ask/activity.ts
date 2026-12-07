@@ -5,7 +5,7 @@ import type { AskTurn } from './run.ts';
 // deno-lint-ignore no-explicit-any
 type Client = any;
 export type PromptEntry = { org: string; userId: string; prompt: string } &
-  ({ surface: 'dashboard' | 'proposal_style' } | { surface: 'document'; proposalId: string });
+  ({ surface: 'dashboard' | 'proposal_style' | 'knowledge' } | { surface: 'document'; proposalId: string });
 
 /** Returns the entry's id, or null when it could not be written. admin = service-role client; userId = the verified user. */
 export async function logPrompt(admin: Client, e: PromptEntry): Promise<string | null> {

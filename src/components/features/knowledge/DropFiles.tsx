@@ -8,14 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useKnowledgeWrites } from '@/hooks/queries/useKnowledge';
-import { suggestArticle } from '@/services/knowledgeService';
+import { fileProblem, suggestArticle } from '@/services/knowledgeService';
 import { message } from './articleTypes';
 import { TypeFields } from './TypeFields';
 
-interface Row { id: number; file: File; draft: Suggestion | null; error: string | null }
+// articleId: the article was made, but its file still has to upload.
+interface Row { id: number; file: File; bad: boolean; draft: Suggestion | null; error: string | null; articleId: string | null }
 
 export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: string; files: File[]; manufacturers: string[]; onClose: () => void }) {
-  const [rows, setRows] = useState<Row[]>(() => files.map((file, id) => ({ id, file, draft: null, error: null })));
+  const [rows, setRows] = useState<Row[]>(() => files.map((file, id) => ({ id, file, bad: !!fileProblem(file), draft: null, error: fileProblem(file), articleId: null })));
   const [saving, setSaving] = useState(false);
   const { save } = useKnowledgeWrites(orgId);
   const patch = (id: number, p: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...p } : r)));
@@ -24,18 +25,18 @@ export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: str
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void (async () => { for (const r of rows) patch(r.id, { draft: await suggestArticle(orgId, r.file) }); })();
+    void (async () => { for (const r of rows) if (!r.bad) patch(r.id, { draft: await suggestArticle(orgId, r.file) }); })();
   }, [orgId, rows]);
 
   async function addAll() {
     setSaving(true);
     let left = rows.length;
     for (const r of rows) {
+      if (r.bad) continue;
       if (!r.draft?.title.trim()) { patch(r.id, { error: 'Give the article a title.' }); continue; }
       try {
-        const { errors } = await save(null, { ...r.draft, body: null, bodyText: '' }, [r.file]);
-        // The article exists by now, so it leaves the list; its page says what the file needs.
-        if (errors.length) throw new Error(`The article was added, but not its file. ${errors.join(' ')} Open the article to attach it again.`);
+        const { articleId, errors } = await save(r.articleId, { ...r.draft, body: null, bodyText: '' }, [r.file]);
+        if (errors.length) { patch(r.id, { articleId, error: `The article was added, but its file didn't upload. ${errors.join(' ')}` }); continue; }
         setRows((all) => all.filter((x) => x.id !== r.id));
         left--;
       } catch (e) {
@@ -46,7 +47,8 @@ export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: str
     if (!left) onClose();
   }
 
-  const loading = rows.some((r) => !r.draft);
+  const good = rows.filter((r) => !r.bad);
+  const loading = good.some((r) => !r.draft);
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !saving) onClose(); }}>
       {/* Otherwise "Leave out" gets focus first. */}
@@ -59,7 +61,7 @@ export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: str
           {rows.map((r) => (
             <li key={r.id} className="space-y-4 py-4">
               <div className="flex items-center gap-2 text-sm text-[var(--content-muted-text)]">
-                {!r.draft && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
+                {!r.draft && !r.bad && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
                 <span className="min-w-0 flex-1 truncate">{r.file.name}</span>
                 <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Leave out ${r.file.name}`} disabled={saving} onClick={() => (rows.length === 1 ? onClose() : setRows((all) => all.filter((x) => x.id !== r.id)))}><X /></Button>
               </div>
@@ -75,7 +77,7 @@ export function DropFiles({ orgId, files, manufacturers, onClose }: { orgId: str
         </ul>
         <DialogFooter>
           <Button variant="outline" size="sm" disabled={saving} onClick={onClose}>Cancel</Button>
-          <Button size="sm" disabled={saving || loading} onClick={addAll}>{saving ? 'Adding…' : rows.length === 1 ? 'Add Article' : `Add ${rows.length} Articles`}</Button>
+          <Button size="sm" disabled={saving || loading || !good.length} onClick={addAll}>{saving ? 'Adding…' : good.length > 1 ? `Add ${good.length} Articles` : 'Add Article'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

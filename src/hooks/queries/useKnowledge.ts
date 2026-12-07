@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useUser } from '@/auth';
 import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
 import { hasAdminPermissions } from '@/utils/permissions';
-import { addFiles, fetchArticle, fetchArticles, fileState, readInto, saveArticle, searchKnowledge, type ArticleDraft, type KnowledgeFile } from '@/services/knowledgeService';
+import { addFiles, fetchArticle, fetchArticles, fileState, readInto, saveArticle, searchKnowledge, touchFile, type ArticleDraft, type KnowledgeFile } from '@/services/knowledgeService';
 
 /** The company, and whether this person can edit. `canEdit` is undefined until their role is known. */
 export function useKnowledgeAccess() {
@@ -26,9 +26,12 @@ export const useArticle = (orgId: string | undefined, id: string | undefined) =>
 export const useKnowledgeSearch = (orgId: string | undefined, query: string) =>
   useQuery({ queryKey: ['knowledge', orgId, 'search', query], queryFn: () => searchKnowledge(orgId!, query), enabled: !!orgId && !!query, placeholderData: keepPreviousData });
 
+// One file at a time for the whole tab: several large PDFs at once can exhaust it.
+let queue: Promise<void> = Promise.resolve();
 // Closing the tab stops a read, so the browser asks first.
 let reading = 0;
 const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+const BEAT_MS = 2 * 60_000;
 
 export function useKnowledgeWrites(orgId: string | undefined) {
   const qc = useQueryClient();
@@ -37,21 +40,22 @@ export function useKnowledgeWrites(orgId: string | undefined) {
   /** Reads on after the page moves on; the file's row shows how it went. */
   const read = async (row: KnowledgeFile, file: File) => {
     if (!reading++) window.addEventListener('beforeunload', warn);
+    const beat = setInterval(() => void touchFile(row.id), BEAT_MS);
     try {
-      await readInto(row, file);
+      await (queue = queue.then(() => readInto(row, file)));
     } finally {
+      clearInterval(beat);
       if (!--reading) window.removeEventListener('beforeunload', warn);
-      refresh();
+      void refresh();
     }
   };
 
-  const save = async (id: string | null, draft: ArticleDraft, files: File[]) => {
+  const save = async (id: string | null, draft: ArticleDraft, files: File[], opened?: string) => {
     if (!orgId) throw new Error('Your company is still loading. Try again in a moment.');
-    const articleId = await saveArticle(orgId, id, draft);
+    const articleId = await saveArticle(orgId, id, draft, opened);
     const { added, errors } = files.length ? await addFiles(orgId, articleId, files) : { added: [], errors: [] };
-    // One at a time: several large PDFs at once can exhaust the tab.
-    void (async () => { for (const a of added) await read(a.row, a.file); })();
-    refresh();
+    for (const a of added) void read(a.row, a.file);
+    void refresh();
     return { articleId, errors };
   };
 

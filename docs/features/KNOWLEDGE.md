@@ -1,26 +1,33 @@
 # Knowledge
 
-The company's help center: manufacturer specs, SOPs and anything else the team looks up, searchable to the page. `/knowledge` in the main sidebar. Everyone in the company reads; Owners and Admins edit (RLS). The AI chats don't read articles yet; that is parts 2 and 3 of the [design](../superpowers/specs/2026-12-07-knowledge-help-center-design.md).
+The company's help center: manufacturer specs, SOPs and anything else the team looks up, searchable to the page. `/knowledge` in the main sidebar. Everyone in the company reads; Owners and Admins edit (RLS). The dashboard assistant and Write with AI search all of it. Checking quotes against it, and the pricing chat, are parts 2 and 3 of the [design](../superpowers/specs/2026-12-07-knowledge-help-center-design.md).
 
 ## Articles
 
 | Route | Page |
 |---|---|
-| `/knowledge` | Articles by type (SOPs, Manufacturer specs by manufacturer, General), search, and Proposal Style |
+| `/knowledge` | Articles as square cards by type (SOPs, Manufacturer specs, General), search (`?q=`), and Proposal Style |
 | `/knowledge/new`, `/knowledge/:id/edit` | Title, type, text (Tiptap) and files. Nothing changes until Save |
 | `/knowledge/:id` | The article. `?file=<id>&page=<n>` opens a file at a page |
 | `/knowledge/proposal-style` | Proposal Style. `/settings?tab=proposals` redirects here |
 
 **Adding files.** Dropping files on `/knowledge` makes one article per file: the AI suggests the title, type and manufacturer, and a person confirms them before anything is saved. Attaching a file to a new article fills in an empty title the same way. Without the AI, the title is the file name. Files are up to 50 MB, and one that fails to upload doesn't stop the rest.
 
+**Editing.** Save is refused if someone else saved the article after it was opened, and what was typed stays on screen. Leaving with unsaved changes asks first.
+
+**Write with AI** (SOPs and general articles; edge function `knowledge-write`). The dealer says how they work, and the assistant searches Knowledge, puts a draft in the editor beside the chat, and asks about what's missing. Nothing is saved until Save. Code rejects a draft with a number that isn't in the dealer's messages, the article or a Knowledge page the assistant opened; it leaves a blank such as `[cost per day?]` instead. Requests show in AI Activity as Knowledge.
+
+**The assistants' search** (`_shared/knowledge/search.ts`) covers every type of article. When few pages have all the words, it also searches each word alone, so one extra word doesn't hide a rule. Answers link only to pages that were opened.
+
 **Reading.** The browser reads each file into pages (`src/lib/knowledge/readFile.ts`) and saves them to `knowledge_pages`:
 
 - PDF (up to 500 pages), Word `.docx`, Excel (one page per sheet), CSV, text and images. Other types can be attached, but search can't read them.
 - A page without text, such as a scan, goes to the `knowledge-read` function to be transcribed: 1,000 pages per company per calendar month (UTC), counted in `proposal_ai_usage`. Naming a dropped scan also transcribes its first page. These calls don't count towards the spending that moves proposal drafts to a cheaper model.
-- If some scanned pages fail, the rest are still searchable and the file says what's missing, with **Retry**.
+- If some scanned pages fail, the rest are still searchable and the file says what's missing, with **Retry**, which reads only those.
+- Files are read one at a time per browser tab. Each transcribed page is saved as it's read.
 - Closing the tab stops a read, so the browser asks first. A file that hasn't moved for 10 minutes also offers **Retry**.
 
-**Search** (`search_knowledge`) covers titles, manufacturers, article text and file pages. Words match from their beginning, all of them must be in the same title and text or on the same page, and a file gives at most three results.
+**Search** (`search_knowledge`) covers titles, manufacturers, article text, file names and file pages. Words match from their beginning, and punctuation doesn't matter (`14'-6"`, `3/4`). Every word must match, across the article's title, the file's name and one page. A file gives at most three results.
 
 PDFs are drawn with pdf.js, because the site's security policy blocks embedded ones. Word, Excel and text files show the text that was read.
 

@@ -1,6 +1,6 @@
 /** An article's files: open one, see whether it's been read, and try again when it hasn't. */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FileText, Loader2, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useKnowledgeWrites } from '@/hooks/queries/useKnowledge';
@@ -17,6 +17,14 @@ const NOTE: Record<FileState, string | null> = {
 const size = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 export function FileList({ files, canEdit, onOpen }: { files: KnowledgeFile[]; canEdit: boolean; onOpen: (f: KnowledgeFile) => void }) {
+  // A stalled read changes nothing in the database, so look again now and then.
+  const [, look] = useState(0);
+  const reading = files.some((f) => f.status === 'reading');
+  useEffect(() => {
+    if (!reading) return;
+    const t = setInterval(() => look((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, [reading]);
   return (
     <ul className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]">
       {files.map((f) => <Row key={f.id} file={f} canEdit={canEdit} onOpen={() => onOpen(f)} />)}

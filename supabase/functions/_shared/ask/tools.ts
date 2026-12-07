@@ -1,7 +1,8 @@
 // Tool definitions for the dashboard assistant. Read tools run server-side; action tools only propose.
-export interface ToolDef { name: string; description: string; input_schema: { type: 'object'; properties: Record<string, unknown>; required: string[] } }
+import { KNOWLEDGE_TOOLS } from '../knowledge/search.ts';
+import { str, type ToolDef } from './toolDef.ts';
+export { str, type ToolDef };
 
-export const str = (description: string) => ({ type: 'string', description });
 const bool = (description: string) => ({ type: 'boolean', description });
 export const tool = (name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ToolDef =>
   ({ name, description, input_schema: { type: 'object', properties, required } });
@@ -21,6 +22,7 @@ export const READ_TOOLS: ToolDef[] = [
     everyone: bool("The whole team's tasks"), include_done: bool('Also finished tasks'), query: str('Words in the title, or a task number like AC-12'), due_before: str('ISO date'),
   }),
   tool('get_schedule', 'Scheduled work between two dates.', { from: str('ISO date'), to: str('ISO date') }, ['from', 'to']),
+  ...KNOWLEDGE_TOOLS,
 ];
 
 export const ACTION_TOOLS: ToolDef[] = [

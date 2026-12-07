@@ -36,7 +36,9 @@ INSERT INTO public.knowledge_articles (id, organization_id, type, title, manufac
 INSERT INTO public.knowledge_files (id, organization_id, article_id, storage_path, filename, mime, size_bytes)
   VALUES (pg_temp.id('file'), pg_temp.id('org'), pg_temp.id('article'), pg_temp.id('org') || '/a.pdf', 'a.pdf', 'application/pdf', 10);
 INSERT INTO public.knowledge_pages (organization_id, file_id, page, text)
-  SELECT pg_temp.id('org'), pg_temp.id('file'), n, CASE n WHEN 5 THEN 'Acoustical ratings from 42 STC to 51 STC. Walls over 14'' high.' ELSE 'Common warranty text' END FROM generate_series(1, 6) n;
+  SELECT pg_temp.id('org'), pg_temp.id('file'), n, CASE n WHEN 5 THEN 'Acoustical ratings from 42 STC to 51 STC. Operable walls over 14''-6" high. Installation: 3/4" plywood, STC/NRC per ASTM E90-09, lbs/sq.ft.' ELSE 'Common warranty text' END FROM generate_series(1, 6) n;
+INSERT INTO public.knowledge_files (organization_id, article_id, storage_path, filename, mime, size_bytes, status)
+  VALUES (pg_temp.id('org'), pg_temp.id('article'), pg_temp.id('org') || '/d.dwg', 'Pocket_Detail.dwg', 'x', 10, 'unsupported');
 SELECT pg_temp.refused('file on another company''s article', format('INSERT INTO public.knowledge_files (organization_id, article_id, storage_path, filename, mime, size_bytes) VALUES (%L, %L, %L, ''x'', ''x'', 1)', pg_temp.id('org'), pg_temp.id('other_article'), pg_temp.id('org') || '/x'));
 SELECT pg_temp.refused('file path in another company''s folder', format('INSERT INTO public.knowledge_files (organization_id, article_id, storage_path, filename, mime, size_bytes) VALUES (%L, %L, %L, ''x'', ''x'', 1)', pg_temp.id('org'), pg_temp.id('article'), pg_temp.id('other_org') || '/x'));
 SELECT pg_temp.refused('manufacturer on an SOP', format('INSERT INTO public.knowledge_articles (organization_id, type, title, manufacturer) VALUES (%L, ''sop'', ''x'', ''y'')', pg_temp.id('org')));
@@ -48,9 +50,15 @@ DO $$ BEGIN
   ASSERT (SELECT page FROM public.search_knowledge(pg_temp.id('org'), 'STC 51') LIMIT 1) = 5, 'finds the page';
   ASSERT pg_temp.hits('acoust') = 1, 'half-typed word';
   ASSERT pg_temp.hits('14''') = 1, 'feet mark';
-  ASSERT pg_temp.hits('KWIK-WALL') = 1, 'hyphenated name';
+  ASSERT (SELECT file_id IS NULL FROM public.search_knowledge(pg_temp.id('org'), 'KWIK-WALL') LIMIT 1), 'hyphenated name, the article first';
   ASSERT pg_temp.hits('2030 hinged') = 1, 'title and text together';
   ASSERT pg_temp.hits('warranty') = 3, 'at most three pages per file';
+  ASSERT (SELECT bool_and(pg_temp.hits(q) > 0) FROM unnest(ARRAY['acoustica', 'acoustical', 'operab', 'installati', 'installing', '14''-6"', '3/4', 'NRC', 'E90-09', 'sq ft', 'walls over the']) q),
+    'found as typed: ' || (SELECT string_agg(q, ', ') FROM unnest(ARRAY['acoustica', 'acoustical', 'operab', 'installati', 'installing', '14''-6"', '3/4', 'NRC', 'E90-09', 'sq ft', 'walls over the']) q WHERE pg_temp.hits(q) = 0);
+  ASSERT (SELECT page FROM public.search_knowledge(pg_temp.id('org'), '2030 STC 51') LIMIT 1) = 5, 'title and page together';
+  ASSERT (SELECT page FROM public.search_knowledge(pg_temp.id('org'), 'kwik-wall STC') LIMIT 1) = 5, 'manufacturer and page together';
+  ASSERT (SELECT filename FROM public.search_knowledge(pg_temp.id('org'), 'pocket detail') LIMIT 1) = 'Pocket_Detail.dwg', 'a file nobody can read, by name';
+  ASSERT pg_temp.hits('2030 zebra') = 0, 'every word counts';
   ASSERT pg_temp.hits('') = 0 AND pg_temp.hits('  & | ! '':* ( ') = 0 AND pg_temp.hits('the') = 0, 'nothing to search for';
   ASSERT (SELECT count(*) FROM public.search_knowledge(pg_temp.id('other_org'), 'lift')) = 0, 'search stays in the company';
 END $$;

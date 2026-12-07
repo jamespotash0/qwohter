@@ -12,10 +12,12 @@ import { message } from './articleTypes';
 
 const muted = 'p-6 text-sm text-[var(--content-muted-text)]';
 
-export function FileViewer({ file, page, onPage, onClose }: { file: KnowledgeFile; page: number; onPage: (n: number) => void; onClose: () => void }) {
+export function FileViewer({ file, page: asked, onPage, onClose }: { file: KnowledgeFile; page: number; onPage: (n: number) => void; onClose: () => void }) {
   const [blob, setBlob] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [count, setCount] = useState(0);
+  // A link can name a page the file doesn't have.
+  const page = count ? Math.min(asked, count) : asked;
   useEffect(() => {
     let gone = false;
     downloadFile(file).then((b) => { if (!gone) setBlob(b); }, (e) => { if (!gone) setError(message(e)); });

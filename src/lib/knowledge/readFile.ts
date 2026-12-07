@@ -5,21 +5,45 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 export interface Page { page: number; label: string | null; text: string }
 /** `problem` says what couldn't be read; the pages that could are still there. */
 export interface ReadResult { pages: Page[]; problem: string | null }
-type Transcribe = (jpegBase64: string) => Promise<string>;
+type Transcribe = (jpegBase64: string, page: number) => Promise<string>;
+interface Options {
+  /** Stops a PDF early, when only its opening pages are wanted. */
+  first?: number;
+  /** Text already saved by page, so a scan is never transcribed twice. */
+  saved?: Map<number, string>;
+}
+/** Thrown by `transcribe` to give up on the whole file instead of one page. */
+export class StopReading extends Error {}
 
 export const MAX_PAGES = 500;
 // A scan often carries a stamped page number, and nothing else, as text.
 const MIN_TEXT = 20;
+// Search indexes the first 200,000 characters of a page.
+const MAX_TEXT = 100_000;
 
 // Postgres refuses NUL and half of a surrogate pair.
 // eslint-disable-next-line no-control-regex
-const clean = (text: string) => text.replace(/\u0000|[\uD800-\uDFFF]/gu, '').trim();
-const one = (text: string): ReadResult => ({ pages: [{ page: 1, label: null, text: clean(text) }], problem: null });
+export const clean = (text: string) => text.replace(/\u0000|[\uD800-\uDFFF]/gu, '').trim();
 
-/** null: not a type we read. `first` stops a PDF early, when only its opening pages are wanted. */
-export async function readPages(file: File, transcribe: Transcribe, first = MAX_PAGES): Promise<ReadResult | null> {
+/** Numbers the parts, splitting long ones at a line where there is one. */
+function paged(parts: { label: string | null; text: string }[]): ReadResult {
+  const pages: Page[] = [];
+  for (const { label, text } of parts) {
+    for (let rest = clean(text); rest;) {
+      const line = rest.lastIndexOf('\n', MAX_TEXT);
+      const end = rest.length <= MAX_TEXT ? rest.length : line > 0 ? line : MAX_TEXT;
+      pages.push({ page: pages.length + 1, label, text: clean(rest.slice(0, end)) });
+      rest = rest.slice(end).trim();
+    }
+  }
+  return { pages, problem: null };
+}
+const one = (text: string) => paged([{ label: null, text }]);
+
+/** null: not a type we read. */
+export async function readPages(file: File, transcribe: Transcribe, options: Options = {}): Promise<ReadResult | null> {
   switch (file.name.split('.').pop()?.toLowerCase()) {
-    case 'pdf': return readPdf(file, transcribe, first);
+    case 'pdf': return readPdf(file, transcribe, options);
     case 'docx': {
       const { default: mammoth } = await import('mammoth');
       return one((await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value);
@@ -27,21 +51,41 @@ export async function readPages(file: File, transcribe: Transcribe, first = MAX_
     case 'xlsx': case 'xls': {
       const XLSX = await import('xlsx');
       const book = XLSX.read(await file.arrayBuffer());
-      const pages = book.SheetNames.map((label, i) => ({ page: i + 1, label: clean(label), text: clean(XLSX.utils.sheet_to_csv(book.Sheets[label]!, { blankrows: false })) }));
-      return { pages: pages.filter((p) => p.text), problem: null };
+      return paged(book.SheetNames.map((name) => ({ label: clean(name), text: XLSX.utils.sheet_to_csv(book.Sheets[name]!, { blankrows: false }) })));
     }
-    case 'csv': case 'txt': case 'md': return one(await file.text());
+    case 'csv': case 'txt': case 'md': return one(decode(await file.arrayBuffer()));
     case 'png': case 'jpg': case 'jpeg': case 'webp': case 'gif': {
       const { imageJpeg } = await import('./pdf');
-      return one(await transcribe(await imageJpeg(file)));
+      return one(options.saved?.get(1) ?? await transcribe(await imageJpeg(file), 1));
     }
     default: return null;
   }
 }
 
-async function readPdf(file: File, transcribe: Transcribe, first: number): Promise<ReadResult> {
-  const { openPdf, pageJpeg } = await import('./pdf');
-  const pdf = await openPdf(new Uint8Array(await file.arrayBuffer()));
+/** Excel on Windows saves CSVs as windows-1252, where ½ and ° aren't valid UTF-8. */
+function decode(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+async function open(file: File): Promise<PDFDocumentProxy> {
+  const { openPdf } = await import('./pdf');
+  try {
+    return await openPdf(new Uint8Array(await file.arrayBuffer()));
+  } catch (e) {
+    const name = e instanceof Error ? e.name : '';
+    if (name === 'PasswordException') throw new Error('This PDF is password-protected. Save a copy without the password and add that.');
+    if (name === 'InvalidPDFException') throw new Error('This PDF is damaged. Try saving it again from the program that made it.');
+    throw e;
+  }
+}
+
+async function readPdf(file: File, transcribe: Transcribe, { first = MAX_PAGES, saved }: Options): Promise<ReadResult> {
+  const pdf = await open(file);
+  const { pageJpeg } = await import('./pdf');
   try {
     if (pdf.numPages > MAX_PAGES) throw new Error(`This file has ${pdf.numPages} pages. The limit is ${MAX_PAGES} pages, so split it and add the parts.`);
     const pages: Page[] = [];
@@ -52,8 +96,9 @@ async function readPdf(file: File, transcribe: Transcribe, first: number): Promi
       let text = await pageText(page);
       if (text.replace(/\s/g, '').length < MIN_TEXT) {
         try {
-          text = clean(await transcribe(await pageJpeg(page))) || text;
+          text = saved?.get(n) ?? (clean(await transcribe(await pageJpeg(page), n)) || text);
         } catch (e) {
+          if (e instanceof StopReading) throw e;
           missed++;
           why = e instanceof Error ? e.message : '';
         }
