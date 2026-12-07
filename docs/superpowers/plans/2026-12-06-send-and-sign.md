@@ -193,6 +193,7 @@ Signing side:
 - **Send for Submission** opens the dialog after the checks already in `checkAndSend`; the separate "Send This Proposal?" confirm goes away, since the dialog is the confirm.
 - Fields: variation (only when there is more than one; shows number and total), customer name, email, company (prefilled from the proposal's contact), message, link expiry (default: the kit's validity days, else 30). It names the version, total and deposit being sent. Primary button: "Send to jane@hartwell.com".
 - Opening the dialog asks the engine for the document (no AI call unless it has never been written or its structure changed), so its date is today's and its `renderId` is the one sent. "Look it over" opens it in the Document tab.
+- A document the AI wrote must be opened in the Document tab before its first send (James, 2026-12-07). It is asked again only when the AI writes it anew, not when code refreshes figures or the date.
 - After sending: the link with Copy, and whether the email went out. Email failed: say so plainly, keep the link, offer Try Again.
 - Submitted proposals show **Sent**: each link's customer, variation, version, total, status (Sent / Viewed / Signed / Replaced / Expired), dates, Copy link, Cancel link (sets `Revoked`), and Send again. Signed ones open the signed PDF through a short-lived signed URL.
 
