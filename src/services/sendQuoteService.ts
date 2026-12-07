@@ -128,8 +128,9 @@ export async function cancelLink(id: string): Promise<void> {
   if (!data.length) throw new Error('This link was already signed, replaced or cancelled.');
 }
 
-export async function signedPdfUrl(path: string): Promise<string> {
-  const { data, error } = await supabase.storage.from('proposal-documents').createSignedUrl(path, 60);
+/** fileName: the link saves the file under that name instead of opening it. */
+export async function signedPdfUrl(path: string, fileName?: string): Promise<string> {
+  const { data, error } = await supabase.storage.from('proposal-documents').createSignedUrl(path, 60, fileName ? { download: fileName } : undefined);
   if (error) throw new Error("The signed PDF couldn't be opened. Try again.");
   return data.signedUrl;
 }

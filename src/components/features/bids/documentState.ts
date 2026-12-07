@@ -1,4 +1,4 @@
-// What the Document tab shows and sends; pure, so the rules are tested without a browser.
+// What the preview shows and sends; pure, so the rules are tested without a browser.
 
 export interface SavedDocument {
   renderId: string;
@@ -56,6 +56,13 @@ export function shouldAutoGenerate(i: AutoInput, variationId: string, tried: Rea
 
 export const isBehind = (saved: SavedDocument | null | undefined, versionId: string | null | undefined) =>
   !!saved && !!versionId && saved.proposalVersionId !== versionId;
+
+/** Why the document can't be downloaded now; null when it can. A closed proposal keeps the document it closed with. */
+export function downloadBlock(i: { saved: SavedDocument | null | undefined; running: boolean; status: string; versionId: string | null | undefined }): string | null {
+  if (i.running) return 'The document is being written.';
+  if (!i.saved) return 'There is no document yet.';
+  return isEditable(i.status) && isBehind(i.saved, i.versionId) ? "The document doesn't show the latest price yet." : null;
+}
 
 export const needsRefresh = (reply: { current: boolean }, alreadyRefreshed: boolean) => !reply.current && !alreadyRefreshed;
 

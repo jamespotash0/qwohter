@@ -1,6 +1,6 @@
 /** The proposal chat: files go in here and show in the thread; it asks for the quote first and prices by Apply. */
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { CheckCircle, Clock, FilePlus, FileText, LockSimple, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { useApplyProposal, useRejectProposal, useSendChat } from '@/hooks/queries/useBids';
@@ -30,18 +30,20 @@ interface Props {
   sendIssues: string[] | null;
   /** Won or rejected: history only. */
   locked: 'won' | 'lost' | null;
+  /** Owned by the page, so the preview can open the file picker and focus the message box. */
+  picker: RefObject<HTMLInputElement | null>;
+  field: RefObject<HTMLTextAreaElement | null>;
 }
 
 const STARTERS = ['30% markup on product', 'Add 5 installers for 3 days at $200 a day', 'Add freight at $850'];
 
-export function ChatPanel({ bid, messages, versions, documents, lines, fileNames, quoteLabel, hasFiles, variationId, initialText, sendIssues, locked }: Props) {
+export function ChatPanel({ bid, messages, versions, documents, lines, fileNames, quoteLabel, hasFiles, variationId, initialText, sendIssues, locked, picker, field }: Props) {
   const send = useSendChat(bid.id);
   const apply = useApplyProposal(bid.id);
   const reject = useRejectProposal(bid.id);
   const upload = useBidUpload(bid.organization_id, bid);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState(initialText ?? '');
-  const picker = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const busy = send.isPending || apply.isPending || reject.isPending;
 
@@ -161,6 +163,7 @@ export function ChatPanel({ bid, messages, versions, documents, lines, fileNames
           thinking={busy}
           uploading={upload.busy}
           picker={picker}
+          field={field}
           placeholder={hasFiles ? 'Tell me how to price it' : 'Drop the quote, or tell me about the job'}
         />
         )}

@@ -11,15 +11,19 @@ export function pdfName(number: string, project: string | null): string {
   return `${clean || 'Proposal'}.pdf`;
 }
 
+export function saveFrom(url: string, fileName: string): void {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+}
+
 export async function downloadQuote({ fileName, ...ids }: { proposalId: string; variationId: string; renderId: string; fileName: string }): Promise<void> {
   const { data, error } = await supabase.functions.invoke('download-quote', { body: ids });
   if (error) throw new Error(await functionError(error));
   if (!(data instanceof Blob)) throw new Error(NO_PDF);
   const url = URL.createObjectURL(data);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
+  saveFrom(url, fileName);
   // Safari reads the link after the click returns.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

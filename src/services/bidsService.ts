@@ -287,8 +287,8 @@ export type DocCheck = CheckResult & { accepted_by?: string | null };
 export const checkOf = (d: BidDocument) => d.check_result as DocCheck | null;
 export const docName = (d: BidDocument, names: Record<string, string>) => names[d.attachment_id ?? ''] ?? d.kind;
 
-export async function setBidStatus(bidId: string, status: 'Won' | 'Rejected'): Promise<void> {
-  const { data, error } = await supabase.from('proposals').update({ status }).eq('id', bidId).select('id');
+export async function setBidStatus(bidId: string, status: 'Won' | 'Rejected', wonVariationId?: string): Promise<void> {
+  const { data, error } = await supabase.from('proposals').update({ status, ...(wonVariationId ? { won_variation_id: wonVariationId } : {}) }).eq('id', bidId).select('id');
   if (error) fail('Updating the proposal', error);
   // RLS hides rows it won't update, so no row back means nothing changed.
   if (!data?.length) throw new Error('That proposal was not found.');

@@ -15,12 +15,10 @@ vi.mock('@/components/features/bids/ChatPanel', async () => {
   const { useSendChat } = await import('@/hooks/queries/useBids');
   return { ChatPanel: ({ bid, sendIssues }: { bid: { id: string }; sendIssues: string[] | null }) => {
     const chat = useSendChat(bid.id);
-    return <div><button onClick={() => chat.mutate('hi')}>ask the chat</button>{sendIssues?.map(i => <p key={i}>issue: {i}</p>)}</div>;
+    return <div><button onClick={() => chat.mutate({ text: 'hi' })}>ask the chat</button>{sendIssues?.map(i => <p key={i}>issue: {i}</p>)}</div>;
   } };
 });
-vi.mock('@/components/features/bids/QuotePanel', () => ({ QuotePanel: Nil }));
-vi.mock('@/components/features/bids/HistoryPanel', () => ({ HistoryPanel: Nil }));
-vi.mock('@/components/features/bids/DocumentPanel', () => ({ DocumentPanel: Nil }));
+vi.mock('@/components/features/bids/PreviewPanel', () => ({ PreviewPanel: Nil }));
 vi.mock('@/components/features/bids/VersionMenu', () => ({ VersionMenu: Nil }));
 vi.mock('@/services/contactsService', () => ({
   contactsService: { getContactById: (id: string) => Promise.resolve({ full_name: `Contact ${id}`, emails: [`${id}@example.test`], company_name: id }) },
@@ -45,7 +43,7 @@ const detail = (n: number, extra: object[] = []) => {
   const snapshot = snapshotFrom(variations, lines);
   return {
     bid: { id: u(n), organization_id: 'o', proposal_number: `N${n}`, project_name: `Project ${n}`, contact_id: `c${n}`, status: 'Draft', current_version_id: u(n + 3), client_name: null, client_company: null },
-    variations, lines, documents: [], messages: [], fileNames: {}, versions: [{ id: u(n + 3), number: 1, snapshot, ops: [], totals: price(snapshot, []) }],
+    variations, lines, documents: [], messages: [], wording: [], fileNames: {}, versions: [{ id: u(n + 3), number: 1, snapshot, ops: [], totals: price(snapshot, []) }],
   };
 };
 let qc: QueryClient;
@@ -61,7 +59,7 @@ function setup(extra: object[] = [], search = '') {
 }
 const sendButton = () => screen.getByRole('button', { name: /^Send to|^Sending/ });
 const openSend = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /Send for Submission/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send proposal' }));
   await waitFor(() => expect(sendButton()).toBeEnabled());
 };
 const type = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -113,7 +111,8 @@ describe('sending from the workspace', () => {
 
   it('keeps what was typed after Look It Over, also when sending a link again', async () => {
     state.links = [{ id: 'l1', access_token: 't', client_name: 'Sam', client_email: 'sam@example.test', client_company: null, status: 'Revoked', created_at: '2026-12-01T00:00:00Z', expires_at: null, variation_id: u(A + 2), proposal_version_id: u(A + 3), total_cents: 1000 }];
-    setup([], '?tab=sent');
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Draft' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Send Again' }));
     await waitFor(() => expect(screen.getByLabelText('Email')).toHaveValue('sam@example.test'));
     type(/^Message/, 'Second try'); type(/^Days/, '9'); type('Customer name', 'Samuel');
@@ -161,7 +160,7 @@ describe('sending from the workspace', () => {
   it('refuses a variation without a price instead of sending another', async () => {
     const extra = { id: u(19), name: 'Upgrade', sort: 1, status: 'active' };
     setup([extra], `?variation=${u(19)}`);
-    fireEvent.click(screen.getByRole('button', { name: /Send for Submission/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send proposal' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/N10\.2 Upgrade/));
     expect(screen.getByText(/issue: .*Upgrade/)).toBeTruthy();

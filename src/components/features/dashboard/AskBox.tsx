@@ -16,6 +16,8 @@ interface Props {
   uploading: boolean;
   /** Owned by the thread so a suggestion chip can open the file picker too. */
   picker: RefObject<HTMLInputElement | null>;
+  /** The text box, when something outside needs to focus it. */
+  field?: RefObject<HTMLTextAreaElement | null>;
   placeholder?: string;
   attachLabel?: string;
   /** What the upload overlay says it takes. */
@@ -29,7 +31,7 @@ interface Props {
 }
 
 export function AskBox({
-  onAsk, onFiles, thinking, uploading, picker,
+  onAsk, onFiles, thinking, uploading, picker, field,
   placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Upload files or photos', attachHint = 'Documents, images, spreadsheets, and code files', accept, initialText = '', examples,
 }: Props) {
   const [text, setText] = useState(initialText);
@@ -42,7 +44,8 @@ export function AskBox({
     setUploadOpen(false);
     onFiles(files);
   };
-  const area = useRef<HTMLTextAreaElement>(null);
+  const own = useRef<HTMLTextAreaElement>(null);
+  const area = field ?? own;
   const canSend = !!text.trim() && !thinking && !uploading;
 
   // Grow with the text up to 8 lines, then scroll inside.
@@ -51,7 +54,7 @@ export function AskBox({
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
-  }, [text]);
+  }, [text, area]);
 
   const send = () => {
     if (!canSend) return;
