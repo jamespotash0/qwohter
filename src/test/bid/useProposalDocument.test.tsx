@@ -103,14 +103,18 @@ describe('one engine request per proposal', () => {
     expect(result).toBe('ok');
   });
 
-  it('a typed request while another runs is refused without a call', async () => {
+  it('a typed request waits for the one running, then goes out', async () => {
     const calls = pending();
     const hook = mount('A');
     await waitFor(() => expect(calls).toHaveLength(1));
-    let result: unknown;
-    await act(async () => { result = await hook.result.current.run({ instruction: 'shorter' }); });
-    expect(result).toBe('busy');
+    const typed = hook.result.current.run({ instruction: 'shorter' });
+    await settle();
     expect(calls).toHaveLength(1);
+    await act(async () => { calls[0]!.ok(reply('A')); });
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]!.args).toMatchObject({ instruction: 'shorter' });
+    await act(async () => { calls[1]!.ok(reply('A')); await typed; });
+    expect(await typed).toBe('ok');
   });
 
   it('the refresh after current:false is one more call, inside the same slot', async () => {

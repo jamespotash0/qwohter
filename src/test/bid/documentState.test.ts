@@ -82,7 +82,7 @@ describe('buildRequest', () => {
 describe('blocks', () => {
   it('items and pricing are code-written', () => {
     expect(classifyBlock('items', 'whatever').kind).toBe('items');
-    expect(blockHint(classifyBlock('pricing', ''))).toMatch(/prices change in the chat/i);
+    expect(blockHint(classifyBlock('pricing', ''))).toBeNull();
   });
   it('finds a closing with its own signature line in the printed page, where blanks are drawn', () => {
     const kind = (html: string) => {
@@ -96,7 +96,7 @@ describe('blocks', () => {
   it('flags prose holding amounts, labels plain text', () => {
     const b = classifyBlock('payment', 'The deposit is 40% ($40,711.46)');
     expect(b.amounts).toBe(true);
-    expect(blockHint(b)).toMatch(/chat/);
+    expect(blockHint(b)).toMatch(/set this to Anything/);
     expect(blockHint(classifyBlock('thanks', 'Thank you for the opportunity'))).toBeNull();
   });
 });

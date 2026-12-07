@@ -102,10 +102,8 @@ export function classifyBlock(id: string, text: string, hasBlank = false): Block
 }
 
 export function blockHint(b: Block): string | null {
-  if (b.kind === 'items') return "Ask to change how the items are laid out. Prices change in the chat.";
-  if (b.kind === 'pricing') return 'Ask to change how the prices are laid out. Prices change in the chat.';
   if (b.kind === 'signature') return "Your closing text prints as written. Qwohter adds the customer's signature block below it.";
-  if (b.amounts) return 'Amounts come from the quote. Change prices in the chat.';
+  if (b.amounts) return 'Amounts come from the price. To change one, set this to Anything.';
   return null;
 }
 

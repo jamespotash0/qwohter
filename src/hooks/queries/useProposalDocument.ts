@@ -29,7 +29,8 @@ function explain(e: unknown) {
 /** Writes, edits or refreshes a quote's document, one request at a time per proposal. It runs to the end even if the tab is closed. */
 export async function writeDocument(qc: QueryClient, args: Args): Promise<RunResult> {
   const { proposalId, variationId } = args;
-  if (slotFor(proposalId)) return 'busy';
+  // A refresh that finds one running has nothing to add; the dealer's own words wait their turn.
+  if (slotFor(proposalId) && !args.instruction) return 'busy';
   return holdSlot(proposalId, variationId, async () => {
     const before = qc.getQueryData<SavedDocument | null>(docKeys.saved(proposalId, variationId))?.renderId;
     const store = async (reply: SavedDocument) => {

@@ -44,6 +44,8 @@ export interface BidDetail {
   wording: WordingEntry[];
   /** attachment id -> file name; documents don't store one (zip members share their zip's). */
   fileNames: Record<string, string>;
+  /** attachment id -> where it is stored. */
+  filePaths: Record<string, string>;
 }
 
 export interface UploadResult {
@@ -136,7 +138,7 @@ export async function getBid(bidId: string): Promise<BidDetail> {
   }
   const attachmentIds = [...new Set((documents.data ?? []).map(d => d.attachment_id).filter((a): a is string => !!a))];
   const names = attachmentIds.length
-    ? await supabase.from('attachments').select('id, file_name').in('id', attachmentIds)
+    ? await supabase.from('attachments').select('id, file_name, file_path').in('id', attachmentIds)
     : { data: [], error: null };
   if (names.error) return fail('Loading the proposal', names.error);
   return {
@@ -148,6 +150,7 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     messages: messages.data ?? [],
     wording: (wording.data ?? []).map(({ variation_id, render_id, ...w }) => ({ ...w, variationId: variation_id, changed: !!render_id })),
     fileNames: Object.fromEntries((names.data ?? []).map(a => [a.id, a.file_name])),
+    filePaths: Object.fromEntries((names.data ?? []).map(a => [a.id, a.file_path])),
   };
 }
 

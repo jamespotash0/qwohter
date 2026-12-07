@@ -50,7 +50,6 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
   const fresh = picked === NEW ? variations.find(v => !known.current.has(v.id)) : undefined;
   useEffect(() => { if (fresh) setPicked(fresh.id); }, [fresh?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = picked === NEW ? undefined : variations.find(v => v.id === picked) ?? variations.find(v => v.id === data.bid.won_variation_id) ?? variations[0];
-  const currentDocs = data.documents.filter(d => d.variation_id === current?.id);
   const version = data.versions.find(v => v.id === data.bid.current_version_id);
   const ops = (version?.ops ?? []) as PricingOp[];
   // Live lines with the current version's ops, so line edits show on their rows before the next Apply.
@@ -82,6 +81,11 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
     return variations.length > 1 && i >= 0 ? `${data.bid.proposal_number}.${i + 1}` : null;
   };
 
+  const nameOf = (id: string | null) => {
+    const v = variations.find(x => x.id === id);
+    return v ? [quoteLabel(v.id), v.name].filter(Boolean).join(' ') : null;
+  };
+
   // What can be sent: variations with lines, at the applied price (tax included).
   const options: SendOption[] = variations.flatMap(v => {
     const t = stored?.variations.find(x => x.variationId === v.id);
@@ -103,7 +107,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
     const option = options.find(o => o.id === wanted?.id);
     // Never another variation than the one asked for.
     if (!issues.length && !option) {
-      issues.push(wanted ? `${[quoteLabel(wanted.id), wanted.name].filter(Boolean).join(' ')} has no price yet. Apply a price in the chat, or pick another variation to send.`
+      issues.push(wanted ? `${nameOf(wanted.id)} has no price yet. Apply a price in the chat, or pick another variation to send.`
         : again ? 'The variation in that link is no longer on this proposal. Pick a variation above the preview, then send it from there.' : 'This variation is still empty. Pick another one to send.');
     }
     if (issues.length || blockers.length || !option) {
@@ -127,7 +131,8 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
   });
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [part, setPart] = useState<Block | null>(null);
-  useEffect(() => setPart(null), [current?.id]);
+  // Another variation's parts aren't this one's, even while its document is still loading.
+  useEffect(() => { setPart(null); setBlocks([]); }, [current?.id]);
 
   const { data: links } = useSentLinks(data.bid.id);
   const signedPdf = isEditable(status) ? undefined : links?.find(l => l.signedPdfPath && l.variation_id === current?.id)?.signedPdfPath;
@@ -155,7 +160,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
         status={
           <StatusMenu
             proposalId={data.bid.id} status={status} versions={data.versions} variations={allVariations} currentId={current?.id} onSendAgain={checkAndSend}
-            choices={variations.map(v => ({ id: v.id, label: [quoteLabel(v.id), v.name].filter(Boolean).join(' ') }))}
+            choices={variations.map(v => ({ id: v.id, label: nameOf(v.id)! }))}
           />
         }
         download={{ busy: download.busy, off: signedPdf ? null : downloadBlock({ saved: doc.saved, running: !!doc.slot, status, versionId: data.bid.current_version_id }), run: runDownload }}
@@ -168,15 +173,24 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
             <ChatPanel
               bid={data.bid}
               messages={data.messages}
+              wording={data.wording}
               versions={data.versions}
+              versionNumber={version?.number}
               documents={data.documents}
               fileNames={data.fileNames}
+              filePaths={data.filePaths}
               lines={data.lines}
               quoteLabel={quoteLabel}
-              hasFiles={currentDocs.length > 0}
+              nameOf={nameOf}
               variationId={current?.id}
+              hasDocument={priceable}
+              livePrice={priced}
+              part={part}
+              blocks={blocks}
+              onPart={setPart}
               initialText={searchParams.get('ask') ?? undefined}
               sendIssues={sendIssues}
+              unapplied={unapplied}
               locked={locked}
               picker={picker}
               field={field}

@@ -19,9 +19,10 @@ interface Props {
   quoteLabel: (variationId: string | null) => string | null;
   /** From a send attempt (not priced, unapplied changes); null when nobody tried to send. */
   sendIssues: string[] | null;
+  onSeeLines: () => void;
 }
 
-export function ReviewCard({ bidId, documents, lines, fileNames, quoteLabel, sendIssues }: Props) {
+export function ReviewCard({ bidId, documents, lines, fileNames, quoteLabel, sendIssues, onSeeLines }: Props) {
   const confirm = useConfirmLine(bidId);
   const accept = useAcceptDifference(bidId);
   const [accepting, setAccepting] = useState<string | null>(null);
@@ -105,10 +106,11 @@ export function ReviewCard({ bidId, documents, lines, fileNames, quoteLabel, sen
           );
         })}
         {reprice.map(l => (
-          <li key={l.id} className="px-4 py-3 text-sm">
+          <li key={l.id} className="flex items-start gap-3 px-4 py-3 text-sm">
             <Item title={l.description} quote={quoteLabel(l.variation_id)}>
-              <p>Needs a new manufacturer price. Edit its unit cost on the quote, or drop the updated quote here.</p>
+              <p>Needs a new manufacturer price. Fix its cost in the lines, or drop the updated quote here.</p>
             </Item>
+            <Button size="sm" variant="outline" className="shrink-0" onClick={onSeeLines}>See lines</Button>
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 /** The composer: type a question, or drop or paste a manufacturer quote to start a proposal. */
 
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ArrowUp, Paperclip } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useTypedPlaceholder } from './useTypedPlaceholder';
@@ -18,6 +18,8 @@ interface Props {
   picker: RefObject<HTMLInputElement | null>;
   /** The text box, when something outside needs to focus it. */
   field?: RefObject<HTMLTextAreaElement | null>;
+  /** Shown above the text, inside the box. */
+  header?: ReactNode;
   placeholder?: string;
   attachLabel?: string;
   /** What the upload overlay says it takes. */
@@ -31,7 +33,7 @@ interface Props {
 }
 
 export function AskBox({
-  onAsk, onFiles, thinking, uploading, picker, field,
+  onAsk, onFiles, thinking, uploading, picker, field, header,
   placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Upload files or photos', attachHint = 'Documents, images, spreadsheets, and code files', accept, initialText = '', examples,
 }: Props) {
   const [text, setText] = useState(initialText);
@@ -81,6 +83,7 @@ export function AskBox({
           : 'border-[var(--line)] focus-within:border-transparent focus-within:ring-2 focus-within:ring-[color:color-mix(in_srgb,var(--brand-coral)_40%,transparent)]'
       )}
     >
+      {header}
       <textarea
         ref={area}
         value={text}

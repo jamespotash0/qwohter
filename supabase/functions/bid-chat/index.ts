@@ -16,6 +16,7 @@ import { diffVersions } from '../_shared/bid/math.ts';
 import { validateOps } from '../_shared/bid/ops.ts';
 import { price, samePriced } from '../_shared/bid/pricing.ts';
 import { snapshotFrom } from '../_shared/bid/snapshot.ts';
+import { changedVariations } from '../_shared/bid/variation.ts';
 import type { Priced, PricingOp, Snapshot } from '../_shared/bid/types.ts';
 import type { ModelCall } from '../_shared/proposal-engine/types.ts';
 
@@ -94,7 +95,9 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
     const sum = (f: (u: typeof turn.usage[number]) => number) => turn.usage.reduce((a, u) => a + f(u), 0);
     const proposed = turn.kind === 'propose';
     const { data: reply, error: replyError } = await admin.from('proposal_messages').insert({
-      organization_id: org, proposal_id: bid.id, role: 'assistant', content: turn.message, reply_to: saved.id, variation_id: variationId ?? null,
+      organization_id: org, proposal_id: bid.id, role: 'assistant', content: turn.message, reply_to: saved.id,
+      // With none on screen, the dealer named one; its figures are what the price card shows.
+      variation_id: variationId ?? (proposed ? changedVariations(price(snapshot, ops), turn.priced)[0] : undefined) ?? null,
       proposed_ops: proposed ? turn.ops : null, then_wording: proposed ? turn.thenWording ?? null : null, state: proposed ? 'proposed' : null,
       base_version_id: proposed ? bid.current_version_id : null, proposed_totals: proposed ? turn.priced : null,
       model: turn.usage[0]?.model ?? null, input_tokens: sum(u => u.inputTokens), output_tokens: sum(u => u.outputTokens),
