@@ -112,7 +112,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
 
   return (
     <Dialog open={opened !== null} onOpenChange={open => { if (!open && !send.isPending) close(); }}>
-      <DialogContent className="max-h-dvh overflow-y-auto">
+      <DialogContent className="max-h-dvh overflow-y-auto focus:outline-none">
         {sent ? (
           <>
             <DialogHeader>
@@ -121,7 +121,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
                 {!sent.result.emailSent
                   ? `The link is ready, but the email to ${sent.request.client.email} didn't go out. Copy the link and send it yourself, or try again.`
                   : sent.result.resent && !sent.retried
-                    ? `${sent.request.client.name} already had this link, so it was emailed again to ${sent.request.client.email}. It expires on the same day as before.`
+                    ? `${sent.request.client.name} already has this link at ${sent.request.client.email}. It still expires on the same day.`
                     : `${sent.request.client.name} gets this link by email at ${sent.request.client.email}.`}
               </DialogDescription>
             </DialogHeader>
@@ -212,7 +212,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
               <Button type="button" variant={mustLook ? 'default' : 'outline'} disabled={!ready || send.isPending} onClick={look}>Look It Over</Button>
               {!mustLook && (
                 <Button type="submit" disabled={!ready || send.isPending} className="min-w-0 max-w-full">
-                  <span className="truncate">{send.isPending ? 'Sending…' : values.email.trim() ? `Send to ${values.email.trim()}` : 'Send'}</span>
+                  <span className="truncate">{send.isPending ? 'Sending…' : values.email.includes('@') ? `Send to ${values.email.trim()}` : 'Send'}</span>
                 </Button>
               )}
             </DialogFooter>

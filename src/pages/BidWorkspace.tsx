@@ -5,7 +5,9 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { ArrowLeft } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useBid } from '@/hooks/queries/useBids';
+import { bidKeys, useBid } from '@/hooks/queries/useBids';
+import { useSentLinks } from '@/hooks/queries/useSentLinks';
+import { useRealtimeSubscription } from '@/lib/realtimeSubscriptions';
 import { ChatPanel } from '@/components/features/bids/ChatPanel';
 import { QuotePanel } from '@/components/features/bids/QuotePanel';
 import { HistoryPanel } from '@/components/features/bids/HistoryPanel';
@@ -14,14 +16,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { VersionMenu } from '@/components/features/bids/VersionMenu';
 import { StatusBadge } from '@/components/features/bids/StatusBadge';
 import { ProposalActions } from '@/components/features/bids/ProposalActions';
+import { SendDialog, type SendOption, type SendTo } from '@/components/features/bids/SendDialog';
+import { SentLinks } from '@/components/features/bids/SentLinks';
+import { lockedDetail } from '@/components/features/bids/lockedDetail';
 import { toast } from '@/components/ui/sonner';
 import { checkOf, docName } from '@/services/bidsService';
+import type { SentLink } from '@/services/sendQuoteService';
 import { NEW_QUOTE as NEW, QuotePicker } from '@/components/features/bids/QuotePicker';
 import { useTrackRecent } from '@/lib/recentItems';
 import { price } from '@shared/bid/pricing.ts';
 import { bidBlockers } from '@shared/bid/flags.ts';
 import { diffVersions } from '@shared/bid/math.ts';
-import { fmtCents } from '@shared/bid/money.ts';
 import { snapshotFrom } from '@shared/bid/snapshot.ts';
 import type { LineStatus, Priced, PricingOp, Snapshot } from '@shared/bid/types.ts';
 
@@ -30,12 +35,18 @@ export default function BidWorkspacePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data, error } = useBid(bidId);
+  const { data: detail, error } = useBid(bidId);
+  const data = useMemo(() => detail && lockedDetail(detail), [detail]);
+  const { data: links } = useSentLinks(bidId);
+  // A customer's signature turns the proposal Won while it's open here.
+  useRealtimeSubscription('proposals', bidKeys.detail(bidId ?? ''), { filter: `id=eq.${bidId}`, events: ['UPDATE'] }, !!bidId);
   useTrackRecent(data ? { href: `/bids/${data.bid.id}`, title: `${data.bid.proposal_number} ${data.bid.project_name ?? ''}`, kind: 'Proposal' } : null);
   // The URL holds the picked variation for links; replace, so Back leaves the proposal instead of undoing a tab.
   const picked = searchParams.get('variation');
   // ?tab=document opens the Document tab, so the Send dialog can send people there.
-  const tab = searchParams.get('tab') ?? 'quote';
+  const hasSent = !!links?.length || (!!data && data.bid.status !== 'Draft');
+  const asked = searchParams.get('tab') ?? 'quote';
+  const tab = asked === 'sent' && !hasSent ? 'quote' : asked;
   const setTab = (t: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('tab', t); return n; }, { replace: true });
   const setPicked = (id: string) => setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('variation', id); return n; }, { replace: true });
   // A direct link has no history to go back to.
@@ -47,7 +58,7 @@ export default function BidWorkspacePage() {
   const startNew = () => { known.current = new Set(variations.map(v => v.id)); setPicked(NEW); };
   const fresh = picked === NEW ? variations.find(v => !known.current.has(v.id)) : undefined;
   useEffect(() => { if (fresh) setPicked(fresh.id); }, [fresh?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const current = picked === NEW ? undefined : variations.find(v => v.id === picked) ?? variations[0];
+  const current = picked === NEW ? undefined : variations.find(v => v.id === picked) ?? variations.find(v => v.id === data?.bid.won_variation_id) ?? variations[0];
   const currentDocs = (data?.documents ?? []).filter(d => d.variation_id === current?.id);
   const version = data?.versions.find(v => v.id === data.bid.current_version_id);
   const parent = data?.versions.find(v => v.id === version?.parent_id);
@@ -63,21 +74,38 @@ export default function BidWorkspacePage() {
   );
   const locked = data?.bid.status === 'Won' ? 'won' : data?.bid.status === 'Rejected' ? 'lost' : null;
   const [sendIssues, setSendIssues] = useState<string[] | null>(null);
-  // Quotes are alternatives, so each keeps its own total; they're never added together.
-  const sendingSummary = !version ? 'Nothing is priced yet' : `Version ${version.number}: ` + variations
-    .map((v, i) => {
-      const t = stored?.variations.find(x => x.variationId === v.id);
-      return `${variations.length > 1 ? `${data?.bid.proposal_number}.${i + 1} ` : ''}${t ? fmtCents(t.sellCents) : 'not priced'}`;
-    })
-    .join(', ');
+  const quoteSection = useRef<HTMLElement>(null);
+  // `round` starts a blank form after each send; until then, what was typed survives a look at the document.
+  const [send, setSend] = useState<{ opened: number | null; variationId: string; from: string; round: number; to?: SendTo }>({ opened: null, variationId: '', from: '', round: 0 });
+  function show(nextTab: string, variationId?: string) {
+    setSend(s => ({ ...s, opened: null }));
+    setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('tab', nextTab); if (variationId) n.set('variation', variationId); return n; }, { replace: true });
+    // On a phone the tabs sit below the chat.
+    requestAnimationFrame(() => quoteSection.current?.scrollIntoView({ block: 'start' }));
+  }
+
+  const sells = new Map(priced.variations.flatMap(v => v.lines).filter(l => l.lineId).map(l => [l.lineId!, l.sellCents]));
+  // A quote with no product lines has no real total yet, even if job-wide labor priced onto it.
+  const sellOf = (id: string) =>
+    data?.lines.some(l => l.variation_id === id && !l.removed_at) ? priced.variations.find(v => v.variationId === id)?.sellCents : undefined;
+  const quoteLabel = (id: string | null) => {
+    const i = variations.findIndex(v => v.id === id);
+    return variations.length > 1 && i >= 0 ? `${data?.bid.proposal_number}.${i + 1}` : null;
+  };
+
+  // What can be sent: variations with lines, at the applied price (tax included).
+  const options: SendOption[] = variations.flatMap(v => {
+    const t = stored?.variations.find(x => x.variationId === v.id);
+    return t && data && sellOf(v.id) !== undefined ? [{ id: v.id, number: quoteLabel(v.id) ?? data.bid.proposal_number, name: v.name, sellCents: t.sellCents }] : [];
+  });
 
   // Send always re-checks everything; anything open goes to the chat instead of sending.
-  function checkAndSend() {
+  function checkAndSend(again?: SentLink) {
     if (!data) return;
     const rows = data.lines.filter(l => !l.removed_at);
     const issues: string[] = [];
     if (!rows.length) issues.push('No lines yet. Drop the manufacturer quote in the chat.');
-    else if (!version) issues.push('Not priced yet. Apply a price in the chat.');
+    else if (!version || !options.length) issues.push('Not priced yet. Apply a price in the chat.');
     if (unapplied.length) issues.push(`Changes since version ${version!.number} aren't applied yet. Apply a price in the chat to save them.`);
     const blockers = bidBlockers(
       data.documents.map(d => ({ ...d, name: docName(d, data.fileNames), check_result: checkOf(d) })),
@@ -89,17 +117,12 @@ export default function BidWorkspacePage() {
       return;
     }
     setSendIssues(null);
-    // ponytail: hand off to the Send dialog (openSendDialog) when Sprint 3 Task 6 lands.
-    toast.success('Everything checks out. The send step itself arrives with Sprint 3.');
+    const wanted = again?.variation_id ?? current?.id;
+    setSend(s => ({
+      ...s, opened: Date.now(), from: again?.id ?? '', variationId: (options.find(o => o.id === wanted) ?? options[0])!.id,
+      to: again && { name: again.client_name, email: again.client_email, company: again.client_company },
+    }));
   }
-  const sells = new Map(priced.variations.flatMap(v => v.lines).filter(l => l.lineId).map(l => [l.lineId!, l.sellCents]));
-  // A quote with no product lines has no real total yet, even if job-wide labor priced onto it.
-  const sellOf = (id: string) =>
-    data?.lines.some(l => l.variation_id === id && !l.removed_at) ? priced.variations.find(v => v.variationId === id)?.sellCents : undefined;
-  const quoteLabel = (id: string | null) => {
-    const i = variations.findIndex(v => v.id === id);
-    return variations.length > 1 && i >= 0 ? `${data?.bid.proposal_number}.${i + 1}` : null;
-  };
 
   return (
     // Covers the app shell: building a quote gets the whole screen, with Back to leave.
@@ -125,8 +148,7 @@ export default function BidWorkspacePage() {
             <VersionMenu versions={data.versions} currentId={data.bid.current_version_id} />
             <ProposalActions
               status={data.bid.status ?? 'Draft'}
-              sending={sendingSummary}
-              onSend={checkAndSend}
+              onSend={() => checkAndSend()}
             />
           </div>
         )}
@@ -152,11 +174,12 @@ export default function BidWorkspacePage() {
                 locked={locked}
               />
             </section>
-            <section aria-label="Quote" className="min-h-0 border-t border-[var(--line)] lg:border-t-0">
+            <section ref={quoteSection} aria-label="Quote" className="min-h-0 border-t border-[var(--line)] lg:border-t-0">
               <Tabs value={tab} onValueChange={setTab} className="flex h-full min-h-0 flex-col">
                 <TabsList className="shrink-0 px-6">
                   <TabsTrigger value="quote">Quote</TabsTrigger>
                   <TabsTrigger value="document">Document</TabsTrigger>
+                  {hasSent && <TabsTrigger value="sent">Sent</TabsTrigger>}
                   <TabsTrigger value="history">History</TabsTrigger>
                 </TabsList>
                 <TabsContent value="quote" className="mt-0 min-h-0 flex-1">
@@ -185,13 +208,32 @@ export default function BidWorkspacePage() {
                     active={tab === 'document'}
                   />
                 </TabsContent>
+                {hasSent && (
+                  <TabsContent value="sent" className="mt-0 min-h-0 flex-1 overflow-y-auto">
+                    <SentLinks proposalId={data.bid.id} status={data.bid.status ?? 'Draft'} versions={data.versions} variations={detail?.variations ?? []} onSendAgain={checkAndSend} />
+                  </TabsContent>
+                )}
                 <TabsContent value="history" className="mt-0 min-h-0 flex-1 overflow-y-auto">
-                  <HistoryPanel bidId={data.bid.id} variations={data.variations} />
+                  <HistoryPanel bidId={data.bid.id} variations={detail?.variations ?? []} />
                 </TabsContent>
               </Tabs>
             </section>
           </div>
         </TooltipProvider>
+      )}
+      {data && (
+        <SendDialog
+          key={`${send.from}:${send.round}`}
+          bid={data.bid}
+          versions={data.versions}
+          options={options}
+          variationId={send.variationId}
+          onPick={variationId => setSend(s => ({ ...s, variationId }))}
+          to={send.to}
+          opened={send.opened}
+          onClose={sent => { setSend(s => ({ ...s, opened: null, round: s.round + (sent ? 1 : 0) })); if (sent) show('sent'); }}
+          onLook={id => show('document', id)}
+        />
       )}
     </div>
   );
