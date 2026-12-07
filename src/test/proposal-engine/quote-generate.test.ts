@@ -195,6 +195,14 @@ describe('text about something no longer there', () => {
     expect(res).toMatchObject({ status: 200, source: 'patch' });
     expect(text(res)).not.toMatch(/Hufcor|Installation/);
   });
+  it('brings the model back when the variation is renamed, even to a longer name', async () => {
+    const x = await drafted({}, withIntro('This is our Base bid.'));
+    const v = version('ver-2');
+    v.snapshot.variations[0]!.name = 'Base bid, upgraded';
+    x.w.version = v;
+    x.w.replies = [patch(intro('This is our offer.'))];
+    expect(await x.run(ask())).toMatchObject({ status: 200, source: 'patch' });
+  });
   it('does not mind a word makers share', async () => {
     const x = await drafted({}, withIntro('We are a door company.'));
     x.w.version = version('ver-2', [markup(30), demo], [line('c', 'v1', { manufacturer: 'Southfield Door Company' })]);
@@ -300,6 +308,13 @@ describe('a request to change closing text', () => {
     expect(await x.run(ask('v1', say))).toMatchObject({ status: 200, lockedChanges: [{
       name: 'terms', reason: 'asked', before: 'Balance due in 30 days. Late fee 1.5% per month.\nDeposit 40%.', after: 'The balance is due in 30 days. A late fee of 1.5% per month applies.\nDeposit 40%.',
     }] });
+  });
+
+  it('compares with this document\'s wording, not the standard one', async () => {
+    const x = await drafted();
+    x.w.replies = [edit('<p>Our terms</p>'), edit('<p>Our fair terms</p>')];
+    await x.run(ask('v1', say));
+    expect(await x.run(ask('v1', say))).toMatchObject({ lockedChanges: [{ before: 'Our terms', after: 'Our fair terms' }] });
   });
 
   it.each([

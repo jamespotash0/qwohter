@@ -102,8 +102,8 @@ function cleanSheet(source: string): Cleaned {
     for (let depth = 1; end < css.length && depth; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
     const body = css.slice(open + 1, end - (css[end - 1] === '}' ? 1 : 0));
     at = end;
-    // Escapes, media queries and nested rules could say the same thing in ways the list doesn't read.
-    if (selector.startsWith('@') || !SELECTOR.test(selector) || /[\\{}@]/.test(body)) { out.dropped.push(`${selector}{${body}}`); continue; }
+    // Media queries and unusual selectors go whole; escapes and nested rules fail the list below.
+    if (selector.startsWith('@') || !SELECTOR.test(selector)) { out.dropped.push(`${selector}{${body}}`); continue; }
     const d = cleanDeclarations(body, selector);
     out.dropped.push(...d.dropped);
     out.hides.push(...d.hides);

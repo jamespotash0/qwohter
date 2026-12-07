@@ -123,7 +123,7 @@ describe('styles', () => {
   it.each([
     'tr{display:none}', 'tr{visibility:hidden}', 'tr{opacity:0}', 'td{font-size:0}', 'td{font-size:1px}', 'td{color:#fff}', 'td{color:transparent}', 'td{color:rgba(0,0,0,0)}',
     'td{background:#000}', 'tr{position:absolute;left:-999px}', 'tr{margin-left:9000px}', 'td{margin:-50px}', 'td{text-indent:-999px}', 'tr{transform:scale(0)}', 'div{height:0;overflow:hidden}',
-    'td{line-height:0}', 'td{letter-spacing:-9px}', 'p::after{content:"500"}', 'td{d\\69splay:none}', '@media print{tr{display:none}}', 'td{background:url(//evil)}', '@import "//evil";', 'table{display:flex}', 'td{text-decoration:line-through}',
+    'td{line-height:0}', 'td{letter-spacing:-9px}', 'p::after{content:"500"}', 'td{d\\69splay:none}', '@media print{tr{display:none}}', 'table{color:#222;tr{display:none}}', 'td{background:url(//evil)}', '@import "//evil";', 'table{display:flex}', 'td{text-decoration:line-through}',
   ])('refuses %s', (rule) => refused(css(rule), /CSS/));
   it('refuses them in a style attribute too', () => refused(swap('<p>Thank', '<p style="display:none">Thank'), /CSS/));
 
