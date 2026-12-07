@@ -2,6 +2,7 @@
  *  block ids and plain text from it and never puts any of it into its own DOM as HTML. */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BLANK } from '@shared/proposal-engine/print.ts';
 import { classifyBlock, type Block } from './documentState';
 
 const LETTER_PX = 816;
@@ -72,7 +73,7 @@ export function DocumentFrame({ html, title, selected, readOnly, onSelect, onBlo
     style.textContent = FRAME_CSS;
     doc.head.appendChild(style);
     const els = blocksOf(doc);
-    onBlocks(els.map(e => classifyBlock(e.getAttribute('data-block') ?? '', e.innerText)));
+    onBlocks(els.map(e => classifyBlock(e.getAttribute('data-block') ?? '', e.innerText, !!e.querySelector(BLANK))));
     const idOf = (e: HTMLElement) => e.getAttribute('data-block');
     const click = (ev: MouseEvent) => {
       const t = ev.target as Element | null;

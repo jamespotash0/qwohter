@@ -8,7 +8,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
 import { findQuoteBlanks } from '../../../supabase/functions/_shared/signing/quote-pdf.ts';
-import { closings, hostile } from '../proposal-engine/fixtures/closings.ts';
+import { clash, closings, hostile, partNumbers } from '../proposal-engine/fixtures/closings.ts';
 
 type Render = (html: string) => Promise<Uint8Array>;
 
@@ -151,6 +151,32 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     }
     expect(await findQuoteBlanks(pdfjs, await print('<p>a</p>', 'Signature ____'))).not.toBeNull();
   }, 120_000);
+
+  it('prints part numbers with their underscores, and still one place to sign', async () => {
+    for (const body of partNumbers) {
+      const pdf = await print(body);
+      const text = (await pages(pdf)).flat().join(' ');
+      for (const [, part] of body.matchAll(/class="f">([^<]*)/g)) expect(text, body).toContain(part);
+      expect(await findQuoteBlanks(pdfjs, pdf), body).not.toBeNull();
+    }
+  }, 60_000);
+
+  it('prints a template that uses our names exactly as one that doesn\'t: numbers, bold, headings and places', async () => {
+    const look = async (body: string) => {
+      const pdf = await print(body);
+      expect(await findQuoteBlanks(pdfjs, pdf)).not.toBeNull();
+      const doc = await pdfjs.getDocument({ data: pdf.slice(), verbosity: 0 }).promise;
+      const out: string[] = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        for (const t of (await (await doc.getPage(i)).getTextContent()).items) if ('str' in t && t.str.trim()) out.push([i, t.str, t.fontName.replace(/^g_d\d+_/, ''), ...t.transform.map((n: number) => n.toFixed(1))].join(' '));
+      }
+      await doc.destroy();
+      return out;
+    };
+    const neutral = await look(clash.neutral);
+    expect(neutral.join('\n')).toMatch(/ 1\. [\s\S]* 2\. /);
+    for (const [name, body] of Object.entries(clash)) expect(await look(body), name).toEqual(neutral);
+  }, 60_000);
 
   // About 50 lines a page. Each shape is one way for the text above to end close to a page's end.
   const lines = (n: number) => Array.from({ length: n }, (_, i) => `Term ${i}.`);

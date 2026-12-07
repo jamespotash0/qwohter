@@ -40,15 +40,12 @@ describe('setup assistant run', () => {
     expect(turn.usage[0]).toMatchObject({ call: 'setup', model: 'claude-sonnet-5-5' });
   });
 
-  it('sends an acceptance block without the signature marker back to the model', async () => {
-    const { deps, sent } = fake([
+  it('saves an acceptance block without a signature line as a card', async () => {
+    const { deps } = fake([
       toolUse('t1', 'save_locked_block', { name: 'acceptance', html: '<p>Accepted.</p>', summary: 'Save acceptance' }),
-      text('Fixed.'),
+      text('Done.'),
     ]);
     const turn = await runAsk([], 'go', deps, SETUP_CONFIG);
-    expect(turn.actions).toEqual([]);
-    const result = (sent[1]!.messages.at(-1) as { content: { is_error?: boolean; content: string }[] }).content[0]!;
-    expect(result.is_error).toBe(true);
-    expect(result.content).toContain('Signature: ____');
+    expect(turn.actions).toHaveLength(1);
   });
 });
