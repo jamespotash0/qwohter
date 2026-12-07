@@ -175,7 +175,7 @@ export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavPro
       </SheetTrigger>
       <SheetContent
         side="right"
-        className="w-[min(88vw,340px)] bg-gradient-to-b from-[#171717] to-[#272727] border-l border-white/10 p-0 [&>button]:hidden"
+        className="w-[min(88vw,340px)] bg-gradient-to-b from-[#2A2828] to-[#272727] border-l border-white/10 p-0 [&>button]:hidden"
       >
         <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <div className="flex flex-col h-full">

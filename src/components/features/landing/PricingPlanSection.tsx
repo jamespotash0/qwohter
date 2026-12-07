@@ -6,22 +6,21 @@ import { useNavigate } from "react-router-dom";
 
 const mainFeatures = [
   "Unlimited proposals",
-  "Custom form creation",
-  "Template designer",
-  "Advanced analytics",
+  "Quoting and online signing",
+  "Project management",
+  "Billing schedules",
 ];
 
 const includedFeatures = [
-  "Real-time collaboration & sync",
+  "Delivery tracking and scheduling",
   "Secure encrypted data storage",
   "Role-based access control",
-  "PDF export & CSV downloads",
-  "Auto-save & version control",
+  "Analytics and CSV export",
+  "Tasks, files and change orders",
 ];
 
 const bottomFeatures = [
-  { icon: "check", text: "No credit card required" },
-  { icon: "close", text: "Cancel anytime" },
+  { icon: "check", text: "Cancel anytime" },
 ];
 
 export const PricingPlanSection = (): React.JSX.Element => {
@@ -33,7 +32,7 @@ export const PricingPlanSection = (): React.JSX.Element => {
         <div className="w-full px-5 sm:px-8">
           <div className="w-full max-w-[1520px] mx-auto px-0 lg:px-12 xl:px-24 [@media(min-width:1700px)]:px-[180px] py-16 sm:py-24 lg:py-[150px] flex flex-col items-start gap-10 lg:gap-[50px]">
           <header className="flex flex-col items-center gap-2.5 relative w-full translate-y-[-1rem] animate-fade-in opacity-0">
-        <h2 className="relative w-full max-w-[560px] bg-[linear-gradient(180deg,rgba(23,23,23,1)_0%,rgba(119,119,119,1)_100%)] [-webkit-background-clip:text] bg-clip-text [-webkit-text-fill-color:transparent] [text-fill-color:transparent] [font-family:'Urbanist',Helvetica] font-semibold text-transparent text-fluid-3xl text-center text-balance tracking-[0]">
+        <h2 className="relative w-full max-w-[560px] bg-[linear-gradient(180deg,rgba(42,40,40,1)_0%,rgba(119,119,119,1)_100%)] [-webkit-background-clip:text] bg-clip-text [-webkit-text-fill-color:transparent] [text-fill-color:transparent] [font-family:'Urbanist',Helvetica] font-semibold text-transparent text-fluid-3xl text-center text-balance tracking-[0]">
           Simple, transparent pricing
         </h2>
 
@@ -58,8 +57,7 @@ export const PricingPlanSection = (): React.JSX.Element => {
               </div>
 
               <p className="relative w-full max-w-[640px] [font-family:'Urbanist',Helvetica] font-normal text-[#343432] text-base tracking-[0] leading-6">
-                Simple per-user pricing that scales with your team. No
-                commitment, no credit card required for your 14-day free trial.
+                Simple per-user pricing that scales with your team. Get a demo and we'll set up your account with you.
               </p>
             </div>
 
@@ -82,7 +80,7 @@ export const PricingPlanSection = (): React.JSX.Element => {
               className="flex gap-[5px] w-full bg-[#ee6c4d] hover:bg-[#d95b3e] items-center justify-center px-[30px] py-2.5 relative flex-[0_0_auto] rounded-3xl h-auto min-h-[48px] transition-colors"
             >
               <span className="relative flex-1 [font-family:'Urbanist',Helvetica] font-semibold text-white text-base text-center tracking-[0] leading-6">
-                Start your 14-day free trial
+                Get a Demo
               </span>
             </Button>
 

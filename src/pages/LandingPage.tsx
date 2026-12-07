@@ -6,8 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { rippleEffect } from '@/utils/animations';
-import { PlatformStatsSection } from '@/components/features/landing/PlatformStatsSection';
-import { TestimonialsSection } from '@/components/features/landing/TestimonialsSection';
+import { ImpactSection } from '@/components/features/landing/ImpactSection';
 import { IndustrySection } from '@/components/features/landing/IndustrySection';
 // import { ProblemSolutionSection } from '@/components/features/landing/ProblemSolutionSection';
 import { PricingPlanSection } from '@/components/features/landing/PricingPlanSection';
@@ -94,27 +93,24 @@ const LandingPage = () => {
       <section className="pt-16 sm:pt-24 lg:pt-[120px] pb-20 sm:pb-28 lg:pb-[150px] bg-[#FFFEFA] px-5 sm:px-8">
         <div className="max-w-[994px] mx-auto flex items-center justify-center text-center">
           <h2
-            className="text-fluid-2xl leading-[1.45] text-balance text-[#171717]"
+            className="text-fluid-2xl leading-[1.45] text-balance text-[#2A2828]"
             style={{
               fontFamily: 'Urbanist, sans-serif',
               fontWeight: 400,
             }}
           >
-            See your projects and proposals in one place with full visibility. <span className="text-[#171717]/30">Turn actionable insights into faster, more efficient selling.</span>
+            Your quotes are scattered across spreadsheets, and your team works in different tools. <span className="text-[#2A2828]/30">Qwohter brings it all together, so everyone works from the same numbers.</span>
           </h2>
         </div>
       </section>
 
       {/* Features Section */}
-      <div ref={featuresRef} data-section="features" id="features">
+      <div ref={featuresRef} data-section="features" id="features" className="scroll-mt-28">
         <FeatureSection />
       </div>
 
-      {/* Results Section */}
-      <PlatformStatsSection />
-
-      {/* Testimonials Section with Gradient */}
-      <TestimonialsSection />
+      {/* What scattered work costs, and what changes */}
+      <ImpactSection />
 
       {/* Industries We Support with Image Cards */}
       <div ref={usecasesRef} data-section="usecases" id="usecases">

@@ -456,6 +456,7 @@ class AuthEventMutex {
 ### Onboarding
 - `src/services/onboardingStateService.ts` - Onboarding state machine
 - `src/pages/Auth.tsx` - Auth page with step routing
+- `src/components/auth/AuthShell.tsx` - Frame, button and links shared by sign-in, onboarding, password reset and invalid invitations; uses the app's tokens and controls
 - `src/pages/Auth/actions/` - Step handlers (handleAuth, handleOrganizationSubmit, handleInviteJoin)
 - `src/utils/authFlowHelpers.ts` - Auth flow utilities
 

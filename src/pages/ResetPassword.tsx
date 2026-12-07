@@ -1,19 +1,8 @@
-/**
- * Reset Password Page - Matches Auth.tsx Design
- *
- * Matches the landing page aesthetic:
- * - Warm cream (#FFFEFA) background
- * - Pink gradient panel with coral blur orbs
- * - Urbanist typography
- * - Clean, award-winning design
- */
-
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, CheckCircle } from "lucide-react";
+import { AuthButton, AuthShell } from "@/components/auth/AuthShell";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { InlineError } from "@/components/common/InlineError";
 import { useSignOut } from "@/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,8 +11,6 @@ import { sanitizeInput } from "@/utils/security";
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
@@ -177,284 +164,40 @@ const ResetPassword = () => {
 
   const passwordValidation = validatePassword(password);
 
+  const expired = !!sessionError && !sessionReady;
+  const matches = password === confirmPassword;
+
   return (
-    <div className="min-h-screen bg-[#FFFEFA] flex">
-      {/* Left Panel - Cream & Pink Style */}
-      <div className="hidden lg:flex lg:w-[42%] xl:w-[45%] bg-gradient-to-br from-[#FFFEFA] via-[#FFF9F7] to-[#FFE8E3] flex-col items-center justify-center p-10 xl:p-12 relative overflow-hidden">
-        {/* Soft pink blur orbs */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div
-            className="absolute top-[-100px] right-[-150px] w-[500px] h-[500px] rounded-full blur-[100px] opacity-40"
-            style={{ background: '#EE6C4D' }}
-          />
-          <div
-            className="absolute bottom-[-100px] left-[-100px] w-[400px] h-[400px] rounded-full blur-[80px] opacity-30"
-            style={{ background: '#F7C4BB' }}
-          />
-        </div>
-
-        {/* Centered Content */}
-        <div className="relative z-10 text-center max-w-[600px] px-4">
-          {/* Logo */}
-          <div
-            className="cursor-pointer mb-8"
-            onClick={() => navigate('/')}
-          >
-            <img
-              src="/logos/New_Landing_Page_Logo_DarkonLightBackground.svg"
-              alt="Qwohter"
-              className="h-[42px] w-auto mx-auto"
-            />
+    <AuthShell
+      headline={["Create a strong password", "to keep your account secure."]}
+      title={success ? "Password updated" : expired ? "This link has expired" : "Reset your password"}
+      subtitle={success ? "You've been signed out. Sign in with your new password." : expired ? sessionError : "Choose a new password for your account."}
+    >
+      {expired ? (
+        <AuthButton onClick={() => navigate("/forgot-password")}>Send a new link</AuthButton>
+      ) : success ? (
+        <AuthButton onClick={() => navigate("/sign-in")}>Continue to sign in</AuthButton>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="password">New password</Label>
+            <PasswordInput id="password" value={password} onChange={(e) => setPassword(sanitizeInput.string(e.target.value))} autoComplete="new-password" required />
+            {password && !passwordValidation.isValid && (
+              <p className="text-xs text-[var(--content-muted-text)]">Still needs: {passwordValidation.errors.join(", ").toLowerCase()}</p>
+            )}
           </div>
-
-          {/* Main Title */}
-          <h1
-            className="text-[28px] xl:text-[32px] leading-[1.2] tracking-[-0.01em] text-[#171717] mb-8"
-            style={{
-              fontFamily: 'Urbanist, sans-serif',
-              fontWeight: 600,
-            }}
-          >
-            Create a strong password
-            <br />
-            to keep your account secure.
-          </h1>
-
-          {/* Trusted By Section */}
-          <div className="pt-6 border-t border-[#171717]/10">
-            <p
-              className="text-sm text-[#171717]/50 mb-3"
-              style={{ fontFamily: 'Urbanist, sans-serif' }}
-            >
-              Trusted by companies in these industries
-            </p>
-            <p
-              className="text-sm text-[#171717]/70"
-              style={{ fontFamily: 'Urbanist, sans-serif' }}
-            >
-              Construction · Landscaping · HVAC · Roofing · Electrical · Plumbing
-            </p>
+          <div className="space-y-2">
+            <Label htmlFor="confirmPassword">Confirm new password</Label>
+            <PasswordInput id="confirmPassword" value={confirmPassword} onChange={(e) => setConfirmPassword(sanitizeInput.string(e.target.value))} autoComplete="new-password" required />
+            {confirmPassword && !matches && <p className="text-xs text-[var(--content-muted-text)]">The passwords don't match yet.</p>}
           </div>
-        </div>
-      </div>
-
-      {/* Right Panel - Form Area */}
-      <div className="flex-1 flex flex-col min-h-screen bg-[#FFF9F7]">
-        {/* Mobile header */}
-        <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-[#FFF9F7]/90 backdrop-blur-md border-b border-[#171717]/5">
-          <div className="px-6 py-4">
-            <div
-              className="cursor-pointer"
-              onClick={() => navigate('/')}
-            >
-              <img
-                src="/logos/New_Landing_Page_Logo_DarkonLightBackground.svg"
-                alt="Qwohter"
-                className="h-7 w-auto"
-              />
-            </div>
-          </div>
-        </header>
-
-        {/* Form container */}
-        <div className="flex-1 flex items-center justify-center px-6 py-20 lg:py-12">
-          <div className="w-full max-w-[420px]">
-            {/* Step header */}
-            <div className="mb-6 text-center">
-              <h2
-                className="text-[28px] text-[#171717] tracking-[0.3px] leading-[1.2] mb-1"
-                style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 600 }}
-              >
-                {success ? "Password updated!" : sessionError && !sessionReady ? "This link has expired" : "Reset your password"}
-              </h2>
-              <p
-                className="text-[#171717]/50 text-sm"
-                style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 400 }}
-              >
-                {success
-                  ? "Your password has been successfully changed. Please sign in with your new password."
-                  : sessionError && !sessionReady
-                  ? "No problem — we'll send you a fresh one."
-                  : "Choose a strong password for your account."
-                }
-              </p>
-            </div>
-
-            {/* Form */}
-            <div>
-              {sessionError && !sessionReady ? (
-                <div className="space-y-5 text-center">
-                  <p className="text-sm text-[#171717]/60" style={{ fontFamily: 'Urbanist, sans-serif' }}>
-                    {sessionError}
-                  </p>
-                  <Button
-                    onClick={() => navigate("/forgot-password")}
-                    className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full"
-                    style={{ fontFamily: 'Urbanist, sans-serif' }}
-                  >
-                    Send a new link
-                  </Button>
-                </div>
-              ) : !success ? (
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="password"
-                      className="text-[#171717] text-sm"
-                      style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
-                    >
-                      New password
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="password"
-                        type={showPassword ? "text" : "password"}
-                        value={password}
-                        onChange={(e) => setPassword(sanitizeInput.string(e.target.value))}
-                        placeholder="Enter your new password"
-                        required
-                        className="h-12 bg-[#f7f2e9]/50 border-[#171717]/10 rounded-full pr-12 placeholder:text-[#171717]/30 focus:border-[#EE6C4D] focus:ring-[#EE6C4D]/20"
-                        style={{ fontFamily: 'Urbanist, sans-serif' }}
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 py-0 hover:bg-transparent"
-                        onClick={() => setShowPassword(!showPassword)}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-4 w-4 text-[#171717]/40" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-[#171717]/40" />
-                        )}
-                      </Button>
-                    </div>
-
-                    {/* Password requirements */}
-                    {password && (
-                      <div className="space-y-1 mt-2">
-                        <p
-                          className="text-xs text-[#171717]/50"
-                          style={{ fontFamily: 'Urbanist, sans-serif' }}
-                        >
-                          Password must contain:
-                        </p>
-                        <div className="space-y-1">
-                          {[
-                            { label: "At least 8 characters", valid: password.length >= 8 },
-                            { label: "One uppercase letter", valid: /[A-Z]/.test(password) },
-                            { label: "One lowercase letter", valid: /[a-z]/.test(password) },
-                            { label: "One number", valid: /\d/.test(password) }
-                          ].map((req, index) => (
-                            <div key={index} className="flex items-center space-x-2">
-                              <div className={`w-2 h-2 rounded-full ${req.valid ? 'bg-[#10B981]' : 'bg-[#171717]/20'}`} />
-                              <span
-                                className={`text-xs ${req.valid ? 'text-[#10B981]' : 'text-[#171717]/50'}`}
-                                style={{ fontFamily: 'Urbanist, sans-serif' }}
-                              >
-                                {req.label}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="confirmPassword"
-                      className="text-[#171717] text-sm"
-                      style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
-                    >
-                      Confirm new password
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="confirmPassword"
-                        type={showConfirmPassword ? "text" : "password"}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(sanitizeInput.string(e.target.value))}
-                        placeholder="Confirm your new password"
-                        required
-                        className="h-12 bg-[#f7f2e9]/50 border-[#171717]/10 rounded-full pr-12 placeholder:text-[#171717]/30 focus:border-[#EE6C4D] focus:ring-[#EE6C4D]/20"
-                        style={{ fontFamily: 'Urbanist, sans-serif' }}
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 py-0 hover:bg-transparent"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff className="h-4 w-4 text-[#171717]/40" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-[#171717]/40" />
-                        )}
-                      </Button>
-                    </div>
-
-                    {/* Password match indicator */}
-                    {confirmPassword && (
-                      <div className="flex items-center space-x-2 mt-1">
-                        <div className={`w-2 h-2 rounded-full ${password === confirmPassword ? 'bg-[#10B981]' : 'bg-[#EF4444]'}`} />
-                        <span
-                          className={`text-xs ${password === confirmPassword ? 'text-[#10B981]' : 'text-[#EF4444]'}`}
-                          style={{ fontFamily: 'Urbanist, sans-serif' }}
-                        >
-                          {password === confirmPassword ? 'Passwords match' : 'Passwords do not match'}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <InlineError message={submitError} />
-
-                  <Button
-                    type="submit"
-                    className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full transition-all duration-200"
-                    style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
-                    disabled={loading || !passwordValidation.isValid || password !== confirmPassword || !sessionReady}
-                  >
-                    {loading ? "Updating..." : !sessionReady ? "Preparing session..." : "Update password"}
-                  </Button>
-                </form>
-              ) : (
-                <div className="space-y-5">
-                  <div className="bg-[#ECFDF5] border border-[#10B981]/20 rounded-lg p-4">
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="w-5 h-5 text-[#10B981]" />
-                      <p
-                        className="text-sm font-medium text-[#065F46]"
-                        style={{ fontFamily: 'Urbanist, sans-serif' }}
-                      >
-                        Password updated successfully
-                      </p>
-                    </div>
-                    <p
-                      className="text-sm text-[#047857] mt-1"
-                      style={{ fontFamily: 'Urbanist, sans-serif' }}
-                    >
-                      You have been signed out for security. Please sign in with your new password.
-                    </p>
-                  </div>
-
-                  <Button
-                    onClick={() => navigate("/sign-in")}
-                    className="w-full h-12 bg-coral hover:bg-coral-dark/90 text-white font-semibold rounded-full transition-all duration-200"
-                    style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 500 }}
-                  >
-                    Continue to sign in
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          <InlineError message={submitError} />
+          <AuthButton type="submit" busy={loading} busyLabel="Updating…" disabled={!passwordValidation.isValid || !matches || !sessionReady}>
+            {sessionReady ? "Update password" : "Checking your link…"}
+          </AuthButton>
+        </form>
+      )}
+    </AuthShell>
   );
 };
 

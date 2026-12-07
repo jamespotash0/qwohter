@@ -45,7 +45,7 @@ The AI reads and interprets; code calculates. Every number on a proposal is comp
 
 - Real product spec: `docs/plans/dealer-quoting-spec.md`; design: `docs/superpowers/specs/2026-12-02-bid-quoting-design.md`.
 - A sample dealer proposal (stand-in): `prototypes/proposal-engine/samples/` (on the proposal-engine branch).
-- No customer testimonials, logos, metrics or case studies exist yet; do not fabricate any.
+- Results from current users (James, 2026-12-07): 50%+ fewer quoting errors, 2.5x quoting output. No customer testimonials, logos or case studies exist yet; do not fabricate any.
 
 ## Product Principles
 

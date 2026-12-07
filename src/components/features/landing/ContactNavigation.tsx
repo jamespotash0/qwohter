@@ -66,7 +66,7 @@ export const ContactNavigation = ({ activeSection = 'contact', onGetDemo, onRipp
                     }
                   }}
                   className={`font-normal [font-family:'Urbanist',Helvetica] text-fluid-sm tracking-[0] leading-6 whitespace-nowrap transition-all hover:text-[#ee6c4d] ${
-                    isActive ? 'text-[#ee6c4d]' : 'text-[#171717]'
+                    isActive ? 'text-[#ee6c4d]' : 'text-[#2A2828]'
                   }`}
                 >
                   {item.name}

@@ -106,8 +106,6 @@ const MapboxInput = ({ label, value, onChange, placeholder, id, required = false
       {label && (
         <Label
           htmlFor={id}
-          className="text-[#171717] font-medium text-sm"
-          style={{ fontFamily: 'Urbanist, sans-serif' }}
         >
           {label}
         </Label>
@@ -120,18 +118,18 @@ const MapboxInput = ({ label, value, onChange, placeholder, id, required = false
         placeholder={placeholder}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
         required={required}
-        className={className || "bg-[#f7f2e9]/50 border-[#171717]/10 h-12 rounded-full placeholder:text-[#171717]/40 hover:border-[#171717]/20 hover:bg-[#f7f2e9]/70 focus:ring-2 focus:ring-[#ee6c4d]/20 focus:border-[#ee6c4d] focus:bg-white"}
+        className={className}
       />
       
       {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-[#171717]/10 rounded-2xl shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute z-10 w-full mt-1 bg-[var(--content-bg)] border border-[var(--line)] rounded-md shadow-lg max-h-60 overflow-y-auto">
           {suggestions.map((suggestion, index) => (
             <div
               key={index}
-              className="p-3 hover:bg-[#f7f2e9] cursor-pointer border-b border-[#171717]/5 last:border-b-0 first:rounded-t-2xl last:rounded-b-2xl"
+              className="px-3 py-2 hover:bg-[var(--accent-cream)] cursor-pointer"
               onClick={() => handleSuggestionClick(suggestion)}
             >
-              <div className="text-sm text-[#171717]">{suggestion.place_name}</div>
+              <div className="text-sm text-[var(--content-header-text)]">{suggestion.place_name}</div>
             </div>
           ))}
         </div>

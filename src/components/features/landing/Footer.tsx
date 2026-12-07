@@ -12,14 +12,14 @@ export const Footer = (): React.JSX.Element => {
         {/* First blur group - bottom right */}
         <div className="top-[18%] left-[16%] opacity-80 absolute w-[145vw] h-[100vw] pointer-events-none">
           <div className="top-[18%] left-[5%] w-[91%] h-[64%] bg-[#ee6c4d] rounded-[50%] blur-[105px] absolute rotate-[-17.73deg] opacity-50" />
-          <div className="top-[28%] left-[11%] w-[76%] h-[50%] bg-[#ee4dbd] rounded-[50%] blur-[105px] absolute rotate-[-17.73deg] opacity-50" />
+          <div className="top-[28%] left-[11%] w-[76%] h-[50%] bg-[#F9A88F] rounded-[50%] blur-[105px] absolute rotate-[-17.73deg] opacity-50" />
           <div className="top-[28%] left-[10%] w-[71%] h-[50%] bg-[#f7f2e9] rounded-[50%] blur-[105px] absolute rotate-[-17.73deg] opacity-50" />
         </div>
 
         {/* Second blur group - top left */}
         <div className="top-[-62%] left-[-91%] opacity-80 absolute w-[145vw] h-[100vw] pointer-events-none">
           <div className="top-[18%] left-[5%] w-[91%] h-[64%] bg-[#ee6c4d] rounded-[50%] blur-[200px] absolute rotate-[-17.73deg] opacity-50" />
-          <div className="top-[28%] left-[11%] w-[76%] h-[50%] bg-[#ee4dbd] rounded-[50%] blur-[200px] absolute rotate-[-17.73deg] opacity-50" />
+          <div className="top-[28%] left-[11%] w-[76%] h-[50%] bg-[#F9A88F] rounded-[50%] blur-[200px] absolute rotate-[-17.73deg] opacity-50" />
           <div className="top-[30%] left-[8%] w-[71%] h-[50%] bg-[#f7f2e9] rounded-[50%] blur-[200px] absolute rotate-[-17.73deg] opacity-50" />
         </div>
 
@@ -41,8 +41,7 @@ export const Footer = (): React.JSX.Element => {
                   fontWeight: 300,
                 }}
               >
-                The most intuitive quoting platform for modern businesses. Generate,
-                design, and track your proposals with ease.
+                Quoting and project management in one place.
               </p>
             </div>
 
@@ -127,7 +126,7 @@ export const Footer = (): React.JSX.Element => {
                 fontWeight: 300,
               }}
             >
-              © 2025 Qwohter Inc. All rights reserved.
+              © {new Date().getFullYear()} Qwohter Inc. All rights reserved.
             </p>
 
             <nav className="flex w-full min-w-0 md:w-auto items-center justify-start relative gap-x-3 gap-y-2 flex-wrap md:justify-end">

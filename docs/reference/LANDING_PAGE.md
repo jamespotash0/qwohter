@@ -1,25 +1,17 @@
 # Landing Page Design Guide
 
-> **Location:** `src/pages/Landing.tsx`, `src/pages/LandingEnhanced.tsx`
+> **Location:** `src/pages/LandingPage.tsx`, `src/components/features/landing/`
 
 ## Design System
 
 ### Brand Colors
 
 ```css
-/* Primary */
-Blue:    #3B82F6 → #2563EB  (gradients)
-Orange:  #F97316 → #EA580C  (CTAs, accents)
-
-/* Secondary */
-Purple:  #8B5CF6 → #7C3AED
-Green:   #10B981 → #059669
-Pink:    #EC4899  (accents only)
-
-/* Neutrals */
-Background:  #FFFFFF, #F9FAFB
-Surface:     #F3F4F6, #E5E7EB
-Text:        #111827 (primary), #6B7280 (secondary)
+Coral:     #EE6C4D   /* buttons, accents */
+Peach:     #F9A88F   /* second colour in the background blurs */
+Cream:     #F7F2E9   /* surfaces */
+Charcoal:  #2A2828   /* dark hero, headings */
+Page:      #FFFEFA
 ```
 
 ### Typography
@@ -36,7 +28,7 @@ Regular:     text-base
 Small:       text-sm
 
 /* Font Stack */
-font-family: 'Inter', system-ui, sans-serif;
+font-family: 'Urbanist', sans-serif;
 ```
 
 ### Spacing System
@@ -54,37 +46,19 @@ Card padding:     p-6 md:p-8
 
 ## Page Structure
 
-```
-┌─────────────────────────────────────────────────────┐
-│  Navigation                                         │
-│  [Logo]  Features  Pricing  [Sign In] [Get Started] │
-├─────────────────────────────────────────────────────┤
-│                                                     │
-│  Hero Section                                       │
-│  - Main headline (word-by-word reveal)              │
-│  - Subheadline                                      │
-│  - CTAs (magnetic hover)                            │
-│  - Social proof                                     │
-│  - Dashboard preview (floating animation)           │
-│                                                     │
-├─────────────────────────────────────────────────────┤
-│  Stats Section (3D tilt cards)                      │
-│  [ 40% Faster ] [ 25% Win Rate ] [ 100% Brand ]     │
-├─────────────────────────────────────────────────────┤
-│  Features Section (alternating layout)              │
-│  - Feature 1: Text left, Image right               │
-│  - Feature 2: Image left, Text right               │
-│  - Feature 3: Text left, Image right               │
-├─────────────────────────────────────────────────────┤
-│  Pricing Section                                    │
-│  - Pricing cards with hover effects                 │
-├─────────────────────────────────────────────────────┤
-│  CTA Section                                        │
-│  - Final call to action                             │
-├─────────────────────────────────────────────────────┤
-│  Footer                                             │
-└─────────────────────────────────────────────────────┘
-```
+| Section | Component | Says |
+|---------|-----------|------|
+| Hero | `HeroSection` | "Quote faster. Manage every job. Run your business smarter." (James's wording), over the real dashboard |
+| Features | `FeatureSection` | Tabs above the matching full-app screen: Quoting, Project Management, Analytics; billing is only mentioned |
+| Impact | `ImpactSection` | Published industry figures (each with its source) beside Qwohter's own results |
+| Use cases | `IndustrySection` | Industries |
+| Pricing | `PricingPlanSection` | One price |
+
+The problem is scattered spreadsheets and teams in different tools. Say each thing once: a section that repeats another should go.
+
+Every button is **Get a Demo** (`/demo`); accounts are by invitation, so nothing offers a trial or sign-up.
+Don't add testimonials or customer logos until real ones exist. Every figure needs a source: a published study, or our own
+records for results under "With Qwohter".
 
 ## Component Patterns
 
@@ -112,7 +86,7 @@ Card padding:     p-6 md:p-8
 
       {/* Dashboard preview */}
       <div className="relative">
-        <img src="/images/landing/hero-dashboard.svg" alt="Dashboard" />
+        <img src="/images/landing/app-dashboard.webp" alt="Dashboard" />
       </div>
     </div>
   </div>
@@ -251,24 +225,23 @@ useEffect(() => {
 }, []);
 ```
 
-## SVG Assets
+## Product Images
 
-**Location:** `public/images/landing/`
+`public/images/landing/app-*.webp` are the real app on made-up data. Retake them when the app's look changes:
 
-| Asset | Size | Purpose |
-|-------|------|---------|
-| `hero-dashboard.svg` | 1920×1080 | Main hero illustration |
-| `feature-proposal-generation.svg` | 1600×900 | Proposal builder feature |
-| `feature-template-editor.svg` | 1600×900 | Template editor feature |
-| `feature-analytics.svg` | 1600×900 | Analytics feature |
-| `icons/lightning-3d.svg` | 64×64 | 3D icon with glow |
+```bash
+npm run dev:local
+npx vite-node scripts/landing-shots.ts http://localhost:<port>
+```
+
+The script answers every backend call itself, so it reads no database, and prices come from the app's own pricing code.
 
 ### SVG Best Practices
 
 ```tsx
 // Responsive SVGs
 <img
-  src="/images/landing/hero-dashboard.svg"
+  src="/images/landing/app-dashboard.webp"
   alt="Dashboard Preview"
   className="w-full h-auto"
   loading="lazy"
@@ -288,7 +261,7 @@ It is now fluid across mobile, tablet, and desktop. Two rules keep it that way.
 ### 1. Use the fluid type scale, not fixed pixel sizes
 
 Defined in `tailwind.config.ts`. Each `clamp()` reaches its maximum around
-1280px, so the 1440px design still renders at its original sizes.
+1280px. These are the original sizes; smaller scales were tried on 2026-12-07 and James chose these.
 
 | Class | Range | Use for |
 |-------|-------|---------|
@@ -366,7 +339,7 @@ wraps. Run it after any landing page change.
 <img loading="lazy" src="..." />
 
 // Preload critical hero image
-<link rel="preload" href="/images/landing/hero-dashboard.svg" as="image" />
+<link rel="preload" href="/images/landing/app-dashboard.webp" as="image" />
 ```
 
 ### Animation Performance
@@ -398,7 +371,7 @@ if (!prefersReducedMotion) {
 - `src/hooks/useBreakpoint.ts` - mobile/tablet/desktop tier hook
 - `src/utils/animations.ts` - Animation functions (anime.js)
 - `src/hooks/useAnimations.ts` - React animation hooks
-- `public/images/landing/` - SVG illustrations
+- `public/images/landing/` - Product images
 - `tests/responsive-layout.spec.ts` - Responsive regression guard
 
 ## Animation Timing Guide
