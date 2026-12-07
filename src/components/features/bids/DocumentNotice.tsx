@@ -22,11 +22,11 @@ export function DocumentNotice({ outcome, onDismiss, onFresh, busy }: { outcome:
         </div>
       ))}
       {note && <p className="whitespace-pre-wrap text-[var(--content-header-text)]">{note}</p>}
-      {declined && <p className="text-[var(--content-muted-text)]">{STYLE_LEAD}<Link to="/knowledge" className="underline">Knowledge → Proposal Style</Link>.</p>}
+      {declined && <p className="text-[var(--content-muted-text)]">{STYLE_LEAD}<Link to="/knowledge/proposal-style" className="underline">Knowledge → Proposal Style</Link>.</p>}
       {error && (
         <div className="space-y-1">
           <p className="text-red-600" role="alert">{error.text}</p>
-          {error.style && <p className="text-[var(--content-muted-text)]">{STYLE_LEAD}<Link to="/knowledge" className="underline">Knowledge → Proposal Style</Link>.</p>}
+          {error.style && <p className="text-[var(--content-muted-text)]">{STYLE_LEAD}<Link to="/knowledge/proposal-style" className="underline">Knowledge → Proposal Style</Link>.</p>}
           {error.fresh && <Button size="sm" variant="outline" onClick={onFresh} disabled={busy}>Write it fresh</Button>}
         </div>
       )}

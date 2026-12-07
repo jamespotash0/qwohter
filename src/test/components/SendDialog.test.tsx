@@ -185,7 +185,7 @@ describe('SendDialog', () => {
   it('points to Knowledge when there is no proposal style', () => {
     state.doc = { data: undefined, isFetching: false, error: new EngineError('Set up your proposal kit first.', 409) };
     render(dialog());
-    expect(screen.getByRole('link', { name: /Proposal Style/ })).toHaveAttribute('href', '/knowledge');
+    expect(screen.getByRole('link', { name: /Proposal Style/ })).toHaveAttribute('href', '/knowledge/proposal-style');
     expect(primary()).toBeDisabled();
   });
 

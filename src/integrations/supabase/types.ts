@@ -1139,6 +1139,151 @@ export type Database = {
           },
         ]
       }
+      knowledge_articles: {
+        Row: {
+          body: Json | null
+          body_text: string
+          created_at: string
+          created_by: string | null
+          id: string
+          manufacturer: string | null
+          organization_id: string
+          title: string
+          tsv: unknown
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          body?: Json | null
+          body_text?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          manufacturer?: string | null
+          organization_id: string
+          title: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          body?: Json | null
+          body_text?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          manufacturer?: string | null
+          organization_id?: string
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_articles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      knowledge_files: {
+        Row: {
+          article_id: string
+          created_at: string
+          error: string | null
+          filename: string
+          id: string
+          mime: string
+          organization_id: string
+          size_bytes: number
+          status: string
+          storage_path: string
+          updated_at: string
+        }
+        Insert: {
+          article_id: string
+          created_at?: string
+          error?: string | null
+          filename: string
+          id?: string
+          mime: string
+          organization_id: string
+          size_bytes: number
+          status?: string
+          storage_path: string
+          updated_at?: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          error?: string | null
+          filename?: string
+          id?: string
+          mime?: string
+          organization_id?: string
+          size_bytes?: number
+          status?: string
+          storage_path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_files_article_id_organization_id_fkey"
+            columns: ["article_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_articles"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "knowledge_files_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      knowledge_pages: {
+        Row: {
+          file_id: string
+          label: string | null
+          organization_id: string
+          page: number
+          text: string
+          tsv: unknown
+        }
+        Insert: {
+          file_id: string
+          label?: string | null
+          organization_id: string
+          page: number
+          text: string
+        }
+        Update: {
+          file_id?: string
+          label?: string | null
+          organization_id?: string
+          page?: number
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_pages_file_id_organization_id_fkey"
+            columns: ["file_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_files"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "knowledge_pages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manufacturer_profiles: {
         Row: {
           aliases: string[]
@@ -5564,6 +5709,19 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      search_knowledge: {
+        Args: { p_organization_id: string; p_query: string }
+        Returns: {
+          article_id: string
+          file_id: string | null
+          filename: string | null
+          label: string | null
+          page: number | null
+          snippet: string
+          title: string
+          type: string
+        }[]
       }
       secure_rpc: { Args: { p_action: string; p_params?: Json }; Returns: Json }
       set_proposal_file_kind: {

@@ -200,7 +200,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
               ) : problem ? (
                 <div role="alert" className="space-y-2 text-sm">
                   <p className="text-red-600">{problem.text}</p>
-                  {problem.style && <p><Link to="/knowledge" className="underline">Open Knowledge → Proposal Style</Link></p>}
+                  {problem.style && <p><Link to="/knowledge/proposal-style" className="underline">Open Knowledge → Proposal Style</Link></p>}
                   <Button type="button" size="sm" variant="outline" onClick={() => doc.refetch()}>Try Again</Button>
                 </div>
               ) : (
