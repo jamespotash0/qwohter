@@ -15,7 +15,7 @@ import { EngineError } from '@/services/proposalDocumentService';
 import { SendError, type SendInput, type SendResult } from '@/services/sendQuoteService';
 import { fmtCents } from '@shared/bid/money.ts';
 import { CHANGED, STALE, sendRequest } from '@shared/signing/send.ts';
-import { MAYBE_SENT } from '@shared/signing/settle.ts';
+import { MAYBE_SENT, NEWER } from '@shared/signing/settle.ts';
 import { CopyLink } from './CopyLink';
 import { wasOpened } from './documentOpened';
 import { explainError } from './documentState';
@@ -123,6 +123,8 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
       {error.issues.length > 0 && <ul className="list-disc space-y-1 pl-4">{error.issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul>}
     </div>
   );
+  // Trying the email again found someone's later link, so the one shown here was replaced.
+  const replaced = error?.text === NEWER;
   const version = versions.find(v => v.id === ready?.versionId)?.number;
   const close = () => { setError(null); onClose(!!sent); };
   const look = () => { setError(null); setSent(null); onLook(variationId); };
@@ -135,22 +137,24 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
             <DialogHeader>
               <DialogTitle>{sent.result.emailSent ? 'Proposal Sent' : 'Email Not Sent'}</DialogTitle>
               <DialogDescription role="status" className="break-words">
-                {!sent.result.emailSent
+                {replaced ? 'The link from this send no longer works.' : !sent.result.emailSent
                   ? `The link is ready, but the email to ${sent.request.client.email} didn't go out. Copy the link and send it yourself, or try again.`
                   : sent.result.resent && !sent.retried
                     ? `${sent.request.client.name} already has this link at ${sent.request.client.email}. It still expires on the same day.`
                     : `${sent.request.client.name} gets this link by email at ${sent.request.client.email}.`}
               </DialogDescription>
             </DialogHeader>
-            <div className="flex flex-wrap gap-2">
-              <Input autoFocus readOnly aria-label="Signing link" value={sent.result.signingUrl} onFocus={e => e.target.select()} className="min-w-0 flex-1" />
-              <CopyLink url={sent.result.signingUrl} shown />
-            </div>
+            {!replaced && (
+              <div className="flex flex-wrap gap-2">
+                <Input autoFocus readOnly aria-label="Signing link" value={sent.result.signingUrl} onFocus={e => e.target.select()} className="min-w-0 flex-1" />
+                <CopyLink url={sent.result.signingUrl} shown />
+              </div>
+            )}
             {failure}
             <DialogFooter>
               {documentMoved(error?.text) ? (
                 <Button variant="outline" disabled={!ready} onClick={look}>Look It Over</Button>
-              ) : !sent.result.emailSent && (
+              ) : !sent.result.emailSent && !replaced && (
                 <Button variant="outline" disabled={send.isPending} onClick={() => run(sent.request, true)}>{send.isPending ? 'Sending…' : 'Try Again'}</Button>
               )}
               <Button disabled={send.isPending} onClick={close}>Done</Button>
