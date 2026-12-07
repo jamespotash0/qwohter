@@ -3,6 +3,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { needsRefresh, type SavedDocument } from '@/components/features/bids/documentState';
 import { EngineError, requestDocument } from '@/services/proposalDocumentService';
+import { fmtCents } from '@shared/bid/money.ts';
 import { STALE, type SendRequest } from '@shared/signing/send.ts';
 import { MAYBE_SENT } from '@shared/signing/settle.ts';
 import { quoteClosed, signingBlock } from '@shared/signing/status.ts';
@@ -79,7 +80,7 @@ export async function prepareDocument(proposalId: string, variationId: string): 
 
 export interface SentLink {
   id: string; access_token: string; client_name: string | null; client_email: string; client_company: string | null;
-  status: string; created_at: string | null; first_viewed_at: string | null; signed_at: string | null; expires_at: string | null;
+  status: string; created_at: string | null; updated_at: string | null; first_viewed_at: string | null; signed_at: string | null; expires_at: string | null;
   proposal_version_id: string | null; variation_id: string | null; total_cents: number | null;
   documentNumber: string | null;
   signedPdfPath: string | null;
@@ -87,7 +88,7 @@ export interface SentLink {
   emailed: boolean | null;
 }
 
-const COLUMNS = `id, access_token, client_name, client_email, client_company, status, created_at, first_viewed_at, signed_at, expires_at,
+const COLUMNS = `id, access_token, client_name, client_email, client_company, status, created_at, updated_at, first_viewed_at, signed_at, expires_at,
   proposal_version_id, variation_id, total_cents, document:proposal_renders(number:view_snapshot->proposal->>number),
   signatures:proposal_signatures(signed_pdf_path), sends:proposal_signing_activity(event_type, event_data)`;
 
@@ -114,11 +115,22 @@ export function linkStatus(link: SentLink, all: SentLink[], proposalStatus: stri
     // Revoked covers both. record_quote_send replaces links on another version, or for the same customer and variation.
     const replaced = all.some(l => (l.created_at ?? '') > (link.created_at ?? '') && (l.proposal_version_id !== link.proposal_version_id
       || (l.variation_id === link.variation_id && l.client_email.toLowerCase() === link.client_email.toLowerCase())));
-    return replaced ? 'Replaced' : 'Cancelled';
+    if (replaced) return 'Replaced';
+    // A signature revokes the other open links in the same transaction, so at its own signed_at. Earlier is the dealer's cancel.
+    return all.some(l => l.signed_at && (link.updated_at ?? '') >= l.signed_at) ? 'Closed' : 'Cancelled';
   }
   if (quoteClosed({ flow: 'quote', status: proposalStatus })) return 'Closed';
   return link.status.toLowerCase() === 'viewed' ? 'Viewed' : 'Sent';
 }
+
+export const customerOf = (l: SentLink) => (l.client_name?.trim() ? l.client_name : l.client_email);
+
+/** Links that can still be signed although a newer version was applied: applying a price doesn't cancel what is out. */
+export const olderOffers = (links: SentLink[] | undefined, status: string | null, currentVersionId: string | null, now = new Date()): SentLink[] =>
+  (links ?? []).filter(l => status === 'Submitted' && l.proposal_version_id !== currentVersionId && ['Sent', 'Viewed'].includes(linkStatus(l, links!, status, now)));
+
+export const stillSigns = (l: SentLink, versions: { id: string; number: number }[]) =>
+  `${customerOf(l)} can still sign the older version ${versions.find(v => v.id === l.proposal_version_id)?.number ?? ''}${l.total_cents === null ? '' : ` (${fmtCents(l.total_cents)})`}`;
 
 export async function cancelLink(id: string): Promise<void> {
   // Only an open link: one the customer signed a moment ago must not look cancelled.

@@ -13,13 +13,23 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invo
 vi.mock('@/services/proposalDocumentService', () => ({
   requestDocument, EngineError: class extends Error { constructor(m: string, readonly status?: number) { super(m); } },
 }));
-import { cancelLink, fetchWrittenId, SEND_TIMEOUT_MS, linkStatus, prepareDocument, sendQuote, type SendInput, type SentLink } from '@/services/sendQuoteService';
+import { cancelLink, fetchWrittenId, SEND_TIMEOUT_MS, linkStatus, olderOffers, prepareDocument, sendQuote, type SendInput, type SentLink } from '@/services/sendQuoteService';
 
 const now = new Date('2026-12-07T12:00:00Z');
 const link = (over: Partial<SentLink> = {}): SentLink => ({
   id: 'a', access_token: 't', client_name: 'Jane', client_email: 'jane@example.test', client_company: null, status: 'Pending',
-  created_at: '2026-12-01T00:00:00Z', first_viewed_at: null, signed_at: null, expires_at: '2027-01-01T00:00:00Z',
+  created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', first_viewed_at: null, signed_at: null, expires_at: '2027-01-01T00:00:00Z',
   proposal_version_id: 'v1', variation_id: 'x', total_cents: 100, documentNumber: '1001', signedPdfPath: null, emailed: true, ...over,
+});
+
+describe('olderOffers', () => {
+  it('finds links that can still be signed on another version than the current one', () => {
+    const old = link(), viewed = link({ id: 'b', status: 'Viewed' });
+    const not = [link({ proposal_version_id: 'v2' }), link({ status: 'Revoked' }), link({ status: 'Signed' }), link({ expires_at: '2026-12-06T00:00:00Z' })];
+    expect(olderOffers([old, viewed, ...not], 'Submitted', 'v2', now)).toEqual([old, viewed]);
+    for (const status of ['Draft', 'Won', 'Rejected']) expect(olderOffers([old], status, 'v2', now)).toEqual([]);
+    expect(olderOffers(undefined, 'Submitted', 'v2', now)).toEqual([]);
+  });
 });
 
 describe('linkStatus', () => {
@@ -48,6 +58,15 @@ describe('linkStatus', () => {
     expect(of(old, [newer({ client_email: 'sam@example.test' }), old])).toBe('Cancelled');
     expect(of(old, [newer({ variation_id: 'y' }), old])).toBe('Cancelled');
     expect(of(old, [old, newer({ created_at: '2026-11-01T00:00:00Z' })])).toBe('Cancelled');
+  });
+
+  it("is closed, not cancelled, when another customer's signature ended it", () => {
+    const signed = link({ id: 'b', client_email: 'sam@example.test', status: 'Signed', signed_at: '2026-12-05T00:00:00.5+00:00' });
+    const ended = link({ status: 'Revoked', updated_at: '2026-12-05T00:00:00.5+00:00' });
+    expect(of(ended, [signed, ended], 'Won')).toBe('Closed');
+    const before = link({ status: 'Revoked', updated_at: '2026-12-04T00:00:00+00:00' });
+    expect(of(before, [signed, before], 'Won')).toBe('Cancelled');
+    expect(of(ended, [ended], 'Won')).toBe('Cancelled'); // marked Won by hand
   });
 
   it('is closed when the proposal no longer takes signatures', () => {

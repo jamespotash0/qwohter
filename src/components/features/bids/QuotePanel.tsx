@@ -3,7 +3,9 @@
 import { WarningCircle } from '@phosphor-icons/react';
 import { fmtCents, pct1 } from '@shared/bid/money.ts';
 import type { Priced, PricedVariation } from '@shared/bid/types.ts';
+import { useSentLinks } from '@/hooks/queries/useSentLinks';
 import type { BidDetail, BidVariation } from '@/services/bidsService';
+import { olderOffers, stillSigns } from '@/services/sendQuoteService';
 import { LinesPanel } from './LinesPanel';
 
 interface Props {
@@ -33,6 +35,8 @@ export function QuotePanel({ data, variations, current, priced, sells, stored, v
   // Rows show live sells so an edit is visible; the footer shows the applied price, as the list does.
   const price = stored?.variations.find(v => v.variationId === current?.id);
   const before = previous?.totals.variations?.find(v => v.variationId === current?.id);
+  const { data: links } = useSentLinks(data.bid.status === 'Submitted' ? data.bid.id : undefined);
+  const [older, ...others] = olderOffers(links, data.bid.status, data.bid.current_version_id);
   const delta = price && before ? price.sellCents - before.sellCents : null;
 
   return (
@@ -59,6 +63,14 @@ export function QuotePanel({ data, variations, current, priced, sells, stored, v
                   <span>
                     <span className="font-medium">Unapplied Changes Since Version {versionNumber}:</span> {unapplied.join('; ')}.
                     {' '}Apply a price in the chat to save them.
+                  </span>
+                </div>
+              )}
+              {older && (
+                <div className="flex items-start gap-2 border-b border-amber-300 bg-amber-50 px-6 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                  <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" aria-hidden />
+                  <span className="min-w-0 break-words">
+                    {`${stillSigns(older, data.versions)}${others.length ? `, and ${others.length} more older ${others.length === 1 ? 'link is' : 'links are'} open` : ''}. Send again, or cancel the ${others.length ? 'links' : 'link'} in the Sent tab.`}
                   </span>
                 </div>
               )}

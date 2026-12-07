@@ -77,7 +77,11 @@ function Workspace({ bidId }: { bidId: string | undefined }) {
   const [sendIssues, setSendIssues] = useState<string[] | null>(null);
   const quoteSection = useRef<HTMLElement>(null);
   // `round` starts a blank form after each send; until then, what was typed survives a look at the document.
-  const [send, setSend] = useState<{ opened: number | null; variationId: string; from: string; round: number; to?: SendTo; looking?: boolean }>({ opened: null, variationId: '', from: '', round: 0 });
+  const [send, setSend] = useState<{ opened: number | null; variationId: string; from: string; round: number; to?: SendTo; looking?: string }>({ opened: null, variationId: '', from: '', round: 0 });
+  // Another price or variation is another offer, so Look It Over no longer carries its customer to the next send.
+  const offer = (variationId?: string) => `${data?.bid.current_version_id}:${variationId}`;
+  const shownOffer = offer(current?.id);
+  useEffect(() => setSend(s => (s.looking && s.looking !== shownOffer ? { ...s, looking: undefined } : s)), [shownOffer]);
   function show(nextTab: string, variationId?: string) {
     setSend(s => ({ ...s, opened: null }));
     setSearchParams(prev => { const n = new URLSearchParams(prev); n.set('tab', nextTab); if (variationId) n.set('variation', variationId); return n; }, { replace: true });
@@ -127,7 +131,7 @@ function Workspace({ bidId }: { bidId: string | undefined }) {
     }
     setSendIssues(null);
     setSend(s => ({
-      ...s, opened: Date.now(), looking: false, variationId: option.id,
+      ...s, opened: Date.now(), looking: undefined, variationId: option.id,
       // Back from Look It Over, the header's button carries on with the same customer and form.
       ...(s.looking && !again ? {} : { from: again?.id ?? '', to: again && { name: again.client_name, email: again.client_email, company: again.client_company } }),
     }));
@@ -218,7 +222,7 @@ function Workspace({ bidId }: { bidId: string | undefined }) {
                   />
                 </TabsContent>
                 <TabsContent value="sent" className="mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                  <SentLinks proposalId={data.bid.id} status={data.bid.status ?? 'Draft'} versions={data.versions} variations={detail?.variations ?? []} onSendAgain={checkAndSend} />
+                  <SentLinks proposalId={data.bid.id} status={data.bid.status ?? 'Draft'} versions={data.versions} currentVersionId={data.bid.current_version_id} variations={detail?.variations ?? []} onSendAgain={checkAndSend} />
                 </TabsContent>
                 <TabsContent value="history" className="mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                   <HistoryPanel bidId={data.bid.id} variations={detail?.variations ?? []} />
@@ -238,8 +242,8 @@ function Workspace({ bidId }: { bidId: string | undefined }) {
           onPick={variationId => setSend(s => ({ ...s, variationId }))}
           to={send.to}
           opened={send.opened}
-          onClose={sent => { setSend(s => ({ ...s, opened: null, looking: false, round: s.round + (sent ? 1 : 0) })); if (sent) show('sent'); }}
-          onLook={id => { show('document', id); setSend(s => ({ ...s, looking: true })); }}
+          onClose={sent => { setSend(s => ({ ...s, opened: null, looking: undefined, round: s.round + (sent ? 1 : 0) })); if (sent) show('sent'); }}
+          onLook={id => { show('document', id); setSend(s => ({ ...s, looking: offer(id) })); }}
         />
       )}
     </div>

@@ -50,8 +50,8 @@ describe('ProposalSigningPage', () => {
     expect(submits()[1]![1].body).toMatchObject({ signerName: 'Jane Q. Hartwell', signerEmail: 'jane@example.test' });
   });
 
-  it.each([
-    ...['already_signed', 'revoked', 'expired', 'closed'].map(code => [code, says(409, { error: blocked(code).message, code }), blocked(code).message] as const),
+  it.each<[string, unknown, string]>([
+    ...['already_signed', 'revoked', 'expired', 'closed'].map(code => [code, says(409, { error: blocked(code).message, code }), blocked(code).message] as [string, unknown, string]),
     ['a link nobody knows', says(404, { error: 'Invalid or expired signing link' }), 'Invalid or expired signing link'],
     ['a signature that may be saved', says(500, { error: MAYBE_SIGNED }), MAYBE_SIGNED],
     ["a gateway's answer", says(504, { message: 'upstream timed out' }), MAYBE_SIGNED],
