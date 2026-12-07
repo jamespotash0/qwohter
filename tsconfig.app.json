@@ -23,7 +23,6 @@
     "noImplicitReturns": true,
     "noUncheckedIndexedAccess": true,
       
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
       "@shared/*": ["./supabase/functions/_shared/*"]
