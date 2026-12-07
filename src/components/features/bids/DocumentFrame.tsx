@@ -38,7 +38,7 @@ export function DocumentFrame({ html, title, selected, readOnly, onSelect, onBlo
 
   // A hidden tab has no layout (height 0), so this is also redone whenever the pane gets a width. Same value in, same state out: no loop.
   const measure = () => {
-    const h = frame.current?.contentDocument?.documentElement.offsetHeight ?? 0;
+    const h = frame.current?.contentDocument?.documentElement?.offsetHeight ?? 0;
     if (h > 0) setHeight(Math.max(h, 200));
   };
 

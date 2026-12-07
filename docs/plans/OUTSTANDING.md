@@ -10,9 +10,11 @@ Steps and order are in [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
       dashboard assistant, Proposal Style and proposal documents all need it.
 - [ ] **Finish sending and signing** proposals. In progress on `bid-quoting-work`, not merged yet.
       [Plan](../superpowers/plans/2026-12-06-send-and-sign.md)
-- [ ] **PDF settings:** set `PDF_RENDER_URL` and `PDF_RENDER_SECRET` in Supabase and Vercel. Sending needs them.
+- [ ] **PDF settings:** set `PDF_RENDER_URL` and `PDF_RENDER_SECRET` in Supabase and Vercel. Sending and Download PDF need them.
 - [ ] **Crew database change:** test `20261207100000_crew_cost_per_person.sql` locally, then apply it to production before the
       new frontend. Saving a crew member fails without it.
+- [ ] **Proposal editor, part 1:** on `feature/proposal-editor`. Apply `20261208100000_chat_variation.sql` before its functions and frontend.
+      [Design](../superpowers/specs/2026-12-07-proposal-editor-design.md)
 - [ ] **Several people on a site visit** (below), or accept that a visit takes one person for now.
 - [ ] **Deploy the edge functions**, run the smoke test, merge to `main`, then run the two cleanup scripts.
 
@@ -26,6 +28,9 @@ Steps and order are in [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
 
 ## Not started
 
+- [ ] **Proposal editor, part 2:** copy or rename a variation, open old versions (view only), Download PDF on the Proposals list.
+- [ ] **Proposal editor, part 3:** pricing files, fixing a line by chat, job details carried over from the dashboard, a visible sample
+      list in Knowledge.
 - [ ] **Knowledge > Products:** the dealer's own items with cost and price, for the pricing chat. Scope is agreed (no
       manufacturer price books, everyone sees costs). Needs James's go.
 - [ ] **Knowledge > Rates:** usual markups, permits and similar. Only proposed. Decide whether a saved rate or past quotes win

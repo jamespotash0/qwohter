@@ -73,6 +73,13 @@ Push 2 is on production (2026-12-06), so files 9 to 11 are frozen: changes need 
 12. `20261206300000_ai_activity.sql` (`ai_prompts`, `ai_actions`, `proposal_messages.reply_to`, `decide_ai_action`, `list_ai_activity`, `proposal_ai_history`)
 13. `20261206400000_send_quote_proposals.sql` (what each signing link and document was made from, `record_quote_send`, `accept_quote_signature`, and triggers that keep quote links pinned, finished once finished, and only cancellable by members; legacy links change as before)
 
+### Push 4: proposal editor
+
+14. `20261208100000_chat_variation.sql` (the variation each chat message and wording request was about, `proposal_messages.then_wording`)
+
+Then deploy `bid-chat`, `proposal-engine`, `send-quote` and `download-quote`, then the frontend. `bid-chat` and the new page both
+fail without this file.
+
 ### What push 2 does
 
 It copies `project_attachments` rows into `attachments` and leaves the old table
@@ -93,6 +100,7 @@ supabase functions deploy proposal-engine
 supabase functions deploy track-shipment   # now reads shipments.project_id
 # Sending and signing, after push 3 and with PDF_RENDER_URL and PDF_RENDER_SECRET set (also in Vercel, then redeploy there).
 supabase functions deploy send-quote
+supabase functions deploy download-quote
 supabase functions deploy send-for-signature
 supabase functions deploy submit-signature
 supabase functions deploy get-signing-data

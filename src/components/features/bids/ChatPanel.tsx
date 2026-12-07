@@ -270,7 +270,7 @@ function Mine({ about, children }: { about: string | null; children: string }) {
   return (
     <div className="flex flex-col items-end gap-1">
       {about && <span className="text-xs tabular-nums text-[var(--content-muted-text)]">{about}</span>}
-      <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl bg-[var(--accent-cream)] px-4 py-2 text-sm leading-6 text-[var(--content-header-text)]">{children}</p>
+      <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl bg-[var(--accent-cream)] px-4 py-2 text-base leading-7 text-[var(--content-header-text)]">{children}</p>
     </div>
   );
 }

@@ -478,11 +478,11 @@ cascade on proposal delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoti
 | `proposal_variations` | Alternatives within a proposal (e.g. fabric vs glass) |
 | `proposal_lines` | Extracted or dealer-added cost lines. Category includes `tax`; `added_by_dealer` marks dealer-typed costs; `line_no` is the row's place in its quote (order by `created_at, line_no, id`) |
 | `proposal_versions` | Immutable pricing history (snapshot, ops, totals); unique `(proposal_id, number)`. Not the engine's `proposal_renders` |
-| `proposal_messages` | Pricing chat, with proposed ops and applied/rejected state; a suggestion stores `base_version_id` (FK `(base_version_id, proposal_id)` → `proposal_versions`) and `proposed_totals` so Apply can refuse a stale one |
+| `proposal_messages` | Pricing chat, with proposed ops and applied/rejected state; a suggestion stores `base_version_id` (FK `(base_version_id, proposal_id)` → `proposal_versions`) and `proposed_totals` so Apply can refuse a stale one. `variation_id` is the variation it was about (FK with `proposal_id`); `then_wording` is a wording change to make once the price is applied |
 | `change_orders` | See Back Office above; ships with push 1 |
 | `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
 | `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
-| `ai_prompts` | Dashboard, proposal-style and document prompts: who (`user_id`, plus `user_name` kept for deleted accounts), `surface`, prompt, reply, `failed`. A `document` prompt also has `proposal_id` and `render_id` (the `proposal_renders` row it made; null = no change), both tied to the same org and proposal. Owner/Admin read; members read `document` rows only; only the service role writes |
+| `ai_prompts` | Dashboard, proposal-style and document prompts: who (`user_id`, plus `user_name` kept for deleted accounts), `surface`, prompt, reply, `failed`. A `document` prompt also has `proposal_id`, `variation_id` and `render_id` (the `proposal_renders` row it made; null = no change), both tied to the same org and proposal. Owner/Admin read; members read `document` rows only; only the service role writes |
 | `ai_actions` | Each change the AI proposed for a prompt: type, summary, params, `state` (proposed → confirmed → done or failed; or cancelled), `changes` as "Field: old → new" lines, and the proposal it changed. Moved on only by `decide_ai_action()`, by the person who prompted |
 
 Tenant guards (`20261202000001`): `proposals_id_org_key (id, organization_id)`; children use composite FKs

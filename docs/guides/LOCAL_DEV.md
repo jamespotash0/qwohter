@@ -163,7 +163,7 @@ Latin text uses an embedded font (`api/_fonts.ts`), so it prints the same on eve
 node scripts/verify-send-and-sign.mjs [folder for the PDFs]   # with the renderer above running
 ```
 
-It makes its own companies, sends and signs quotes and legacy links through the real functions, and deletes everything. It refuses a non-local Supabase and makes no AI calls.
+`FUNCTIONS_URL` points it at another local functions server, e.g. a second worktree's. It makes its own companies, downloads, sends and signs quotes and legacy links through the real functions, and deletes everything. It refuses a non-local Supabase and makes no AI calls.
 It stops if the functions server has an email key, and prints every retry. If `send-quote` keeps answering 502, the functions container has probably run out of memory (`docker ps -a` shows `Exited (137)`): a full run needs about 500 MB free in a 2 GB Colima VM. Saving a function file starts it again.
 The `proposal-documents` bucket comes from `scripts/seed-local-demo.mjs`, which runs `supabase/scripts/new-app-storage.sql`.
 
@@ -192,6 +192,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `dev-impersonate` | Dev-only user impersonation. Local only: never deploy it, it signs in as any user | `DEV_IMPERSONATE_SECRET` |
 | `export-proposal-pdf` | PDF generation | _(none)_ |
 | `send-quote` | Send a quote proposal for signature | `PDF_RENDER_URL`, `PDF_RENDER_SECRET`, `APP_URL`, `RESEND_API_KEY` (without it the link is made but not emailed) |
+| `download-quote` | Download a quote proposal's document as a PDF | `PDF_RENDER_URL`, `PDF_RENDER_SECRET` |
 | `proposal-engine` | AI-written proposal documents (draft, patch, refill) | `ANTHROPIC_API_KEY` |
 | `bid-ingest` | Extract lines from uploaded bid quote files | `ANTHROPIC_API_KEY` |
 | `bid-chat` | Pricing chat, Apply / reject of proposed changes, bid versions | `ANTHROPIC_API_KEY` |

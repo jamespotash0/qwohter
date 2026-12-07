@@ -437,7 +437,7 @@ persistQueryClient({
         return false;
       }
 
-      // A stored document or style flag could make the Document tab write when it shouldn't.
+      // A stored document or style flag could make the editor write when it shouldn't.
       if (queryKey === 'proposal-style-saved' || (queryKey === 'bids' && query.queryKey[3] === 'document')) {
         return false;
       }
