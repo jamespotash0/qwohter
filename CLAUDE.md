@@ -101,6 +101,7 @@ npm run docs:preview           # Preview built docs
 
 | Doc | Description |
 |-----|-------------|
+| [OUTSTANDING.md](docs/plans/OUTSTANDING.md) | What's left to do: before go-live, tabled, not started |
 | [CLIENT_PORTAL_PLAN.md](docs/plans/CLIENT_PORTAL_PLAN.md) | Client portal feature plan |
 | [PERMISSIONS_BITMASK_PLAN.md](docs/plans/PERMISSIONS_BITMASK_PLAN.md) | JWT + bitmask permissions (replace per-request DB role checks) |
 | [COORDINATOR_AGENT_PLAN.md](docs/plans/COORDINATOR_AGENT_PLAN.md) | Email-based coordinator agent: inbox, thread→job resolution, connector, tiered writes |

@@ -221,12 +221,12 @@ export function WorkOrderDialog({
                 }}
               >
                 <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Pick a crew" />
+                  <SelectValue placeholder="Pick who is going" />
                 </SelectTrigger>
                 <SelectContent>
                   {crews.map(crew => (
                     <SelectItem key={crew.id} value={crew.id}>
-                      {crew.name} · {crew.size}
+                      {crew.size > 1 ? `${crew.name} · ${crew.size}` : crew.name}
                     </SelectItem>
                   ))}
                   <SelectItem value={SUBCONTRACT}>A subcontractor</SelectItem>

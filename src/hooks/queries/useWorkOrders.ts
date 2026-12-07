@@ -66,7 +66,7 @@ export function useCreateCrew() {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all });
     },
     onError: (error: unknown) =>
-      toast.error('Could not add the crew', {
+      toast.error('Could not add the crew member', {
         description: error instanceof Error ? error.message : 'Unknown error',
       }),
   });
@@ -86,7 +86,7 @@ export function useUpdateCrew() {
       queryClient.invalidateQueries({ queryKey: workOrderKeys.all });
     },
     onError: (error: unknown) =>
-      toast.error('Could not update the crew', {
+      toast.error('Could not update the crew member', {
         description: error instanceof Error ? error.message : 'Unknown error',
       }),
   });

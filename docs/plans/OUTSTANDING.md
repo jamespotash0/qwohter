@@ -1,0 +1,41 @@
+# Outstanding
+
+What's left to do, as of 2026-12-07. Remove an item when it ships.
+
+## Before the new app goes live
+
+Steps and order are in [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
+
+- [ ] **Anthropic API key:** set `ANTHROPIC_API_KEY` in the production Supabase secrets. Quote reading, the pricing chat, the
+      dashboard assistant, Proposal Style and proposal documents all need it.
+- [ ] **Finish sending and signing** proposals. In progress on `bid-quoting-work`, not merged yet.
+      [Plan](../superpowers/plans/2026-12-06-send-and-sign.md)
+- [ ] **PDF settings:** set `PDF_RENDER_URL` and `PDF_RENDER_SECRET` in Supabase and Vercel. Sending needs them.
+- [ ] **Crew database change:** test `20261207100000_crew_cost_per_person.sql` locally, then apply it to production before the
+      new frontend. Saving a crew member fails without it.
+- [ ] **Several people on a site visit** (below), or accept that a visit takes one person for now.
+- [ ] **Deploy the edge functions**, run the smoke test, merge to `main`, then run the two cleanup scripts.
+
+## Tabled
+
+- [ ] **Several people on a site visit.** Settings > Crew now lists individual people, but a visit can only be given one.
+      Needs: pick several people, a double-booking check for each, everyone shown on the calendar, and a way to deactivate
+      someone who leaves. Includes a database change.
+- [ ] **AI price recommendations from similar past quotes.** Designed, not built. The limits (10 sent quotes, three similar)
+      are agreed; the rest of the [design](../superpowers/specs/2026-12-06-similar-quotes-design.md) needs James's OK.
+
+## Not started
+
+- [ ] **Knowledge > Products:** the dealer's own items with cost and price, for the pricing chat. Scope is agreed (no
+      manufacturer price books, everyone sees costs). Needs James's go.
+- [ ] **Knowledge > Rates:** usual markups, permits and similar. Only proposed. Decide whether a saved rate or past quotes win
+      when both exist; the suggestion is the saved rate, with the difference shown.
+- [ ] **Leads page** for PlanHub and BuildingConnected invites. First step: 10 to 20 real invites to test with.
+      [Plan](LEADS_PLAN.md)
+- [ ] **Remove Google Docs and OpenAI** once proposal documents have replaced them. [Plan](PROPOSAL_ENGINE_PLAN.md)
+
+## Ideas with a plan, no date
+
+[Client portal](CLIENT_PORTAL_PLAN.md) · [Email coordinator](COORDINATOR_AGENT_PLAN.md) ·
+[Portal connector](PORTAL_CONNECTOR_PLAN.md) · [Wall configurator](WALL_CONFIGURATOR_PLAN.md) ·
+[Faster permissions](PERMISSIONS_BITMASK_PLAN.md)

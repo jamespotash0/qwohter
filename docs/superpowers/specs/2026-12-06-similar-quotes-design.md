@@ -1,10 +1,10 @@
 # Similar Past Quotes: Design
 
-**Status:** draft for James's approval, 2026-12-06.
+**Status:** on hold (2026-12-07). Not approved or built. See [OUTSTANDING.md](../../plans/OUTSTANDING.md).
 **Builds on:** [BIDS.md](../../features/BIDS.md) and [2026-12-02-bid-quoting-design.md](2026-12-02-bid-quoting-design.md).
 
 **Decided by James:** suggestions after the manufacturer quote, approach 1, the limits of 10 sent and three similar
-quotes, and crew cost per person with a choice of day or hour.
+quotes, and crew members listed one by one, each with a cost per day or hour.
 
 Items marked **(call)** were not decided by James. They are proposals he can change.
 
@@ -59,7 +59,7 @@ company has enough quotes (see [When it starts](#when-it-starts)):
 Similar past quotes
 Markup   30%                              (past: 28–32%)
 Install  3 people × 4 days at $400 a day  (past: 9–15 installer days)
-         Day cost from Crew A. Similar quotes used $450.  [Use $450]
+         Average day cost of your crew. Similar quotes used $450.  [Use $450]
 Permit   $450                             (past: $400–$500)
 
 Used for these numbers
@@ -140,7 +140,7 @@ Apart from the minimum of three, all thresholds are **(call)**, kept in one plac
 - **Charges:** one is suggested when at least three usable quotes have it and that is more than half of them. It follows
   the way those quotes most often priced it, which at least three must share:
   - **Crew and days:** the median installer days (crew × days), crew and labor markup. Days = installer days ÷ crew,
-    rounded up to a half day. The day cost per person comes from Crews (below).
+    rounded up to a half day. The day cost per person comes from the crew list (below).
   - **Per unit:** the median cost and price per unit, times this quote's quantity.
   - **Flat price, including subcontractors:** the median cost and sell price.
 - "Other" charges are one-offs and are never suggested.
@@ -149,28 +149,23 @@ Apart from the minimum of three, all thresholds are **(call)**, kept in one plac
 
 ## Crew cost
 
-Settings > Crews already holds a cost per crew, but pricing doesn't use it. The field is also unclear: the screen says
-"Burdened cost per hour" and the database comment says per crew-hour.
+Settings > Crew lists each crew member with their own cost, per day or per hour. Pricing doesn't use it yet.
 
-- The field becomes **Cost per person**, with a **Day / Hour** choice. New crews start on Day **(call)**.
-- An hourly cost is multiplied by 8 to get a day cost **(call)**.
-- Existing numbers could mean either a person or the whole crew, so they are never converted silently. The crew shows its
-  old number with a prompt to confirm it, and pricing ignores it until then.
-- The suggestion uses an active Install or Mixed crew with a confirmed cost, the one closest in size to the suggested
-  crew **(call)**. The dealer can pick another on the card.
-- When similar quotes used a different day cost, the card shows it and can switch to it. With no confirmed crew cost, the
+- The day cost is the average of active Install and Mixed members with a cost set **(call)**. An hourly cost is multiplied
+  by 8 **(call)**.
+- Older costs that haven't been confirmed as one person's are ignored.
+- When similar quotes used a different day cost, the card shows it and can switch to it. With no member costs set, the
   median from similar quotes is used.
-- Crews supply cost only. Labor markup comes from similar quotes. Availability doesn't affect price.
+- Crew members supply cost only. Labor markup comes from similar quotes. Availability doesn't affect price.
 
 ## How it fits
 
 | Piece | Change |
 |---|---|
-| Database | One new table, one row per quote: product type, details, charge kinds, area, a fingerprint of what it was read from, and dealer corrections. Members read it under RLS. Writes go through the server. It's separate from `proposals`, so the lock on won proposals is untouched. `product_type_packs` gains the list of details to compare. `crews` gains a cost per person and its unit; the old `hourly_cost` stays until every crew is confirmed. All in a new migration. |
+| Database | One new table, one row per quote: product type, details, charge kinds, area, a fingerprint of what it was read from, and dealer corrections. Members read it under RLS. Writes go through the server. It's separate from `proposals`, so the lock on won proposals is untouched. `product_type_packs` gains the list of details to compare. The crew cost columns are a separate, earlier change. |
 | `_shared/bid/` | Two pure modules: reading job details (prompt and parser), and matching plus numbers. |
 | `bid-chat` | New actions: get suggestions, save corrections, use a suggestion. "Use" recalculates on the server and never trusts numbers from the browser. |
 | Workspace | One new card beside `ReviewCard` in `ChatPanel`. |
-| Settings > Crews | Cost per person, Day / Hour, and the confirm prompt. |
 | Docs | `BIDS.md`, `BACK_OFFICE.md`, `SETTINGS.md`, `DATABASE.md`, `EDGE_FUNCTIONS.md`. |
 
 Using a suggestion keeps the proposal's other pricing steps and adds markup and the suggested charges to this quote only.
@@ -186,7 +181,7 @@ logged to `proposal_ai_usage`.
   type with no pack, Rejected and Draft handling, and one count per proposal.
 - **Numbers:** markup from each pricing style, discounts, crew, per-unit and flat charges, supply-only quotes, charges
   already on the manufacturer quote, and steps limited to one quote.
-- **Crew cost:** day and hour units, unconfirmed costs ignored, crew choice, switching to the past rate, and no crews set.
+- **Crew cost:** day and hour units, unconfirmed costs ignored, the average, switching to the past rate, and no costs set.
 - **Access:** another company's quotes never appear.
 - **Real quotes:** check the reader on James's sample quotes before trusting the thresholds.
 
