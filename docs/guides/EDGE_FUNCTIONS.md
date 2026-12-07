@@ -117,11 +117,14 @@ POST `{ proposalId, variationId, versionId, renderId, client: { name, email, com
 4. The PDF goes to the private `proposal-documents` bucket, then `record_quote_send` saves the link and sets Submitted. The
    same document to the same address returns the link it already has (`resent: true`) and the new PDF is deleted. If the
    customer's name or company changed, which the contract prints, the open link is cancelled and a new one made (`resent: false`).
+   Only a link that was open when the request began is cancelled. If one with other details was made since, it stays, the new PDF
+   is deleted, nothing is emailed and the answer is 409 "A newer link was sent to this customer while this one was being made.
+   Check the Sent list."
    The newest-document check runs again right before saving.
 5. The link is emailed. A failure is reported in `emailError` and the link still works; sending again emails it again, except
    within a minute of an email with the same message (a double click).
 6. If the database gives no answer, the PDF is kept and the reply says to check the Sent list before trying again: the send may
-   have been saved (`_shared/signing/settle.ts`, also used for signatures). Only a definite refusal deletes the file.
+   have been saved (`_shared/signing/settle.ts`, also used for signatures, which are looked up for 5 seconds first). Only a definite refusal deletes the file.
 
 At most 20 sends an hour per person and company (429). The link's address is `APP_URL`; a request can't change it, except
 between localhost ports when `APP_URL` is localhost.

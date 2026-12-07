@@ -147,7 +147,7 @@ async function makePdf(supabase: Client, req: SendRequest, c: Checked): Promise<
   return { bytes: await prepareQuotePdf(pdfLib, printed, positions), positions };
 }
 
-async function record(supabase: Client, admin: Client, userId: string, req: SendRequest, c: Checked, pdf: Awaited<ReturnType<typeof makePdf>>): Promise<Link> {
+async function record(supabase: Client, admin: Client, userId: string, req: SendRequest, c: Checked, known: Set<string>, pdf: Awaited<ReturnType<typeof makePdf>>): Promise<Link> {
   const { proposal, totalCents } = c;
   // Unique per request: two clicks in one second must not share, and then delete, one file.
   const number = String(c.render.view_snapshot.proposal.number || 'proposal').replace(/[^a-zA-Z0-9-]/g, '_');
@@ -180,7 +180,7 @@ async function record(supabase: Client, admin: Client, userId: string, req: Send
       const { error } = await files.remove([path]);
       if (error) console.error('[send-quote] unused PDF not deleted', path, error.message);
     },
-  }, req.client);
+  }, req.client, known);
   if ('error' in result) throw new Refused(result.status, result.error);
   return result.link;
 }
@@ -246,13 +246,16 @@ serve(async (req: Request) => {
     const request = sendRequest(await req.json().catch(() => null));
     if ('error' in request) return json(request, 400);
 
+    // Before anything slow: a link made after this is someone's later send. Other customers' ids do no harm here.
+    const open: { id: string }[] = await read('the open links', supabase.from('proposal_signing_tokens').select('id')
+      .eq('proposal_id', request.proposalId).eq('variation_id', request.variationId).in('status', ['Pending', 'Viewed']));
     const checked = await check(supabase, request);
     // Service role from here: the caller's own access is established.
     const admin = createClient(env('SUPABASE_URL')!, env('SUPABASE_SERVICE_ROLE_KEY')!);
     if (await overLimit(admin, user.id, checked.proposal.organization_id)) {
       return json({ error: `You've sent ${SENDS_PER_HOUR} proposals in the last hour. Try again later.` }, 429);
     }
-    const link = await record(supabase, admin, user.id, request, checked, await makePdf(supabase, request, checked));
+    const link = await record(supabase, admin, user.id, request, checked, new Set(open.map((l) => l.id)), await makePdf(supabase, request, checked));
     const signingUrl = `${signingOrigin(env('APP_URL'), req.headers.get('origin'))}/sign/${link.access_token}`;
     const email = await deliver(admin, user.id, request, checked, link, signingUrl);
     return json({ tokenId: link.token_id, signingUrl, ...email, resent: !link.is_new });

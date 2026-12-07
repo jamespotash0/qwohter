@@ -156,10 +156,14 @@ try {
   await check('two corrections at once end with one open link whose PDF names its own company', async () => {
     const c = await makeQuote({ number: 'T-111' });
     await sent(c, {}, colleague.token);
-    await Promise.all(['Beta Co', 'Gamma Co'].map((company) => sent(c, { client: { ...JANE, company } }, colleague.token)));
+    const companies = ['Beta Co', 'Gamma Co'];
+    const replies = await Promise.all(companies.map((company) => send(c, { client: { ...JANE, company } }, colleague.token)));
+    for (const r of replies) if (r.status !== 200) refused(r, 409, /^A newer link was sent to this customer while this one was being made\. Check the Sent list\.$/);
     const [t, ...more] = await openLinks(c.id);
     assert.equal(more.length, 0);
-    assert.ok((await words(t)).includes(`Accepted for ${t.client_company}`) && /^(Beta|Gamma) Co$/.test(t.client_company), t.client_company);
+    const winner = replies[companies.indexOf(t.client_company)];
+    assert.deepEqual([winner?.status, winner?.body.tokenId], [200, t.id], t.client_company);
+    assert.ok((await words(t)).includes(`Accepted for ${t.client_company}`), t.client_company);
   });
   await check("correcting the details after the customer signed changes nothing", async () => {
     const c = await makeQuote({ number: 'T-112' });

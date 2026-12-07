@@ -17,6 +17,7 @@ import { SendError, type ReadyDocument } from '@/services/sendQuoteService';
 import { forgetInMemory, markOpened } from '@/components/features/bids/documentOpened';
 import { EngineError } from '@/services/proposalDocumentService';
 import { CHANGED } from '@shared/signing/send.ts';
+import { NEWER } from '@shared/signing/settle.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const ready: ReadyDocument = { renderId: id(4), variationId: id(2), versionId: id(3), number: '1001', total: '$28,992.60', deposit: '40% ($11,597.04)', validityDays: 45, writtenId: id(6), madeOutTo: { company: 'Hartwell Builders' } };
@@ -102,6 +103,30 @@ describe('SendDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     await screen.findByText('Proposal Sent');
     expect(send.mock.calls[2]).toEqual(send.mock.calls[0]);
+  });
+
+  it('says a newer link went out, and keeps what was typed', async () => {
+    send.mockRejectedValue(new SendError(NEWER));
+    render(dialog());
+    fireEvent.change(screen.getByLabelText('Company (optional)'), { target: { value: 'Beta Co' } });
+    fireEvent.click(primary());
+    expect((await screen.findByRole('alert')).textContent).toBe(NEWER);
+    expect(screen.getByDisplayValue('Beta Co')).toBeTruthy();
+    expect(primary()).toBeEnabled();
+    expect(state.doc.refetch).not.toHaveBeenCalled();
+  });
+
+  it("doesn't offer to email an old link again once a newer one went out", async () => {
+    send.mockResolvedValueOnce({ tokenId: 't', signingUrl: url, emailSent: false, emailError: null, resent: false });
+    render(dialog());
+    fireEvent.click(primary());
+    await screen.findByText('Email Not Sent');
+    send.mockRejectedValueOnce(new SendError(NEWER));
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    await screen.findByText(NEWER);
+    expect(screen.queryByRole('button', { name: 'Try Again' })).toBeNull();
+    expect(screen.queryByDisplayValue(url)).toBeNull();
+    expect(screen.queryByText(/The link is ready/)).toBeNull();
   });
 
   it('offers Look It Over when trying the email again finds a changed document', async () => {

@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LOCKED } from '@shared/bid/lock.ts';
 import { CHANGED, NOT_SENT, STALE } from '@shared/signing/send.ts';
-import { CANCELLED, MAYBE_CANCELLED, MAYBE_SENT, type SendIO, recordSend, refusedByDatabase, settleSignature } from '@shared/signing/settle.ts';
+import { CANCELLED, MAYBE_CANCELLED, MAYBE_SENT, NEWER, type SendIO, recordSend, refusedByDatabase, settleSignature } from '@shared/signing/settle.ts';
 
 const raised = (message: string, code = 'P0001') => ({ data: null, error: { message, code } });
 const lost = { data: null, error: { message: 'TypeError: fetch failed', code: '' } };
@@ -13,7 +13,10 @@ const tick = () => new Promise((r) => setTimeout(r, Math.random() * 3));
 function database(rows: Row[] = [], state = { locked: false, newest: true }) {
   const files = new Set(rows.map((r) => r.path));
   const open = () => rows.filter((r) => r.status === 'Pending');
-  const send = (name: string, company: string | null, over: Partial<SendIO> = {}) => {
+  const send = async (name: string, company: string | null, over: Partial<SendIO> = {}, printing?: Promise<void>) => {
+    // As the function does: read before printing.
+    const known = new Set(open().map((r) => r.id));
+    await printing;
     const path = `${name}/${company}/${Math.random()}`;
     files.add(path);
     const link = (r: Row, is_new: boolean) => ({ token_id: r.id, access_token: `a-${r.id}`, is_new });
@@ -39,7 +42,7 @@ function database(rows: Row[] = [], state = { locked: false, newest: true }) {
       dropPdf: async () => { files.delete(path); },
       ...over,
     };
-    return recordSend(io, { name, company });
+    return recordSend(io, { name, company }, known);
   };
   return { rows, files, open, send, state };
 }
@@ -66,10 +69,39 @@ describe('recordSend', () => {
     for (let i = 0; i < 60; i++) {
       const db = database([acme()]);
       const results = await Promise.all([db.send('Jane', 'Beta'), db.send('Jane', 'Gamma'), db.send('Jane', i % 2 ? 'Gamma' : 'Beta')]);
-      expect(results.every((r) => 'link' in r)).toBe(true);
+      for (const r of results) if (!('link' in r)) expect(r).toEqual({ status: 409, error: NEWER });
       expect(db.open()).toHaveLength(1);
-      expect(db.files.has(db.open()[0]!.path)).toBe(true);
+      const [left] = db.open();
+      expect(results.some((r, n) => 'link' in r && r.link.token_id === left!.id && ['Beta', 'Gamma', i % 2 ? 'Gamma' : 'Beta'][n] === left!.company)).toBe(true);
+      expect([...db.files].sort()).toEqual(db.rows.map((r) => r.path).sort());
     }
+  });
+
+  it('leaves a corrected link alone when an older, slower send finishes last', async () => {
+    for (const before of [[], [acme()]]) {
+      const db = database(before);
+      let printed = () => {};
+      const older = db.send('Jane', 'Wrong Co', {}, new Promise<void>((r) => { printed = r; }));
+      const corrected = await db.send('Jane', 'Right Co');
+      printed();
+      expect(await older).toEqual({ status: 409, error: NEWER });
+      expect(corrected).toMatchObject({ link: { token_id: db.open()[0]!.id, is_new: true } });
+      expect(db.open()).toMatchObject([{ company: 'Right Co' }]);
+      expect([...db.files].some((f) => f.includes('Wrong Co'))).toBe(false);
+    }
+  });
+
+  it('keeps a link someone else made between cancelling the earlier one and recording again', async () => {
+    const db = database([acme()]);
+    const result = await db.send('Jane', 'Beta', {
+      cancel: async () => {
+        db.rows[0]!.status = 'Revoked';
+        db.rows.push({ id: 'theirs', name: 'Jane', company: 'Gamma', path: 'theirs.pdf', status: 'Pending' });
+        return { cancelled: true, error: null };
+      },
+    });
+    expect(result).toEqual({ status: 409, error: NEWER });
+    expect(db.open()).toMatchObject([{ id: 'theirs' }]);
   });
 
   it('cancels nothing and answers locked when the customer signed meanwhile', async () => {
@@ -140,9 +172,13 @@ describe('refusedByDatabase', () => {
 });
 
 describe('settleSignature', () => {
+  afterEach(() => { vi.useRealTimers(); });
   const run = async (answer: { data: string | null; error: { message: string; code?: string } | null }, saved = false) => {
+    vi.useFakeTimers();
     const dropPdf = vi.fn(async () => {});
-    return [await settleSignature({ accept: async () => answer, isSaved: async () => saved, dropPdf }), dropPdf.mock.calls.length];
+    const outcome = settleSignature({ accept: async () => answer, isSaved: async () => saved, dropPdf });
+    await vi.runAllTimersAsync();
+    return [await outcome, dropPdf.mock.calls.length];
   };
   it('keeps the signed PDF when accepted and deletes it when the answer is a refusal', async () => {
     expect(await run({ data: 'ok', error: null })).toEqual(['ok', 0]);
@@ -153,5 +189,12 @@ describe('settleSignature', () => {
     expect(await run(lost, true)).toEqual(['ok', 0]);
     expect(await run(lost, false)).toEqual(['unknown', 0]);
     expect(await run({ data: null, error: null })).toEqual(['unknown', 0]);
+  });
+  it('finds a signature that is saved a moment after its answer was lost', async () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    const outcome = settleSignature({ accept: async () => lost, isSaved: async () => Date.now() - start >= 2500, dropPdf: async () => {} });
+    await vi.runAllTimersAsync();
+    expect(await outcome).toBe('ok');
   });
 });
