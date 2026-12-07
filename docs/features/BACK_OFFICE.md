@@ -116,8 +116,9 @@ pickup visits, performed by **either** a crew **or** a named subcontractor
 Scheduling happens on `/calendar` (`/schedule` redirects there): site visits and
 shipment ETAs are layers beside proposals, reminders, tasks and events; click a
 delivery → **Assign crew** to open the site visit dialog on that job.
-`site_visit_schedule` is the view behind it. Crews live in **Settings › Crews**
-(`hourly_cost` is the burdened rate; admin-only writes).
+`site_visit_schedule` is the view behind it. Crew members live in **Settings › Crew**, one `crews` row per
+person (`person_cost` is their burdened cost per `cost_unit`, day or hour; admin-only writes). A row with `size` > 1 is an
+older group. One with only the older `hourly_cost` shows **Confirm** until someone enters the cost for one person.
 
 ---
 

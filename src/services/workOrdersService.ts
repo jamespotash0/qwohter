@@ -64,7 +64,7 @@ export async function createCrew(
   if (error) {
     console.error('[workOrdersService] createCrew failed:', error);
     if (error.code === '23505') {
-      throw new Error(`A crew named "${input.name}" already exists.`);
+      throw new Error(`A crew member named "${input.name}" already exists.`);
     }
     throw new Error(`Failed to create crew: ${error.message}`);
   }

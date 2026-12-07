@@ -1,16 +1,14 @@
 /**
- * Crews Tab
+ * Crew Tab: the dealer's own installers, one row per person.
  *
- * The dealer's own install crews. Small list, rarely changed, and the thing
- * without which nothing can be scheduled.
+ * Rows live in `crews`. One with size > 1 is a group from before this was per
+ * person; it keeps its size and lead until someone replaces it.
  *
- * `hourly_cost` is the burdened rate — wages, truck, insurance, overhead — not
- * take-home pay. It is the cost side of every self-performed line, and job
- * costing is wrong by whatever margin it is understated by, so the field says
- * so rather than trusting anyone to remember.
+ * `person_cost` is one person's burdened cost (wages, truck, insurance,
+ * overhead) per `cost_unit`. The older `hourly_cost` could mean a person or the
+ * whole crew, so it is shown for confirming and never converted.
  *
- * Crews deactivate rather than delete: a crew that has worked a job is
- * referenced by that job's history, and removing them would orphan it.
+ * Members deactivate rather than delete: past jobs still refer to them.
  */
 
 import { useState } from 'react';
@@ -38,6 +36,9 @@ import { cn } from '@/lib/utils';
 
 const CREW_TYPES = ['Install', 'Delivery', 'Service', 'Mixed'] as const;
 
+/** An old cost nobody has restated per person yet. */
+const needsConfirming = (crew: Crew) => crew.person_cost === null && crew.hourly_cost !== null;
+
 interface CrewsTabProps {
   organizationId?: string;
 }
@@ -45,18 +46,16 @@ interface CrewsTabProps {
 interface FormState {
   name: string;
   crew_type: string;
-  size: string;
-  hourly_cost: string;
-  lead_name: string;
+  person_cost: string;
+  cost_unit: string;
   lead_phone: string;
 }
 
 const EMPTY: FormState = {
   name: '',
   crew_type: 'Install',
-  size: '2',
-  hourly_cost: '',
-  lead_name: '',
+  person_cost: '',
+  cost_unit: 'day',
   lead_phone: '',
 };
 
@@ -83,21 +82,18 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
     setForm({
       name: crew.name,
       crew_type: crew.crew_type ?? 'Install',
-      size: String(crew.size ?? 2),
-      hourly_cost: crew.hourly_cost === null ? '' : String(crew.hourly_cost),
-      lead_name: crew.lead_name ?? '',
+      person_cost: crew.person_cost === null ? '' : String(crew.person_cost),
+      // The old cost was hourly, so confirming it starts there.
+      cost_unit: needsConfirming(crew) ? 'hour' : crew.cost_unit,
       lead_phone: crew.lead_phone ?? '',
     });
     setOpen(true);
   };
 
-  const size = Number(form.size);
-  const cost = form.hourly_cost.trim() === '' ? null : Number(form.hourly_cost);
+  const cost = form.person_cost.trim() === '' ? null : Number(form.person_cost);
   const canSave =
     !!organizationId &&
     form.name.trim().length > 0 &&
-    Number.isFinite(size) &&
-    size > 0 &&
     (cost === null || (Number.isFinite(cost) && cost >= 0)) &&
     !createCrew.isPending &&
     !updateCrew.isPending;
@@ -107,16 +103,17 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
     const payload = {
       name: form.name.trim(),
       crew_type: form.crew_type as Crew['crew_type'],
-      size,
-      hourly_cost: cost,
-      lead_name: form.lead_name.trim() || null,
+      person_cost: cost,
+      cost_unit: form.cost_unit,
+      // Entering the cost per person replaces the old one.
+      ...(cost !== null && { hourly_cost: null }),
       lead_phone: form.lead_phone.trim() || null,
     };
     try {
       if (editing) {
         await updateCrew.mutateAsync({ crewId: editing.id, patch: payload });
       } else {
-        await createCrew.mutateAsync({ organization_id: organizationId, ...payload });
+        await createCrew.mutateAsync({ organization_id: organizationId, size: 1, ...payload });
       }
       setOpen(false);
     } catch {
@@ -128,11 +125,11 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
     <div className="max-w-5xl space-y-4">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Crews</h2>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Crew</h2>
           {crews.length > 0 && (
             <Button size="sm" onClick={startCreate} disabled={!organizationId}>
               <Plus className="w-4 h-4 mr-1.5" />
-              Add crew
+              Add crew member
             </Button>
           )}
         </div>
@@ -145,15 +142,14 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
         <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 py-12 text-center">
           <Users className="mx-auto h-6 w-6 text-gray-400" />
           <p className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-            No crews yet
+            No crew members yet
           </p>
           <p className="mt-1 text-sm text-gray-500">
-            Add the crews that do your installs, with the burdened hourly cost of
-            each.
+            Add the people who do your installs and what each one costs.
           </p>
           <Button size="sm" className="mt-4" onClick={startCreate} disabled={!organizationId}>
             <Plus className="w-4 h-4 mr-1.5" />
-            Add crew
+            Add crew member
           </Button>
         </div>
       ) : (
@@ -161,11 +157,10 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
           <table className="w-full min-w-[620px] text-sm">
             <thead className="bg-gray-50 dark:bg-gray-800/50 text-left text-xs uppercase tracking-wide text-gray-500">
               <tr>
-                <th className="px-3 py-2.5">Crew</th>
+                <th className="px-3 py-2.5">Name</th>
                 <th className="px-3 py-2.5">Type</th>
-                <th className="px-3 py-2.5 text-right">Size</th>
-                <th className="px-3 py-2.5 text-right">Burdened / hr</th>
-                <th className="px-3 py-2.5">Lead</th>
+                <th className="px-3 py-2.5 text-right">Cost</th>
+                <th className="px-3 py-2.5">Phone</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -180,6 +175,11 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                 >
                   <td className="px-3 py-2.5 font-medium text-gray-900 dark:text-gray-100">
                     {crew.name}
+                    {crew.size > 1 && (
+                      <span className="ml-2 text-xs font-normal text-gray-500">
+                        Group of {crew.size}
+                      </span>
+                    )}
                     {crew.is_active === false && (
                       <span className="ml-2 text-xs font-normal text-gray-500">
                         Inactive
@@ -190,24 +190,23 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                     {crew.crew_type}
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-300">
-                    {crew.size}
-                  </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-300">
-                    {crew.hourly_cost === null ? (
-                      // Not "$0.00" — an unset rate makes job costing wrong,
-                      // and it should look unset.
-                      <span className="text-amber-600 dark:text-amber-400">Not set</span>
+                    {crew.person_cost !== null ? (
+                      `${formatCurrency(Number(crew.person_cost))} / ${crew.cost_unit}`
+                    ) : needsConfirming(crew) ? (
+                      <button
+                        type="button"
+                        onClick={() => startEdit(crew)}
+                        className="text-amber-700 underline underline-offset-2 dark:text-amber-400"
+                      >
+                        Confirm {formatCurrency(Number(crew.hourly_cost))} / hour
+                      </button>
                     ) : (
-                      formatCurrency(Number(crew.hourly_cost))
+                      // Not "$0.00": an unset cost should look unset.
+                      <span className="text-amber-600 dark:text-amber-400">Not set</span>
                     )}
                   </td>
                   <td className="px-3 py-2.5 text-gray-600 dark:text-gray-300">
-                    {crew.lead_name ?? '—'}
-                    {crew.lead_phone && (
-                      <span className="ml-2 text-xs text-gray-500">
-                        {crew.lead_phone}
-                      </span>
-                    )}
+                    {crew.lead_phone ?? '—'}
                   </td>
                   <td className="px-2 py-2.5">
                     <Button
@@ -230,7 +229,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl" aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${editing.name}` : 'Add a crew'}</DialogTitle>
+            <DialogTitle>{editing ? `Edit ${editing.name}` : 'Add a crew member'}</DialogTitle>
           </DialogHeader>
 
           <div className="grid gap-5 py-2">
@@ -241,7 +240,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                   id="crew-name"
                   value={form.name}
                   onChange={e => set('name', e.target.value)}
-                  placeholder="Crew A"
+                  placeholder="e.g. Marcus Bell"
                   autoFocus
                 />
               </div>
@@ -263,48 +262,39 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
 
             <div className="grid grid-cols-2 gap-5">
               <div className="space-y-2">
-                <Label htmlFor="crew-size" className="text-sm">
-                  People
-                </Label>
-                <Input placeholder="e.g. 3"
-                  id="crew-size"
-                  type="number"
-                  min={1}
-                  value={form.size}
-                  onChange={e => set('size', e.target.value)}
-                />
+                <Label htmlFor="crew-cost" className="text-sm">Cost</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="crew-cost"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={form.person_cost}
+                    onChange={e => set('person_cost', e.target.value)}
+                    placeholder={form.cost_unit === 'day' ? 'e.g. 384' : 'e.g. 48'}
+                    aria-describedby={editing && needsConfirming(editing) ? 'crew-cost-help' : undefined}
+                  />
+                  <Select value={form.cost_unit} onValueChange={v => set('cost_unit', v)}>
+                    <SelectTrigger className="w-32 shrink-0" aria-label="Cost unit">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="day">Per day</SelectItem>
+                      <SelectItem value="hour">Per hour</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {editing && needsConfirming(editing) && (
+                  <p id="crew-cost-help" className="text-sm text-gray-500">
+                    Was {formatCurrency(Number(editing.hourly_cost))} per hour. Enter the cost for one person, not the whole crew.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="crew-cost" className="text-sm">
-                  Burdened cost per hour
-                </Label>
-                <Input
-                  id="crew-cost"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={form.hourly_cost}
-                  onChange={e => set('hourly_cost', e.target.value)}
-                  placeholder="e.g. 48"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label htmlFor="crew-lead" className="text-sm">Lead</Label>
-                <Input placeholder="e.g. Marcus Bell"
-                  id="crew-lead"
-                  value={form.lead_name}
-                  onChange={e => set('lead_name', e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="crew-phone" className="text-sm">
-                  Lead phone
-                </Label>
+                <Label htmlFor="crew-phone" className="text-sm">Phone</Label>
                 <Input
                   id="crew-phone"
+                  type="tel"
                   value={form.lead_phone}
                   onChange={e => set('lead_phone', e.target.value)}
                   placeholder="(813) 555-0142"
@@ -322,7 +312,7 @@ export function CrewsTab({ organizationId }: CrewsTabProps) {
                 ? 'Saving…'
                 : editing
                   ? 'Save changes'
-                  : 'Add crew'}
+                  : 'Add crew member'}
             </Button>
           </DialogFooter>
         </DialogContent>

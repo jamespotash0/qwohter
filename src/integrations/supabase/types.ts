@@ -762,6 +762,7 @@ export type Database = {
       }
       crews: {
         Row: {
+          cost_unit: string
           created_at: string
           created_by: string | null
           crew_type: string
@@ -773,10 +774,12 @@ export type Database = {
           name: string
           notes: string | null
           organization_id: string
+          person_cost: number | null
           size: number
           updated_at: string
         }
         Insert: {
+          cost_unit?: string
           created_at?: string
           created_by?: string | null
           crew_type?: string
@@ -788,10 +791,12 @@ export type Database = {
           name: string
           notes?: string | null
           organization_id: string
+          person_cost?: number | null
           size?: number
           updated_at?: string
         }
         Update: {
+          cost_unit?: string
           created_at?: string
           created_by?: string | null
           crew_type?: string
@@ -803,6 +808,7 @@ export type Database = {
           name?: string
           notes?: string | null
           organization_id?: string
+          person_cost?: number | null
           size?: number
           updated_at?: string
         }
