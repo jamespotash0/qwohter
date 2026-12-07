@@ -168,6 +168,7 @@ Order inside `send-quote`:
 Signing side:
 - `status.ts`: `signingBlock(token, now): null | { code, message }`, case-insensitive, used by every public signing function. Today `get-signing-data` compares with lowercase words while the column stores `Signed`/`Revoked`/`Expired`, so revoked and signed links still open; fix it for legacy links too, and write `Expired` with the stored casing.
 - `submit-signature`: for a quote token, stamp and upload the signed PDF first, then `accept_quote_signature`; on anything but `ok`, delete the signed PDF and return that message with 409. The legacy branch keeps its current writes. Drive copy, emails and notifications follow in both branches.
+- The signed PDF is attached to the customer's and the dealer's emails, in both flows (James, 2026-12-07): the download link expires after 7 days. Over 10 MB, the link goes alone.
 - `signature-reminders` skips tokens `signingBlock` refuses and proposals no longer `Submitted` (quote flow).
 
 - [ ] Tests first for `status.ts`.
