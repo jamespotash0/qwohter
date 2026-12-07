@@ -27,7 +27,7 @@ export async function signQuote(admin: Client, token: Token, pdfBytes: Uint8Arra
   if (!short(s.signerName) || !short(s.signerEmail) || !isEmail(s.signerEmail.trim()) || (s.signerCompany && !short(s.signerCompany))) return { status: 400, error: 'Please check your name and email.' };
   if (!token.signature_positions || !token.unsigned_pdf_hash) {
     console.error('[submit-signature] quote link without positions or hash', token.id);
-    return { status: 500, error: 'This proposal can\'t be signed online. Please contact the sender.' };
+    return { status: 500, error: "This proposal can't be signed online. Please contact the sender." };
   }
 
   let pdf: Uint8Array;
