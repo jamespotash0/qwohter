@@ -94,6 +94,7 @@ export async function htmlToPdf(html: string): Promise<Uint8Array> {
   let aborted: Error | undefined;
   let stopWatch: (() => void) | undefined;
   let timer: NodeJS.Timeout | undefined;
+  let stage = 'start'; // named in the timeout error, so a hang says where
   const profile = mkdtempSync(join(tmpdir(), 'render-'));
 
   // The deadline covers launch too; a launch that finishes after it is closed straight away.
@@ -101,6 +102,7 @@ export async function htmlToPdf(html: string): Promise<Uint8Array> {
     let executablePath = process.env.CHROME_PATH;
     let args: string[] = [];
     if (!executablePath) ({ path: executablePath, args } = await extract());
+    stage = 'launch';
     const launched = await puppeteer.launch({
       executablePath,
       headless: true,
@@ -112,6 +114,7 @@ export async function htmlToPdf(html: string): Promise<Uint8Array> {
     if (aborted) { await closeBrowser(launched); removeProfile(profile); throw aborted; }
     const pid = launched.process()?.pid;
     if (pid) stopWatch = watchMemory(pid, MAX_RSS_KB, () => { aborted = new Unrenderable('This document is too complex to render.'); killTree(launched); });
+    stage = 'page setup';
     const context = await launched.createBrowserContext();
     const page = await context.newPage();
     await page.setJavaScriptEnabled(false);
@@ -120,10 +123,14 @@ export async function htmlToPdf(html: string): Promise<Uint8Array> {
     await page.setRequestInterception(true);
     page.on('request', (req) => { if (req.url().startsWith('data:')) void req.continue(); else void req.abort('blockedbyclient'); });
     const doc = html.includes('<head>') ? html.replace('<head>', `<head><style>${FONT_CSS}</style>`) : `<style>${FONT_CSS}</style>${html}`;
+    stage = 'load';
     await page.setContent(doc, { waitUntil: 'load' });
+    stage = 'fonts';
     await page.evaluate('document.fonts.ready.then(() => 0)');
+    stage = 'fit';
     const problem = await page.evaluate(FIT);
     if (problem) throw new Unrenderable(String(problem));
+    stage = 'pdf';
     // One page past the limit is enough to know it is too long.
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, pageRanges: `1-${MAX_PAGES + 1}` });
     if ((Buffer.from(pdf).toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length > MAX_PAGES) {
@@ -134,7 +141,7 @@ export async function htmlToPdf(html: string): Promise<Uint8Array> {
   work.catch(() => undefined); // a failure after the deadline must not surface as unhandled
 
   try {
-    const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => { aborted = new Timeout(); reject(aborted); }, TIMEOUT_MS); });
+    const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => { aborted = new Timeout(`Render timed out during ${stage}`); reject(aborted); }, TIMEOUT_MS); });
     try {
       return await Promise.race([work, limit]);
     } catch (e) {

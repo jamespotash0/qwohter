@@ -143,8 +143,9 @@ older user with another password exists, delete it in Studio and run the script 
 The proposal engine's HTML becomes a PDF in a Vercel function (`api/render-pdf.ts`), not an edge function. Locally the same handler runs on :8787:
 
 ```bash
-# puppeteer-core is a dependency; Chrome comes from CHROME_PATH locally (Vercel uses @sparticuz/chromium)
-PDF_RENDER_SECRET=dev CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/render-pdf-local.mjs
+# Use a headless build (e.g. Playwright's chrome-headless-shell), never the installed Chrome app: it opens windows.
+# Vercel uses @sparticuz/chromium instead.
+PDF_RENDER_SECRET=dev CHROME_PATH=/path/to/chrome-headless-shell node scripts/render-pdf-local.mjs
 
 curl -H 'x-render-secret: dev' --data-binary '{"html":"<p>Hi</p>"}' localhost:8787/api/render-pdf -o out.pdf
 ```

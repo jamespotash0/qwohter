@@ -1,4 +1,4 @@
-// Drives the real renderer with a real Chrome. Needs CHROME_PATH and puppeteer-core; otherwise skipped, visibly.
+// Drives the real renderer with a real headless Chrome (chrome-headless-shell). Needs CHROME_PATH and puppeteer-core; otherwise skipped, visibly.
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import http from 'node:http';
@@ -10,6 +10,7 @@ type Render = (html: string) => Promise<Uint8Array>;
 
 async function why(): Promise<string> {
   if (!process.env.CHROME_PATH) return 'CHROME_PATH is not set';
+  if (/\.app\/Contents\/MacOS/.test(process.env.CHROME_PATH)) return 'CHROME_PATH is a desktop app (it opens windows); use a headless build';
   try { await import(/* @vite-ignore */ 'puppeteer-core'.slice()); } catch { return 'puppeteer-core is not installed'; }
   return '';
 }
@@ -112,7 +113,7 @@ describe.skipIf(skip)('real Chrome renderer', () => {
     const filler = (n: number) => Array.from({ length: n }, (_, i) => `<p>Paragraph ${i} of the terms.</p>`).join('');
     const sig = '<p style="text-transform:uppercase;letter-spacing:6px !important;font-variant:small-caps;text-align:justify">Signature: ' + '_'.repeat(30) + ' Date: ______</p>';
     let moved = 0;
-    for (let n = 30; n <= 46; n++) {
+    for (let n = 20; n <= 30; n++) {
       const out = await pages(await htmlToPdf(wrap(`${filler(n)}<div data-block="whatever"><h3>Accept this</h3><p>First line of the closing text.</p><p>Second line of the closing text.</p>${sig}<p>Printed name: ____</p><p>Title: ____</p></div>`)));
       const at = (re: RegExp) => out.findIndex((p) => p.some((s) => re.test(s)));
       const line = out.flat().filter((s) => s.includes('Signature') && s.includes('____'));

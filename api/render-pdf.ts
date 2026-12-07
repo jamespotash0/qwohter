@@ -43,7 +43,7 @@ export async function POST(request: Request): Promise<Response> {
     const pdf = await htmlToPdf(html);
     return new Response(new Uint8Array(pdf), { headers: { 'content-type': 'application/pdf' } });
   } catch (e) {
-    if (e instanceof Error && e.name === 'Timeout') return refuse(504, 'Render timed out');
+    if (e instanceof Error && e.name === 'Timeout') { console.error('[render-pdf]', e.message); return refuse(504, 'Render timed out'); }
     if (e instanceof Error && e.name === 'Unrenderable') return refuse(422, e.message);
     console.error('[render-pdf] failed:', e instanceof Error ? e.name : 'error'); // never the html or secret
     return refuse(500, 'Render failed');
