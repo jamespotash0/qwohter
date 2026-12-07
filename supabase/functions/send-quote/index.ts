@@ -137,9 +137,7 @@ async function renderPdf(html: string, retry = true): Promise<Uint8Array> {
 async function makePdf(supabase: Client, req: SendRequest, c: Checked): Promise<{ bytes: Uint8Array; positions: QuotePositions }> {
   const view = c.render.view_snapshot;
   const body = renderSaved(c.render.template_html, view, await logoData(supabase, c));
-  const printed = await renderPdf(printDocument(body, `${view.proposal.number} ${view.info.projectName ?? ''}`.trim(), {
-    acceptedFor: req.client.company ?? req.client.name, sellerNames: [view.company.name, c.org.name ?? ''],
-  }));
+  const printed = await renderPdf(printDocument(body, `${view.proposal.number} ${view.info.projectName ?? ''}`.trim(), { acceptedFor: req.client.company ?? req.client.name }));
   const positions = await findQuoteBlanks(pdfjs, printed);
   // printDocument always writes exactly one place to sign, so this is our bug and nothing the dealer can fix.
   if (!positions) throw new Error(`No single place to sign in the PDF of document ${c.render.id}`);

@@ -106,10 +106,10 @@ const TEMPLATE = `<style data-block="styles">td{padding:4px;border-bottom:1px so
 const ONE = '<p>By signing you accept this proposal and its terms.</p><p>Signature: ________________ Date: ________</p><p>Thank you for your business.</p>';
 /** `above`: the words that must sit right over the signature. */
 export const closingCases = [
-  { key: 'one', name: 'one line', html: ONE, above: /accept this proposal/ },
-  { key: 'none', name: 'no signature line', html: '<p>Prices hold for 30 days.</p>', above: /Accepted for Hartwell Builders/ },
-  { key: 'both', name: "a dealer's and a customer's line", html: '<p>Dealer</p><p>Signature: ________________ Date: ________</p><p>Customer</p><p>Signature: ________________ Date: ________</p>', above: /Accepted for Hartwell Builders/ },
-  { key: 'long', name: 'one line after 120 products', html: ONE, lines: 120, above: /accept this proposal/ },
+  { key: 'one', name: 'one line', html: ONE, above: /^Accepted for Hartwell Builders$/ },
+  { key: 'none', name: 'no signature line', html: '<p>Prices hold for 30 days.</p>', above: /^Accepted for Hartwell Builders$/ },
+  { key: 'both', name: "a dealer's and a customer's line", html: '<p>Dealer</p><p>Signature: ________________ Date: ________</p><p>Customer</p><p>Signature: ________________ Date: ________</p>', above: /^Accepted for Hartwell Builders$/ },
+  { key: 'long', name: 'one line after 120 products', html: ONE, lines: 120, above: /^Accepted for Hartwell Builders$/ },
 ];
 
 /** Priced quotes with two variations and a saved document for each, written the way the engine saves them. */
