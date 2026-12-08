@@ -3,6 +3,7 @@
  * Provides bulk actions, export, and table controls for the proposals table
  */
 
+import { PROPOSAL_STATUSES } from '@/utils/statusHelpers';
 import React from 'react';
 import { Table } from '@tanstack/react-table';
 import {
@@ -93,7 +94,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-40">
-              {['Draft', 'Submitted', 'Won', 'Rejected'].map(status => (
+              {PROPOSAL_STATUSES.map(status => (
                 <DropdownMenuItem
                   key={status}
                   className="gap-2"

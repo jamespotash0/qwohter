@@ -80,5 +80,6 @@ export function bidStats(bids: R[], since: string) {
     win_rate_display: won + lost ? `${Math.round((won / (won + lost)) * 100)}%` : null,
     out_with_customer_now: bids.filter((b) => b.status === 'Submitted').length,
     in_draft_now: bids.filter((b) => b.status === 'Draft').length,
+    on_hold_now: bids.filter((b) => b.status === 'On-Hold').length,
   };
 }

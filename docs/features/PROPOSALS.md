@@ -12,7 +12,7 @@ interface Proposal {
   form_id: string;                   // Form template used
   form_data: Record<string, any>;    // JSONB - all form fields
 
-  status: 'Draft' | 'Submitted' | 'Won' | 'Rejected' | 'Pending Approval';
+  status: 'Draft' | 'Submitted' | 'On-Hold' | 'Won' | 'Rejected' | 'Pending Approval';
 
   // Direct columns for querying
   project_name?: string;
@@ -487,7 +487,7 @@ proposal_number      text UNIQUE
 organization_id      uuid REFERENCES organizations(id)
 form_id              uuid REFERENCES forms(id)
 form_data            jsonb
-status               text CHECK (status IN ('Draft', 'Submitted', 'Won', 'Rejected', 'Pending Approval'))
+status               text CHECK (status IN ('Draft', 'Submitted', 'On-Hold', 'Won', 'Rejected', 'Pending Approval'))
 project_name         text
 client_name          text
 client_company       text

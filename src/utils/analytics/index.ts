@@ -16,6 +16,7 @@ export * from './monthOverMonth';
 
 // Import what we need for generateAnalyticsSummary
 import {
+  wasSent,
   filterMainVersionProposals,
   calculateMetricWithTrend,
   calculateTotalRevenue,
@@ -58,7 +59,7 @@ export const generateAnalyticsSummary = (
     ),
     proposalsSent: calculateMetricWithTrend(
       mainVersionProposals, period,
-      (ps) => ps.filter((p) => p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected').length,
+      (ps) => ps.filter((p) => wasSent(p)).length,
       (v) => v.toString()
     ),
     conversionRate: calculateMetricWithTrend(

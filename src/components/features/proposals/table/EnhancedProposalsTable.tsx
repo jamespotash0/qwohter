@@ -2,6 +2,7 @@
  * Enhanced Proposals Table
  */
 
+import { PROPOSAL_STATUSES } from '@/utils/statusHelpers';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   createColumnHelper,
@@ -87,7 +88,7 @@ interface EnhancedProposalsTableProps {
 }
 
 // Statuses that users can manually select (excludes system-only statuses like "Pending Approval")
-const USER_SELECTABLE_STATUSES = ['Draft', 'Submitted', 'Won', 'Rejected'];
+const USER_SELECTABLE_STATUSES = [...PROPOSAL_STATUSES];
 
 const COLUMN_LABELS: Record<string, string> = {
   proposal_number: 'Proposal #',

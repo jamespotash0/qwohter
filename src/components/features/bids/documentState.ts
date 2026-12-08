@@ -24,7 +24,7 @@ export interface StateInput {
 }
 
 // Dealers revise and resend, so a sent proposal stays editable; the sent PDF is stored apart. Won and Rejected are locked.
-export const isEditable = (status: string) => status === 'Draft' || status === 'Submitted';
+export const isEditable = (status: string) => status === 'Draft' || status === 'Submitted' || status === 'On-Hold';
 
 export interface Signed { renderId: string; variationId: string | null; clientName: string | null }
 export type SignedView = { kind: 'newest' } | { kind: 'signed'; renderId: string } | { kind: 'elsewhere'; variationId: string };

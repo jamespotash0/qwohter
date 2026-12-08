@@ -108,8 +108,8 @@ and the preview is below it.
 ### Status and sending
 - The status menu shows each person it was sent to, with viewed and signed dates, **Copy link**, **Send again**, **Cancel link** and
   **Open signed PDF**. This is the current Sent tab, moved.
-- **Mark as won** and **Mark as rejected** ask first, because they lock the proposal. Won also asks which variation, if there are
-  several.
+- The status is a dropdown: **On-Hold**, **Won**, **Rejected** (James, 2026-12-07). Sending sets Submitted by itself. Won and Rejected
+  ask first, because they lock the proposal. Won also asks which variation, if there are several. Sent links open from the same menu.
 - Send keeps its current checks and dialog. The requirement to open a new document before sending is met by the preview.
 - Only the latest version can be sent.
 

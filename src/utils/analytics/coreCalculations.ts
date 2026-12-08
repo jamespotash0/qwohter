@@ -7,6 +7,10 @@
 import type { Proposal } from '@/services/proposalsService';
 import { startOfWeek, startOfMonth, startOfYear, format, subWeeks, subMonths, subYears } from 'date-fns';
 
+/** Reached the customer at some point. Being put on hold later doesn't undo that. */
+export const wasSent = (p: Pick<Proposal, 'status' | 'submitted_at'>): boolean =>
+  p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected' || (p.status === 'On-Hold' && !!p.submitted_at);
+
 // ─── Types & Interfaces ──────────────────────────────────────────────
 
 export type TimePeriod = 'weekly' | 'monthly' | 'yearly';
@@ -40,6 +44,7 @@ export interface ProposalSourceMetrics {
 export interface ProposalStatusBreakdown {
   draft: number;
   submitted: number;
+  onHold: number;
   won: number;
   rejected: number;
 }
@@ -239,7 +244,7 @@ export const calculateWinRate = (proposals: Proposal[]): number => {
 
 export const calculateConversionRate = (proposals: Proposal[]): number => {
   const totalSubmitted = proposals.filter((p) =>
-    p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected'
+    wasSent(p)
   ).length;
   if (totalSubmitted === 0) return 0;
   const won = proposals.filter((p) => p.status === 'Won').length;
@@ -248,7 +253,7 @@ export const calculateConversionRate = (proposals: Proposal[]): number => {
 
 export const calculateAverageProposalValue = (proposals: Proposal[]): number => {
   const submittedProposals = proposals.filter((p) =>
-    (p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected') &&
+    wasSent(p) &&
     p.total_value &&
     p.total_value > 0
   );
@@ -316,6 +321,7 @@ export const calculateStatusBreakdown = (proposals: Proposal[]): ProposalStatusB
   return {
     draft: proposals.filter((p) => p.status === 'Draft' || !p.status).length,
     submitted: proposals.filter((p) => p.status === 'Submitted').length,
+    onHold: proposals.filter((p) => p.status === 'On-Hold').length,
     won: proposals.filter((p) => p.status === 'Won').length,
     rejected: proposals.filter((p) => p.status === 'Rejected').length,
   };

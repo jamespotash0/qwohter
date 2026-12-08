@@ -11,7 +11,7 @@
  */
 
 import type { Proposal } from '@/services/proposalsService';
-import { filterMainVersionProposals } from './coreCalculations';
+import { filterMainVersionProposals, wasSent } from './coreCalculations';
 
 // ─── Interfaces ──────────────────────────────────────────────────────
 
@@ -91,7 +91,7 @@ export const calculateVelocityMetrics = (proposals: Proposal[]): VelocityMetrics
   // Days in draft: created_at → submitted_at for proposals that have been submitted
   const daysInDraftValues: number[] = [];
   mainVersions
-    .filter((p) => p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected')
+    .filter((p) => wasSent(p))
     .forEach((p) => {
       const days = daysBetween(p.created_at, p.submitted_at);
       if (days !== null) daysInDraftValues.push(days);

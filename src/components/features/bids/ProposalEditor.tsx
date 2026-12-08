@@ -179,12 +179,12 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
         onBack={onBack}
         status={
           <StatusMenu
-            proposalId={data.bid.id} status={status} versions={data.versions} currentVersionId={data.bid.current_version_id} variations={allVariations} currentId={current?.id} onSendAgain={checkAndSend}
+            proposalId={data.bid.id} status={status} sent={!!data.bid.submitted_at} versions={data.versions} currentVersionId={data.bid.current_version_id} variations={allVariations} currentId={current?.id} onSendAgain={checkAndSend}
             choices={variations.map(v => ({ id: v.id, label: nameOf(v.id)! }))}
           />
         }
         download={{ busy: download.busy, off: signedPdf ? null : downloadBlock({ saved: doc.saved, running: !!doc.slot, status, versionId: data.bid.current_version_id }), run: runDownload }}
-        send={isEditable(status) ? { again: status === 'Submitted', run: () => checkAndSend() } : undefined}
+        send={isEditable(status) ? { again: status !== 'Draft' && !!data.bid.submitted_at, run: () => checkAndSend() } : undefined}
       />
       {download.error && <p role="alert" className="border-b border-[var(--line)] px-4 py-2 text-sm text-red-600">{download.error}</p>}
       <TooltipProvider>
@@ -225,7 +225,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
               <p className="flex items-start gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
                 <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" aria-hidden />
                 <span className="min-w-0 break-words">
-                  {`${stillSigns(older, data.versions)}${others.length ? `, and ${others.length} more older ${others.length === 1 ? 'link is' : 'links are'} open` : ''}. Send again, or cancel the ${others.length ? 'links' : 'link'} under ${status}.`}
+                  {`${stillSigns(older, data.versions)}${others.length ? `, and ${others.length} more older ${others.length === 1 ? 'link is' : 'links are'} open` : ''}. Send again, or cancel the ${others.length ? 'links' : 'link'} in the ${status} menu, under Sent links.`}
                 </span>
               </p>
             )}

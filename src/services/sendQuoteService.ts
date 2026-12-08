@@ -105,7 +105,7 @@ export async function fetchSentLinks(proposalId: string): Promise<SentLink[]> {
   }));
 }
 
-export type LinkStatus = 'Sent' | 'Viewed' | 'Signed' | 'Replaced' | 'Cancelled' | 'Expired' | 'Closed';
+export type LinkStatus = 'Sent' | 'Viewed' | 'Signed' | 'Replaced' | 'Cancelled' | 'Expired' | 'Closed' | 'Paused';
 
 export function linkStatus(link: SentLink, all: SentLink[], proposalStatus: string | null, now = new Date()): LinkStatus {
   const block = signingBlock(link, now);
@@ -119,6 +119,8 @@ export function linkStatus(link: SentLink, all: SentLink[], proposalStatus: stri
     // A signature revokes the other open links in the same transaction, so at its own signed_at. Any other time is the dealer's cancel.
     return all.some(l => l.signed_at && link.updated_at === l.signed_at) ? 'Closed' : 'Cancelled';
   }
+  // Off hold, the same link signs again.
+  if (proposalStatus === 'On-Hold') return 'Paused';
   if (quoteClosed({ flow: 'quote', status: proposalStatus })) return 'Closed';
   return link.status.toLowerCase() === 'viewed' ? 'Viewed' : 'Sent';
 }

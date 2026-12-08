@@ -27,7 +27,7 @@ wrong.
 
 ## 2. Push the migrations
 
-Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Pushes 4 to 7** are what's left.
+Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Pushes 4 to 8** are what's left.
 
 First check that all of push 3 is there. This must print `7`:
 
@@ -42,12 +42,12 @@ Then record it, before any `db push` (this changes only the history table), and 
 
 ```bash
 supabase migration repair --status applied 20261206300000 20261206400000
-supabase migration list            # only 20261207100000, 20261207200000, 20261208100000 and 20261208200000 are missing on the remote
-supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql, 20261207200000_knowledge_articles.sql, 20261208100000_chat_variation.sql and 20261208200000_knowledge_sections.sql
+supabase migration list            # only 20261207100000, 20261207200000, 20261208100000, 20261208200000 and 20261208300000 are missing on the remote
+supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql, 20261207200000_knowledge_articles.sql, 20261208100000_chat_variation.sql, 20261208200000_knowledge_sections.sql and 20261208300000_proposal_on_hold.sql
 supabase db push
 ```
 
-If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with pushes 4 to 7.
+If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with pushes 4 to 8.
 
 The quoting flow extends the existing `proposals` table (new columns
 `contact_id`, `company_id`, `due_date`, `current_version_id`, `won_variation_id`;
@@ -99,6 +99,10 @@ Both were run on production by hand, so they are frozen too.
 ### Push 7: Knowledge sections
 
 17. `20261208200000_knowledge_sections.sql` (a company's own sections, and `knowledge_articles.section_id`). Before the new frontend: **Knowledge** reads both.
+
+### Push 8: On-Hold
+
+18. `20261208300000_proposal_on_hold.sql` (the `On-Hold` proposal status, and `record_quote_send` accepting it). Before the new `send-quote` and the new frontend.
 
 ### What push 2 does
 

@@ -5,10 +5,11 @@ import type { CSSProperties } from 'react';
 export const SERIES = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
 export const CHART_NEUTRAL = 'var(--chart-neutral)';
 
-// Proposal statuses keep the meaning their chips carry elsewhere: draft neutral, sent blue, won green.
+// Proposal statuses keep the meaning their chips carry elsewhere: draft neutral, sent blue, on hold amber, won green.
 export const STATUS_COLORS: Record<string, string> = {
   Draft: CHART_NEUTRAL,
   Submitted: 'var(--chart-2)',
+  'On-Hold': 'var(--chart-3)',
   Won: 'var(--chart-5)',
   Rejected: 'var(--chart-1)',
 };

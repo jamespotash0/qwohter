@@ -85,7 +85,7 @@ export function useApplyProposal(bidId: string) {
 export function useSetBidStatus(bidId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (s: { status: 'Won' | 'Rejected'; wonVariationId?: string }) => setBidStatus(bidId, s.status, s.wonVariationId),
+    mutationFn: (s: { status: Parameters<typeof setBidStatus>[1]; wonVariationId?: string }) => setBidStatus(bidId, s.status, s.wonVariationId),
     // Asking again is the dealer's call: a retry could lock a proposal someone just reopened.
     retry: false,
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: bidKeys.all }), qc.invalidateQueries({ queryKey: ['proposals'] })]),

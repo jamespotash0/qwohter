@@ -68,9 +68,9 @@ export function QuotedByMonth({ proposals }: { proposals: Proposal[] }) {
 }
 
 export function StatusBars({ proposals }: { proposals: Proposal[] }) {
-  const { draft, submitted, won, rejected } = calculateStatusBreakdown(proposals);
-  const rows: [string, number][] = [['Draft', draft], ['Submitted', submitted], ['Won', won], ['Rejected', rejected]];
-  const total = draft + submitted + won + rejected;
+  const { draft, submitted, onHold, won, rejected } = calculateStatusBreakdown(proposals);
+  const rows: [string, number][] = [['Draft', draft], ['Submitted', submitted], ['On-Hold', onHold], ['Won', won], ['Rejected', rejected]];
+  const total = draft + submitted + onHold + won + rejected;
   const max = Math.max(...rows.map(([, n]) => n));
   return (
     <Section title="Where proposals stand" empty={total > 0 ? undefined : 'No proposals yet'}>

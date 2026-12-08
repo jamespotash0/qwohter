@@ -112,7 +112,7 @@ describe('explainError', () => {
 
 describe('sent and locked proposals', () => {
   it('Draft and Submitted are editable; Won and Rejected are not', () => {
-    expect(['Draft', 'Submitted'].map(isEditable)).toEqual([true, true]);
+    expect(['Draft', 'Submitted', 'On-Hold'].map(isEditable)).toEqual([true, true, true]);
     expect(['Won', 'Rejected'].map(isEditable)).toEqual([false, false]);
   });
   it('a Submitted proposal may write a newer version', () => {

@@ -56,7 +56,7 @@ async function check(supabase: Client, req: SendRequest) {
   const proposal = await read('the proposal', supabase.from('proposals')
     .select('id, organization_id, flow, status, current_version_id, proposal_number, project_name').eq('id', req.proposalId).eq('flow', 'quote').maybeSingle());
   if (!proposal) throw new Refused(404, 'Proposal not found.');
-  if (!['Draft', 'Submitted'].includes(proposal.status)) throw new Refused(409, LOCKED);
+  if (!['Draft', 'Submitted', 'On-Hold'].includes(proposal.status)) throw new Refused(409, LOCKED);
   if (!proposal.current_version_id) throw new Refused(409, 'Price this proposal first.');
   if (proposal.current_version_id !== req.versionId) throw new Refused(409, STALE);
 

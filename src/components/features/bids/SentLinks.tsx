@@ -13,6 +13,7 @@ import { getSigningUrl } from '@/services/proposalSigningService';
 import { customerOf, linkStatus, olderOffers, signedPdfUrl, stillSigns, type LinkStatus, type SentLink } from '@/services/sendQuoteService';
 import { fmtCents } from '@shared/bid/money.ts';
 import { CopyLink } from './CopyLink';
+import { isEditable } from './documentState';
 
 interface Props {
   proposalId: string;
@@ -61,8 +62,9 @@ export function SentLinks({ proposalId, status, versions, currentVersionId, vari
   return (
     <div className="px-4 md:px-6">
       {status === 'Submitted' && (
-        <p className="pt-4 text-sm text-[var(--content-muted-text)]">A signature marks this proposal Won. You can also set Won or Rejected from the Proposals list.</p>
+        <p className="pt-4 text-sm text-[var(--content-muted-text)]">A signature marks this proposal Won.</p>
       )}
+      {status === 'On-Hold' && !!links.length && <p className="pt-4 text-sm text-[var(--content-muted-text)]">Nobody can sign while this is on hold.</p>}
       {!links.length && <p className="py-4 text-sm text-[var(--content-muted-text)]">No links have been sent from here.</p>}
       <ul className="divide-y divide-[var(--line)]">
         {links.map(l => {
@@ -97,7 +99,7 @@ export function SentLinks({ proposalId, status, versions, currentVersionId, vari
                   <Button size="sm" variant="outline" className="h-10" onClick={() => attempt(l.id, () => openPdf(l.signedPdfPath!))}>Open Signed PDF</Button>
                 )}
                 {open && <CopyLink url={getSigningUrl(l.access_token)} />}
-                {['Draft', 'Submitted'].includes(status) && <Button size="sm" variant="outline" className="h-10" onClick={() => onSendAgain(l)}>Send Again</Button>}
+                {isEditable(status) && <Button size="sm" variant="outline" className="h-10" onClick={() => onSendAgain(l)}>Send Again</Button>}
                 {open && <Button size="sm" variant="ghost" className="h-10" disabled={cancel.isPending} onClick={() => setAsking(l)}>Cancel Link</Button>}
               </div>
               {failed?.id === l.id && <p role="alert" className="text-red-600">{failed.text}</p>}

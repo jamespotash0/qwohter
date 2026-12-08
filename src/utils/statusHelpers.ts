@@ -60,7 +60,7 @@ export function isMembershipValid(status: string | null | undefined): boolean {
 // PROPOSAL STATUS HELPERS (New system)
 // ============================================================================
 
-export type ProposalStatus = 'Won' | 'Rejected' | 'Submitted' | 'Draft';
+export type ProposalStatus = 'Won' | 'Rejected' | 'On-Hold' | 'Submitted' | 'Draft';
 
 /**
  * Check if proposal status is Won (case-insensitive)
@@ -257,7 +257,7 @@ export function matchesRole(
 /**
  * Valid proposal statuses that match database constraints
  */
-export const PROPOSAL_STATUSES = ['Draft', 'Submitted', 'Won', 'Rejected'] as const;
+export const PROPOSAL_STATUSES = ['Draft', 'Submitted', 'On-Hold', 'Won', 'Rejected'] as const;
 
 /**
  * Valid membership statuses that match database constraints
