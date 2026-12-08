@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
+import './styles/newLookPages.css'
 import { initializeSentry } from './lib/sentry'
 import { initializeAnalytics } from './lib/analytics'
 import { initializeVersionCheck } from './services/versionCheckService'

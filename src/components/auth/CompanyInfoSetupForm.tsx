@@ -1,12 +1,5 @@
-/**
- * Company Information Setup Form Component - Redesigned
- *
- * Clean, organized layout for company details collection
- * Refined styling consistent with the editorial design direction
- */
-
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { InlineError } from "@/components/common/InlineError";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -14,7 +7,7 @@ import MapboxInput from "@/components/common/inputs/MapboxInput";
 import { validators } from "@/utils/validation";
 import { IndustrySelector } from "@/components/auth/IndustrySelector";
 import { FoundViaSelector } from "@/components/auth/FoundViaSelector";
-import { Loader2, ArrowRight } from "lucide-react";
+import { AuthButton, SupportLine } from "@/components/auth/AuthShell";
 
 interface CompanyInfoSetupFormProps {
   phone: string;
@@ -31,6 +24,7 @@ interface CompanyInfoSetupFormProps {
   onIndustryChange: (industry: string) => void;
   onFoundViaChange: (foundVia: string) => void;
   onSubmit: (e: React.FormEvent) => void;
+  error?: string | null;
 }
 
 export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
@@ -47,24 +41,11 @@ export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
   onWebsiteChange,
   onIndustryChange,
   onFoundViaChange,
-  onSubmit
+  onSubmit,
+  error,
 }) => {
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
   const [touched, setTouched] = useState<{[key: string]: boolean}>({});
-
-  const inputClasses = `
-    w-full h-12 px-4 bg-[#f7f2e9]/50 border border-[#171717]/10 rounded-full
-    text-[#171717] placeholder:text-[#171717]/40
-    transition-all duration-200
-    hover:border-[#171717]/20 hover:bg-[#f7f2e9]/70
-    focus:outline-none focus:ring-2 focus:ring-[#ee6c4d]/20 focus:border-[#ee6c4d] focus:bg-white
-  `;
-
-  const inputErrorClasses = `
-    border-red-300 bg-red-50/30
-    hover:border-red-400
-    focus:ring-red-200 focus:border-red-400
-  `;
 
   const validateField = (field: string, value: string) => {
     let validation: { isValid: boolean; error?: string } = { isValid: true, error: undefined };
@@ -118,7 +99,6 @@ export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
   };
 
   const hasValidationErrors = Object.values(validationErrors).some(error => error !== undefined);
-  const isFormInvalid = hasValidationErrors;
 
   return (
     <div className="space-y-5">
@@ -129,7 +109,7 @@ export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
             id="phone"
             value={phone}
             onChange={handlePhoneChange}
-            label="Phone Number"
+            label="Phone number"
             placeholder="(555) 123-4567"
             disabled={loading}
             error={touched.phone ? validationErrors.phone : undefined}
@@ -139,7 +119,7 @@ export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
             id="fax"
             value={fax}
             onChange={handleFaxChange}
-            label="Fax Number"
+            label="Fax number"
             placeholder="(555) 123-4567"
             disabled={loading}
             error={touched.fax ? validationErrors.fax : undefined}
@@ -151,38 +131,27 @@ export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
         <div className="space-y-2">
           <MapboxInput
             id="address"
-            label="Business Address"
+            label="Business address"
             value={address}
             onChange={onAddressChange}
             placeholder="Start typing your address..."
             required={false}
-            className={inputClasses}
           />
         </div>
 
         {/* Website & Industry */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label
-              htmlFor="website"
-              className="text-sm font-medium text-[#171717]"
-              style={{ fontFamily: 'Urbanist, sans-serif' }}
-            >
-              Website
-            </Label>
+            <Label htmlFor="website">Website</Label>
             <Input
               id="website"
               value={website}
               onChange={handleWebsiteChange}
               placeholder="https://yourcompany.com"
-              className={`${inputClasses} ${
-                touched.website && validationErrors.website ? inputErrorClasses : ''
-              }`}
+              className={touched.website && validationErrors.website ? 'border-red-600 focus:border-red-600 focus:ring-red-600' : ''}
               disabled={loading}
             />
-            {touched.website && validationErrors.website && (
-              <p className="text-sm text-red-500">{validationErrors.website}</p>
-            )}
+            {touched.website && <InlineError message={validationErrors.website} />}
           </div>
           <IndustrySelector
             value={industry}
@@ -202,44 +171,13 @@ export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
           />
         </div>
 
-        {/* Submit Button */}
-        <div className="pt-3">
-          <Button
-            type="submit"
-            className="w-full h-12 bg-[#ee6c4d] hover:bg-[#ee6c4d]/90 text-white font-semibold rounded-full transition-all duration-200 group"
-            style={{ fontFamily: 'Urbanist, sans-serif' }}
-            disabled={loading || isFormInvalid}
-          >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Saving...
-              </span>
-            ) : (
-              <span className="flex items-center justify-center gap-2">
-                Complete setup
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            )}
-          </Button>
-        </div>
+        <InlineError message={error} />
+        <AuthButton type="submit" busy={loading} busyLabel="Saving…" disabled={hasValidationErrors}>Finish setup</AuthButton>
       </form>
-
-      {/* Note */}
-      <p className="text-xs text-[#171717]/40 text-center">
-        You can update this information anytime in Settings
-      </p>
-
-      {/* Support Contact */}
-      <p
-        className="text-xs text-[#171717]/40 text-center"
-        style={{ fontFamily: 'Urbanist, sans-serif' }}
-      >
-        Need help?{' '}
-        <a href="mailto:info@qwohter.com" className="text-[#ee6c4d] hover:underline">
-          info@qwohter.com
-        </a>
-      </p>
+      <div className="space-y-1">
+        <p className="text-sm text-[var(--content-muted-text)]">You can change any of this later in Settings.</p>
+        <SupportLine />
+      </div>
     </div>
   );
 };
