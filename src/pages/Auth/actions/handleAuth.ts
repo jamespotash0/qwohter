@@ -110,6 +110,7 @@ export const handleAuth = async (params: HandleAuthParams) => {
         // (auto-join is now handled by MainLayout's membership check)
         sessionStorage.removeItem('pendingInviteToken');
         sessionStorage.removeItem('pendingOrganizationId');
+        sessionStorage.removeItem('pendingInviteEmail');
 
         console.log('Auth form: signin success with nextStep:', result.nextStep);
 

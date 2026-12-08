@@ -38,6 +38,12 @@ import {
 import { saveAuthState, loadAuthState, clearAuthState } from "./Auth/utils/authStatePersistence";
 import { redirectAfterAuth } from "./Auth/utils/redirectHelpers";
 
+const getPendingInviteEmail = () => {
+  if (sessionStorage.getItem('pendingInviteToken')) return sessionStorage.getItem('pendingInviteEmail');
+  if (sessionStorage.getItem('pendingSignupInviteToken')) return sessionStorage.getItem('pendingSignupInviteEmail');
+  return null;
+};
+
 const Auth = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -82,9 +88,7 @@ const Auth = () => {
   const [showInviteRequired, setShowInviteRequired] = useState(false);
 
   // Lock email field when user arrived via invite link
-  const [isEmailLocked, setIsEmailLocked] = useState(() => {
-    return !!(sessionStorage.getItem('pendingInviteToken') || sessionStorage.getItem('pendingSignupInviteToken'));
-  });
+  const [isEmailLocked, setIsEmailLocked] = useState(false);
 
   // Determine if user is an invitee (has pending invite token or organizationId set)
   const isInvitee = !!(formState.organizationId || sessionStorage.getItem('pendingInviteToken'));
@@ -115,6 +119,10 @@ const Auth = () => {
   // ============================================================================
   useEffect(() => {
     formState.resetFormFields();
+    // A refresh loses the invite link, so refill its email. Lock only a filled box, and never on sign-in.
+    const inviteEmail = location.pathname === '/create-account' ? getPendingInviteEmail() : null;
+    if (inviteEmail) formState.setEmail(inviteEmail);
+    setIsEmailLocked(!!inviteEmail);
   }, [location.pathname]);
 
   // ============================================================================
@@ -213,6 +221,7 @@ const Auth = () => {
         formState.setOrganizationId(validationResult.data.organization_id);
         sessionStorage.setItem('pendingInviteToken', inviteToken.trim());
         sessionStorage.setItem('pendingOrganizationId', validationResult.data.organization_id);
+        sessionStorage.setItem('pendingInviteEmail', validationResult.data.email ?? '');
 
         // Pre-fill and lock the email from the invite
         if (validationResult.data.email) {
@@ -571,6 +580,7 @@ const Auth = () => {
 
       sessionStorage.removeItem('pendingInviteToken');
       sessionStorage.removeItem('pendingOrganizationId');
+      sessionStorage.removeItem('pendingInviteEmail');
     }
   };
 
@@ -700,6 +710,7 @@ const Auth = () => {
     sessionStorage.removeItem('pendingSignupInviteEmail');
     sessionStorage.removeItem('pendingInviteToken');
     sessionStorage.removeItem('pendingOrganizationId');
+    sessionStorage.removeItem('pendingInviteEmail');
     formState.setEmail('');
     formState.setFullName('');
     formState.setPassword('');
