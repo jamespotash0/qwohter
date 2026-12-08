@@ -66,13 +66,13 @@ const solutionItems = [
     number: "4",
     title: "Scale with confidence:",
     description:
-      "Track every proposal, analyze team performance, and gain pipeline visibility—all from a centralized platform built to grow with your business.",
+      "Track every proposal, analyze team performance, and gain pipeline visibility, all from a centralized platform built to grow with your business.",
     image: "https://c.animaapp.com/mi3nizw3ab7ONs/img/image-19.png",
     alignment: "right",
   },
 ];
 
-export const ProblemSolutionSection = (): JSX.Element => {
+export const ProblemSolutionSection = (): React.JSX.Element => {
   const [activeTab, setActiveTab] = useState<string>("problem");
 
   const currentItems = activeTab === "problem" ? problemItems : solutionItems;
@@ -106,7 +106,7 @@ export const ProblemSolutionSection = (): JSX.Element => {
             key={activeTab}
             className="flex flex-col items-center gap-2.5 max-w-[700px] px-4 animate-[slideIn_0.5s_ease-in-out]"
           >
-            <h2 className="w-full bg-[linear-gradient(180deg,rgba(23,23,23,1)_0%,rgba(119,119,119,1)_100%)] [-webkit-background-clip:text] bg-clip-text [-webkit-text-fill-color:transparent] [text-fill-color:transparent] [font-family:'Urbanist',Helvetica] font-semibold text-transparent text-2xl md:text-3xl lg:text-[42px] text-center tracking-[0] leading-tight lg:leading-[50px]">
+            <h2 className="w-full bg-[linear-gradient(180deg,rgba(42,40,40,1)_0%,rgba(119,119,119,1)_100%)] [-webkit-background-clip:text] bg-clip-text [-webkit-text-fill-color:transparent] [text-fill-color:transparent] [font-family:'Urbanist',Helvetica] font-semibold text-transparent text-2xl md:text-3xl lg:text-[42px] text-center tracking-[0] leading-tight lg:leading-[50px]">
               {activeTab === "problem" ? "Problem Statement" : "Solution Statement"}
             </h2>
 

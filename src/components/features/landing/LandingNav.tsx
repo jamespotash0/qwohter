@@ -35,7 +35,7 @@ interface LandingNavProps {
  * Replaces the previous `grid-cols-[auto_500px_auto]` + `px-[180px]` header,
  * which required ~1350px of viewport and pushed the CTAs off-screen below that.
  */
-export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavProps): JSX.Element => {
+export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavProps): React.JSX.Element => {
   const navigate = useNavigate();
   const [indicatorStyle, setIndicatorStyle] = React.useState({ left: 0, width: 0 });
   const [isScrolled, setIsScrolled] = React.useState(false);
@@ -175,7 +175,7 @@ export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavPro
       </SheetTrigger>
       <SheetContent
         side="right"
-        className="w-[min(88vw,340px)] bg-gradient-to-b from-[#171717] to-[#272727] border-l border-white/10 p-0 [&>button]:hidden"
+        className="w-[min(88vw,340px)] bg-gradient-to-b from-[#2A2828] to-[#272727] border-l border-white/10 p-0 [&>button]:hidden"
       >
         <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <div className="flex flex-col h-full">

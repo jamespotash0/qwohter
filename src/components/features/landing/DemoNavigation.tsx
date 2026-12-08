@@ -5,7 +5,7 @@ interface DemoNavigationProps {
   activeSection?: string;
 }
 
-export const DemoNavigation = ({ activeSection = 'demo' }: DemoNavigationProps): JSX.Element => {
+export const DemoNavigation = ({ activeSection = 'demo' }: DemoNavigationProps): React.JSX.Element => {
   const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = React.useState(false);
 
@@ -64,7 +64,7 @@ export const DemoNavigation = ({ activeSection = 'demo' }: DemoNavigationProps):
                     }
                   }}
                   className={`font-normal [font-family:'Urbanist',Helvetica] text-fluid-sm tracking-[0] leading-6 whitespace-nowrap transition-all hover:text-[#ee6c4d] ${
-                    isActive ? 'text-[#ee6c4d]' : 'text-[#171717]'
+                    isActive ? 'text-[#ee6c4d]' : 'text-[#2A2828]'
                   }`}
                 >
                   {item.name}

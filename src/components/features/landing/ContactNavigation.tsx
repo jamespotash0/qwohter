@@ -1,6 +1,5 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 
 interface ContactNavigationProps {
   activeSection?: string;
@@ -8,7 +7,7 @@ interface ContactNavigationProps {
   onRipple?: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
-export const ContactNavigation = ({ activeSection = 'contact', onGetDemo, onRipple }: ContactNavigationProps): JSX.Element => {
+export const ContactNavigation = ({ activeSection = 'contact', onGetDemo, onRipple }: ContactNavigationProps): React.JSX.Element => {
   const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = React.useState(false);
 
@@ -67,7 +66,7 @@ export const ContactNavigation = ({ activeSection = 'contact', onGetDemo, onRipp
                     }
                   }}
                   className={`font-normal [font-family:'Urbanist',Helvetica] text-fluid-sm tracking-[0] leading-6 whitespace-nowrap transition-all hover:text-[#ee6c4d] ${
-                    isActive ? 'text-[#ee6c4d]' : 'text-[#171717]'
+                    isActive ? 'text-[#ee6c4d]' : 'text-[#2A2828]'
                   }`}
                 >
                   {item.name}
