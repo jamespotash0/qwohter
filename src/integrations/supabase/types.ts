@@ -5534,6 +5534,14 @@ export type Database = {
         Returns: undefined
       }
       email_is_registered: { Args: { p_email: string }; Returns: boolean }
+      finish_change_order: {
+        Args: { p_approved: boolean; p_id: string; p_version: string | null }
+        Returns: undefined
+      }
+      start_change_order: {
+        Args: { p_proposal: string; p_requested_by?: string; p_title: string }
+        Returns: string
+      }
       find_or_create_customer: {
         Args: {
           p_company?: string

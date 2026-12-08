@@ -38,18 +38,20 @@ async function logoOf(orgId: string): Promise<string> {
 /** The customer's signature on a quote proposal: the render that link pinned. Null when nobody signed. */
 export async function fetchSigned(proposalId: string): Promise<Signed | null> {
   const { data, error } = await supabase.from('proposal_signing_tokens')
-    .select('render_id, variation_id, client_name').eq('proposal_id', proposalId).eq('status', 'Signed')
+    .select('render_id, variation_id, client_name, proposal_version_id').eq('proposal_id', proposalId).eq('status', 'Signed')
     .not('render_id', 'is', null).order('signed_at', { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
-  return data?.render_id ? { renderId: data.render_id, variationId: data.variation_id, clientName: data.client_name } : null;
+  return data?.render_id ? { renderId: data.render_id, variationId: data.variation_id, clientName: data.client_name, versionId: data.proposal_version_id } : null;
 }
 
-/** A saved document for a variation (the newest, or one render by id), rebuilt without calling the engine. */
-export async function fetchSavedDocument(proposalId: string, variationId: string, orgId: string, renderId?: string): Promise<SavedDocument | null> {
-  const q = supabase.from('proposal_renders')
+/** A saved document for a variation (the newest, one render by id, or the newest of one version), rebuilt without calling the engine. */
+export async function fetchSavedDocument(proposalId: string, variationId: string, orgId: string, renderId?: string, versionId?: string | null): Promise<SavedDocument | null> {
+  const q = () => supabase.from('proposal_renders')
     .select('id, variation_id, proposal_version_id, template_html, view_snapshot')
-    .eq('proposal_id', proposalId).eq('variation_id', variationId);
-  const { data, error } = await (renderId ? q.eq('id', renderId) : q.order('created_at', { ascending: false })).limit(1).maybeSingle();
+    .eq('proposal_id', proposalId).eq('variation_id', variationId).order('created_at', { ascending: false }).limit(1);
+  let { data, error } = await (renderId ? q().eq('id', renderId) : versionId ? q().eq('proposal_version_id', versionId) : q()).maybeSingle();
+  // Nothing was written for that version: the newest there is.
+  if (!data && !error && versionId && !renderId) ({ data, error } = await q().maybeSingle());
   if (error) throw error;
   if (!data) return null;
   const snapshot = data.view_snapshot as unknown as Parameters<typeof renderSaved>[1];

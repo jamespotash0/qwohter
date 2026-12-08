@@ -172,9 +172,10 @@ async function apply(supabase: Client, admin: Client, bid: Bid, userId: string, 
     }, bid.id);
     // Conditional on the version we priced against, so a concurrent Apply can't be overwritten.
     // total_value keeps legacy lists, exports and the dashboard on the applied price (highest quote, dollars).
+    // On a won job it's the contract price, which only an approved change order moves (finish_change_order).
     const sells = priced.variations.map(v => v.sellCents);
     const base = admin.from('proposals')
-      .update({ current_version_id: version.id, total_value: sells.length ? Math.max(...sells) / 100 : null })
+      .update({ current_version_id: version.id, ...(bid.status === 'Won' ? {} : { total_value: sells.length ? Math.max(...sells) / 100 : null }) })
       .eq('id', bid.id);
     const { data: moved, error: bidError } = await (bid.current_version_id ? base.eq('current_version_id', bid.current_version_id) : base.is('current_version_id', null)).select('id');
     if (bidError || !moved?.length) {

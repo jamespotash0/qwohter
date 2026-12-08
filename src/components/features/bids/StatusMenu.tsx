@@ -1,6 +1,7 @@
 /** The proposal's status as a dropdown: On-Hold, Won or Rejected. Sending sets Submitted, so it isn't a choice here. */
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CaretDown } from '@phosphor-icons/react';
 import { StatusChip } from '@/components/common/backoffice';
 import { PROPOSAL_STATUS_TONES, StatusOption } from '@/components/features/proposals/table/components/ProposalStatusMenu';
@@ -30,6 +31,9 @@ interface Props {
   choices: { id: string; label: string }[];
   currentId?: string;
   onSendAgain: (link: SentLink) => void;
+  /** The job it became. */
+  projectId?: string | null;
+  onChangeOrder?: () => void;
 }
 
 const ASK = {
@@ -37,7 +41,7 @@ const ASK = {
   Rejected: { action: 'Mark as rejected', title: 'Mark This Proposal as Rejected?', text: 'This locks the proposal. Open links can no longer be signed.' },
 } as const;
 
-export function StatusMenu({ proposalId, status, sent, versions, currentVersionId, variations, choices, currentId, onSendAgain }: Props) {
+export function StatusMenu({ proposalId, status, sent, versions, currentVersionId, variations, choices, currentId, onSendAgain, projectId, onChangeOrder }: Props) {
   const [showLinks, setShowLinks] = useState(false);
   const { data: links, error: linksError } = useSentLinks(proposalId);
   const [asking, setAsking] = useState<keyof typeof ASK | null>(null);
@@ -59,7 +63,8 @@ export function StatusMenu({ proposalId, status, sent, versions, currentVersionI
   const editable = isEditable(status);
   // Opening them says what went wrong if they couldn't be loaded.
   const hasLinks = !!links?.length || !!linksError;
-  if (!editable && !hasLinks) return <span className="px-2">{chip}</span>;
+  const job = status === 'Won' && projectId;
+  if (!editable && !hasLinks && !job && !onChangeOrder) return <span className="px-2">{chip}</span>;
 
   return (
     <>
@@ -79,6 +84,8 @@ export function StatusMenu({ proposalId, status, sent, versions, currentVersionI
               {(['Won', 'Rejected'] as const).map(s => <DropdownMenuItem key={s} className="gap-2" onSelect={() => start(s)}><StatusOption status={s} /></DropdownMenuItem>)}
             </>
           )}
+          {job && <DropdownMenuItem asChild><Link to={`/projects/${job}`}>Open project</Link></DropdownMenuItem>}
+          {onChangeOrder && <DropdownMenuItem onSelect={onChangeOrder}>Start change order</DropdownMenuItem>}
           {editable && hasLinks && <DropdownMenuSeparator />}
           {hasLinks && <DropdownMenuItem onSelect={() => setShowLinks(true)}>Sent links</DropdownMenuItem>}
         </DropdownMenuContent>

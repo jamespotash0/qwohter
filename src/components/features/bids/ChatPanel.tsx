@@ -53,6 +53,8 @@ interface Props {
   unapplied: string[];
   /** Won or rejected: history only. */
   locked: 'won' | 'lost' | null;
+  /** Opens a won proposal for revision. Left out when it was never priced here. */
+  onChangeOrder?: () => void;
   /** Owned by the page, so the preview can open the file picker and focus the message box. */
   picker: RefObject<HTMLInputElement | null>;
   field: RefObject<HTMLTextAreaElement | null>;
@@ -62,7 +64,7 @@ const STARTERS = ['30% markup on product', 'Add 5 installers for 3 days at $200 
 
 export function ChatPanel({
   bid, messages, wording, versions, versionNumber, documents, lines, fileNames, filePaths, quoteLabel, nameOf, variationId, hasDocument, livePrice,
-  part, blocks, onPart, initialText, sendIssues, unapplied, locked, picker, field,
+  part, blocks, onPart, initialText, sendIssues, unapplied, locked, onChangeOrder, picker, field,
 }: Props) {
   const qc = useQueryClient();
   const send = useSendChat(bid.id);
@@ -229,10 +231,11 @@ export function ChatPanel({
           </p>
         )}
         {locked ? (
-          <p className="flex items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--accent-cream)] px-4 py-3 text-sm text-[var(--content-header-text)]">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--accent-cream)] px-4 py-3 text-sm text-[var(--content-header-text)]">
             <LockSimple className="h-4 w-4 shrink-0" aria-hidden />
-            {locked === 'won' ? 'Won, so this proposal is locked. Start a change order to revise it.' : 'Rejected, so this proposal is locked.'}
-          </p>
+            <span className="flex-1">{locked === 'won' ? 'Won, so this proposal is locked.' : 'Rejected, so this proposal is locked.'}</span>
+            {locked === 'won' && onChangeOrder && <Button size="sm" variant="outline" className="h-10" onClick={onChangeOrder}>Start change order</Button>}
+          </div>
         ) : (
         <AskBox
           key={draft.n}

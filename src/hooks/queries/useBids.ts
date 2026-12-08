@@ -11,11 +11,16 @@ import {
   applyProposal,
   rejectProposal,
   setBidStatus,
+  startChangeOrder,
+  finishChangeOrder,
   editDraftBid,
   type BidDetail,
   type BidLinePatch,
   type BidListRow,
 } from '@/services/bidsService';
+
+import { projectHubKeys } from '@/hooks/queries/useProjectHub';
+import { invalidateQueries } from '@/lib/queryClient';
 
 export type { Bid, BidListRow, BidDetail } from '@/services/bidsService';
 
@@ -88,8 +93,24 @@ export function useSetBidStatus(bidId: string) {
     mutationFn: (s: { status: Parameters<typeof setBidStatus>[1]; wonVariationId?: string }) => setBidStatus(bidId, s.status, s.wonVariationId),
     // Asking again is the dealer's call: a retry could lock a proposal someone just reopened.
     retry: false,
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: bidKeys.all }), qc.invalidateQueries({ queryKey: ['proposals'] })]),
+    onSuccess: (_, { status }) => {
+      // Winning puts the job on the board.
+      if (status === 'Won') invalidateQueries.allBoard();
+      return Promise.all([qc.invalidateQueries({ queryKey: bidKeys.all }), qc.invalidateQueries({ queryKey: ['proposals'] })]);
+    },
   });
 }
+
+// Both lists, and the job with its change orders.
+function useChangeOrderMutation<V>(fn: (v: V) => Promise<void>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    retry: false,
+    onSuccess: () => Promise.all([bidKeys.all, ['proposals'], projectHubKeys.all].map(queryKey => qc.invalidateQueries({ queryKey }))),
+  });
+}
+export const useStartChangeOrder = (bidId: string) => useChangeOrderMutation((v: { title: string; requestedBy: string }) => startChangeOrder(bidId, v.title, v.requestedBy));
+export const useFinishChangeOrder = () => useChangeOrderMutation((v: { id: string; approved: boolean; versionId: string | null }) => finishChangeOrder(v.id, v.approved, v.versionId));
 
 export const useRejectProposal = (bidId: string) => useBidMutation(bidId, (messageId: string) => rejectProposal(bidId, messageId));

@@ -14,6 +14,8 @@ import { GENERIC_ERROR, STYLE_LEAD, docState, isBehind, isEditable, type Block }
 import { OpenedWatch } from './OpenedWatch';
 
 interface Props {
+  /** The proposal's status, or Draft while a change order is open on a won one. */
+  status: string;
   bid: Bid;
   doc: ReturnType<typeof useProposalDocument>;
   variationId: string | undefined;
@@ -36,9 +38,8 @@ const Message = ({ children }: { children: ReactNode }) => (
   <div className="mx-auto max-w-md space-y-4 px-4 py-16 text-center text-sm text-[var(--content-muted-text)]">{children}</div>
 );
 
-export function PreviewPanel({ bid, doc, variationId, versionId, versions, hasLines, priced, active, part, blocks, onPart, onBlocks, onAsk }: Props) {
+export function PreviewPanel({ status, bid, doc, variationId, versionId, versions, hasLines, priced, active, part, blocks, onPart, onBlocks, onAsk }: Props) {
   const qc = useQueryClient();
-  const status = bid.status ?? 'Draft';
   const { styleSaved, saved, view, signed, outcome, savedError, slot, run, tried } = doc;
   const [, setParams] = useSearchParams();
   const { data: detail } = useBid(bid.id);

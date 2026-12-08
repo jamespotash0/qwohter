@@ -74,13 +74,15 @@ export function useProposalDocument({ proposalId, variationId, orgId, status, pr
   // A locked proposal shows what was signed, so it asks which render that was before reading any document.
   const locked = !isEditable(status);
   const signed = useQuery<Signed | null>({ queryKey: docKeys.signed(proposalId), enabled: locked, staleTime: 15_000, queryFn: () => fetchSigned(proposalId) });
-  const view = signed.data !== undefined || !locked ? signedView(status, signed.data ?? null, variationId ?? '') : undefined;
+  const view = signed.data !== undefined || !locked ? signedView(status, signed.data ?? null, variationId ?? '', versionId) : undefined;
   const renderId = view?.kind === 'signed' ? view.renderId : undefined;
+  // A discarded change order leaves a newer document behind; a locked proposal shows the one for the version in force.
+  const inForce = locked && !renderId ? versionId ?? undefined : undefined;
   const saved = useQuery<SavedDocument | null>({
-    queryKey: docKeys.saved(proposalId, variationId ?? '', renderId),
+    queryKey: docKeys.saved(proposalId, variationId ?? '', renderId ?? inForce),
     enabled: !!variationId && !!view && view.kind !== 'elsewhere',
     staleTime: 15_000,
-    queryFn: () => fetchSavedDocument(proposalId, variationId!, orgId, renderId),
+    queryFn: () => fetchSavedDocument(proposalId, variationId!, orgId, renderId, inForce),
   });
   const shown = view?.kind === 'elsewhere' ? null : view ? saved.data : undefined;
   const outcome = useQuery<Outcome | null>({ queryKey: docKeys.outcome(proposalId, variationId ?? ''), queryFn: () => null, enabled: false, staleTime: Infinity });

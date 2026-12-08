@@ -209,6 +209,7 @@ BEGIN
   UPDATE public.proposals SET status = 'Submitted' WHERE id = pg_temp.id('hold');
   PERFORM pg_temp.as_service();
   ASSERT pg_temp.sign(a.token_id) = 'ok', 'off hold the same link signs';
+  ASSERT (SELECT count(*) FROM public.projects WHERE proposal_id = pg_temp.id('hold')) = 1, 'a signature makes the project';
 
   -- Repriced but not resent: the customer's link still stands, and what they signed becomes current.
   UPDATE public.proposals SET current_version_id = pg_temp.id('old.v1') WHERE id = pg_temp.id('old');
