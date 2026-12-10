@@ -9,7 +9,8 @@ import { useRenameBid } from '@/hooks/queries/useBids';
 import { useProposalDocument } from '@/hooks/queries/useProposalDocument';
 import { useSentLinks } from '@/hooks/queries/useSentLinks';
 import { checkOf, docName, type BidDetail } from '@/services/bidsService';
-import { downloadQuote, pdfName, saveFrom } from '@/services/downloadQuoteService';
+import { useGoogleConnection } from '@/hooks/queries/useGoogleConnection';
+import { downloadQuote, exportGoogleDoc, pdfName, saveFrom } from '@/services/downloadProposalService';
 import { olderOffers, signedPdfUrl, stillSigns, type SentLink } from '@/services/sendQuoteService';
 import { bidBlockers } from '@shared/bid/flags.ts';
 import { diffVersions } from '@shared/bid/math.ts';
@@ -182,6 +183,26 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
     }
   }
 
+  const { data: google } = useGoogleConnection(data.bid.organization_id ?? undefined);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const docOff = downloadBlock({ saved: doc.saved, running: !!doc.slot, status: mode, versionId: data.bid.current_version_id });
+  async function runGoogleDoc() {
+    if (!current || !doc.saved) return;
+    // Opened before the wait, or the browser blocks it as a popup.
+    const tab = window.open('', '_blank');
+    setGoogleBusy(true);
+    try {
+      const url = await exportGoogleDoc({ proposalId: data.bid.id, variationId: current.id, renderId: doc.saved.renderId });
+      if (tab) tab.location.href = url;
+      else window.open(url, '_blank');
+    } catch (e) {
+      tab?.close();
+      toast.error(e instanceof Error ? e.message : "The Google Doc couldn't be made. Try again.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
   return (
     <>
       <EditorHeader
@@ -196,7 +217,8 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
             projectId={data.projectId} onChangeOrder={locked === 'won' && version ? () => setStartingCo(true) : undefined}
           />
         }
-        download={{ busy: download.busy, off: signedPdf ? null : downloadBlock({ saved: doc.saved, running: !!doc.slot, status: mode, versionId: data.bid.current_version_id }), run: runDownload }}
+        download={{ busy: download.busy, off: signedPdf ? null : docOff, run: runDownload }}
+        {...(google?.isConnected ? { googleDoc: { busy: googleBusy, off: docOff, run: () => void runGoogleDoc() } } : {})}
         send={isEditable(status) ? { again: status !== 'Draft' && !!data.bid.submitted_at, run: () => checkAndSend() } : undefined}
       />
       {co && (

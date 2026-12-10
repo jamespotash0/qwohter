@@ -90,7 +90,7 @@
 
 ### Task 3: Download PDF
 
-**Files:** Create `_shared/signing/make-pdf.ts`, `download-quote/index.ts`, `src/services/downloadQuoteService.ts`. Modify `send-quote/index.ts`, `supabase/config.toml`. Test `src/test/signing/make-pdf.test.ts`, `src/test/components/downloadQuoteService.test.ts`.
+**Files:** Create `_shared/signing/make-pdf.ts`, `download-quote/index.ts`, `src/services/downloadProposalService.ts`. Modify `send-quote/index.ts`, `supabase/config.toml`. Test `src/test/signing/make-pdf.test.ts`, `src/test/components/downloadProposalService.test.ts`.
 
 **Interfaces — produces:**
 - `renderPdf(html: string, env: { url?: string; secret?: string }, fetcher?: typeof fetch): Promise<Uint8Array>`, moved from `send-quote` with `Refused` and its messages unchanged.
