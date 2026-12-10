@@ -225,3 +225,14 @@ GRANT EXECUTE ON FUNCTION function_name TO service_role;
 - `supabase/migrations/05_essential_functions.sql` - RLS helper functions
 - `supabase/migrations/20260116000001_security_hardening.sql` - Security functions
 - `src/utils/errorSanitizer.ts` - Client-side error sanitization
+
+## Edge function callers
+
+Every function has `verify_jwt = false`, so each checks its own caller.
+
+- A function that takes an `organizationId` checks the caller's role there with `activeRole` (`_shared/auth.ts`) before any service-role work.
+- Scheduled and server-to-server calls must carry the service role key (`isServiceCaller` in `_shared/billing/seats.ts`).
+- Email content, recipients and link hosts come from the database, never from the request. Links are app paths, or localhost in development.
+- Prices, seat counts and trials are decided server-side (`stripe-handler`).
+- Google tokens never reach the browser: `google-get-token` returns status only, and the token columns aren't readable from it.
+

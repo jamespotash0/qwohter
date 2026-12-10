@@ -123,6 +123,10 @@ Without them the jobs log a warning and do nothing.
 
 21. `20261210200000_drop_products.sql`. Production already dropped `products` by hand on 2026-12-10; run it anyway (it does nothing there) so the migration is recorded.
 
+### Push 12: hide Google tokens
+
+22. `20261210300000_hide_google_tokens.sql`. The browser can no longer read `access_token` or `refresh_token`; edge functions still can. Ship with the frontend that names its columns, since the old one reads `select('*')` and would be refused.
+
 ### What push 2 does
 
 It copies `project_attachments` rows into `attachments` and leaves the old table
@@ -192,6 +196,14 @@ supabase functions deploy track-signing-view
 supabase functions deploy signature-reminders
 supabase functions deploy manage-seats
 supabase functions deploy sync-stripe-quantities   # with push 10
+# Caller checks (Dec 10): deploy all together
+supabase functions deploy google-get-token
+supabase functions deploy google-oauth-callback
+supabase functions deploy google-disconnect
+supabase functions deploy send-notification-email
+supabase functions deploy send-invite
+supabase functions deploy stripe-handler
+supabase functions deploy stripe-webhook
 ```
 
 `manage-seats` and `sync-stripe-quantities` need the live `STRIPE_SECRET_KEY`; they no longer fall back to the test key.
