@@ -338,9 +338,11 @@ export default function TaskBoard() {
               <div
                 className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col h-full ${
                   isCollapsed ? 'w-12' : 'w-72'
-                } ${draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : 'bg-gray-100/70'} ${
+                } ${draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : ''} ${
                   isDragOver && !draggedColumnId ? 'ring-2 ring-[var(--brand-coral)]' : ''
                 }`}
+                // A faint wash of the column's own colour tells columns apart without a strip.
+                style={draggedColumnId === column.id ? undefined : { backgroundColor: `color-mix(in srgb, ${column.color} 7%, rgb(243 244 246 / 0.7))` }}
                 onDragOver={(e) => handleDragOver(e, column.slug)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, column.slug)}
