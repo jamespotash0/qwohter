@@ -85,7 +85,10 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
           width={2880}
           height={1520}
           style={{
-            '--animation-delay': '1000ms'
+            '--animation-delay': '1000ms',
+            // Bottom of the screenshot dissolves into the page instead of ending at the section's edge.
+            maskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)',
           } as React.CSSProperties}
         />
       </div>
