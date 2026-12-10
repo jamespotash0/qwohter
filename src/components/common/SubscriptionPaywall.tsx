@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, Check, AlertTriangle } from 'lucide-react';
+import { Check, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSignOut, useUser } from '@/auth';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +8,9 @@ import { useRealtimeSubscription } from '@/lib/realtimeSubscriptions';
 import { useSubscriptionStatus } from '@/hooks/queries/useSubscription';
 import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
 import { supabase } from '@/integrations/supabase/client';
+import { AppLoader } from '@/components/common/AppLoader';
+import { AuthButton, authLink } from '@/components/auth/AuthShell';
+import { cn } from '@/lib/utils';
 
 interface SubscriptionPaywallProps {
   organizationId: string;
@@ -118,19 +121,7 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
 
   // Loading, or waiting on a freshly created org's trial subscription
   if (isLoading || isProvisioning) {
-    return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-gradient-to-br from-[#FFFEFA] via-[#FFF9F7] to-[#FFE8E3]">
-        <Loader2 className="w-16 h-16 animate-spin text-coral" />
-        {isProvisioning && (
-          <p
-            className="text-2xl font-medium text-[#171717]/70"
-            style={{ fontFamily: 'Urbanist, sans-serif' }}
-          >
-            Setting up your account...
-          </p>
-        )}
-      </div>
-    );
+    return <div className="fixed inset-0 z-50"><AppLoader /></div>;
   }
 
   // Grace period: allow access but show warning banner
@@ -194,90 +185,44 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
           ? 'never-subscribed'
           : 'lapsed';
 
+    const copy = {
+      payment: { title: "Your last payment didn't go through", body: 'Update your payment method to pick up where you left off.', action: 'Update payment' },
+      'never-subscribed': { title: 'Choose your plan', body: 'Subscribe to start quoting with your team.', action: 'Subscribe' },
+      lapsed: { title: 'Your plan has ended', body: 'Renew to get back to your quotes and jobs.', action: 'Manage plan' },
+    }[blockKind];
+
+    // Inline in the page, not a modal: the sidebar stays usable and Settings stays reachable.
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-scrim)] p-4">
-        {/* Pricing Card Modal */}
-        <div className="w-full max-w-md overflow-hidden rounded-[var(--radius-overlay)] border border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]">
-          {/* Header section */}
-          <div className="px-8 pt-8 pb-6 text-center border-b border-[var(--line)]">
-            <h1
-              className="text-2xl font-bold text-[var(--content-header-text)] mb-1"
-            >
-              Pro Plan
-            </h1>
-            <p
-              className="text-sm text-[var(--content-muted-text)]"
-            >
-              Built for growing teams
-            </p>
-          </div>
+      <section className="mx-auto w-full max-w-sm py-16">
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--content-header-text)] text-balance">{copy.title}</h1>
+        <p className="mt-2 text-base text-[var(--content-muted-text)]">
+          {isOwner ? copy.body : 'Ask your account owner to update the plan.'}
+        </p>
 
-          {/* Pricing section */}
-          <div className="px-8 py-6 bg-[var(--accent-cream)]">
-            <div className="flex items-end justify-center gap-1.5">
-              <span
-                className="text-4xl font-bold text-[var(--brand-coral)]"
-              >
-                $20
-              </span>
-              <span
-                className="text-[var(--content-muted-text)] mb-1.5 text-sm"
-              >
-                per user / month
-              </span>
-            </div>
+        <div className="mt-8 rounded-lg border border-[var(--line)] bg-[var(--content-card-bg)] p-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="font-medium text-[var(--content-header-text)]">Pro</span>
+            <span className="text-sm text-[var(--content-muted-text)]">
+              <span className="text-2xl font-semibold tabular-nums text-[var(--content-header-text)]">$20</span> per user / month
+            </span>
           </div>
-
-          {/* Features section */}
-          <div className="px-8 py-6">
-            <div className="grid grid-cols-2 gap-3">
-              {PLAN_FEATURES.map((feature, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-[var(--brand-coral)] flex-shrink-0" />
-                  <span
-                    className="text-sm text-[var(--content-muted-text)]"
-                  >
-                    {feature}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Action section */}
-          <div className="px-8 pb-8 pt-2">
-            <div className="flex items-center gap-3">
-              <Button
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                variant="outline"
-                className="flex-1 h-12 rounded-full border-[var(--line)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] hover:bg-[var(--accent-cream)] font-medium text-sm"
-              >
-                {isLoggingOut ? 'Signing out...' : 'Sign Out'}
-              </Button>
-
-              {isOwner ? (
-                <Button
-                  onClick={() => navigate('/settings?tab=billing')}
-                  className="flex-1 h-12 rounded-full bg-coral hover:bg-coral-dark text-white font-semibold text-sm"
-                >
-                  {blockKind === 'payment'
-                    ? 'Update Payment'
-                    : blockKind === 'never-subscribed'
-                      ? 'Subscribe'
-                      : 'Manage Plan'}
-                </Button>
-              ) : (
-                <div
-                  className="flex-1 h-12 rounded-full bg-[var(--accent-cream)] flex items-center justify-center text-[var(--content-muted-text)] text-sm font-medium"
-                >
-                  Contact admin
-                </div>
-              )}
-            </div>
-          </div>
+          <ul className="mt-4 space-y-2 border-t border-[var(--line)] pt-4">
+            {PLAN_FEATURES.map((feature) => (
+              <li key={feature} className="flex items-center gap-2 text-sm text-[var(--content-body-text)]">
+                <Check className="h-4 w-4 shrink-0 text-[var(--brand-coral)]" aria-hidden />
+                {feature}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
+
+        {isOwner && (
+          <AuthButton className="mt-6" onClick={() => navigate('/settings?tab=billing')}>{copy.action}</AuthButton>
+        )}
+        <button type="button" onClick={handleLogout} disabled={isLoggingOut} className={cn(authLink, 'mt-4 block font-normal text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]')}>
+          {isLoggingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </section>
     );
   }
 

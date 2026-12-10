@@ -369,16 +369,7 @@ When payment fails:
 
 ## Paywall
 
-Users without active subscription see paywall:
-
-```typescript
-// Check access
-const hasAccess = subscription?.is_active && !subscription?.access_blocked;
-
-if (!hasAccess) {
-  return <PaywallScreen />;
-}
-```
+`SubscriptionPaywall` (`src/components/common/SubscriptionPaywall.tsx`) wraps page content for an org without access. It renders inline in the content area, not as a modal, so the sidebar and Settings stay reachable. The headline follows why access is blocked: payment failed, never subscribed, or plan ended. Owners get the billing action; other members are told to ask their owner. Sign out is a link underneath.
 
 ## Key Files
 
