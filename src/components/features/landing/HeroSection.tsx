@@ -43,6 +43,17 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
               <span className="inline-block">Quote faster.</span> <span className="inline-block">Manage every job.</span>{' '}
               <span className="inline-block">Run your business smarter.</span>
             </h1>
+
+            <p
+              className="w-full max-w-[800px] text-white text-fluid-base text-center text-balance px-2 translate-y-[-1rem] animate-fade-in-delay opacity-0"
+              style={{
+                fontFamily: 'Urbanist, sans-serif',
+                fontWeight: 400,
+                '--animation-delay': '600ms'
+              } as React.CSSProperties}
+            >
+              From manufacturer's quote to signed proposal in minutes, and every job after it in one place.
+            </p>
           </div>
 
           {/* CTA Button */}
