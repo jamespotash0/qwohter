@@ -10,7 +10,7 @@ vi.mock('@/auth', () => ({ useUser: () => ({ id: 'me' }) }));
 vi.mock('@/lib/realtimeSubscriptions', () => ({ useRealtimeSubscription: () => {} }));
 vi.mock('@/hooks/queries/useProposalDocument', () => ({ docKeys: { outcome: () => ['outcome'] }, useProposalDocument: () => ({ run, tried: false, ...doc.value }) }));
 vi.mock('@/hooks/queries/useSentLinks', async original => ({ ...(await original<object>()), useSentLinks: () => ({ data: [], error: null }) }));
-vi.mock('@/services/downloadQuoteService', async original => ({ ...(await original<object>()), downloadQuote: download }));
+vi.mock('@/services/downloadProposalService', async original => ({ ...(await original<object>()), downloadQuote: download }));
 vi.mock('@/components/features/bids/ChatPanel', () => ({ ChatPanel: ({ variationId }: { variationId?: string }) => <p>chat on {variationId ?? 'a new one'}</p> }));
 vi.mock('@/components/features/bids/DocumentFrame', () => ({ DocumentFrame: ({ html }: { html: string }) => <div data-testid="frame">{html.includes('HELLO') ? 'HELLO' : ''}</div> }));
 vi.mock('@/components/features/bids/OpenedWatch', () => ({ OpenedWatch: ({ children }: { children: React.ReactNode }) => <>{children}</> }));

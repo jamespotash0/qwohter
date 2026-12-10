@@ -193,6 +193,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `export-proposal-pdf` | PDF generation | _(none)_ |
 | `send-quote` | Send a quote proposal for signature | `PDF_RENDER_URL`, `PDF_RENDER_SECRET`, `APP_URL`, `RESEND_API_KEY` (without it the link is made but not emailed) |
 | `download-quote` | Download a quote proposal's document as a PDF | `PDF_RENDER_URL`, `PDF_RENDER_SECRET` |
+| `export-google-doc` | Copy a quote proposal's document into Google Drive as a Google Doc | Google OAuth secrets |
 | `proposal-engine` | AI-written proposal documents (draft, patch, refill) | `ANTHROPIC_API_KEY` |
 | `bid-ingest` | Extract lines from uploaded bid quote files | `ANTHROPIC_API_KEY` |
 | `bid-chat` | Pricing chat, Apply / reject of proposed changes, bid versions | `ANTHROPIC_API_KEY` |

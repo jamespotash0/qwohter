@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke } } }));
-import { downloadQuote, pdfName } from '@/services/downloadQuoteService';
+import { downloadQuote, pdfName } from '@/services/downloadProposalService';
 
 const ask = { proposalId: 'p', variationId: 'v', renderId: 'r', fileName: '1001.1 Divider.pdf' };
 afterEach(() => vi.restoreAllMocks());

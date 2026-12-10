@@ -8,8 +8,10 @@ const here = new URL('.', import.meta.url);
 const PORT = Number(process.env.PORT) || 5199;
 // Same gitignored secrets file the edge functions use.
 try { process.loadEnvFile(new URL('../../.env.functions', here).pathname); } catch { /* no file: rely on the shell env */ }
-if (!process.env.ANTHROPIC_API_KEY) console.warn('ANTHROPIC_API_KEY not set: add it to .env.functions and restart. Code renderer still works.');
-const client = new Anthropic();
+// Local runs use the test key; ANTHROPIC_API_KEY (production) lives only in Supabase secrets.
+const apiKey = process.env.ANTHROPIC_TEST_API_KEY ?? process.env.ANTHROPIC_API_KEY;
+if (!apiKey) console.warn('ANTHROPIC_TEST_API_KEY not set: add it to .env.functions and restart. Code renderer still works.');
+const client = new Anthropic({ apiKey });
 
 const ENGINE_RULES = `You write commercial proposal documents as an HTML template for a renderer.
 

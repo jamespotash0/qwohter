@@ -60,6 +60,7 @@ supabase/functions/
 |----------|---------|------|
 | `send-quote` | Send one variation of a quote proposal to one customer for signature; see [below](#send-quote) | JWT required (`getUser`); checks read under the caller's RLS, writes with the service role |
 | `download-quote` | One saved document of a quote proposal as a PDF. POST `{ proposalId, variationId, renderId }` → `application/pdf`, or `{ error }`: 404 if the caller can't see it or the document isn't that variation's, 409 if its printed total isn't its version's. Writes nothing and works on locked proposals. Shares `_shared/signing/make-pdf.ts` with `send-quote` | JWT required (`getUser`); reads under the caller's RLS |
+| `export-google-doc` | One saved document of a quote proposal copied into the org's Google Drive as an editable Google Doc, in the proposal's folder. POST `{ proposalId, variationId, renderId }` → `{ url }`, or `{ error }`: same 404/409 as `download-quote`, 409 if Google isn't connected. Builds the HTML with `download-quote` (`_shared/proposal-engine/saved-html.ts`); Drive code is `_shared/google/drive.ts`, shared with `submit-signature` | JWT required (`getUser`); reads under the caller's RLS, reads the org's Google token with the service role |
 | `get-signing-data` | What the public signing page shows: names, proposal number, logo and a one-hour PDF link. 400 `{ error, code }` for a link that can't be used | Signing link |
 | `track-signing-view` | Records that a customer opened the page. A finished link is left as it is | Signing link |
 | `send-for-signature` | Legacy (Google Docs) proposals only, 409 for quotes. Create signing token, scan PDF for signature markers, compute hash, send email | JWT required |
@@ -299,6 +300,9 @@ verify_jwt = false  # Uses token verification instead
 verify_jwt = false  # Checks the user itself
 
 [functions.download-quote]
+verify_jwt = false  # Checks the user itself
+
+[functions.export-google-doc]
 verify_jwt = false  # Checks the user itself
 
 [functions.signature-reminders]

@@ -38,7 +38,7 @@ Steps and order are in [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
       when both exist; the suggestion is the saved rate, with the difference shown.
 - [ ] **Leads page** for PlanHub and BuildingConnected invites. First step: 10 to 20 real invites to test with.
       [Plan](LEADS_PLAN.md)
-- [ ] **Remove Google Docs and OpenAI.** James wants this done. Starts after send-and-sign merges, since both touch signing. [Plan](PROPOSAL_ENGINE_PLAN.md)
+- [ ] **Remove Google Docs templates and OpenAI.** James wants this done, along with the old form-based proposals that use them (`/proposals/:id/edit`, Forms). Quote proposals already export to Google Docs instead (`export-google-doc`); keep that, the Google connection and the signed-PDF copy to Drive. [Plan](PROPOSAL_ENGINE_PLAN.md)
 
 ## Ideas with a plan, no date
 

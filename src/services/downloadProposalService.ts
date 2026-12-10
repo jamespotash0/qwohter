@@ -1,4 +1,4 @@
-/** Saves a proposal's document to the dealer's computer as a PDF. */
+/** Gets a proposal's document out of the app: a PDF on the dealer's computer, or a Doc in their Google Drive. */
 
 import { supabase } from '@/integrations/supabase/client';
 import { functionError } from '@/lib/functionError';
@@ -26,4 +26,12 @@ export async function downloadQuote({ fileName, ...ids }: { proposalId: string; 
   saveFrom(url, fileName);
   // Safari reads the link after the click returns.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Copies the saved document into the org's Google Drive as an editable Doc; returns its link. Edits there never come back. */
+export async function exportGoogleDoc(ids: { proposalId: string; variationId: string; renderId: string }): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('export-google-doc', { body: ids });
+  if (error) throw new Error(await functionError(error));
+  if (typeof data?.url !== 'string') throw new Error("The Google Doc couldn't be made. Try again.");
+  return data.url;
 }

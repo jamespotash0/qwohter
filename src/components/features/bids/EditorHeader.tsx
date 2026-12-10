@@ -1,7 +1,7 @@
 /** About the whole proposal: what it is, where it stands, and getting it out. */
 
 import { useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, DownloadSimple, PaperPlaneTilt } from '@phosphor-icons/react';
+import { ArrowLeft, DownloadSimple, GoogleDriveLogo, PaperPlaneTilt } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
   onBack: () => void;
   status?: ReactNode;
   download?: { busy: boolean; /** Why it's off. */ off: string | null; run: () => void };
+  /** Left out when Google isn't connected. */
+  googleDoc?: { busy: boolean; off: string | null; run: () => void };
   send?: { again: boolean; run: () => void };
 }
 
@@ -56,7 +58,7 @@ function Title({ title, rename }: Pick<Props, 'title' | 'rename'>) {
   );
 }
 
-export function EditorHeader({ title, rename, detail, onBack, status, download, send }: Props) {
+export function EditorHeader({ title, rename, detail, onBack, status, download, googleDoc, send }: Props) {
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--line)] px-4 py-2">
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -69,11 +71,16 @@ export function EditorHeader({ title, rename, detail, onBack, status, download, 
         </div>
         <div className="shrink-0">{status}</div>
       </div>
-      {(download || send) && (
+      {(download || googleDoc || send) && (
         <div className="flex w-full gap-2 sm:w-auto">
           {download && (
             <Button variant="outline" size="sm" className="h-10 flex-1 gap-2" onClick={download.run} disabled={download.busy || !!download.off} title={download.off ?? undefined}>
               <DownloadSimple className="h-4 w-4" aria-hidden /> {download.busy ? 'Making the PDF…' : 'Download PDF'}
+            </Button>
+          )}
+          {googleDoc && (
+            <Button variant="outline" size="sm" className="h-10 flex-1 gap-2" onClick={googleDoc.run} disabled={googleDoc.busy || !!googleDoc.off} title={googleDoc.off ?? 'An editable copy in your Google Drive. Changes there stay in Google.'}>
+              <GoogleDriveLogo className="h-4 w-4" aria-hidden /> {googleDoc.busy ? 'Making the Doc…' : 'Google Docs'}
             </Button>
           )}
           {send && (

@@ -22,13 +22,14 @@ The workspace prices in the browser too: `price(snapshotFrom(variations, lines),
 
 The chat is on the left and the proposal, as the customer gets it, is always on the right. There are no tabs. Below `lg` the chat comes first. `BidWorkspace` loads the proposal; `ProposalEditor` is the page. Design: [proposal editor](../superpowers/specs/2026-12-07-proposal-editor-design.md).
 
-- **Header** (the whole proposal): name, number, customer, `StatusMenu`, **Download PDF**, **Send**. The status menu holds the sent links and **Mark as won** / **Mark as rejected**, which ask first; won also asks which variation and saves `won_variation_id`.
+- **Header** (the whole proposal): name, number, customer, `StatusMenu`, **Download PDF**, **Google Docs** (only when the org has Google connected), **Send**. The status menu holds the sent links and **Mark as won** / **Mark as rejected**, which ask first; won also asks which variation and saves `won_variation_id`.
 - **Bar above the preview** (what's being shown): the variation, **+ New variation** (the next upload opens it) and the versions, each with its change, price, date and who applied it. Old versions can't be opened yet.
 - **Files** (`FilesPanel`): every file, what it was read as, and which variation uses it. Open until the first version, then folded, with a warning if a file has a problem. Only quotes are used for pricing.
 - **See lines** (`LinesDialog`): the variation's lines with cost and sell. Clicking one edits its quantity, unit cost or description. It's there as soon as lines exist.
 - **Which variation**: every message carries the one on screen (`variation_id` on the message). Code compares the prices before and after (`changedVariations`), so a change that reaches another variation the dealer didn't ask for goes back to the model once, then becomes a question. When a rule that covers every variation changes for one, the others get their own copy of the old rule. There is one thread per proposal, and the model sees which variation each earlier message was about. Switching while it answers doesn't move the answer.
 - **Price or wording** (`routeMessage`): a picked text part goes straight to `proposal-engine`. Everything else goes to `bid-chat`; on `wording` the browser sends the dealer's own words to the engine, which logs them in `ai_prompts`, and `bid-chat` keeps no copy. `buildThread` merges both logs. `thenWording` runs once, after Apply. A declined or failed request puts the words back in the box.
 - **Download PDF**: the document on screen through `download-quote`, or the signed file once signed. Off while there's no document, while one is being written, and while it's behind the applied price.
+- **Google Docs**: the same document through `export-google-doc`, as an editable Doc in the proposal's Drive folder, opened in a new tab. A copy only: edits there never come back, and signing always uses the saved document. Off when Download PDF is (except that a signed proposal still exports its saved document, not the signed file).
 
 ## The preview
 
