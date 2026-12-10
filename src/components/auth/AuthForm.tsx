@@ -148,15 +148,15 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         <InlineError className="text-xs" message={(touched.password && passwordError) || error} />
       </div>
 
-      {!isSignUp && (
-        <div className="flex justify-end">
-          <Link to="/forgot-password" className={cn(authLink, "text-sm")}>Forgot password?</Link>
-        </div>
-      )}
-
       <AuthButton type="submit" busy={loading} busyLabel={isSignUp ? "Creating account…" : "Signing in…"}>
         {isSignUp ? "Create account" : "Sign in"}
       </AuthButton>
+
+      {!isSignUp && (
+        <p className="text-center text-sm text-[var(--content-muted-text)]">
+          Having trouble signing in? <Link to="/forgot-password" className={authLink}>Forgot password?</Link>
+        </p>
+      )}
 
       {isSignUp && <Terms />}
     </form>
