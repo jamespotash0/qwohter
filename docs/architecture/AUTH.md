@@ -417,11 +417,7 @@ When a user deletes their account:
 
 ### Auth Rate Limits (Supabase-managed)
 
-| Action | Limit | Block Duration |
-|--------|-------|----------------|
-| Login | 5 attempts/15 min | 30-min block |
-| OTP | 3 attempts/10 min | 60-min block |
-| Password reset | 3 attempts/60 min | 120-min block |
+Sign-in, OTP verification and password reset rely on Supabase Auth's per-IP limits (dashboard → Authentication → Rate Limits). A 429 shows "Too many attempts. Wait a few minutes and try again." (`isRateLimited` in `authFlowHelpers.ts`). There's no per-email lockout: anyone could trigger one for someone else's email.
 
 ### Invite Rate Limits (application-managed)
 

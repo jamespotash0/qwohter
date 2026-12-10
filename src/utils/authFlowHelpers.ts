@@ -37,6 +37,11 @@ export interface OrganizationSetupData {
   choice: OrganizationChoice;
 }
 
+// Supabase Auth's own per-IP limit on sign-in and code checks (HTTP 429).
+const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
+const isRateLimited = (e: { message?: string; status?: number }) =>
+  e.status === 429 || /rate limit|too many/i.test(e.message ?? '');
+
 /**
  * Authentication flow helper functions
  */
@@ -54,6 +59,8 @@ export const authFlowHelpers = {
 
       if (error) {
         console.log('SignIn error:', error);
+
+        if (isRateLimited(error)) return { success: false, error: TOO_MANY };
 
         if (error.message === 'Invalid login credentials') {
           return {
@@ -338,6 +345,7 @@ export const authFlowHelpers = {
 
       if (verifyError) {
         // Don't clear temp data on error - user should be able to retry
+        if (isRateLimited(verifyError)) return { success: false, error: TOO_MANY };
         if (verifyError.message.includes('expired')) {
           return {
             success: false,

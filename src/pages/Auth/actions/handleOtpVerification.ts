@@ -1,16 +1,9 @@
 /**
  * handleOtpVerification Action
- * Handles OTP code verification after sign-up
- * Includes rate limiting to prevent brute force attacks
+ * Handles OTP code verification after sign-up. Supabase Auth rate-limits attempts per IP.
  */
 
 import { authFlowHelpers } from '@/utils/authFlowHelpers';
-import {
-  checkOtpRateLimit,
-  recordFailedOtp,
-  clearRateLimit,
-  getRateLimitMessage,
-} from '@/services/authRateLimitService';
 import { trackEvent } from '@/lib/analytics';
 
 interface HandleOtpVerificationParams {
@@ -45,26 +38,10 @@ export const handleOtpVerification = async (params: HandleOtpVerificationParams)
 
   setLoading(true);
   try {
-    // Check OTP rate limit before attempting verification
-    const rateCheck = await checkOtpRateLimit(email);
-
-    if (!rateCheck.allowed) {
-      toast({
-        title: 'Too Many Attempts',
-        description: getRateLimitMessage(rateCheck),
-        variant: 'destructive',
-      });
-      setLoading(false);
-      return { success: false, error: getRateLimitMessage(rateCheck) };
-    }
-
     const result = await authFlowHelpers.handleOtpVerification(email, otpCode);
 
     if (result.success && result.data?.userId) {
       trackEvent('otp_verified');
-
-      // Clear OTP rate limit on successful verification
-      await clearRateLimit(email, 'otp');
 
       setUserId(result.data.userId);
 
@@ -111,14 +88,10 @@ export const handleOtpVerification = async (params: HandleOtpVerificationParams)
         return { success: false };
       }
     } else {
-      // Record failed OTP attempt
-      await recordFailedOtp(email);
       // Don't show toast here - let parent component handle it with attempt tracking
       return { success: false, error: result.error };
     }
   } catch (error: any) {
-    // Record failed OTP attempt on exception
-    await recordFailedOtp(email);
     toast({
       title: 'Verification Error',
       description: error.message,

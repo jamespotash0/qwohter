@@ -60,14 +60,9 @@ only, which is a different mechanism entirely.
 
 ## Rate Limiting
 
-**Table:** `auth_rate_limits`
-**Functions:** `check_auth_rate_limit()`, `record_auth_attempt()`
+**Sign-in, OTP codes, password reset:** Supabase Auth's own per-IP limits (dashboard → Authentication → Rate Limits). The app doesn't count these itself: a per-email counter the browser could call let anyone lock out someone else's email.
 
-| Action | Limit | Block Duration |
-|--------|-------|----------------|
-| Login | 5 attempts/15 min | 30-min block |
-| OTP | 3 attempts/10 min | 60-min block |
-| Password reset | 3 attempts/60 min | 120-min block |
+**Edge functions:** `auth_rate_limits` table, `check_auth_rate_limit()` + `record_auth_attempt()` via `rateLimit` (`_shared/rate-limit.ts`), service role only.
 
 ## Storage Security
 

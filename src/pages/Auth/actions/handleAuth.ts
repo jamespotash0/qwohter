@@ -1,17 +1,10 @@
 /**
  * handleAuth Action
- * Handles sign-in and sign-up authentication
- * Includes rate limiting to prevent brute force attacks
+ * Handles sign-in and sign-up authentication. Supabase Auth rate-limits attempts per IP.
  */
 
 import { authFlowHelpers } from '@/utils/authFlowHelpers';
 import { NavigateFunction } from 'react-router-dom';
-import {
-  checkLoginRateLimit,
-  recordFailedLogin,
-  clearRateLimit,
-  getRateLimitMessage,
-} from '@/services/authRateLimitService';
 import { trackEvent } from '@/lib/analytics';
 
 interface HandleAuthParams {
@@ -57,7 +50,6 @@ export const handleAuth = async (params: HandleAuthParams) => {
   console.log('IsSignUp:', isSignUp);
 
   setLoading(true);
-  let lockoutWarning = '';
   try {
     let result;
 
@@ -77,34 +69,12 @@ export const handleAuth = async (params: HandleAuthParams) => {
         saveAuthState({ step: 'verify-otp', email, fullName: combinedFullName });
       }
     } else {
-      // Handle sign-in with rate limiting
-      console.log('Checking login rate limit...');
-      const rateCheck = await checkLoginRateLimit(email);
-
-      if (!rateCheck.allowed) {
-        toast({
-          title: 'Too Many Attempts',
-          description: getRateLimitMessage(rateCheck),
-          variant: 'destructive',
-        });
-        setLoading(false);
-        return;
-      }
-
-      // Shown alongside the failure message, not on its own.
-      if (rateCheck.remaining_attempts && rateCheck.remaining_attempts <= 2) {
-        lockoutWarning = ` ${rateCheck.remaining_attempts} attempt${rateCheck.remaining_attempts !== 1 ? 's' : ''} left before a temporary lockout.`;
-      }
-
       console.log('Calling handleSignIn...');
       result = await authFlowHelpers.handleSignIn(email, password);
       console.log('SignIn result:', result);
 
       if (result.success) {
         trackEvent('user_signed_in', { method: 'email' });
-
-        // Clear rate limit on successful login
-        await clearRateLimit(email, 'login');
 
         // Clear stale invite sessionStorage from any previous abandoned invite flow
         // (auto-join is now handled by MainLayout's membership check)
@@ -136,24 +106,17 @@ export const handleAuth = async (params: HandleAuthParams) => {
           setStep('company-info');
           saveAuthState({ step: 'company-info', email, userId: result.data?.userId });
         }
-      } else {
-        // Record failed login attempt
-        await recordFailedLogin(email);
       }
     }
 
     if (!result.success) {
       toast({
         title: 'Authentication Error',
-        description: `${result.error}${lockoutWarning}`,
+        description: result.error ?? 'Something went wrong. Please try again.',
         variant: 'destructive',
       });
     }
   } catch (error: any) {
-    // Record failed attempt on exception (for sign-in only)
-    if (!isSignUp) {
-      await recordFailedLogin(email);
-    }
     toast({
       title: 'Authentication Error',
       description: error.message,
