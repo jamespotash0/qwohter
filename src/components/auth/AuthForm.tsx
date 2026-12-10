@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { InlineError } from "@/components/common/InlineError";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { AuthButton, authLink } from "@/components/auth/AuthShell";
+import { AuthButton, SupportLine, authLink } from "@/components/auth/AuthShell";
 import { ProviderButtons } from "@/components/auth/ProviderButtons";
 import { cn } from "@/lib/utils";
 
@@ -159,6 +159,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       )}
 
       {isSignUp && <Terms />}
+      <SupportLine />
     </form>
   );
 };

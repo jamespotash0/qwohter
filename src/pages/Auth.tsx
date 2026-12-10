@@ -767,7 +767,7 @@ const Auth = () => {
     if (authFlow.step === "signup-recovery") return "You have a signup to finish.";
     if (authFlow.step === "verify-otp") return `We sent a code to ${formState.email}.`;
     if (authFlow.step === "organization") return "This is the name your team and customers will see.";
-    if (authFlow.step === "company-info") return "These go on your proposals. Fill in what you have.";
+    if (authFlow.step === "company-info") return "Fill in what you have. You can change any of this later in Settings.";
     return "";
   };
 

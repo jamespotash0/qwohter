@@ -77,5 +77,5 @@ export const AuthButton = ({ busy, busyLabel, children, disabled, className, ...
 export const authLink = 'rounded-sm text-sm font-medium text-[var(--brand-coral-ink)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export const SupportLine = () => (
-  <p className="text-sm text-[var(--content-muted-text)]">Need help? <a href="mailto:info@qwohter.com" className={authLink}>info@qwohter.com</a></p>
+  <p className="text-center text-sm text-[var(--content-muted-text)]">Need help? <a href="mailto:info@qwohter.com" className={authLink}>info@qwohter.com</a></p>
 );

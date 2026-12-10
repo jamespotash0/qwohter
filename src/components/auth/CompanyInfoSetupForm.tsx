@@ -174,10 +174,7 @@ export const CompanyInfoSetupForm: React.FC<CompanyInfoSetupFormProps> = ({
         <InlineError message={error} />
         <AuthButton type="submit" busy={loading} busyLabel="Saving…" disabled={hasValidationErrors}>Finish setup</AuthButton>
       </form>
-      <div className="space-y-1">
-        <p className="text-sm text-[var(--content-muted-text)]">You can change any of this later in Settings.</p>
-        <SupportLine />
-      </div>
+      <SupportLine />
     </div>
   );
 };
