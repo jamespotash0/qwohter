@@ -288,7 +288,7 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | `TaskCard.tsx` | A task on the Task Board: title and job, with an icon (not the text) when it has a description, as Trello does; hover controls also show on keyboard focus; Enter opens it |
 | `AddTaskCard.tsx` | Quick add at the foot of a column: title, description with @mentions, due date, assignees, priority |
 | `AssigneePicker.tsx` | Multi-select assignees, stacked avatars |
-| `taskFields.tsx` | `PriorityPicker`, `DueDatePicker`, `dueInfo` ("Dec 22", "Today", "2 days overdue"); one format for card and panel |
+| `taskFields.tsx` | `PriorityPicker`, `DueDatePicker`, `dueInfo` ("Dec 22, 2026", "Today", "2 days overdue"); one format for card and panel |
 | `BoardColumnHeader.tsx` | Column header: collapse, colour, drag handle, rename, count, menu |
 | `AddColumnCard.tsx` | Add-column button and form |
 | `TaskFilterBar.tsx` / `taskFilters.ts` | Filter row and the pure `matchesFilters` it uses |
@@ -305,7 +305,6 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | `TaskComments.tsx` | Comment box and threaded list |
 | `TaskCommentItem.tsx` | Single comment with threading; delete asks first |
 | `MentionInput.tsx` | Text box with @mentions; Esc leaves the field |
-| `ReminderPicker.tsx` | "Remind me": day (shortcuts before the due date or any date), time, repeat; for the current user only; arrives in the bell and by email |
 | `TaskDeleteDialog.tsx` | Delete confirmation |
 
 ## Data Flow

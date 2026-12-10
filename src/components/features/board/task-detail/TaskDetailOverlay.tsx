@@ -17,12 +17,10 @@ import { AssigneePicker } from '../AssigneePicker';
 import { DueDatePicker, PriorityPicker } from '../taskFields';
 import { attempt } from '../failed';
 import { TaskComments } from './TaskComments';
-import { ReminderPicker } from './ReminderPicker';
 import { TaskActivityList } from './TaskActivityList';
 import type { ProjectTask, TaskPriority } from '@/lib/types/projectTasks';
 import type { TaskBoardColumn } from '@/lib/types/taskBoardColumns';
 import type { TaskComment, TaskAttachment, TaskActivity, MentionSuggestion } from '@/lib/types/taskComments';
-import { getTaskReminder, scheduleTaskReminder, cancelTaskReminder, type TaskReminder } from '@/services/scheduledNotificationsService';
 import { trackEvent } from '@/lib/analytics';
 
 interface ProjectOption {
@@ -39,7 +37,6 @@ interface TaskDetailOverlayProps {
   members: Member[];
   projects: ProjectOption[];
   currentUserId?: string;
-  organizationId: string;
   onClose: () => void;
   onUpdate: (taskId: string, updates: Partial<ProjectTask>) => Promise<void>;
   onAssign: (ids: string[]) => void;
@@ -119,9 +116,9 @@ function Section({ title, count, open, onToggle, action, children }: {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div className="min-w-0 space-y-1">
+    <div className={cn('min-w-0 space-y-1', className)}>
       <dt className="text-xs text-[var(--content-muted-text)]">{label}</dt>
       <dd className="flex items-center min-w-0">{children}</dd>
     </div>
@@ -129,7 +126,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function TaskDetailOverlay({
-  task, columns, members, projects, currentUserId, organizationId,
+  task, columns, members, projects, currentUserId,
   onClose, onUpdate, onAssign, onDelete, onStatusChange, onLinkProject,
   comments = [], isLoadingComments = false, onAddComment, onEditComment, onDeleteComment,
   attachments = [], isUploadingAttachment = false, onUploadAttachment, onDeleteAttachment,
@@ -148,8 +145,6 @@ export function TaskDetailOverlay({
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [open, setOpen] = useState({ attachments: true, comments: true, activity: false });
-  const [taskReminder, setTaskReminder] = useState<TaskReminder | null>(null);
-  const [isLoadingReminder, setIsLoadingReminder] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
@@ -160,14 +155,6 @@ export function TaskDetailOverlay({
     setAssignees(task.assignee_ids ?? []);
     setSaveState('idle');
   }, [task.id, task.title, task.description, task.priority, task.due_date, task.assignee_ids]);
-
-  useEffect(() => {
-    setIsLoadingReminder(true);
-    getTaskReminder(task.id)
-      .then(setTaskReminder)
-      .catch(() => setTaskReminder(null))
-      .finally(() => setIsLoadingReminder(false));
-  }, [task.id]);
 
   const activeMembers = members.filter((m) => m.status === 'Active');
   const mentionSuggestions: MentionSuggestion[] = useMemo(
@@ -210,23 +197,6 @@ export function TaskDetailOverlay({
       else if (file.size > MAX_FILE_SIZE) toast.error(`${file.name} is over 10MB.`);
       else onUploadAttachment(file);
     }
-  };
-
-  const handleReminderChange = async (date: string | null, recurrence: TaskReminder['recurrence']) => {
-    if (!currentUserId) return;
-    await attempt(date ? 'set the reminder' : 'cancel the reminder', async () => {
-      if (date) {
-        setTaskReminder(await scheduleTaskReminder({
-          taskId: task.id, userId: currentUserId, organizationId, scheduledFor: date, recurrence,
-          dueDate: dueDate || undefined, taskTitle: task.title, taskReference: task.reference, priority: task.priority ?? undefined,
-        }));
-        trackEvent('task_reminder_scheduled', { recurrence });
-      } else {
-        await cancelTaskReminder(task.id, currentUserId);
-        setTaskReminder(null);
-        trackEvent('task_reminder_cancelled');
-      }
-    });
   };
 
   const linkedProject = task.project_id ? projects.find((p) => p.id === task.project_id) : null;
@@ -297,66 +267,8 @@ export function TaskDetailOverlay({
               </Dialog.Title>
             )}
 
+            {/* Job leads: most tasks are about a job, and its link opens the bid. */}
             <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
-              <Row label="Status">
-                <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
-                  <SelectTrigger aria-label="Status" className={cn(field, 'justify-between gap-2')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {columns.map((col) => (
-                      <SelectItem key={col.id} value={col.slug}>
-                        <span className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.color }} />
-                          {col.name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Row>
-              <Row label="Assignees">
-                <AssigneePicker
-                  value={assignees}
-                  onChange={(ids) => { setAssignees(ids); onAssign(ids); }}
-                  members={activeMembers}
-                  align="start"
-                  triggerClassName={cn(field, 'flex items-center px-1.5')}
-                  empty={<span className="px-0.5 text-[var(--content-muted-text)]">Add people</span>}
-                />
-              </Row>
-              <Row label="Priority">
-                <PriorityPicker
-                  value={priority}
-                  showLabel
-                  className={field}
-                  onChange={(p) => { const was = priority; setPriority(p); save({ priority: p }, () => setPriority(was)); }}
-                />
-              </Row>
-              <Row label="Due">
-                <DueDatePicker
-                  value={dueDate}
-                  className={cn(field, 'font-medium')}
-                  empty={<><CalendarBlank className="w-4 h-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
-                  onChange={(d) => {
-                    const was = dueDate;
-                    setDueDate(d);
-                    save({ due_date: d }, () => setDueDate(was));
-                    if (d) trackEvent('task_due_date_set');
-                  }}
-                />
-              </Row>
-              <Row label="Remind me">
-                <ReminderPicker
-                  dueDate={dueDate}
-                  reminderDate={taskReminder?.scheduledFor ?? null}
-                  reminderRecurrence={taskReminder?.recurrence ?? 'Once'}
-                  reminderSent={taskReminder?.status === 'Sent'}
-                  lastReminderSentAt={taskReminder?.lastSentAt ?? null}
-                  disabled={isLoadingReminder}
-                  onReminderChange={handleReminderChange}
-                />
-              </Row>
               <Row label="Job">
                 <Select
                   value={task.project_id || 'none'}
@@ -382,6 +294,54 @@ export function TaskDetailOverlay({
                     <ArrowSquareOut className="w-4 h-4" />
                   </button>
                 )}
+              </Row>
+              <Row label="Status">
+                <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
+                  <SelectTrigger aria-label="Status" className={cn(field, 'justify-between gap-2')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {columns.map((col) => (
+                      <SelectItem key={col.id} value={col.slug}>
+                        <span className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.color }} />
+                          {col.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Row>
+              <Row label="Priority">
+                <PriorityPicker
+                  value={priority}
+                  showLabel
+                  className={field}
+                  onChange={(p) => { const was = priority; setPriority(p); save({ priority: p }, () => setPriority(was)); }}
+                />
+              </Row>
+              <Row label="Due date">
+                <DueDatePicker
+                  value={dueDate}
+                  className={cn(field, 'font-medium')}
+                  empty={<><CalendarBlank className="w-4 h-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
+                  onChange={(d) => {
+                    const was = dueDate;
+                    setDueDate(d);
+                    save({ due_date: d }, () => setDueDate(was));
+                    if (d) trackEvent('task_due_date_set');
+                  }}
+                />
+              </Row>
+              <Row label="Assignees" className="col-span-2">
+                <AssigneePicker
+                  value={assignees}
+                  onChange={(ids) => { setAssignees(ids); onAssign(ids); }}
+                  members={activeMembers}
+                  align="start"
+                  triggerClassName={cn(field, 'flex items-center px-1.5')}
+                  empty={<span className="px-0.5 text-[var(--content-muted-text)]">Add people</span>}
+                />
               </Row>
             </dl>
           </header>

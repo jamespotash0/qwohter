@@ -51,7 +51,7 @@ export function TaskComments({ comments, isLoading, currentUserId, currentUserNa
             type="button"
             onClick={handleAddComment}
             aria-label="Send comment"
-            className="absolute bottom-2 right-2 h-7 w-7 flex items-center justify-center rounded-[var(--radius-menu-item)] bg-coral text-[var(--btn-primary-text)] hover:bg-coral-dark transition-colors"
+            className="absolute bottom-2 right-2 h-7 w-7 flex items-center justify-center rounded-[var(--radius-menu-item)] bg-gray-100 text-[var(--content-header-text)] hover:bg-gray-200 transition-colors"
           >
             <PaperPlaneTilt className="w-4 h-4" />
           </button>

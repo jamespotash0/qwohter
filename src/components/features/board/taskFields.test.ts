@@ -5,7 +5,7 @@ const today = new Date(2026, 11, 10, 15, 0);
 
 describe('dueInfo', () => {
   it('reads plain dates, not countdowns', () => {
-    expect(dueInfo('2026-12-22', today).label).toBe('Dec 22');
+    expect(dueInfo('2026-12-22', today).label).toBe('Dec 22, 2026');
     expect(dueInfo('2026-12-10', today).label).toBe('Today');
     expect(dueInfo('2026-12-11', today).label).toBe('Tomorrow');
   });

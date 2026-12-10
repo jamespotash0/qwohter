@@ -138,7 +138,7 @@ interface ScheduledNotification {
 
 Processed by pg_cron every 5 minutes through `check-due-notifications`, which creates the in-app notification (always) and the email (if the user's preferences allow). Scheduled types are mapped to `notifications.type` codes first (`Reminder` → `task_reminder`, `Due Date` → `task_due`, `Follow Up` → `reminder`); unmapped, the insert broke the type check and reminders never reached the bell.
 
-Task reminders ("Remind me" in the task panel) go to the person who set them, and link to `/task-board?task=<reference>`.
+Task reminders go to the person who set them, and link to `/task-board?task=<reference>`. The task panel no longer offers "Remind me"; reminders already scheduled still send.
 
 ## User Preferences
 

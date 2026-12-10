@@ -24,7 +24,7 @@ export function dueInfo(due: string, today = new Date()): { label: string; class
   }
   if (days === 0) return { label: 'Today', className: 'bg-[var(--status-pending-bg)] text-[var(--status-pending-text)]' };
   if (days === 1) return { label: 'Tomorrow', className: 'bg-[var(--status-pending-bg)] text-[var(--status-pending-text)]' };
-  return { label: format(parseLocalDate(due), 'MMM d'), className: 'text-[var(--content-body-text)]' };
+  return { label: format(parseLocalDate(due), 'MMM d, yyyy'), className: 'text-[var(--content-body-text)]' };
 }
 
 const menuItem = 'w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-gray-100 flex items-center gap-2';

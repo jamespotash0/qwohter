@@ -36,7 +36,6 @@ import {
   notifyTaskAssignees,
 } from '@/services/notificationService';
 import { TaskDeleteDialog } from '@/components/features/board/task-detail/TaskDeleteDialog';
-import { getTaskReminders, type TaskReminder } from '@/services/scheduledNotificationsService';
 import type { ProjectTask } from '@/lib/types/projectTasks';
 import type { TaskBoardColumn } from '@/lib/types/taskBoardColumns';
 import { Plus } from '@phosphor-icons/react';
@@ -73,21 +72,6 @@ export default function TaskBoard() {
   const [selectedTask, setSelectedTask] = useState<ProjectTask | null>(null);
   // Track if user manually closed (to prevent useEffect from re-opening)
   const userClosedRef = useRef(false);
-
-  // State for task reminders (from scheduled_notifications)
-  const [taskReminders, setTaskReminders] = useState<Map<string, TaskReminder>>(new Map());
-
-  // Fetch reminders for all tasks
-  useEffect(() => {
-    const fetchReminders = async () => {
-      if (tasks.length > 0) {
-        const taskIds = tasks.map(t => t.id);
-        const reminders = await getTaskReminders(taskIds);
-        setTaskReminders(reminders);
-      }
-    };
-    fetchReminders();
-  }, [tasks]);
 
   // Open task from URL param on load (e.g., ?task=TASK-123)
   useEffect(() => {
@@ -385,7 +369,6 @@ export default function TaskBoard() {
                           task={task}
                           members={activeMembers}
                           projects={projects}
-                          reminder={taskReminders.get(task.id)}
                           isDragged={draggedTask === task.id}
                           onOpen={() => openTaskOverlay(task)}
                           onDelete={() => setDeleteTaskDialog({ open: true, task })}
@@ -441,7 +424,6 @@ export default function TaskBoard() {
           members={activeMembers}
           projects={projects}
           currentUserId={user?.id}
-          organizationId={organizationId}
           onClose={closeTaskOverlay}
           onUpdate={handleUpdateTask}
           onAssign={(ids) => handleQuickAssign(selectedTask, ids)}

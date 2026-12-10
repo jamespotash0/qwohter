@@ -1,12 +1,10 @@
-// One task on the board: title and job, then reference, priority, due date, description and reminder icons, and assignees.
+// One task on the board: title and job, then reference, priority, due date and description icons, and assignees.
 import type { DragEvent } from 'react';
-import { BellSimple, CalendarBlank, DotsThreeVertical, FolderOpen, TextAlignLeft, Trash, User } from '@phosphor-icons/react';
+import { CalendarBlank, DotsThreeVertical, FolderOpen, TextAlignLeft, Trash, User } from '@phosphor-icons/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { ProjectTask, TaskPriority } from '@/lib/types/projectTasks';
-import type { TaskReminder } from '@/services/scheduledNotificationsService';
 import { AssigneePicker, type PickerMember } from './AssigneePicker';
 import { DueDatePicker, PriorityPicker } from './taskFields';
 
@@ -19,18 +17,10 @@ export interface BoardProject {
 export const REVEAL = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity';
 const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)]';
 
-function reminderText(r: TaskReminder) {
-  const d = new Date(r.scheduledFor);
-  const when = `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-  if (r.status === 'Sent') return `Reminder sent ${when}`;
-  return r.recurrence === 'Daily' ? `Daily reminder from ${when}` : `Reminder ${when}`;
-}
-
 interface TaskCardProps {
   task: ProjectTask;
   members: PickerMember[];
   projects: BoardProject[];
-  reminder?: TaskReminder;
   isDragged: boolean;
   onOpen: () => void;
   onDelete: () => void;
@@ -44,7 +34,7 @@ interface TaskCardProps {
 }
 
 export function TaskCard({
-  task, members, projects, reminder, isDragged,
+  task, members, projects, isDragged,
   onOpen, onDelete, onPriority, onDueDate, onAssign, onLinkProject, onDragStart, onDragOver, onDragLeave,
 }: TaskCardProps) {
   const projectName = task.project_id ? task.project?.proposal?.project_name || 'Linked job' : null;
@@ -108,18 +98,6 @@ export function TaskCard({
             <span title="Has a description" aria-label="Has a description" className="p-1 text-[var(--content-muted-text)]">
               <TextAlignLeft className="w-4 h-4" />
             </span>
-          )}
-          {reminder && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <span tabIndex={0} aria-label={reminderText(reminder)} className="p-1 text-[var(--content-muted-text)]">
-                    <BellSimple className="w-4 h-4" weight={reminder.status === 'Sent' ? 'regular' : 'fill'} />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="text-xs">{reminderText(reminder)}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
           )}
           {projects.length > 0 && !projectName && (
             <JobLink task={task} projects={projects} projectName={null} onLinkProject={onLinkProject} />
