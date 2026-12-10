@@ -34,4 +34,16 @@ window.addEventListener('error', (event) => {
   }
 });
 
+// A tab from before a deploy asks for chunks that no longer exist; lazy routes fail without reaching the 'error' listener.
+// Reload once to pick up the new build; the timestamp stops a loop if the chunk is really missing.
+window.addEventListener('vite:preloadError', (event) => {
+  const key = 'chunk-reload-at';
+  let last = 0;
+  try { last = Number(sessionStorage.getItem(key)) || 0; } catch { /* storage blocked */ }
+  if (Date.now() - last < 60_000) return;
+  try { sessionStorage.setItem(key, String(Date.now())); } catch { /* storage blocked */ }
+  event.preventDefault();
+  window.location.reload();
+});
+
 createRoot(document.getElementById("root")!).render(<App />);
