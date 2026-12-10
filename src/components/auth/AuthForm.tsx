@@ -116,10 +116,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
-          {!isSignUp && <Link to="/forgot-password" className={cn(authLink, "text-primary")}>Forgot password?</Link>}
-        </div>
+        <Label htmlFor="password">Password</Label>
         <PasswordInput
           id="password"
           value={password}
@@ -141,6 +138,8 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       <AuthButton type="submit" busy={loading} busyLabel={isSignUp ? "Creating account…" : "Signing in…"}>
         {isSignUp ? "Create account" : "Sign in"}
       </AuthButton>
+
+      {!isSignUp && <Link to="/forgot-password" className={cn(authLink, "text-primary text-xs block w-fit mx-auto")}>Forgot password?</Link>}
 
       {isSignUp && (
         <p className="text-xs text-[var(--content-muted-text)]">
