@@ -36,6 +36,10 @@ Auth screens (sign-in, sign-up, OTP, onboarding, forgot/reset password) show err
 5. Redirect based on onboarding state
 ```
 
+### Already signed in
+
+The session lives in `localStorage` and refreshes itself, so a returning user stays signed in. `/sign-in` and `/create-account` are wrapped in `AuthRoute` (`src/router/AppRouter.tsx`): a user who arrives signed in sees the loading screen, not the form, until the onboarding check answers, then goes to `/admin` (super admin), `/dashboard`, or back into onboarding. Signing in on the page itself keeps the form mounted. The landing nav says **Go to App** instead of **Sign In** when there's a session; both go to `/sign-in`.
+
 ## Complete Signup Flow
 
 ```
