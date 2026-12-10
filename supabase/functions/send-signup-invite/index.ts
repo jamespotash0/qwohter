@@ -3,24 +3,12 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 // @ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
 import { appOrigin } from '../_shared/urls.ts';
+import { signupInviteEmail } from './email.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-/**
- * Escape HTML special characters to prevent XSS/injection in email templates
- */
-function escapeHtml(text: string | undefined | null): string {
-  if (!text) return '';
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 }
 
 interface SignupInviteData {
@@ -137,54 +125,17 @@ serve(async (req) => {
     const appUrl = appOrigin(requestData.appUrl, defaultAppUrl);
     const signupUrl = `${appUrl}/create-account?appinvite=${requestData.inviteToken}`;
 
-    // Prepare email content - clean, minimal design
-    const emailHtml = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.5; color: #333; margin: 0; padding: 0; background-color: #f5f5f5; }
-            .wrapper { padding: 40px 20px; }
-            .container { max-width: 480px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; }
-            .content { padding: 40px 32px; text-align: center; }
-            .logo { font-size: 24px; font-weight: 600; color: #171717; margin-bottom: 32px; }
-            .message { font-size: 16px; color: #171717; margin-bottom: 32px; line-height: 1.6; }
-            .button { display: inline-block; background-color: #EE6C4D; color: #ffffff !important; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px; }
-            .button:hover { background-color: #d85a3d; }
-            .footer { padding: 24px 32px; font-size: 12px; color: #888; border-top: 1px solid #f0f0f0; text-align: center; }
-          </style>
-        </head>
-        <body>
-          <div class="wrapper">
-            <div class="container">
-              <div class="content">
-                <div class="logo">Qwohter</div>
-
-                <p class="message">
-                  You have been invited to Sign Up for Qwohter and create your account today.
-                </p>
-
-                <a href="${signupUrl}" class="button">Create Your Account</a>
-              </div>
-
-              <div class="footer">
-                <p style="margin: 0 0 8px 0;">Sent to ${escapeHtml(requestData.email)}</p>
-                <p style="margin: 0;">If you didn't expect this invitation, you can ignore it.</p>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    // Prepare plain text version for email clients that don't support HTML
-    const emailText = `
-You have been invited to Sign Up for Qwohter and create your account today.
-
-Create your account: ${signupUrl}
-
-Sent to ${requestData.email}
-    `.trim();
+    const { data: invite } = await supabase
+      .from('signup_invites')
+      .select('expires_at')
+      .eq('token', requestData.inviteToken)
+      .maybeSingle();
+    const { subject, html: emailHtml, text: emailText } = signupInviteEmail({
+      signupUrl,
+      email: requestData.email,
+      assetOrigin: defaultAppUrl,
+      expiresAt: invite?.expires_at,
+    });
 
     // Send email using Resend API
     const resendResponse = await fetch('https://api.resend.com/emails', {
@@ -196,7 +147,7 @@ Sent to ${requestData.email}
       body: JSON.stringify({
         from: 'Qwohter <invites@qwohter.com>',
         to: [requestData.email],
-        subject: 'Qwohter Sign-up Link',
+        subject,
         html: emailHtml,
         text: emailText,
       }),
