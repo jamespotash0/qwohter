@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthButton, AuthShell, authLink } from "@/components/auth/AuthShell";
+import { cn } from "@/lib/utils";
 import { InlineError } from "@/components/common/InlineError";
 import { useResetPassword } from "@/auth";
 import { sanitizeInput } from "@/utils/security";
@@ -45,7 +46,7 @@ const ForgotPassword = () => {
           <AuthButton type="submit" busy={loading} busyLabel="Sending…">Send reset link</AuthButton>
         </form>
       )}
-      <Link to="/sign-in" className={`${authLink} mt-6 inline-block`}>Back to sign in</Link>
+      <Link to="/sign-in" className={cn(authLink, "mt-6 block w-fit mx-auto text-xs font-normal text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]")}>Back to sign in</Link>
     </AuthShell>
   );
 };
