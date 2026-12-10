@@ -110,6 +110,7 @@ export const AnalyticsOverviewTab = ({ proposals }: AnalyticsOverviewTabProps) =
   const statusData = useMemo(() => [
     { name: 'Draft', value: analytics.statusBreakdown.draft },
     { name: 'Submitted', value: analytics.statusBreakdown.submitted },
+    { name: 'On-Hold', value: analytics.statusBreakdown.onHold },
     { name: 'Won', value: analytics.statusBreakdown.won },
     { name: 'Rejected', value: analytics.statusBreakdown.rejected },
   ].filter(item => item.value > 0), [analytics.statusBreakdown]);

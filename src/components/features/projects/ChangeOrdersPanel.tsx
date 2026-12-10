@@ -14,6 +14,7 @@
  */
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, ArrowsClockwise, Warning } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,6 +60,9 @@ const STATUS_LABELS: Record<ChangeOrderStatus, string> = {
   declined: 'Declined',
 };
 
+// The customer may have agreed by email, so these don't say Signed.
+const PROPOSAL_LABELS: Record<ChangeOrderStatus, string> = { open: 'Open', sent: 'Sent', signed: 'Approved', declined: 'Discarded' };
+
 interface ChangeOrdersPanelProps {
   organizationId: string;
   projectId: string;
@@ -78,7 +82,7 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
   const openOnes = changeOrders.filter(co =>
     OPEN_CHANGE_ORDER_STATUSES.includes(co.status as ChangeOrderStatus)
   );
-  const unpriced = openOnes.filter(co => co.sell_delta === null);
+  const unpriced = openOnes.filter(co => co.sell_delta === null && !co.from_version_id);
 
   const handleCreate = async () => {
     if (!title.trim()) return;
@@ -253,6 +257,8 @@ function ChangeOrderRow({
   const [sell, setSell] = useState(co.sell_delta === null ? '' : String(co.sell_delta));
   const [cost, setCost] = useState(co.cost_delta === null ? '' : String(co.cost_delta));
 
+  // Priced and answered on the proposal, where approving it also moves the contract price.
+  const onProposal = co.from_version_id ? co.proposal_id : null;
   const priced = co.sell_delta !== null;
   const margin =
     co.sell_delta !== null && co.cost_delta !== null
@@ -298,6 +304,13 @@ function ChangeOrderRow({
           </p>
         </div>
 
+        {onProposal ? (
+          <div className="flex items-center gap-3 text-sm">
+            {co.sell_delta !== null && <span className="tabular-nums">{Number(co.sell_delta) > 0 ? '+' : ''}{formatCurrency(Number(co.sell_delta))}</span>}
+            <span className={cn('rounded-full px-2 py-1 text-xs font-medium', tonePillClass(toneFor(CHANGE_ORDER_STATUS_TONES, co.status)))}>{PROPOSAL_LABELS[co.status as ChangeOrderStatus]}</span>
+            <Link to={`/bids/${onProposal}`} className="font-medium text-[var(--brand-coral-ink)] hover:underline">Open proposal</Link>
+          </div>
+        ) : (
         <Select
           value={co.status ?? 'open'}
           onValueChange={v => onStatusChange(v as ChangeOrderStatus)}
@@ -318,9 +331,10 @@ function ChangeOrderRow({
             ))}
           </SelectContent>
         </Select>
+        )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-end gap-3">
+      {!onProposal && <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label className="text-xs uppercase tracking-wide text-gray-500">
             Sell
@@ -366,7 +380,7 @@ function ChangeOrderRow({
             </span>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

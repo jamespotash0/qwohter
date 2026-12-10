@@ -193,6 +193,24 @@ BEGIN
   ASSERT (SELECT status FROM public.proposals WHERE id = pg_temp.id('draft')) = 'Submitted', 'resending the same document submits it';
   ASSERT pg_temp.sign(a.token_id) = 'ok', 'and the link works';
 
+  -- On hold: nobody can sign. Off hold the same link works; sending from hold submits it.
+  PERFORM set_config('role', 'postgres', true);
+  PERFORM pg_temp.make_quote('hold', pg_temp.id('org'));
+  PERFORM pg_temp.as_service();
+  SELECT * INTO a FROM pg_temp.send('hold', 'v2', 'a', 'jane@hartwell.test');
+  PERFORM pg_temp.as_member();
+  UPDATE public.proposals SET status = 'On-Hold' WHERE id = pg_temp.id('hold');
+  PERFORM pg_temp.as_service();
+  ASSERT pg_temp.sign(a.token_id) = 'closed' AND pg_temp.token_status(a.token_id) = 'Pending', 'on hold can''t be signed, and the link stays';
+  SELECT * INTO again FROM pg_temp.send('hold', 'v2', 'a', 'jane@hartwell.test');
+  ASSERT NOT again.is_new AND (SELECT status FROM public.proposals WHERE id = pg_temp.id('hold')) = 'Submitted', 'sending from hold submits it';
+  PERFORM pg_temp.as_member();
+  UPDATE public.proposals SET status = 'On-Hold' WHERE id = pg_temp.id('hold');
+  UPDATE public.proposals SET status = 'Submitted' WHERE id = pg_temp.id('hold');
+  PERFORM pg_temp.as_service();
+  ASSERT pg_temp.sign(a.token_id) = 'ok', 'off hold the same link signs';
+  ASSERT (SELECT count(*) FROM public.projects WHERE proposal_id = pg_temp.id('hold')) = 1, 'a signature makes the project';
+
   -- Repriced but not resent: the customer's link still stands, and what they signed becomes current.
   UPDATE public.proposals SET current_version_id = pg_temp.id('old.v1') WHERE id = pg_temp.id('old');
   SELECT * INTO a FROM pg_temp.send('old', 'v1', 'a', 'jane@hartwell.test');

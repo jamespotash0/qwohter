@@ -305,24 +305,15 @@ const event = stripe.webhooks.constructEvent(
 ## Seat Management
 
 ```typescript
-// Add seat (when inviting member)
+// After a member joins or leaves
 await supabase.functions.invoke('manage-seats', {
-  body: {
-    organizationId,
-    action: 'add',
-    quantity: 1
-  }
-});
-
-// Remove seat (when removing member)
-await supabase.functions.invoke('manage-seats', {
-  body: {
-    organizationId,
-    action: 'remove',
-    quantity: 1
-  }
+  body: { organizationId, action: 'update' },
 });
 ```
+
+`manage-seats` needs a signed-in member of the organization. Whatever the action, it sets the Stripe quantity to the organization's active member count (at least 1), so a repeated or failed call can't drift the count.
+
+If a change can't reach Stripe, the subscription is marked `stripe_quantity_pending_sync`. `sync-stripe-quantities` runs hourly at :15 (pg_cron, through `invoke_edge_function`), recounts members for each marked subscription, updates Stripe, and clears the mark. Only the service role can call it.
 
 Proration is automatic - Stripe calculates credits/charges.
 

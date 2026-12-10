@@ -33,8 +33,14 @@ export interface WordingEntry {
   changed: boolean;
 }
 
+/** The change order revising a won proposal right now. */
+export type OpenChangeOrder = Pick<Tables['change_orders']['Row'], 'id' | 'title' | 'change_order_number' | 'from_version_id'>;
+
 export interface BidDetail {
   bid: Bid;
+  changeOrder?: OpenChangeOrder | null;
+  /** The job a won proposal became. */
+  projectId?: string | null;
   variations: BidVariation[];
   documents: BidDocument[];
   lines: BidLine[];
@@ -124,7 +130,7 @@ export async function listBids(orgId: string): Promise<BidListRow[]> {
 }
 
 export async function getBid(bidId: string): Promise<BidDetail> {
-  const [bid, variations, documents, lines, versions, messages, wording] = await Promise.all([
+  const [bid, variations, documents, lines, versions, messages, wording, changeOrder, project] = await Promise.all([
     supabase.from('proposals').select('*').eq('id', bidId).single(),
     supabase.from('proposal_variations').select('*').eq('proposal_id', bidId).order('sort'),
     supabase.from('proposal_files').select('*').eq('proposal_id', bidId).order('created_at'),
@@ -132,8 +138,11 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     supabase.from('proposal_versions').select('*').eq('proposal_id', bidId).order('number', { ascending: false }),
     supabase.from('proposal_messages').select('*').eq('proposal_id', bidId).order('created_at'),
     supabase.from('ai_prompts').select('id, prompt, reply, failed, created_at, variation_id, render_id').eq('proposal_id', bidId).eq('surface', 'document').order('created_at'),
+    // from_version_id: one logged by hand has no version to go back to.
+    supabase.from('change_orders').select('id, title, change_order_number, from_version_id').eq('proposal_id', bidId).eq('status', 'open').not('from_version_id', 'is', null).limit(1).maybeSingle(),
+    supabase.from('projects').select('id').eq('proposal_id', bidId).limit(1).maybeSingle(),
   ]);
-  for (const r of [bid, variations, documents, lines, versions, messages, wording]) {
+  for (const r of [bid, variations, documents, lines, versions, messages, wording, changeOrder, project]) {
     if (r.error) return fail('Loading the proposal', r.error);
   }
   const attachmentIds = [...new Set((documents.data ?? []).map(d => d.attachment_id).filter((a): a is string => !!a))];
@@ -143,6 +152,8 @@ export async function getBid(bidId: string): Promise<BidDetail> {
   if (names.error) return fail('Loading the proposal', names.error);
   return {
     bid: bid.data!,
+    changeOrder: changeOrder.data,
+    projectId: project.data?.id ?? null,
     variations: variations.data ?? [],
     documents: documents.data ?? [],
     lines: lines.data ?? [],
@@ -290,11 +301,22 @@ export type DocCheck = CheckResult & { accepted_by?: string | null };
 export const checkOf = (d: BidDocument) => d.check_result as DocCheck | null;
 export const docName = (d: BidDocument, names: Record<string, string>) => names[d.attachment_id ?? ''] ?? d.kind;
 
-export async function setBidStatus(bidId: string, status: 'Won' | 'Rejected', wonVariationId?: string): Promise<void> {
+export async function setBidStatus(bidId: string, status: 'Draft' | 'Submitted' | 'On-Hold' | 'Won' | 'Rejected', wonVariationId?: string): Promise<void> {
   const { data, error } = await supabase.from('proposals').update({ status, ...(wonVariationId ? { won_variation_id: wonVariationId } : {}) }).eq('id', bidId).select('id');
   if (error) fail('Updating the proposal', error);
   // RLS hides rows it won't update, so no row back means nothing changed.
   if (!data?.length) throw new Error('That proposal was not found.');
+}
+
+export async function startChangeOrder(proposalId: string, title: string, requestedBy: string): Promise<void> {
+  const { error } = await supabase.rpc('start_change_order', { p_proposal: proposalId, p_title: title, p_requested_by: requestedBy });
+  if (error) throw new Error(error.message);
+}
+
+/** versionId: the price on screen, so a teammate's newer one is never approved unseen. */
+export async function finishChangeOrder(id: string, approved: boolean, versionId: string | null): Promise<void> {
+  const { error } = await supabase.rpc('finish_change_order', { p_id: id, p_approved: approved, p_version: versionId });
+  if (error) throw new Error(error.message);
 }
 
 const DRAFT_DETAILS = 'proposal_number, project_name, due_date, job_location, client_name, client_company';

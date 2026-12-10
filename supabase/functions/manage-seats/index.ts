@@ -4,6 +4,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { activeMembers, liveStripeKey, seatsFor } from '../_shared/billing/seats.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -21,7 +22,7 @@ serve(async (req) => {
   try {
     // Initialize Stripe
     //@ts-ignore
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY') || Deno.env.get('STRIPE_SECRET_KEY_TEST') || '';
+    const stripeKey = liveStripeKey(k => Deno.env.get(k));
     //@ts-ignore
     const stripe = new Stripe(stripeKey, {
       apiVersion: '2023-10-16',
@@ -36,7 +37,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Get request body
-    const { action, organizationId, memberId, triggeredByUserId, quantity } = await req.json();
+    const { action, organizationId, triggeredByUserId } = await req.json();
 
     // Validate required parameters
     if (!action || !organizationId) {
@@ -45,6 +46,15 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Only a signed-in member of that company. Anyone else could otherwise change what it's billed.
+    // deno-lint-ignore no-explicit-any
+    const deny = (status: number, error: string) => new Response(JSON.stringify({ error }), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+    const { data: { user } } = token ? await supabase.auth.getUser(token) : { data: { user: null } };
+    if (!user) return deny(401, 'Sign in again.');
+    const { data: member } = await supabase.from('memberships').select('id').eq('organization_id', organizationId).eq('user_id', user.id).maybeSingle();
+    if (!member) return deny(403, 'Not a member of this organization.');
 
     // Get subscription
     const { data: subscription, error: subError } = await supabase
@@ -72,35 +82,16 @@ serve(async (req) => {
     const stripeSubscription = await stripe.subscriptions.retrieve(subscription.stripe_subscription_id);
     const currentQuantity = stripeSubscription.items.data[0]?.quantity || 1;
 
-    let newQuantity = currentQuantity;
     let proratedAmount = 0;
-
-    // Determine new quantity based on action
-    switch (action) {
-      case 'add':
-        newQuantity = currentQuantity + 1;
-        break;
-      case 'remove':
-        newQuantity = Math.max(1, currentQuantity - 1); // Never go below 1
-        break;
-      case 'update':
-        if (!quantity || quantity < 1) {
-          return new Response(
-            JSON.stringify({ error: 'Invalid quantity' }),
-            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        }
-        newQuantity = quantity;
-        break;
-      default:
-        return new Response(
-          JSON.stringify({ error: 'Invalid action' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+    if (!['add', 'remove', 'update'].includes(action)) {
+      return new Response(JSON.stringify({ error: 'Invalid action' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
+    // Whatever the action, Stripe is set to who is actually active, so a missed sync can't drift further.
+    const newQuantity = seatsFor(await activeMembers(supabase, organizationId));
 
-    // If quantity hasn't changed, return early
+    // If quantity hasn't changed, return early, with the local count corrected and the sync mark cleared
     if (newQuantity === currentQuantity) {
+      await supabase.from('subscriptions').update({ number_of_active_users: newQuantity, stripe_quantity_pending_sync: false, updated_at: new Date().toISOString() }).eq('id', subscription.id);
       return new Response(
         JSON.stringify({
           success: true,

@@ -13,6 +13,7 @@ export const PROPOSAL_STATUS_TONES: Record<string, Tone> = {
   Draft: 'neutral',
   'Pending Approval': 'warn',
   Submitted: 'info',
+  'On-Hold': 'warn',
   Won: 'success',
   Rejected: 'danger',
 };

@@ -12,7 +12,7 @@ export const action = (name: string, description: string, properties: Record<str
 export const READ_TOOLS: ToolDef[] = [
   tool('search_records', 'Search bids, proposals, projects, contacts and companies by text.', { query: str('Search text') }, ['query']),
   tool('list_bids', 'List proposals made in the quoting flow, optionally by status or due date.', {
-    status: { type: 'string', enum: ['Draft', 'Submitted', 'Won', 'Rejected'], description: 'Draft = still being priced, Submitted = out with the customer' },
+    status: { type: 'string', enum: ['Draft', 'Submitted', 'On-Hold', 'Won', 'Rejected'], description: 'Draft = still being priced, Submitted = out with the customer, On-Hold = paused' },
     due_before: str('ISO date'),
   }),
   tool('bid_stats', 'Counts since a date: proposals sent, won, lost, win rate, plus how many are out or in draft now. Use for any how-many or win-rate question.', { since: str('ISO date') }, ['since']),

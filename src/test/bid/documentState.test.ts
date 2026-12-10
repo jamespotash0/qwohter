@@ -112,7 +112,7 @@ describe('explainError', () => {
 
 describe('sent and locked proposals', () => {
   it('Draft and Submitted are editable; Won and Rejected are not', () => {
-    expect(['Draft', 'Submitted'].map(isEditable)).toEqual([true, true]);
+    expect(['Draft', 'Submitted', 'On-Hold'].map(isEditable)).toEqual([true, true, true]);
     expect(['Won', 'Rejected'].map(isEditable)).toEqual([false, false]);
   });
   it('a Submitted proposal may write a newer version', () => {
@@ -131,6 +131,10 @@ describe('sent and locked proposals', () => {
     expect(signedView('Rejected', null, 'a')).toEqual({ kind: 'newest' });
   });
   it('another quote picked: says which was signed instead of showing this one', () => expect(signedView('Won', signed, 'b')).toEqual({ kind: 'elsewhere', variationId: 'a' }));
+  it('an approved change order replaces what was signed', () => {
+    expect(signedView('Won', { ...signed, versionId: 'v1' }, 'a', 'v1')).toEqual({ kind: 'signed', renderId: 'r9' });
+    expect(signedView('Won', { ...signed, versionId: 'v1' }, 'a', 'v3')).toEqual({ kind: 'newest' });
+  });
   it('an editable proposal ignores a signature', () => expect(signedView('Submitted', signed, 'a')).toEqual({ kind: 'newest' }));
 });
 

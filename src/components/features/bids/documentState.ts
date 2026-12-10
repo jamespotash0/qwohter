@@ -24,14 +24,14 @@ export interface StateInput {
 }
 
 // Dealers revise and resend, so a sent proposal stays editable; the sent PDF is stored apart. Won and Rejected are locked.
-export const isEditable = (status: string) => status === 'Draft' || status === 'Submitted';
+export const isEditable = (status: string) => status === 'Draft' || status === 'Submitted' || status === 'On-Hold';
 
-export interface Signed { renderId: string; variationId: string | null; clientName: string | null }
+export interface Signed { renderId: string; variationId: string | null; clientName: string | null; versionId?: string | null }
 export type SignedView = { kind: 'newest' } | { kind: 'signed'; renderId: string } | { kind: 'elsewhere'; variationId: string };
 
-/** A locked proposal shows the document that was signed, never a newer one; with no signature, the newest saved. */
-export function signedView(status: string, signed: Signed | null, variationId: string): SignedView {
-  if (isEditable(status) || !signed) return { kind: 'newest' };
+/** A locked proposal shows the document that was signed, never a newer one; with no signature, or once an approved change order replaced it, the one for the version in force. */
+export function signedView(status: string, signed: Signed | null, variationId: string, versionId?: string | null): SignedView {
+  if (isEditable(status) || !signed || (signed.versionId && versionId && signed.versionId !== versionId)) return { kind: 'newest' };
   if (signed.variationId && signed.variationId !== variationId) return { kind: 'elsewhere', variationId: signed.variationId };
   return { kind: 'signed', renderId: signed.renderId };
 }

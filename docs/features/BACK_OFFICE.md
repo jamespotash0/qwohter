@@ -10,7 +10,7 @@ billing, all hanging off the project (the "job"). Scope per design §19/§20
 > they were removed on 2026-12-03 before ever reaching production.
 
 ```
-won proposal ──► project (job)
+won proposal ──► project (job)   (made by the database when a quote proposal is won: in the editor, from the list or by signature)
                    ├── shipments ──► shipment_lines            (what the vendor says is on the truck)
                    │       └── shipment_tracking_events        (carrier scans, observed)
                    ├── receipts ──► receipt_lines              (what was counted; damage beside it)
@@ -128,13 +128,23 @@ Design §20: a change order is an **event** on a won proposal, not a proposal st
 (`proposals.status` has no `change_order`). It starts a new version from the signed
 one and is revised like any version.
 
-`change_orders` (ships with the proposal flow, push 1): `proposal_id`, `from_version_id` (the signed version),
-`to_version_id` (the revision), `cost_delta_cents` / `sell_delta_cents`
-(computed from the two versions), status `open → sent → signed | declined`
-(`responded_at` required once signed or declined). `project_id`, `sell_delta`
-and `cost_delta` remain nullable for project-only change orders, which is what
-the job's Changes panel creates today. The create-change-order flow on a
-proposal arrives with Send and sign.
+On a quote proposal it works from the editor (`ChangeOrder.tsx`), through two database functions:
+
+- **Start change order** (`start_change_order`, in the Won menu and where the message box was): logs what changes and who asked, keeps
+  `from_version_id`, and puts the live lines and variations back to the version in force. The proposal then works like a draft, except
+  that it stays Won and can't be sent. One at a time.
+- **Approve** (`finish_change_order`): for when the customer has agreed. The applied version becomes the contract: `proposals.total_value`,
+  `to_version_id` and the sell and cost deltas are saved, and the proposal locks again.
+- **Discard**: the version it started from is back in force. The other version stays in the list.
+
+Until it's approved, every list and chart keeps the contract price (`withQuoteDetails`; Apply leaves `total_value` alone on a won job).
+A billing schedule that already exists keeps its own contract total, so change it on the job if the price moved.
+The customer can't sign a change order online yet: download the PDF and send it.
+
+`change_orders`: `proposal_id`, `from_version_id`, `to_version_id`, `cost_delta_cents` / `sell_delta_cents`, status
+`open → sent → signed | declined` (shown as Approved and Discarded for these; `responded_at` required once answered). The job's Changes
+panel lists them read-only with a link to the proposal. **Log a change** there still makes a project-only one, with `project_id`,
+`sell_delta` and `cost_delta` typed by hand.
 
 ---
 

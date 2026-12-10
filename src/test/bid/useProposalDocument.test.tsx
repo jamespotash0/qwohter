@@ -197,7 +197,7 @@ describe('the signed lookup', () => {
     const hook = mount('A', { status: 'Won' });
     await waitFor(() => expect(hook.result.current.saved?.html).toBe('<p>signed</p>'));
     expect(m.saved).toHaveBeenCalledTimes(1);
-    expect(m.saved).toHaveBeenCalledWith('p1', 'A', 'o1', 'r-old');
+    expect(m.saved).toHaveBeenCalledWith('p1', 'A', 'o1', 'r-old', undefined);
     expect(m.request).not.toHaveBeenCalled();
   });
 
@@ -213,6 +213,6 @@ describe('the signed lookup', () => {
     m.saved.mockResolvedValue({ renderId: 'r-newest', variationId: 'A', proposalVersionId: 'v1', html: '<p>newest</p>' });
     const hook = mount('A', { status: 'Won' });
     await waitFor(() => expect(hook.result.current.saved?.html).toBe('<p>newest</p>'));
-    expect(m.saved).toHaveBeenCalledWith('p1', 'A', 'o1', undefined);
+    expect(m.saved).toHaveBeenCalledWith('p1', 'A', 'o1', undefined, 'v1');
   });
 });

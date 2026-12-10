@@ -6,7 +6,8 @@ import type { Snapshot } from '@shared/bid/types.ts';
 export function lockedDetail(data: BidDetail): BidDetail {
   const { status, current_version_id, won_variation_id } = data.bid;
   const snapshot = data.versions.find(v => v.id === current_version_id)?.snapshot as unknown as Snapshot | undefined;
-  if (!['Won', 'Rejected'].includes(status ?? '') || !snapshot) return data;
+  // A change order works on the live lines, like a draft.
+  if (data.changeOrder || !['Won', 'Rejected'].includes(status ?? '') || !snapshot) return data;
   return {
     ...data,
     variations: snapshot.variations.flatMap(s => {

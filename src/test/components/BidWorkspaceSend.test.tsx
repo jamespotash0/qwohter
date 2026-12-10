@@ -122,7 +122,8 @@ describe('sending from the workspace', () => {
   it('keeps what was typed after Look It Over, also when sending a link again', async () => {
     state.links = [{ id: 'l1', access_token: 't', client_name: 'Sam', client_email: 'sam@example.test', client_company: null, status: 'Revoked', created_at: '2026-12-01T00:00:00Z', expires_at: null, variation_id: u(A + 2), proposal_version_id: u(A + 3), total_cents: 1000 }];
     setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Draft' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Status: Draft' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sent links' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Send Again' }));
     await waitFor(() => expect(screen.getByLabelText('Email')).toHaveValue('sam@example.test'));
     type(/^Message/, 'Second try'); type(/^Days/, '9'); type('Customer name', 'Samuel');
@@ -138,7 +139,8 @@ describe('sending from the workspace', () => {
   it.each(['price', 'variation'])("forgets a sent link's customer when the %s changes after Look It Over", async what => {
     state.links = [{ id: 'l1', access_token: 't', client_name: 'Sam', client_email: 'sam@example.test', client_company: null, status: 'Revoked', created_at: '2026-12-01T00:00:00Z', expires_at: null, variation_id: u(A + 2), proposal_version_id: u(A + 3), total_cents: 1000 }];
     setup([{ id: u(19), name: 'Upgrade', sort: 1, status: 'active' }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Draft' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Status: Draft' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sent links' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Send Again' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Look It Over' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Look It Over' }));
@@ -211,7 +213,7 @@ describe('sending from the workspace', () => {
     expect(screen.queryByText(/can still sign/)).toBeNull();
     const d = qc.getQueryData(bidKeys.detail(u(A))) as ReturnType<typeof detail>;
     act(() => { qc.setQueryData(bidKeys.detail(u(A)), { ...d, bid: { ...d.bid, status: 'Submitted' } }); });
-    expect(await screen.findByText(/Sam can still sign the older version.*\(\$10\.00\)\. Send again, or cancel the link under Submitted\./)).toBeTruthy();
+    expect(await screen.findByText(/Sam can still sign the older version.*\(\$10\.00\)\. Send again, or cancel the link in the Submitted menu, under Sent links\./)).toBeTruthy();
   });
 
   it('counts further older links instead of listing them', async () => {
@@ -219,6 +221,6 @@ describe('sending from the workspace', () => {
     setup();
     const d = qc.getQueryData(bidKeys.detail(u(A))) as ReturnType<typeof detail>;
     act(() => { qc.setQueryData(bidKeys.detail(u(A)), { ...d, bid: { ...d.bid, status: 'Submitted' } }); });
-    expect(await screen.findByText(/^Jane can still sign .* and 1 more older link is open\. Send again, or cancel the links under Submitted\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Jane can still sign .* and 1 more older link is open\. Send again, or cancel the links in the Submitted menu, under Sent links\.$/)).toBeTruthy();
   });
 });

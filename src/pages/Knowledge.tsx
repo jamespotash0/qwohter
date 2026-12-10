@@ -69,6 +69,10 @@ export default function Knowledge() {
         </div>
         {query ? <Results orgId={orgId} query={query} /> : (
           <>
+            <section aria-labelledby="k-proposals" className="mb-8">
+              <h2 id="k-proposals" className="mb-4 flex min-h-8 items-center text-base font-semibold text-[var(--content-header-text)]">Proposals</h2>
+              <div className={squares}><Square to="/knowledge/proposal-style" title="Proposal Style" icon={<PenLine className="h-4 w-4 shrink-0 text-[var(--content-muted-text)]" aria-hidden />} inside={<span className="flex h-full items-center justify-center"><PenLine className="h-12 w-12 stroke-[1.25] text-[var(--content-muted-text)]" /></span>} /></div>
+            </section>
             <InlineError message={error && `Couldn't load your articles. ${message(error)}`} className="mb-8" />
             {!articles && !error && <p className={cn(muted, 'mb-8')}>Loading…</p>}
             {articles?.length === 0 && (
@@ -91,10 +95,6 @@ export default function Knowledge() {
                   </DropdownMenu>
                 )} />
             ))}
-            <section aria-labelledby="k-proposals">
-              <h2 id="k-proposals" className="mb-4 flex min-h-8 items-center text-base font-semibold text-[var(--content-header-text)]">Proposals</h2>
-              <div className={squares}><Square to="/knowledge/proposal-style" title="Proposal Style" icon={<PenLine className="h-4 w-4 shrink-0 text-[var(--content-muted-text)]" aria-hidden />} inside={<span className="flex h-full items-center justify-center"><PenLine className="h-12 w-12 stroke-[1.25] text-[var(--content-muted-text)]" /></span>} /></div>
-            </section>
           </>
         )}
       </div>

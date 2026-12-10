@@ -27,7 +27,7 @@ wrong.
 
 ## 2. Push the migrations
 
-Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Pushes 4 to 7** are what's left.
+Pushes 1 and 2 are on production. Push 3 is too, but it was run by hand, so the migration history doesn't know. **Pushes 4 to 9** are what's left.
 
 First check that all of push 3 is there. This must print `7`:
 
@@ -42,12 +42,12 @@ Then record it, before any `db push` (this changes only the history table), and 
 
 ```bash
 supabase migration repair --status applied 20261206300000 20261206400000
-supabase migration list            # only 20261207100000, 20261207200000, 20261208100000 and 20261208200000 are missing on the remote
-supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql, 20261207200000_knowledge_articles.sql, 20261208100000_chat_variation.sql and 20261208200000_knowledge_sections.sql
+supabase migration list            # only 20261207100000, 20261207200000, 20261208100000, 20261208200000, 20261208300000 and 20261208400000 are missing on the remote
+supabase db push --dry-run         # must list exactly 20261207100000_crew_cost_per_person.sql, 20261207200000_knowledge_articles.sql, 20261208100000_chat_variation.sql, 20261208200000_knowledge_sections.sql, 20261208300000_proposal_on_hold.sql and 20261208400000_won_jobs_and_change_orders.sql
 supabase db push
 ```
 
-If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with pushes 4 to 7.
+If the check prints less than 7, skip the repair: both files are safe to run twice, so `db push` runs them along with pushes 4 to 9.
 
 The quoting flow extends the existing `proposals` table (new columns
 `contact_id`, `company_id`, `due_date`, `current_version_id`, `won_variation_id`;
@@ -99,6 +99,25 @@ Both were run on production by hand, so they are frozen too.
 ### Push 7: Knowledge sections
 
 17. `20261208200000_knowledge_sections.sql` (a company's own sections, and `knowledge_articles.section_id`). Before the new frontend: **Knowledge** reads both.
+
+### Push 8: On-Hold
+
+18. `20261208300000_proposal_on_hold.sql` (the `On-Hold` proposal status, and `record_quote_send` accepting it). Before the new `send-quote` and the new frontend.
+
+### Push 9: won jobs and change orders
+
+19. `20261208400000_won_jobs_and_change_orders.sql` (winning a quote proposal makes its project and sets its value to the won variation; `start_change_order`, `finish_change_order`; a won proposal can no longer leave Won). Before the new `bid-chat` and the new frontend.
+
+### Push 10: billing and reminder jobs
+
+20. `20261208500000_billing_and_reminder_jobs.sql` (`invoke_edge_function`, an hourly `sync-stripe-quantities` job at :15, and the signature reminder job pointed at this project instead of the old one). It reads two vault secrets, so add them first in the SQL editor:
+
+```sql
+select vault.create_secret('https://iukfjhzmjgvtxefhhshd.supabase.co/functions/v1', 'edge_functions_base_url');
+select vault.create_secret('<service role key>', 'service_role_key');
+```
+
+Without them the jobs log a warning and do nothing.
 
 ### What push 2 does
 
@@ -168,7 +187,11 @@ supabase functions deploy submit-signature
 supabase functions deploy get-signing-data
 supabase functions deploy track-signing-view
 supabase functions deploy signature-reminders
+supabase functions deploy manage-seats
+supabase functions deploy sync-stripe-quantities   # with push 10
 ```
+
+`manage-seats` and `sync-stripe-quantities` need the live `STRIPE_SECRET_KEY`; they no longer fall back to the test key.
 
 The new `proposal-setup` stops asking for a signature line in the closing text, because `send-quote` adds one to every document.
 

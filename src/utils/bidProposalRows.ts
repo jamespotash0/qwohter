@@ -20,7 +20,8 @@ export function withQuoteDetails(p: Proposal, detail?: BidListRow): Proposal {
     source: 'bid',
     project_name: p.project_name || 'Untitled proposal',
     // Dollars for the table; the highest variation is the figure a dealer scans for.
-    total_value: detail?.maxSellCents == null ? p.total_value : detail.maxSellCents / 100,
+    // A won job is worth its contract price, not a change order still being priced.
+    total_value: p.status === 'Won' || detail?.maxSellCents == null ? p.total_value : detail.maxSellCents / 100,
     // One variation is just the proposal; numbering .1 appears only with two or more.
     variations: detail && detail.variations.length > 1
       ? detail.variations.map((v, i) => ({

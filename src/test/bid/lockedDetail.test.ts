@@ -30,4 +30,8 @@ describe('lockedDetail', () => {
     expect(lockedDetail(open)).toBe(open);
     expect(lockedDetail(unpriced)).toBe(unpriced);
   });
+  it('shows the live lines while a change order is open', () => {
+    const open = { ...detail('Won'), changeOrder: { id: 'co', title: 'Door', change_order_number: null, from_version_id: 'v1' } };
+    expect(lockedDetail(open)).toBe(open);
+  });
 });

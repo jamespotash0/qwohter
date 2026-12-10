@@ -4,6 +4,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { activeMembers, isServiceCaller, liveStripeKey, seatsFor } from '../_shared/billing/seats.ts';
 
 /**
  * Scheduled Edge Function to sync subscription quantities to Stripe
@@ -14,14 +15,18 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
  * 3. Update Stripe subscription quantity with proration
  * 4. Clear the pending_sync flag
  *
- * Schedule: Run via Supabase cron job or external scheduler
- * Example cron: "0 * * * *" (every hour)
+ * Scheduled hourly by pg_cron (invoke_sync_stripe_quantities), with the service role key. Nobody else may run it.
  */
 //@ts-ignore
 serve(async (req) => {
   try {
     //@ts-ignore
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY') || Deno.env.get('STRIPE_SECRET_KEY_TEST') || '';
+    //@ts-ignore
+    if (!isServiceCaller(req.headers.get('Authorization'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+    }
+    //@ts-ignore
+    const stripeKey = liveStripeKey(k => Deno.env.get(k));
     //@ts-ignore
     const stripe = new Stripe(stripeKey, {
       apiVersion: '2023-10-16',
@@ -77,7 +82,8 @@ serve(async (req) => {
         );
 
         const currentStripeQuantity = stripeSubscription.items.data[0]?.quantity || 1;
-        const localQuantity = subscription.number_of_active_users || 1;
+        // Counted now: the stored number is only as current as the last trigger that ran.
+        const localQuantity = seatsFor(await activeMembers(supabase, subscription.organization_id));
 
         // Only update if quantities differ
         if (currentStripeQuantity !== localQuantity) {
@@ -115,6 +121,7 @@ serve(async (req) => {
         await supabase
           .from('subscriptions')
           .update({
+            number_of_active_users: localQuantity,
             stripe_quantity_pending_sync: false,
             updated_at: new Date().toISOString(),
           })

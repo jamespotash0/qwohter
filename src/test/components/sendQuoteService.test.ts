@@ -42,6 +42,11 @@ describe('linkStatus', () => {
     expect(of(link({ status: 'Expired' }))).toBe('Expired');
   });
 
+  it('is paused, not closed, while the proposal is on hold', () => {
+    expect(of(link(), undefined, 'On-Hold')).toBe('Paused');
+    expect(of(link({ status: 'Signed' }), undefined, 'On-Hold')).toBe('Signed');
+  });
+
   it('is expired once its date passes, whatever the row says', () => {
     expect(of(link({ expires_at: now.toISOString() }))).toBe('Expired');
     expect(of(link({ status: 'Viewed', expires_at: '2026-12-06T00:00:00Z' }))).toBe('Expired');

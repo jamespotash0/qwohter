@@ -16,6 +16,7 @@ import type {
   RevenueVsQuotedData,
 } from './coreCalculations';
 import {
+  wasSent,
   filterProposalsByDateRange,
   formatDateForPeriod,
   calculateTotalRevenue,
@@ -203,7 +204,7 @@ export const calculateRevenueVsQuoted = (
     const revenue = wonProposals.reduce((sum, p) => sum + (p.total_value || 0), 0);
 
     const submittedProposals = filterProposalsByDateRange(proposals, periodStart, periodEnd, 'submitted_at')
-      .filter((p) => p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected');
+      .filter((p) => wasSent(p));
     const quotedValue = submittedProposals.reduce((sum, p) => sum + (p.total_value || 0), 0);
 
     dataPoints.push({

@@ -43,7 +43,7 @@ describe('blocked', () => {
 describe('quoteClosed', () => {
   it('only a submitted quote can be signed; legacy proposals are not checked', () => {
     expect(quoteClosed({ flow: 'quote', status: 'Submitted' })).toBeNull();
-    for (const status of ['Draft', 'Rejected', 'Won', null]) expect(quoteClosed({ flow: 'quote', status })?.code).toBe('closed');
+    for (const status of ['Draft', 'On-Hold', 'Rejected', 'Won', null]) expect(quoteClosed({ flow: 'quote', status })?.code).toBe('closed');
     expect(quoteClosed({ flow: 'legacy', status: 'Draft' })).toBeNull();
   });
 });

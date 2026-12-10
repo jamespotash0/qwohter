@@ -25,7 +25,7 @@ export function signingBlock(token: { status: string | null; expires_at: string 
   return token.expires_at && new Date(token.expires_at) <= now ? blocked('expired') : null;
 }
 
-/** An open link on a quote that was rejected or moved back to Draft can't be signed either. */
+/** An open link on a quote that was rejected, put on hold or moved back to Draft can't be signed either. */
 export const quoteClosed = (proposal: { flow: string | null; status: string | null }): SigningBlock | null =>
   (proposal.flow === 'quote' && proposal.status !== 'Submitted' ? blocked('closed') : null);
 

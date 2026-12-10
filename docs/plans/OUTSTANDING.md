@@ -28,6 +28,10 @@ Steps and order are in [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
 
 ## Not started
 
+- [ ] **Sign a change order online.** Change orders are approved by the dealer today; the customer gets the PDF. Needs `send-quote`,
+      `record_quote_send`, `accept_quote_signature` and the signing page to accept a won proposal.
+- [ ] **Proposal editor: the independent review** of part 1 never finished. Do it before launch.
+
 - [ ] **Proposal editor, part 2:** copy or rename a variation, open old versions (view only), Download PDF on the Proposals list.
 - [ ] **Proposal editor, part 3:** pricing files, fixing a line by chat, job details carried over from the dashboard, a visible sample
       list in Knowledge.

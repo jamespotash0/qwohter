@@ -16,6 +16,7 @@ import type {
   LocationTypeMetrics,
   WorkClassificationMetrics,
 } from './coreCalculations';
+import { wasSent } from './coreCalculations';
 
 // ─── Source Metrics ──────────────────────────────────────────────────
 
@@ -28,7 +29,7 @@ export const calculateSourceMetrics = (proposals: Proposal[]): ProposalSourceMet
   }>();
 
   const relevantProposals = proposals.filter((p) =>
-    (p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected') &&
+    wasSent(p) &&
     (p.is_main_version === true || p.is_main_version === undefined)
   );
 
@@ -138,7 +139,7 @@ export const calculateCategoryOfWorkMetrics = (proposals: Proposal[]): CategoryO
   }>();
 
   const relevantProposals = proposals.filter((p) =>
-    (p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected') &&
+    wasSent(p) &&
     (p.is_main_version === true || p.is_main_version === undefined)
   );
 
@@ -179,7 +180,7 @@ export const calculateProjectTypeMetrics = (proposals: Proposal[]): ProjectTypeM
   }>();
 
   const relevantProposals = proposals.filter((p) =>
-    (p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected') &&
+    wasSent(p) &&
     (p.is_main_version === true || p.is_main_version === undefined)
   );
 
@@ -214,7 +215,7 @@ export const calculateLocationTypeMetrics = (proposals: Proposal[]): LocationTyp
   const locationMap = new Map<string, LocationTypeMetrics>();
 
   const relevantProposals = proposals.filter((p) =>
-    (p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected') &&
+    wasSent(p) &&
     (p.is_main_version === true || p.is_main_version === undefined)
   );
 
@@ -240,7 +241,7 @@ export const calculateWorkClassificationMetrics = (proposals: Proposal[]): WorkC
   const classificationMap = new Map<string, WorkClassificationMetrics>();
 
   const relevantProposals = proposals.filter((p) =>
-    (p.status === 'Submitted' || p.status === 'Won' || p.status === 'Rejected') &&
+    wasSent(p) &&
     (p.is_main_version === true || p.is_main_version === undefined)
   );
 

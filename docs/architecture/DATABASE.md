@@ -63,7 +63,7 @@ proposals
 ├── proposal_number (e.g., "SR-1005.2"; unique per organization)
 ├── form_id (FK → forms)
 ├── form_data (JSONB - all form fields)
-├── status ('Draft' | 'Submitted' | 'Won' | 'Rejected' | 'Pending Approval')
+├── status ('Draft' | 'Submitted' | 'On-Hold' | 'Won' | 'Rejected' | 'Pending Approval')
 ├── project_name, client_name, client_company, job_location
 ├── total_value (numeric)
 ├── parent_proposal_id (FK → proposals, for versioning)

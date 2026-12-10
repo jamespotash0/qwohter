@@ -18,6 +18,7 @@ import { snapshotFrom } from '@shared/bid/snapshot.ts';
 import type { LineStatus, Priced, PricingOp, Snapshot } from '@shared/bid/types.ts';
 import { ChatPanel } from './ChatPanel';
 import { downloadBlock, isEditable, type Block } from './documentState';
+import { ChangeOrderBar, StartChangeOrder } from './ChangeOrder';
 import { EditorHeader } from './EditorHeader';
 import { ExportMenu } from './ExportMenu';
 import { PreviewBar } from './PreviewBar';
@@ -37,6 +38,10 @@ interface Props {
 export function ProposalEditor({ data, allVariations, onBack }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const status = data.bid.status ?? 'Draft';
+  // An open change order makes a won proposal work like a draft. Its status stays Won.
+  const co = data.changeOrder;
+  const mode = co ? 'Draft' : status;
+  const [startingCo, setStartingCo] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   // The URL holds the picked variation for links; replace, so Back leaves the proposal instead of undoing a tab.
@@ -64,7 +69,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
     () => (version && stored ? diffVersions({ snapshot: version.snapshot as unknown as Snapshot, ops, priced: stored }, { snapshot: live, ops, priced }) : []),
     [version, stored, live, priced] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const locked = data.bid.status === 'Won' ? 'won' : data.bid.status === 'Rejected' ? 'lost' : null;
+  const locked = co ? null : data.bid.status === 'Won' ? 'won' : data.bid.status === 'Rejected' ? 'lost' : null;
   const [sendIssues, setSendIssues] = useState<string[] | null>(null);
   const preview = useRef<HTMLElement>(null);
   // `round` starts a blank form after each send; until then, what was typed survives a look at the document.
@@ -132,9 +137,15 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
   }
 
   const number = data.bid.proposal_number;
+  // As the database prices the contract: the variation that won, or the dearest when that wasn't recorded.
+  const wonSell = (versionId: string | null) => {
+    const all = (data.versions.find(v => v.id === versionId)?.totals as unknown as Priced | undefined)?.variations ?? [];
+    const won = data.bid.won_variation_id;
+    return won ? all.find(v => v.variationId === won)?.sellCents : all.length ? Math.max(...all.map(v => v.sellCents)) : undefined;
+  };
   const priceable = options.some(o => o.id === current?.id);
   const doc = useProposalDocument({
-    proposalId: data.bid.id, variationId: current?.id, orgId: data.bid.organization_id ?? '', status, priced: priceable, versionId: data.bid.current_version_id, active: send.opened === null,
+    proposalId: data.bid.id, variationId: current?.id, orgId: data.bid.organization_id ?? '', status: mode, priced: priceable, versionId: data.bid.current_version_id, active: send.opened === null,
   });
   const rename = useRenameBid(data.bid);
   // A saved document prints the name it was written with. Refreshing it is free; once per name, in case it can't be.
@@ -155,7 +166,8 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
 
   const { data: links } = useSentLinks(data.bid.id);
   const [older, ...others] = olderOffers(links, status, data.bid.current_version_id);
-  const signedPdf = isEditable(status) ? undefined : links?.find(l => l.signedPdfPath && l.variation_id === current?.id)?.signedPdfPath;
+  // Once a change order is approved, the signed file no longer shows the contract.
+  const signedPdf = isEditable(mode) ? undefined : links?.find(l => l.signedPdfPath && l.variation_id === current?.id && l.proposal_version_id === data.bid.current_version_id)?.signedPdfPath;
   const [download, setDownload] = useState<{ busy: boolean; error?: string }>({ busy: false });
   async function runDownload() {
     if (!current) return;
@@ -171,7 +183,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
     }
   }
 
-  const docOff = downloadBlock({ saved: doc.saved, running: !!doc.slot, status, versionId: data.bid.current_version_id });
+  const docOff = downloadBlock({ saved: doc.saved, running: !!doc.slot, status: mode, versionId: data.bid.current_version_id });
 
   return (
     <>
@@ -182,8 +194,9 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
         onBack={onBack}
         status={
           <StatusMenu
-            proposalId={data.bid.id} status={status} versions={data.versions} currentVersionId={data.bid.current_version_id} variations={allVariations} currentId={current?.id} onSendAgain={checkAndSend}
+            proposalId={data.bid.id} status={status} sent={!!data.bid.submitted_at} versions={data.versions} currentVersionId={data.bid.current_version_id} variations={allVariations} currentId={current?.id} onSendAgain={checkAndSend}
             choices={variations.map(v => ({ id: v.id, label: nameOf(v.id)! }))}
+            projectId={data.projectId} onChangeOrder={locked === 'won' && version ? () => setStartingCo(true) : undefined}
           />
         }
         download={{ busy: download.busy, off: signedPdf ? null : docOff, run: runDownload }}
@@ -193,8 +206,15 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
             docs={current && doc.saved ? [{ variationId: current.id, renderId: doc.saved.renderId }] : []}
           />
         }
-        send={isEditable(status) ? { again: status === 'Submitted', run: () => checkAndSend() } : undefined}
+        send={isEditable(status) ? { again: status !== 'Draft' && !!data.bid.submitted_at, run: () => checkAndSend() } : undefined}
       />
+      {co && (
+        <ChangeOrderBar
+          changeOrder={co} versionId={data.bid.current_version_id} unapplied={unapplied.length > 0}
+          wasCents={wonSell(co.from_version_id)} nowCents={wonSell(data.bid.current_version_id)}
+        />
+      )}
+      <StartChangeOrder proposalId={data.bid.id} open={startingCo} onClose={() => setStartingCo(false)} />
       {download.error && <p role="alert" className="border-b border-[var(--line)] px-4 py-2 text-sm text-red-600">{download.error}</p>}
       <TooltipProvider>
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[75dvh_auto] overflow-y-auto overflow-x-hidden lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1 lg:overflow-hidden">
@@ -221,6 +241,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
               sendIssues={sendIssues}
               unapplied={unapplied}
               locked={locked}
+              onChangeOrder={version ? () => setStartingCo(true) : undefined}
               picker={picker}
               field={field}
             />
@@ -234,13 +255,13 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
               <p className="flex items-start gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
                 <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" aria-hidden />
                 <span className="min-w-0 break-words">
-                  {`${stillSigns(older, data.versions)}${others.length ? `, and ${others.length} more older ${others.length === 1 ? 'link is' : 'links are'} open` : ''}. Send again, or cancel the ${others.length ? 'links' : 'link'} under ${status}.`}
+                  {`${stillSigns(older, data.versions)}${others.length ? `, and ${others.length} more older ${others.length === 1 ? 'link is' : 'links are'} open` : ''}. Send again, or cancel the ${others.length ? 'links' : 'link'} in the ${status} menu, under Sent links.`}
                 </span>
               </p>
             )}
             <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
               <PreviewPanel
-                bid={data.bid} doc={doc} variationId={current?.id} versionId={data.bid.current_version_id} versions={data.versions}
+                status={mode} bid={data.bid} doc={doc} variationId={current?.id} versionId={data.bid.current_version_id} versions={data.versions}
                 hasLines={data.lines.some(l => l.variation_id === current?.id && !l.removed_at)} priced={priceable} active={send.opened === null}
                 part={part} blocks={blocks} onPart={setPart} onBlocks={setBlocks}
                 onAsk={() => field.current?.focus()}
