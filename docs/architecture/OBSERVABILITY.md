@@ -52,6 +52,10 @@
 
 ---
 
+## User-facing errors
+
+Raw database, RLS, JWT and runtime messages never reach the screen. `toUserMessage` (`src/lib/userMessage.ts`) runs inside both toast systems and `InlineError`, and on the few screens that print a query error directly. Technical text shows as "Something went wrong. Please try again." (network failures get a connection message) and is sent to Sentry as `Shown to user as generic error: <raw text>`. Messages we write ourselves pass through unchanged.
+
 ## 📍 Implementation Map
 
 ### **Phase 1: Foundation (30 min)**

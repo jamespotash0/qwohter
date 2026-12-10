@@ -19,6 +19,7 @@ import { MAYBE_SENT, NEWER } from '@shared/signing/settle.ts';
 import { CopyLink } from './CopyLink';
 import { wasOpened } from './documentOpened';
 import { explainError } from './documentState';
+import { toUserMessage } from '@/lib/userMessage';
 
 export interface SendOption { id: string; number: string; name: string; sellCents: number }
 export interface SendTo { name: string | null; email: string; company: string | null }
@@ -83,7 +84,7 @@ export function SendDialog({ bid, versions, options, variationId, onPick, to, op
     try {
       setSent({ request, result: await send.mutateAsync(request), retried });
     } catch (e) {
-      const text = e instanceof Error ? e.message : MAYBE_SENT;
+      const text = e instanceof Error ? toUserMessage(e.message) : MAYBE_SENT;
       setError({ text, issues: e instanceof SendError ? e.issues : [] });
       // Fetch the newer document now, so Look It Over shows the one that would go out.
       if (documentMoved(text)) void doc.refetch();

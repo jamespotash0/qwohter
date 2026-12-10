@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import { toUserMessage } from '@/lib/userMessage';
 
 type Row = Database['public']['Functions']['admin_ai_costs']['Returns'][number];
 
@@ -78,7 +79,7 @@ export function AdminAICostsPage() {
         </div>
       </div>
 
-      {error && <p className="text-sm text-red-600">{error instanceof Error ? error.message : 'Could not load costs.'}</p>}
+      {error && <p className="text-sm text-red-600">{error instanceof Error ? toUserMessage(error.message) : 'Could not load costs.'}</p>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label={`Spent in ${range.label}`} value={isLoading ? '…' : usd(total)} />

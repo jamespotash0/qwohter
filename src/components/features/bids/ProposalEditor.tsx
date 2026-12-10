@@ -26,6 +26,7 @@ import { PreviewPanel } from './PreviewPanel';
 import { NEW_QUOTE as NEW } from './QuotePicker';
 import { SendDialog, type SendOption, type SendTo } from './SendDialog';
 import { StatusMenu } from './StatusMenu';
+import { toUserMessage } from '@/lib/userMessage';
 
 interface Props {
   /** A locked proposal as it was signed or last priced. */
@@ -179,7 +180,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
       else await downloadQuote({ proposalId: data.bid.id, variationId: current.id, renderId: doc.saved!.renderId, fileName });
       setDownload({ busy: false });
     } catch (e) {
-      setDownload({ busy: false, error: e instanceof Error ? e.message : "The PDF couldn't be made. Try again." });
+      setDownload({ busy: false, error: e instanceof Error ? toUserMessage(e.message) : "The PDF couldn't be made. Try again." });
     }
   }
 

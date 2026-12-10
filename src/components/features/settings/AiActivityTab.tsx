@@ -12,6 +12,7 @@ import type { Tone } from '@/components/common/backoffice/tones';
 import { useOrganizationMembers } from '@/hooks/queries/useOrganization';
 import { AI_ACTIVITY_PAGE, fetchAiActivity, type AiActionState, type AiActivityAction, type AiActivityEntry, type AiSurface } from '@/services/aiActivityService';
 import { isAppHref } from '@shared/ask/tools.ts';
+import { toUserMessage } from '@/lib/userMessage';
 
 const SURFACES: Record<AiSurface, string> = { dashboard: 'Dashboard', proposal: 'Proposal chat', document: 'Document', proposal_style: 'Proposal style', knowledge: 'Knowledge' };
 const STATES: Record<AiActionState, { text: string; tone: Tone }> = {
@@ -110,7 +111,7 @@ export function AiActivityTab({ organizationId }: { organizationId: string | und
           Only changes
         </label>
       </div>
-      {feed.error ? <p className="text-sm text-red-600">Could not load the activity: {feed.error.message}</p>
+      {feed.error ? <p className="text-sm text-red-600">Could not load the activity: {toUserMessage(feed.error.message)}</p>
         : feed.isLoading ? <p className={`text-sm ${muted}`}>Loading…</p>
           : !entries.length ? <p className={`py-8 text-sm ${muted}`}>Nothing matches. Try another person, type or date.</p>
             : <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)]">{entries.map(e => <Entry key={e.id} entry={e} />)}</ul>}

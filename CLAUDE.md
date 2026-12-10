@@ -167,6 +167,8 @@ See [SECURITY.md](docs/architecture/SECURITY.md) for full reference.
 
 ### Error Handling
 
+Users never see raw database, auth-server or runtime errors. Toasts (both systems) and `InlineError` pass text through `toUserMessage` (`src/lib/userMessage.ts`): technical text becomes "Something went wrong" and goes to Sentry; our own copy shows as written. Rendering an error yourself? Wrap it in `toUserMessage`.
+
 ```typescript
 try {
   const result = await service.operation(data);

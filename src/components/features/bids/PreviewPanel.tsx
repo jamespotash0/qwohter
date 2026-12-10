@@ -13,6 +13,7 @@ import { DocumentNotice } from './DocumentNotice';
 import { GENERIC_ERROR, STYLE_LEAD, docState, isBehind, isEditable, type Block } from './documentState';
 import { OpenedWatch } from './OpenedWatch';
 import { blockTexts, pending } from './docReview';
+import { toUserMessage } from '@/lib/userMessage';
 
 interface Props {
   /** The proposal's status, or Draft while a change order is open on a won one. */
@@ -90,7 +91,7 @@ export function PreviewPanel({ status, bid, doc, variationId, versionId, version
     return i < 0 ? 'another variation' : `${bid.proposal_number}.${i + 1} ${list[i]!.name}`;
   };
 
-  if (savedError) return <Message><p className="text-red-600">Could not load the document: {savedError.message}</p></Message>;
+  if (savedError) return <Message><p className="text-red-600">Could not load the document: {toUserMessage(savedError.message)}</p></Message>;
   if (view?.kind === 'elsewhere') {
     return (
       <Message>

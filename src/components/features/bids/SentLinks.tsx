@@ -14,6 +14,7 @@ import { customerOf, linkStatus, olderOffers, signedPdfUrl, stillSigns, type Lin
 import { fmtCents } from '@shared/bid/money.ts';
 import { CopyLink } from './CopyLink';
 import { isEditable } from './documentState';
+import { toUserMessage } from '@/lib/userMessage';
 
 interface Props {
   proposalId: string;
@@ -39,7 +40,7 @@ export function SentLinks({ proposalId, status, versions, currentVersionId, vari
     try {
       await what();
     } catch (e) {
-      setFailed({ id, text: e instanceof Error ? e.message : 'Something went wrong. Try again.' });
+      setFailed({ id, text: e instanceof Error ? toUserMessage(e.message) : 'Something went wrong. Try again.' });
     }
   }
 
@@ -56,7 +57,7 @@ export function SentLinks({ proposalId, status, versions, currentVersionId, vari
     }
   }
 
-  if (error && !links) return <p className="px-4 py-4 text-sm text-red-600 md:px-6">{error.message}</p>;
+  if (error && !links) return <p className="px-4 py-4 text-sm text-red-600 md:px-6">{toUserMessage(error.message)}</p>;
   if (!links) return <p className="px-4 py-4 text-sm text-[var(--content-muted-text)] md:px-6">Loading…</p>;
   const older = olderOffers(links, status, currentVersionId);
   return (

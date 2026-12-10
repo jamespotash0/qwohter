@@ -1,5 +1,6 @@
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, toast as sonnerToast, type ExternalToast } from "sonner"
+import { userFacing } from "@/lib/userMessage"
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
@@ -32,20 +33,23 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
 // Auto-add a "Dismiss" cancel button to every toast
 type ToastMessage = string | React.ReactNode
-const DISMISS = { label: 'Dismiss' } as const
+const DISMISS = { label: 'Dismiss', onClick: () => {} }
+
+// Raw database or runtime errors never reach the screen.
+const opts = (options?: ExternalToast): ExternalToast => ({ cancel: DISMISS, ...options, description: userFacing(options?.description) })
 
 const toast = Object.assign(
   (message: ToastMessage, options?: ExternalToast) =>
-    sonnerToast(message, { cancel: DISMISS, ...options }),
+    sonnerToast(userFacing(message), opts(options)),
   {
     success: (message: ToastMessage, options?: ExternalToast) =>
-      sonnerToast.success(message, { cancel: DISMISS, ...options }),
+      sonnerToast.success(userFacing(message), opts(options)),
     error: (message: ToastMessage, options?: ExternalToast) =>
-      sonnerToast.error(message, { cancel: DISMISS, ...options }),
+      sonnerToast.error(userFacing(message), opts(options)),
     warning: (message: ToastMessage, options?: ExternalToast) =>
-      sonnerToast.warning(message, { cancel: DISMISS, ...options }),
+      sonnerToast.warning(userFacing(message), opts(options)),
     info: (message: ToastMessage, options?: ExternalToast) =>
-      sonnerToast.info(message, { cancel: DISMISS, ...options }),
+      sonnerToast.info(userFacing(message), opts(options)),
     loading: sonnerToast.loading,
     promise: sonnerToast.promise,
     dismiss: sonnerToast.dismiss,

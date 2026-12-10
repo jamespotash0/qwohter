@@ -8,6 +8,7 @@ import { ProposalEditor } from '@/components/features/bids/ProposalEditor';
 import { bidKeys, useBid } from '@/hooks/queries/useBids';
 import { useRealtimeSubscription } from '@/lib/realtimeSubscriptions';
 import { useTrackRecent } from '@/lib/recentItems';
+import { toUserMessage } from '@/lib/userMessage';
 
 /** One workspace per proposal: going from one to another must not carry a typed customer, draft or issue along. */
 export default function BidWorkspacePage() {
@@ -31,7 +32,7 @@ function Workspace({ bidId }: { bidId: string | undefined }) {
     <div className="fixed inset-0 z-40 flex flex-col bg-[var(--content-bg)]">
       {data ? <ProposalEditor data={data} allVariations={detail!.variations} onBack={back} />
         : <EditorHeader title="Proposal" detail={error ? 'Could not load this proposal.' : 'Loading…'} onBack={back} />}
-      {error && <p className="p-6 text-sm text-red-600">{error.message}</p>}
+      {error && <p className="p-6 text-sm text-red-600">{toUserMessage(error.message)}</p>}
     </div>
   );
 }

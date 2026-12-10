@@ -7,6 +7,7 @@ import { AskBox } from '@/components/features/dashboard/AskBox';
 import { askSetup, fetchKit, uploadSamples, type AskTurn, type KitSample, type ProposalKit } from '@/services/proposalSetupService';
 import { KitView } from './KitView';
 import { SetupActionCard } from './SetupActionCard';
+import { toUserMessage } from '@/lib/userMessage';
 
 type Turn = ChatTurn<Pick<AskTurn, 'actions'>>;
 
@@ -66,7 +67,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       const turn = await askSetup(organizationId, history, message, sampleIds);
       setTurns(t => [...t, { id: nextId.current++, role: 'assistant', content: turn.reply || 'Here is what I have.', actions: turn.actions ?? [] }]);
     } catch (e) {
-      const err = e instanceof Error ? e.message : "I couldn't answer that just now.";
+      const err = e instanceof Error ? toUserMessage(e.message) : "I couldn't answer that just now.";
       setTurns(t => t.map(x => (x.id === id ? { ...x, error: err } : x)));
     } finally {
       setThinking(false);
@@ -102,7 +103,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     </div>
   );
 
-  if (error) return <div>{header}<p className="text-sm text-red-600">Could not load your proposal style: {(error as Error).message}</p></div>;
+  if (error) return <div>{header}<p className="text-sm text-red-600">Could not load your proposal style: {toUserMessage((error as Error).message)}</p></div>;
   if (isLoading || !data) return <div>{header}<p className="text-sm text-[var(--content-muted-text)]">Loading…</p></div>;
   if (!canEdit) return <div className="min-h-0 flex-1 overflow-y-auto">{header}<KitView kit={data.kit} samples={samples} /></div>;
 

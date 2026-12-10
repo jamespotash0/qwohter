@@ -17,6 +17,7 @@ import { useSentLinks } from '@/hooks/queries/useSentLinks';
 import type { SentLink } from '@/services/sendQuoteService';
 import { isEditable } from './documentState';
 import { SentLinks } from './SentLinks';
+import { toUserMessage } from '@/lib/userMessage';
 
 interface Props {
   proposalId: string;
@@ -116,7 +117,7 @@ export function StatusMenu({ proposalId, status, sent, versions, currentVersionI
                 ))}
               </fieldset>
             )}
-            {save.error && <p role="alert" className="text-sm text-red-600">{save.error.message}</p>}
+            {save.error && <p role="alert" className="text-sm text-red-600">{toUserMessage(save.error.message)}</p>}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={save.isPending}>Cancel</AlertDialogCancel>
               {/* Not AlertDialogAction: that closes before the answer is in. */}

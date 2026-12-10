@@ -6,6 +6,7 @@ import { Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { toUserMessage } from '@/lib/userMessage';
 
 export const PENDING_INVITES_KEY = ['admin-pending-invites'];
 
@@ -59,7 +60,7 @@ export function PendingInvites() {
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Not used yet</h2>
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
         {error ? (
-          <p className="p-4 text-sm text-red-600">{error instanceof Error ? error.message : 'Could not load invites.'}</p>
+          <p className="p-4 text-sm text-red-600">{error instanceof Error ? toUserMessage(error.message) : 'Could not load invites.'}</p>
         ) : isLoading ? (
           <p className="p-4 text-sm text-gray-500 dark:text-gray-400">Loading…</p>
         ) : invites.length === 0 ? (

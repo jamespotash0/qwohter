@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { readRecent, type RecentItem } from '@/lib/recentItems';
 import { deleteChat, readChats, saveChat, type SavedChat } from '@/lib/askChats';
 import { withCardNotes } from '@/lib/askActions';
+import { toUserMessage } from '@/lib/userMessage';
 
 // Four with the quote chip: enough to show what it can do without a wall of buttons.
 const ASK_CHIPS = [
@@ -126,7 +127,7 @@ export function AskThread({ orgId, greeting, subline }: { orgId: string | undefi
           links: (turn.links ?? []).filter(l => isAppHref(l.href)) },
       ]);
     } catch (e) {
-      const error = e instanceof Error ? e.message : "I couldn't answer that just now.";
+      const error = e instanceof Error ? toUserMessage(e.message) : "I couldn't answer that just now.";
       setTurns(t => t.map(x => (x.id === id ? { ...x, error } : x)));
     } finally {
       setThinking(false);
