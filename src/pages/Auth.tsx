@@ -120,10 +120,10 @@ const Auth = () => {
   // ============================================================================
   useEffect(() => {
     formState.resetFormFields();
-    // A refresh loses the invite link, so refill its email. Lock only a filled box, and never on sign-in.
+    // A refresh loses the invite link, so refill its email. Lock only a team invite's; a signup invite takes any email.
     const inviteEmail = location.pathname === '/create-account' ? getPendingInviteEmail() : null;
     if (inviteEmail) formState.setEmail(inviteEmail);
-    setIsEmailLocked(!!inviteEmail);
+    setIsEmailLocked(!!inviteEmail && !!sessionStorage.getItem('pendingInviteToken'));
   }, [location.pathname]);
 
   // ============================================================================
@@ -325,11 +325,8 @@ const Auth = () => {
           sessionStorage.setItem('pendingSignupInviteToken', tokenValue);
           sessionStorage.setItem('pendingSignupInviteEmail', validationResult.data.email);
 
-          // Pre-fill and lock the email from the invite
-          if (validationResult.data.email) {
-            formState.setEmail(validationResult.data.email);
-            setIsEmailLocked(true);
-          }
+          // Suggest the invite's email; any address may sign up with the link.
+          if (validationResult.data.email) formState.setEmail(validationResult.data.email);
 
           // Remove the appinvite param from URL
           const newUrl = new URL(window.location.href);
@@ -502,7 +499,7 @@ const Auth = () => {
             saveAuthState({ step: 'organization', userId: session.user.id });
           } else {
             await supabase.auth.signOut().catch(() => {});
-            setFormError(`No invitation found for ${session.user.email}. Sign in with the address your invitation was sent to.`);
+            setFormError(`No invitation found for ${session.user.email}. Open your invitation link, then continue with Google.`);
           }
         }
       } catch (error) {

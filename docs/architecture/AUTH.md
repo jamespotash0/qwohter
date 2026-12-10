@@ -46,14 +46,14 @@ The session lives in `localStorage` and refreshes itself, so a returning user st
 
 1. Profile name is filled from Google (`full_name`, else `name`, else the email's local part). There's no OTP or name step.
 2. A team invite for that email → joined via `auto_join_pending_invite`, then the dashboard.
-3. A signup invite for that email (`has_pending_signup_invite()`) → organization step.
+3. A signup invite link opened in this tab (`pendingSignupInviteToken`), or one sent to that email (`has_pending_signup_invite()`) → organization step.
 4. Neither → signed out, with "No invitation found for {email}".
 
-Invites match on the Google account's email, so a different Google address won't pick up an invite. Supabase links a Google login to an existing email/password account with the same verified email. A Google-only user has no password until they set one through Forgot Password.
+A signup invite's email is only where the link was sent: whoever opens the link can sign up with any email or Google account. Team invites still match on email. Supabase links a Google login to an existing email/password account with the same verified email. A Google-only user has no password until they set one through Forgot Password.
 
 ## Invite-only, enforced on the server
 
-`create_org_with_owner` refuses unless the caller is `owner_id` and has an unused, unrevoked, unexpired `signup_invites` row for their email (super admins exempt). It marks that invite used in the same transaction. The `/create-account` invite screen is only the friendly front of this.
+`create_org_with_owner` refuses unless the caller is `owner_id` and holds an unused, unrevoked, unexpired `signup_invites` row: by the link's `invite_token` when given, else by their email (super admins exempt). It marks that invite used in the same transaction. The `/create-account` invite screen is only the friendly front of this.
 
 ## Complete Signup Flow
 

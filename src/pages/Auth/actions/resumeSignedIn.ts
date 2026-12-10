@@ -34,7 +34,8 @@ export async function resumeSignedIn(user: User, hasName: boolean, queryClient: 
     return 'joined';
   }
 
-  // Signup invite for this email: go make the org. The server checks again there.
+  // Signup invite link opened in this tab, or one sent to this email: go make the org. The server checks again there.
+  if (sessionStorage.getItem('pendingSignupInviteToken')) return 'organization';
   const { data: hasInvite } = await (supabase.rpc as any)('has_pending_signup_invite');
   return hasInvite ? 'organization' : 'no-invite';
 }

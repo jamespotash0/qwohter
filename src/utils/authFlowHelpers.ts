@@ -537,7 +537,9 @@ export const authFlowHelpers = {
         found_via: foundVia,
         industry: industry,
         owner_id: userId,
-        org_prefix: orgPrefix
+        org_prefix: orgPrefix,
+        // The invite link is the pass, whatever email signs up.
+        invite_token: sessionStorage.getItem('pendingSignupInviteToken'),
       } as any);
 
       if (rpcError) {
