@@ -1,14 +1,14 @@
 /** An assistant conversation read top-down in its own scrolling window; shared by the dashboard and settings chats. */
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { FilePdf } from '@phosphor-icons/react';
+import { FilePdf, X } from '@phosphor-icons/react';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
 import { AskThinking } from '@/components/features/dashboard/AskThinking';
 import { QwohterMark } from '@/components/features/dashboard/QwohterMark';
 
 export type ChatTurn<A> = { id: number } & (
-  // files: a turn that only sends attachments shows them as chips; content still goes to the model.
-  | { role: 'user'; content: string; error?: string; files?: string[] }
+  // files show as chips; shown, when set, is the bubble's text in place of what went to the model.
+  | { role: 'user'; content: string; error?: string; files?: string[]; shown?: string }
   | ({ role: 'assistant'; content: string } & A)
 );
 
@@ -50,11 +50,12 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
         {turns.map(t =>
           t.role === 'user' ? (
             <div key={t.id} className="ask-enter flex flex-col items-end gap-1">
-              {t.files?.length ? (
+              {!!t.files?.length && (
                 <div className="flex max-w-[80%] flex-wrap justify-end gap-2">{t.files.map(f => <FileChip key={f} name={f} />)}</div>
-              ) : (
+              )}
+              {(t.shown ?? t.content) && (
                 <p className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-[var(--accent-cream)] px-5 py-2.5 text-base leading-7 text-[var(--content-header-text)]">
-                  {t.content}
+                  {t.shown ?? t.content}
                 </p>
               )}
               {t.error && (
@@ -83,11 +84,17 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
 }
 
 /** An attached file, as a chip: in a sent message or a list of what's on file. */
-export function FileChip({ name }: { name: string }) {
+export function FileChip({ name, onRemove }: { name: string; onRemove?: () => void }) {
   return (
     <span title={name} className="inline-flex max-w-64 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--content-card-bg)] px-3 py-2 text-sm text-[var(--content-header-text)]">
       <FilePdf className="h-5 w-5 shrink-0 text-red-600" weight="fill" />
       <span className="truncate">{name}</span>
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} title="Remove"
+          className="-mr-1 shrink-0 rounded p-0.5 text-[var(--content-muted-text)] hover:bg-gray-100 hover:text-[var(--content-header-text)]">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
     </span>
   );
 }

@@ -4,14 +4,14 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChatLog, FileChip, type ChatTurn } from '@/components/features/assistant/ChatLog';
 import { AskBox } from '@/components/features/dashboard/AskBox';
-import { askSetup, fetchKit, uploadSamples, type AskTurn, type KitSample, type ProposalKit, type SetupProgress } from '@/services/proposalSetupService';
+import { askSetup, fetchKit, removeSample, uploadSamples, type AskTurn, type KitSample, type ProposalKit, type SetupProgress } from '@/services/proposalSetupService';
 import { KitView } from './KitView';
 import { SetupActionCard } from './SetupActionCard';
 import { toUserMessage } from '@/lib/userMessage';
 
 type Turn = ChatTurn<Pick<AskTurn, 'actions'>>;
 
-const EMPTY_GREETING = "Drop 1–5 of your past proposals and I'll learn how you write them — or just tell me how you like them laid out.";
+const EMPTY_GREETING = "Upload a few of your past quotes and I'll learn how you write them — or just tell me how you like them laid out.";
 
 // An unsaved draft lives only in its card, so the model sees its own cards on the next turn. Capped at the server's limit.
 const withCards = (t: Turn) => (t.role === 'user' ? t.content : [t.content, ...t.actions.map(a => `(Card shown: ${a.type}, ${a.summary})\n${JSON.stringify(a.params)}`)].join('\n\n').slice(0, 20000));
@@ -48,6 +48,8 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   const [thinking, setThinking] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // Uploaded and on file, waiting in the box for the dealer to add a note and send.
+  const [attached, setAttached] = useState<KitSample[]>([]);
   const [progress, setProgress] = useState<SetupProgress | null>(null);
   const [reading, setReading] = useState(false);
   const nextId = useRef(0);
@@ -58,14 +60,14 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
 
   const samples = data?.samples ?? [];
 
-  /** files: the PDFs just dropped, shown as chips in place of the message. */
-  async function send(message: string, files?: string[]) {
+  /** files: PDFs sent with this message, shown as chips; shown: the dealer's own words, when message adds to them. */
+  async function send(message: string, files?: string[], shown?: string) {
     if (busy.current) return;
     busy.current = true;
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
     const history = turns.filter(t => t.role === 'assistant' || !t.error).map(t => ({ role: t.role, content: withCards(t) }));
     const id = nextId.current++;
-    setTurns(t => [...t, { id, role: 'user', content: message, files }]);
+    setTurns(t => [...t, { id, role: 'user', content: message, files, shown }]);
     setThinking(true);
     setProgress(null);
     setReading(!!files);
@@ -83,9 +85,30 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     }
   }
 
+  // Taking a chip out of the box deletes the sample: it was saved the moment it was attached.
+  async function unattach(s: KitSample) {
+    if (!organizationId) return;
+    setAttached(a => a.filter(x => x.id !== s.id));
+    try {
+      await removeSample(organizationId, s.id);
+    } catch (e) {
+      setUploadError(toUserMessage(e instanceof Error ? e.message : `${s.filename} could not be removed.`));
+    }
+    qc.invalidateQueries({ queryKey: ['proposal-kit', organizationId] });
+  }
+
+  // Attached files go with whatever the dealer typed; the model is told their names either way.
+  function ask(text: string) {
+    if (!attached.length) { send(text); return; }
+    const names = attached.map(s => s.filename);
+    chatSamples.current = [...chatSamples.current, ...attached.map(s => s.id)];
+    setAttached([]);
+    send(`I added ${names.join(', ')}.${text ? `\n\n${text}` : ''}`, names, text);
+  }
+
   function retry(turn: Turn) {
     setTurns(t => t.filter(x => x.id !== turn.id));
-    send(turn.content, turn.role === 'user' ? turn.files : undefined);
+    if (turn.role === 'user') send(turn.content, turn.files, turn.shown);
   }
 
   // A saved or skipped card is the cue for the next step.
@@ -103,10 +126,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       // Some files may have landed even when another failed.
       qc.invalidateQueries({ queryKey: ['proposal-kit', organizationId] });
       if (errors.length) setUploadError(errors.join(' '));
-      if (added.length) {
-        chatSamples.current = [...chatSamples.current, ...added.map(s => s.id)];
-        await send(`I added ${added.map(s => s.filename).join(', ')}.`, added.map(s => s.filename));
-      }
+      if (added.length) setAttached(a => [...a, ...added]);
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : 'Those files did not upload.');
     } finally {
@@ -156,7 +176,11 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
         )}
         {uploadError && <p className="px-2 text-sm text-red-600">{uploadError}</p>}
         <AskBox
-          onAsk={m => send(m)}
+          onAsk={ask}
+          ready={attached.length > 0}
+          header={attached.length > 0 && (
+            <div className="mb-3 flex flex-wrap gap-2">{attached.map(s => <FileChip key={s.id} name={s.filename} onRemove={() => unattach(s)} />)}</div>
+          )}
           onFiles={addSamples}
           thinking={thinking}
           uploading={uploading && !thinking}

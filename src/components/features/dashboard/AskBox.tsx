@@ -30,11 +30,13 @@ interface Props {
   initialText?: string;
   /** Typed into the placeholder while the box is empty and unfocused; also turns off autofocus so they can show. */
   examples?: string[];
+  /** Send works with no text, e.g. when files are attached. */
+  ready?: boolean;
 }
 
 export function AskBox({
   onAsk, onFiles, thinking, uploading, picker, field, header,
-  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Upload files or photos', attachHint = 'Documents, images, spreadsheets, and code files', accept, initialText = '', examples,
+  placeholder = 'Ask anything, or drop a manufacturer quote', attachLabel = 'Upload files or photos', attachHint = 'Documents, images, spreadsheets, and code files', accept, initialText = '', examples, ready = false,
 }: Props) {
   const [text, setText] = useState(initialText);
   const [focused, setFocused] = useState(false);
@@ -48,7 +50,7 @@ export function AskBox({
   };
   const own = useRef<HTMLTextAreaElement>(null);
   const area = field ?? own;
-  const canSend = !!text.trim() && !thinking && !uploading;
+  const canSend = (!!text.trim() || ready) && !thinking && !uploading;
 
   // Grow with the text up to 8 lines, then scroll inside.
   useLayoutEffect(() => {

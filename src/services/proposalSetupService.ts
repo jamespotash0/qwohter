@@ -115,6 +115,17 @@ export const rememberRule = (id: string, rule: string, orgId: string): Promise<S
     return run('save_rules', { rules_md: rules }, orgId);
   });
 
+/** Deletes a sample's row and its file; returns the filenames removed. */
+export async function removeSample(orgId: string, id: string): Promise<string[]> {
+  const { data, error } = await supabase.from('proposal_kit_samples').delete()
+    .eq('organization_id', orgId).eq('id', id).select('storage_path, filename');
+  if (error) throw error;
+  if (!data?.length) throw new Error('That sample is already gone.');
+  const rm = await supabase.storage.from(BUCKET).remove(data.map(d => d.storage_path));
+  if (rm.error) throw new Error(`The sample is off the list, but its file could not be deleted: ${rm.error.message}`);
+  return data.map(d => d.filename);
+}
+
 async function run(type: string, p: Record<string, unknown>, orgId: string): Promise<SetupResult> {
   const errors = setupActionErrors(type, p);
   if (errors.length) throw new Error(errors.join(' '));
@@ -144,13 +155,8 @@ async function run(type: string, p: Record<string, unknown>, orgId: string): Pro
       ]) };
     }
     case 'remove_sample': {
-      const { data, error } = await supabase.from('proposal_kit_samples').delete()
-        .eq('organization_id', orgId).eq('id', String(p.id)).select('storage_path, filename');
-      if (error) throw error;
-      if (!data?.length) throw new Error('That sample is already gone.');
-      const rm = await supabase.storage.from(BUCKET).remove(data.map(d => d.storage_path));
-      if (rm.error) throw new Error(`The sample is off the list, but its file could not be deleted: ${rm.error.message}`);
-      return { ...STYLE, message: 'Sample removed.', changes: data.map(d => `Sample removed: ${d.filename}`) };
+      const filenames = await removeSample(orgId, String(p.id));
+      return { ...STYLE, message: 'Sample removed.', changes: filenames.map(f => `Sample removed: ${f}`) };
     }
     default:
       throw new Error(`"${type}" is not something I can save.`);
