@@ -5,6 +5,7 @@ import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { activeMembers, seatsFor } from '../_shared/billing/seats.ts';
+import { isOwnUrl } from '../_shared/urls.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -103,14 +104,7 @@ serve(async (req) => {
     const seats = seatsFor(members);
     const withTrial = !skipTrial && !orgTrial?.has_used_trial;
 
-    // Stripe redirects only back to our own site (or localhost in development).
     const frontendUrl = Deno.env.get('FRONTEND_URL') || 'https://www.qwohter.com';
-    const ours = (url?: string) => {
-      try {
-        const o = new URL(url ?? '').origin;
-        return o === new URL(frontendUrl).origin || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
-      } catch { return false; }
-    };
 
     // Check if organization already has a Stripe customer
     const { data: existingSubscription } = await supabase
@@ -154,9 +148,9 @@ serve(async (req) => {
       ],
       mode: 'subscription',
       //@ts-ignore
-      success_url: ours(successUrl) ? successUrl : `${frontendUrl}/settings?tab=billing&success=true`,
+      success_url: isOwnUrl(successUrl, frontendUrl) ? successUrl : `${frontendUrl}/settings?tab=billing&success=true`,
       //@ts-ignore
-      cancel_url: ours(cancelUrl) ? cancelUrl : `${frontendUrl}/subscription`,
+      cancel_url: isOwnUrl(cancelUrl, frontendUrl) ? cancelUrl : `${frontendUrl}/subscription`,
       metadata: {
         organization_id: organizationId,
         plan_id: planId,

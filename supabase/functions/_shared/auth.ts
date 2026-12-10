@@ -7,3 +7,8 @@ export async function activeRole(client: any, userId: string, organizationId: st
 }
 
 export const isAdminRole = (role: string | null) => role === 'Owner' || role === 'Admin';
+
+/** Only the platform itself (cron, other edge functions) holds the service role key. */
+export function isServiceCaller(authorization: string | null, serviceKey: string | undefined): boolean {
+  return !!serviceKey && authorization === `Bearer ${serviceKey}`;
+}

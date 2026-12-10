@@ -6,8 +6,8 @@
  * knowing a truck is out for delivery and a warehouse finding out it came.
  *
  * Public by necessity -- the provider will not authenticate as a Supabase user
- * -- so it is guarded by a shared secret carried in the path (`?token=`) and
- * compared in constant time. The endpoint writes only observed carrier state
+ * -- so it is guarded by a shared secret in the path (`?token=`) and by the
+ * provider's HMAC signature on the body (TRACKING_SIGNING_SECRET). The endpoint writes only observed carrier state
  * against a shipment id the provider echoes back, so the worst a forged call
  * can do is set a wrong status on a shipment whose id the attacker already
  * knew; it can move no money and read nothing.
@@ -17,6 +17,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getTrackingProvider } from '../_shared/tracking/provider.ts';
+import { same, signedByProvider } from '../_shared/tracking/signature.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -28,14 +29,6 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
-
-/** Constant time, so the secret cannot be recovered a character at a time. */
-const secretsMatch = (a: string, b: string): boolean => {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-};
 
 //@ts-ignore
 serve(async (req) => {
@@ -50,13 +43,22 @@ serve(async (req) => {
 
   const url = new URL(req.url);
   const presented = url.searchParams.get('token') ?? req.headers.get('x-tracking-token') ?? '';
-  if (!secretsMatch(presented, expected)) return json({ error: 'Not authorized' }, 401);
+  if (!same(presented, expected)) return json({ error: 'Not authorized' }, 401);
 
   const provider = getTrackingProvider();
   if (!provider) return json({ error: 'No tracking provider configured' }, 503);
 
+  //@ts-ignore
+  const signingSecret = Deno.env.get('TRACKING_SIGNING_SECRET');
+  if (!signingSecret) {
+    console.error('[tracking-webhook] TRACKING_SIGNING_SECRET is not set; refusing all calls');
+    return json({ error: 'Not configured' }, 503);
+  }
+  const rawBody = await req.text();
+  if (!(await signedByProvider(provider.name, rawBody, req.headers, signingSecret))) return json({ error: 'Not authorized' }, 401);
+
   try {
-    const body = await req.json();
+    const body = JSON.parse(rawBody);
     const parsed = provider.parseWebhook(body);
 
     // Providers send account, billing, and test events down the same pipe.

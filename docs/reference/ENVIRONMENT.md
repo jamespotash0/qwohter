@@ -82,11 +82,14 @@ AFTERSHIP_API_KEY=asat_...              # required when provider is aftership
 AFTERSHIP_API_VERSION=2025-07           # URL-segment API version; bump without a deploy
 EASYPOST_API_KEY=EZAK...                # required when provider is easypost
 TRACKING_WEBHOOK_SECRET=...             # shared secret for the tracking-webhook endpoint
+TRACKING_SIGNING_SECRET=...             # the provider's webhook signing secret (AfterShip/EasyPost)
 ```
 
 `TRACKING_WEBHOOK_SECRET` is compared in constant time against a `?token=` query
-parameter (or an `x-tracking-token` header). Without it set, `tracking-webhook`
-refuses every call rather than accepting unauthenticated status writes. Give the
+parameter (or an `x-tracking-token` header). `TRACKING_SIGNING_SECRET` checks the
+provider's HMAC on the body (`aftership-hmac-sha256` or EasyPost's `x-hmac-signature`).
+Without both set, `tracking-webhook` refuses every call rather than accepting
+unauthenticated status writes. Give the
 provider the URL as:
 
 ```

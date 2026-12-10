@@ -4,6 +4,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 // @ts-ignore - Deno import
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { isOwnUrl } from '../_shared/urls.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -51,6 +52,8 @@ serve(async (req) => {
     }
 
     const { organizationId, returnUrl } = await req.json();
+    // @ts-ignore
+    const siteUrl = Deno.env.get('FRONTEND_URL') || 'https://www.qwohter.com';
 
     if (!organizationId || !returnUrl) {
       return new Response(
@@ -102,7 +105,8 @@ serve(async (req) => {
     // Create Stripe Customer Portal session
     const session = await stripe.billingPortal.sessions.create({
       customer: subscription.stripe_customer_id,
-      return_url: returnUrl,
+      // Stripe sends the user back here, so only to our own site.
+      return_url: isOwnUrl(returnUrl, siteUrl) ? returnUrl : `${siteUrl}/settings?tab=billing`,
     });
 
     return new Response(
@@ -116,7 +120,7 @@ serve(async (req) => {
     console.error('Error creating portal session:', error);
     return new Response(
       JSON.stringify({
-        error: error.message || 'Failed to create portal session'
+        error: 'Failed to create portal session'
       }),
       {
         status: 500,

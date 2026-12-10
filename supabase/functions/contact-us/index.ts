@@ -1,5 +1,8 @@
 //@ts-ignore
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+//@ts-ignore
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3"
+import { clientIp, rateLimit } from "../_shared/rate-limit.ts"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -78,6 +81,28 @@ serve(async (req) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         }
       );
+    }
+
+    const tooLong = [requestData.firstName, requestData.lastName, requestData.email, requestData.phone]
+      .some(v => String(v).length > 200) || String(requestData.message).length > 5000;
+    if (tooLong) {
+      return new Response(JSON.stringify({ error: 'Message is too long' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    // Public form: 3 messages per 10 minutes per IP, so it can't be used to flood the inbox.
+    //@ts-ignore
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    let rate = { allowed: true };
+    try {
+      rate = await rateLimit(admin, {
+        p_identifier: clientIp(req), p_identifier_type: 'ip', p_attempt_type: 'contact-us',
+        p_max_attempts: 3, p_window_minutes: 10, p_block_duration_minutes: 60,
+      });
+    } catch (e) {
+      console.error('[contact-us] rate limit check failed (allowing request):', e);
+    }
+    if (!rate.allowed) {
+      return new Response(JSON.stringify({ error: 'Too many messages. Please try again later.' }), { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     // Prepare email content
@@ -159,7 +184,7 @@ serve(async (req) => {
     if (!resendResponse.ok) {
       console.error('Resend API error:', resendData);
       return new Response(
-        JSON.stringify({ error: 'Failed to send email', details: resendData }),
+        JSON.stringify({ error: 'Failed to send email' }),
         {
           status: 500,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }

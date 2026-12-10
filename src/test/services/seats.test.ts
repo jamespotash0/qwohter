@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isServiceCaller, liveStripeKey, seatsFor } from '@shared/billing/seats.ts';
+import { liveStripeKey, seatsFor } from '@shared/billing/seats.ts';
+import { isServiceCaller } from '@shared/auth.ts';
 
 describe('seat billing', () => {
   it('bills at least one seat', () => expect([seatsFor(0), seatsFor(null), seatsFor(4)]).toEqual([1, 1, 4]));

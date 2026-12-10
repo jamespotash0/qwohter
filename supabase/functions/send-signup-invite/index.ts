@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 // @ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
+import { appOrigin } from '../_shared/urls.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,7 +26,7 @@ function escapeHtml(text: string | undefined | null): string {
 interface SignupInviteData {
   email: string;
   inviteToken: string;
-  appUrl?: string; // Optional: passed from frontend for dev environment support
+  appUrl?: string; // Used only when it is a localhost origin (development)
 }
 
 // @ts-ignore
@@ -133,7 +134,7 @@ serve(async (req) => {
     }
 
     // Create signup URL - use frontend-provided URL for dev, otherwise default
-    const appUrl = requestData.appUrl || defaultAppUrl;
+    const appUrl = appOrigin(requestData.appUrl, defaultAppUrl);
     const signupUrl = `${appUrl}/create-account?appinvite=${requestData.inviteToken}`;
 
     // Prepare email content - clean, minimal design
@@ -216,7 +217,7 @@ Sent to ${requestData.email}
         .eq('token', requestData.inviteToken);
 
       return new Response(
-        JSON.stringify({ error: 'Failed to send invitation email', details: resendData }),
+        JSON.stringify({ error: 'Failed to send invitation email' }),
         {
           status: 500,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -252,8 +253,7 @@ Sent to ${requestData.email}
 
     return new Response(
       JSON.stringify({
-        error: 'Internal server error',
-        message: error instanceof Error ? error.message : 'Unknown error'
+        error: 'Internal server error'
       }),
       {
         status: 500,

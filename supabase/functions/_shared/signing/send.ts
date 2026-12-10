@@ -10,6 +10,8 @@ export const CHANGED = 'The document changed. Look it over again before sending.
 export const STALE = 'A newer price was applied. Look the document over again before sending.';
 export const NOT_SENT = "The proposal wasn't sent. Try again.";
 export const SENDS_PER_HOUR = 20;
+/** Per company: new accounts each get their own hourly limit, so the org needs one too. */
+export const ORG_SENDS_PER_DAY = 100;
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DEFAULT_DAYS = 30;

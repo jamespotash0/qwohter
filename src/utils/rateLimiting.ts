@@ -112,57 +112,9 @@ export const logInviteAttempt = async (params: {
   }
 };
 
-/**
- * Get user's IP address
- *
- * Two methods available:
- * 1. Edge function (recommended for production) - More secure, uses server-side headers
- * 2. Public API (current default) - Simple, works everywhere
- *
- * To switch to edge function method:
- * - Deploy supabase/functions/ip-tracking (already deployed)
- * - Change useEdgeFunction to true below
- */
-export const getUserIpAddress = async (): Promise<string> => {
-  const useEdgeFunction = false; // Set to true to use Supabase edge function
+/** The user's public IP, for invite attempt logging. */
+export const getUserIpAddress = (): Promise<string> => getUserIpFromPublicAPI();
 
-  if (useEdgeFunction) {
-    return getUserIpFromEdgeFunction();
-  } else {
-    return getUserIpFromPublicAPI();
-  }
-};
-
-/**
- * Get IP using Supabase Edge Function (recommended for production)
- */
-const getUserIpFromEdgeFunction = async (): Promise<string> => {
-  try {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-    const functionsUrl = supabaseUrl?.includes('.supabase.co')
-      ? supabaseUrl.replace('.supabase.co', '.supabase.co/functions/v1')
-      : `${supabaseUrl}/functions/v1`;
-
-    const response = await fetch(`${functionsUrl}/ip-tracking`, {
-      signal: AbortSignal.timeout(3000), // 3 second timeout
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      console.log('IP detected via edge function:', data.ip);
-      return data.ip || '0.0.0.0';
-    }
-  } catch (error) {
-    console.warn('Failed to get IP from edge function:', error);
-  }
-
-  // Fallback to public API
-  return getUserIpFromPublicAPI();
-};
-
-/**
- * Get IP using public API (current default)
- */
 const getUserIpFromPublicAPI = async (): Promise<string> => {
   try {
     // Try to get IP from a public API

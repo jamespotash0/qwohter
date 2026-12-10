@@ -234,5 +234,8 @@ Every function has `verify_jwt = false`, so each checks its own caller.
 - Scheduled and server-to-server calls must carry the service role key (`isServiceCaller` in `_shared/billing/seats.ts`).
 - Email content, recipients and link hosts come from the database, never from the request. Links are app paths, or localhost in development.
 - Prices, seat counts and trials are decided server-side (`stripe-handler`).
+- Public endpoints (signing pages, contact form) and costly lookups use `rateLimit` (`_shared/rate-limit.ts`), which records each attempt; `check_auth_rate_limit` alone counts nothing.
+- An attachment row can only point at a file in its own organization's folder (trigger `attachment_path_in_org`).
+- `dev-impersonate` answers 404 anywhere but a local Supabase.
 - Google tokens never reach the browser: `google-get-token` returns status only, and the token columns aren't readable from it.
 

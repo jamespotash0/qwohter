@@ -23,7 +23,7 @@ import { sendSigningEmail } from '../_shared/signing/email.ts';
 import { Refused, readLogo, renderPdf } from '../_shared/signing/make-pdf.ts';
 import { computePdfHash } from '../_shared/signing/pdf.ts';
 import { type QuotePositions, findQuoteBlanks, prepareQuotePdf } from '../_shared/signing/quote-pdf.ts';
-import { CHANGED, NOT_SENT, SENDS_PER_HOUR, STALE, type SendRequest, earlierEmail, sendIssues, sendRequest, signingOrigin } from '../_shared/signing/send.ts';
+import { CHANGED, NOT_SENT, ORG_SENDS_PER_DAY, SENDS_PER_HOUR, STALE, type SendRequest, earlierEmail, sendIssues, sendRequest, signingOrigin } from '../_shared/signing/send.ts';
 import { type Link, recordSend } from '../_shared/signing/settle.ts';
 
 const corsHeaders = {
@@ -182,15 +182,19 @@ async function deliver(admin: Client, userId: string, req: SendRequest, c: Check
 }
 
 /** Links made and emails repeated both count, so retrying one link can't flood a customer. */
-async function overLimit(admin: Client, userId: string, orgId: string): Promise<boolean> {
-  const since = new Date(Date.now() - 3_600_000).toISOString();
-  const recent = (table: string) => admin.from(table).select('id', { count: 'exact', head: true }).eq('organization_id', orgId).gte('created_at', since);
+async function overLimit(admin: Client, userId: string, orgId: string): Promise<string | null> {
+  const hour = new Date(Date.now() - 3_600_000).toISOString();
+  const day = new Date(Date.now() - 86_400_000).toISOString();
+  const recent = (table: string, since: string) => admin.from(table).select('id', { count: 'exact', head: true }).eq('organization_id', orgId).gte('created_at', since);
   const counts = await Promise.all([
-    recent('proposal_signing_tokens').eq('sent_by', userId),
-    recent('proposal_signing_activity').eq('event_type', 'Sent').eq('event_data->>sent_by_user_id', userId),
+    recent('proposal_signing_tokens', hour).eq('sent_by', userId),
+    recent('proposal_signing_activity', hour).eq('event_type', 'Sent').eq('event_data->>sent_by_user_id', userId),
+    recent('proposal_signing_activity', day).eq('event_type', 'Sent'),
   ]);
   for (const { error } of counts) if (error) throw new Error(`Could not count recent sends: ${error.message}`);
-  return counts.some(({ count }) => (count ?? 0) >= SENDS_PER_HOUR);
+  if ((counts[2].count ?? 0) >= ORG_SENDS_PER_DAY) return `Your company has sent ${ORG_SENDS_PER_DAY} proposals in the last day. Try again tomorrow.`;
+  return counts.slice(0, 2).some(({ count }) => (count ?? 0) >= SENDS_PER_HOUR)
+    ? `You've sent ${SENDS_PER_HOUR} proposals in the last hour. Try again later.` : null;
 }
 
 serve(async (req: Request) => {
@@ -211,9 +215,8 @@ serve(async (req: Request) => {
     const checked = await check(supabase, request);
     // Service role from here: the caller's own access is established.
     const admin = createClient(env('SUPABASE_URL')!, env('SUPABASE_SERVICE_ROLE_KEY')!);
-    if (await overLimit(admin, user.id, checked.proposal.organization_id)) {
-      return json({ error: `You've sent ${SENDS_PER_HOUR} proposals in the last hour. Try again later.` }, 429);
-    }
+    const limited = await overLimit(admin, user.id, checked.proposal.organization_id);
+    if (limited) return json({ error: limited }, 429);
     const link = await record(supabase, admin, user.id, request, checked, new Set(open.map((l) => l.id)), await makePdf(supabase, request, checked));
     const signingUrl = `${signingOrigin(env('APP_URL'), req.headers.get('origin'))}/sign/${link.access_token}`;
     const email = await deliver(admin, user.id, request, checked, link, signingUrl);

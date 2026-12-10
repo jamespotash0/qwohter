@@ -42,7 +42,7 @@ serve(async (req) => {
     if (authError || !user) {
       console.error('Auth error:', authError);
       return new Response(
-        JSON.stringify({ error: 'Unauthorized - invalid token', details: authError?.message }),
+        JSON.stringify({ error: 'Unauthorized - invalid token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -161,7 +161,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         invoices: null,
-        error: error instanceof Error ? error.message : 'Failed to fetch invoices'
+        error: 'Failed to fetch invoices'
       }),
       {
         status: 500,

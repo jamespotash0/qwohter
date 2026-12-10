@@ -18,6 +18,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getTrackingProvider, configuredProviderName } from '../_shared/tracking/provider.ts';
 import { normalizeCarrier, isManualCarrier } from '../_shared/tracking/carriers.ts';
 import { TrackingError } from '../_shared/tracking/types.ts';
+import { rateLimit } from '../_shared/rate-limit.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -78,6 +79,13 @@ serve(async (req) => {
     if (body.action === 'detect') {
       const number = body.trackingNumber?.trim();
       if (!number) return json({ error: 'trackingNumber is required' }, 400);
+
+      // Each call spends provider quota, so 30 per 10 minutes per user.
+      const rate = await rateLimit(createClient(supabaseUrl, serviceKey), {
+        p_identifier: user.id, p_identifier_type: 'user', p_attempt_type: 'track-detect',
+        p_max_attempts: 30, p_window_minutes: 10, p_block_duration_minutes: 10,
+      }).catch((e) => { console.error('[track-shipment] rate limit check failed (allowing request):', e); return { allowed: true }; });
+      if (!rate.allowed) return json({ error: 'Too many lookups. Try again in a few minutes.' }, 429);
 
       const carriers = await provider.detect(number);
       return json({ carriers });

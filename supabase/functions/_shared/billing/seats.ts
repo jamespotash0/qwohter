@@ -10,10 +10,6 @@ export function liveStripeKey(get: (name: string) => string | undefined): string
 /** Stripe never goes below one seat: the owner is always billed. */
 export const seatsFor = (activeMembers: number | null | undefined) => Math.max(1, activeMembers ?? 0);
 
-/** Only the platform itself (cron, with the service role key) may run a sync for every company. */
-export function isServiceCaller(authorization: string | null, serviceKey: string | undefined): boolean {
-  return !!serviceKey && authorization === `Bearer ${serviceKey}`;
-}
 
 // deno-lint-ignore no-explicit-any
 export async function activeMembers(admin: any, organizationId: string): Promise<number> {

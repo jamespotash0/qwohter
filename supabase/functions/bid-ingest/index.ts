@@ -117,6 +117,9 @@ async function profileId(admin: Client, orgId: string, name: string | null | und
   return data.id;
 }
 
+const inOrgFolder = (path: unknown, orgId: string) =>
+  typeof path === 'string' && path.startsWith(`${orgId}/`) && !path.includes('..');
+
 // The new upload is saved, so a cleanup failure only leaves the old failed row behind; log it, don't fail.
 async function dropFailed(admin: Client, stale: { id: string; attachment_id: string | null }, newAttachmentId: string) {
   // Lines first: source_document_id is SET NULL, not cascade.
@@ -127,8 +130,8 @@ async function dropFailed(admin: Client, stale: { id: string; attachment_id: str
   // A zip's attachment backs its other entries' documents too.
   const { count } = await admin.from('proposal_files').select('id', { count: 'exact', head: true }).eq('attachment_id', stale.attachment_id);
   if (count) return;
-  const { data: oldAtt } = await admin.from('attachments').select('file_path').eq('id', stale.attachment_id).maybeSingle();
-  if (!oldAtt) return;
+  const { data: oldAtt } = await admin.from('attachments').select('file_path, organization_id').eq('id', stale.attachment_id).maybeSingle();
+  if (!oldAtt || !inOrgFolder(oldAtt.file_path, oldAtt.organization_id)) return;
   const { error: fileErr } = await admin.storage.from(BUCKET).remove([oldAtt.file_path]);
   if (fileErr) return console.error('[bid-ingest] old file not removed', fileErr.message);
   const { error: attErr } = await admin.from('attachments').delete().eq('id', stale.attachment_id);
@@ -158,6 +161,8 @@ serve(async (req: Request) => {
     const { data: bid } = await supabase.from('proposals').select('id, organization_id, status')
       .eq('id', body.bidId).eq('flow', 'quote').maybeSingle();
     if (!att || !bid || att.entity_type !== 'proposal' || att.entity_id !== bid.id || att.organization_id !== bid.organization_id) return json({ error: 'Attachment not found.' }, 404);
+    // Read and later deleted with the service role, so the path must be inside this org's folder.
+    if (!inOrgFolder(att.file_path, bid.organization_id)) return json({ error: 'Attachment not found.' }, 404);
 
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);

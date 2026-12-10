@@ -122,7 +122,7 @@ serve(async (req) => {
     console.error('Disconnect error:', error);
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : 'Failed to disconnect',
+        error: 'Failed to disconnect',
       }),
       {
         status: 500,

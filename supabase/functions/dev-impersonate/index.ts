@@ -5,6 +5,8 @@
  * The service role key stays server-side - never exposed to the client.
  *
  * SECURITY:
+ * - Answers 404 anywhere but a local Supabase (its project URL is http and not *.supabase.co),
+ *   so a deploy by mistake can't become a login-as-anyone endpoint
  * - Only works when called from localhost origins
  * - Requires DEV_IMPERSONATE_SECRET environment variable
  * - Logs all impersonation attempts
@@ -32,6 +34,13 @@ serve(async (req: Request) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+
+  // Origin headers can be faked, so the real guard is where this runs.
+  // @ts-ignore
+  const projectUrl: string = Deno.env.get('SUPABASE_URL') ?? '';
+  if (!projectUrl.startsWith('http://') || projectUrl.includes('.supabase.co')) {
+    return new Response('Not found', { status: 404 });
   }
 
   try {
@@ -69,7 +78,7 @@ serve(async (req: Request) => {
       return new Response(
         JSON.stringify({
           error: 'DEV_IMPERSONATE_SECRET not configured',
-          hint: 'Add DEV_IMPERSONATE_SECRET to your .env.local and supabase secrets'
+          hint: 'Add DEV_IMPERSONATE_SECRET to .env.functions (local only, never production secrets)'
         }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );

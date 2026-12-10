@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 // @ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
+import { appOrigin } from '../_shared/urls.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -133,9 +134,7 @@ serve(async (req) => {
     requestData.organizationName = org?.name ?? 'your team';
     requestData.inviterName = inviter?.full_name || inviter?.email || 'A teammate';
 
-    // Local origins are allowed so invites work in development.
-    const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestData.appUrl ?? '');
-    const appUrl = local ? requestData.appUrl! : defaultAppUrl;
+    const appUrl = appOrigin(requestData.appUrl, defaultAppUrl);
     const inviteUrl = `${appUrl}/create-account?invite=${encodeURIComponent(requestData.inviteToken)}`;
 
     // Prepare email content - clean, minimal design

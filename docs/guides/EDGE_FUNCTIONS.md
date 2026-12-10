@@ -134,7 +134,7 @@ between localhost ports when `APP_URL` is localhost.
 |----------|---------|------|
 | `track-shipment` | Register a number with the provider, refresh one now, or detect which carrier a number belongs to | JWT required |
 | `refresh-shipment-tracking` | Poll everything `shipments_due_for_tracking()` returns (cron-triggered hourly via pg_cron) | Service role (cron) |
-| `tracking-webhook` | Provider push of carrier status | Shared secret (`?token=`) |
+| `tracking-webhook` | Provider push of carrier status | Shared secret (`?token=`) and provider HMAC on the body |
 
 The provider adapters live in `supabase/functions/_shared/tracking/` and are
 selected by `TRACKING_PROVIDER`. Nothing outside that folder knows which vendor
@@ -328,6 +328,7 @@ AFTERSHIP_API_KEY=asat_...
 AFTERSHIP_API_VERSION=2025-07
 EASYPOST_API_KEY=EZAK...
 TRACKING_WEBHOOK_SECRET=...
+TRACKING_SIGNING_SECRET=...
 
 # App
 APP_URL=https://www.qwohter.com

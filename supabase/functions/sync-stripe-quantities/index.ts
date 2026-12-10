@@ -4,7 +4,8 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
-import { activeMembers, isServiceCaller, liveStripeKey, seatsFor } from '../_shared/billing/seats.ts';
+import { activeMembers, liveStripeKey, seatsFor } from '../_shared/billing/seats.ts';
+import { isServiceCaller } from '../_shared/auth.ts';
 
 /**
  * Scheduled Edge Function to sync subscription quantities to Stripe

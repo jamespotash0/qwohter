@@ -4,6 +4,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { liveStripeKey } from '../_shared/billing/seats.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -19,8 +20,9 @@ serve(async (req) => {
   }
 
   try {
+    // Never the test key: a missing live key must fail, not process live events in test mode.
     //@ts-ignore
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY') || Deno.env.get('STRIPE_SECRET_KEY_TEST') || '';
+    const stripeKey = liveStripeKey((name) => Deno.env.get(name));
     //@ts-ignore
     const stripe = new Stripe(stripeKey, {
       apiVersion: '2023-10-16',

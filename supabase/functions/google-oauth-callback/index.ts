@@ -33,6 +33,7 @@ interface GoogleTokenResponse {
 }
 
 interface GoogleUserInfo {
+  id?: string; // the account's sub
   email: string;
   name: string;
   picture?: string;
@@ -173,6 +174,7 @@ serve(async (req) => {
       scopes: tokens.scope.split(' '),
       google_email: googleUserInfo?.email || null,
       google_name: googleUserInfo?.name || null,
+      google_sub: googleUserInfo?.id || null, // Google's security events name the account by this
       drive_folder_id: driveFolderId || null, // Store folder ID
       is_valid: true,
       last_used_at: new Date().toISOString(),
@@ -241,7 +243,7 @@ serve(async (req) => {
     console.error('OAuth callback error:', error);
     return new Response(
       JSON.stringify({
-        error: error instanceof Error ? error.message : 'OAuth callback failed',
+        error: 'OAuth callback failed',
       }),
       {
         status: 500,

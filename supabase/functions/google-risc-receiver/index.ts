@@ -123,10 +123,13 @@ serve(async (req) => {
     let payload: RiscEventPayload;
     try {
       const { payload: verifiedPayload } = await jose.jwtVerify(token, JWKS, {
-        issuer: 'https://accounts.google.com',
+        // Security event tokens use the trailing slash; accept both.
+        issuer: ['https://accounts.google.com/', 'https://accounts.google.com'],
         audience: expectedAudience,
       });
       payload = verifiedPayload as unknown as RiscEventPayload;
+      // A Google sign-in token for our app has the same issuer and audience but no events.
+      if (!payload.events || typeof payload.events !== 'object') throw new Error('not a security event token');
     } catch (verifyError) {
       console.error('[google-risc-receiver] JWT verification failed:', verifyError);
       return new Response(JSON.stringify({ error: 'Invalid security event token' }), {
@@ -154,18 +157,20 @@ serve(async (req) => {
     for (const [eventType, eventData] of Object.entries(payload.events)) {
       console.log(`[google-risc-receiver] Processing event: ${eventType}`);
 
-      // Extract subject email (the Google account affected)
-      const subjectEmail = eventData.subject?.email;
-      if (!subjectEmail) {
-        console.warn('[google-risc-receiver] No email in event subject, skipping');
+      // Google names the account by id (iss-sub) and sometimes by email.
+      const subject = eventData.subject;
+      const subjectSub = subject?.sub;
+      const subjectEmail = subject?.email;
+      if (!subjectSub && !subjectEmail) {
+        console.warn('[google-risc-receiver] Event subject names no account, skipping');
         continue;
       }
 
-      // Find affected tokens by Google email
+      // Find affected tokens by Google account id or email
       const { data: affectedTokens, error: queryError } = await supabaseAdmin
         .from('google_oauth_tokens')
         .select('id, organization_id, google_email')
-        .eq('google_email', subjectEmail);
+        .or([subjectSub && `google_sub.eq."${subjectSub}"`, subjectEmail && `google_email.eq."${subjectEmail}"`].filter(Boolean).join(','));
 
       if (queryError) {
         console.error('[google-risc-receiver] Failed to query tokens:', queryError);
@@ -173,11 +178,11 @@ serve(async (req) => {
       }
 
       if (!affectedTokens || affectedTokens.length === 0) {
-        console.log(`[google-risc-receiver] No tokens found for email: ${subjectEmail}`);
+        console.log(`[google-risc-receiver] No tokens found for ${subjectSub ?? subjectEmail}`);
         continue;
       }
 
-      console.log(`[google-risc-receiver] Found ${affectedTokens.length} token(s) for ${subjectEmail}`);
+      console.log(`[google-risc-receiver] Found ${affectedTokens.length} token(s) for ${subjectSub ?? subjectEmail}`);
 
       // Handle each event type
       switch (eventType) {
@@ -192,7 +197,7 @@ serve(async (req) => {
 
         case RISC_EVENTS.ACCOUNT_ENABLED:
           // Account re-enabled - log but don't auto-revalidate (user should reconnect)
-          console.log(`[google-risc-receiver] Account re-enabled for ${subjectEmail} - user should reconnect`);
+          console.log(`[google-risc-receiver] Account re-enabled for ${subjectSub ?? subjectEmail} - user should reconnect`);
           break;
 
         default:

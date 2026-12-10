@@ -127,6 +127,16 @@ Without them the jobs log a warning and do nothing.
 
 22. `20261210300000_hide_google_tokens.sql`. The browser can no longer read `access_token` or `refresh_token`; edge functions still can. Ship with the frontend that names its columns, since the old one reads `select('*')` and would be refused.
 
+### Push 13: caller checks, round two
+
+23. `20261210400000_notification_job_via_vault.sql` (the notification job calls through `invoke_edge_function`, with the service key `check-due-notifications` now requires)
+24. `20261210500000_attachment_path_in_org.sql`
+25. `20261210600000_contact_us_rate_limit.sql`
+26. `20261210700000_one_signature_per_link.sql` (skips the index with a warning if a link was ever signed twice)
+27. `20261210800000_google_account_id.sql`
+
+Deploy the scheduled-job functions in the same sitting as push 13, so the job and the function agree on the key.
+
 ### What push 2 does
 
 It copies `project_attachments` rows into `attachments` and leaves the old table
@@ -204,6 +214,13 @@ supabase functions deploy send-notification-email
 supabase functions deploy send-invite
 supabase functions deploy stripe-handler
 supabase functions deploy stripe-webhook
+# Caller checks, round two (with push 13)
+for f in check-due-notifications process-notification-retry signature-reminders bid-ingest contact-us \
+  get-signing-data track-signing-view submit-signature send-quote track-shipment tracking-webhook \
+  google-risc-receiver create-portal-session create-trial-subscription get-invoices send-signup-invite manage-seats; do
+  supabase functions deploy $f
+done
+supabase functions delete ip_tracking   # unused
 ```
 
 `manage-seats` and `sync-stripe-quantities` need the live `STRIPE_SECRET_KEY`; they no longer fall back to the test key.

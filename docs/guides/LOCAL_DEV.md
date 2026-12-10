@@ -188,7 +188,6 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `get-invoices` | Fetch Stripe invoices | `STRIPE_SECRET_KEY` |
 | `manage-seats` | Seat-based billing | `STRIPE_SECRET_KEY` |
 | `sync-stripe-quantities` | Sync seat counts | `STRIPE_SECRET_KEY` |
-| `ip-tracking` | Rate limiting IP detection | _(none)_ |
 | `dev-impersonate` | Dev-only user impersonation. Local only: never deploy it, it signs in as any user | `DEV_IMPERSONATE_SECRET` |
 | `send-quote` | Send a quote proposal for signature | `PDF_RENDER_URL`, `PDF_RENDER_SECRET`, `APP_URL`, `RESEND_API_KEY` (without it the link is made but not emailed) |
 | `download-quote` | Download a quote proposal's document as a PDF | `PDF_RENDER_URL`, `PDF_RENDER_SECRET` |
@@ -204,7 +203,7 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `get-mapbox-token` | Mapbox proxy | `MAPBOX_PUBLIC_TOKEN` |
 | `track-shipment` | Register / refresh / detect carrier tracking | `AFTERSHIP_API_KEY` (or `EASYPOST_API_KEY`) |
 | `refresh-shipment-tracking` | Hourly tracking poll (pg_cron) | Same, plus service role |
-| `tracking-webhook` | Carrier status push from the provider | `TRACKING_WEBHOOK_SECRET` |
+| `tracking-webhook` | Carrier status push from the provider | `TRACKING_WEBHOOK_SECRET`, `TRACKING_SIGNING_SECRET` |
 
 ---
 

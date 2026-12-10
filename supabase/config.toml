@@ -35,19 +35,9 @@ verify_jwt = false
 verify_jwt = false
 [functions.google-risc-receiver]
 verify_jwt = false
-[functions.ip_tracking]
-verify_jwt = false
 [functions.manage-seats]
 verify_jwt = false
 [functions.process-notification-retry]
-verify_jwt = false
-[functions.qb-desktop-setup]
-verify_jwt = false
-[functions.qb-web-connector]
-verify_jwt = false
-[functions.quickbooks-online-create-invoice]
-verify_jwt = false
-[functions.quickbooks-online-oauth]
 verify_jwt = false
 [functions.send-invite]
 verify_jwt = false

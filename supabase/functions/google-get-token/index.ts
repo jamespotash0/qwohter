@@ -217,7 +217,7 @@ serve(async (req) => {
     return new Response(JSON.stringify({
       valid: false,
       reason: 'internal_error',
-      error: error instanceof Error ? error.message : 'Internal error',
+      error: 'Internal error',
     }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

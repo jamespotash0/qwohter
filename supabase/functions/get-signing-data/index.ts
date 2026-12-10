@@ -8,6 +8,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { rateLimit } from '../_shared/rate-limit.ts';
 import { type SigningBlock, documentNumber, isSigningToken, markExpired, quoteClosed, signingBlock } from '../_shared/signing/status.ts';
 
 const corsHeaders = {
@@ -53,7 +54,7 @@ serve(async (req) => {
                       req.headers.get('x-real-ip') ||
                       'unknown';
     try {
-      const { data: rateCheck } = await supabaseAdmin.rpc('check_auth_rate_limit', {
+      const rateCheck = await rateLimit(supabaseAdmin, {
         p_identifier: ipAddress,
         p_identifier_type: 'ip',
         p_attempt_type: 'signing-get',

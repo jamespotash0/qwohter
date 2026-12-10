@@ -56,7 +56,7 @@ serve(async (req) => {
     }
 
     // Parse request body
-    const { organizationId, userEmail, userName } = await req.json();
+    const { organizationId, userName } = await req.json();
 
     console.log('Creating trial subscription:', { organizationId, userId: user.id });
 
@@ -124,7 +124,7 @@ serve(async (req) => {
 
     if (!customerId) {
       const customer = await stripe.customers.create({
-        email: userEmail || user.email,
+        email: user.email, // never a caller-chosen address: Stripe sends receipts here
         name: userName || org?.name || 'Unknown',
         metadata: {
           organization_id: organizationId,
@@ -260,7 +260,7 @@ serve(async (req) => {
     console.error('Error creating trial subscription:', error);
     return new Response(
       JSON.stringify({
-        error: error.message || 'Failed to create trial subscription'
+        error: 'Failed to create trial subscription'
       }),
       {
         status: 500,

@@ -16,6 +16,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { rateLimit } from '../_shared/rate-limit.ts';
 //@ts-ignore
 import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
 import { MAYBE_SIGNED, settleSignature } from '../_shared/signing/settle.ts';
@@ -464,7 +465,7 @@ serve(async (req) => {
 
     // Rate limiting: 5 requests per minute per IP (stricter for submissions)
     try {
-      const { data: rateCheck } = await supabase.rpc('check_auth_rate_limit', {
+      const rateCheck = await rateLimit(supabase, {
         p_identifier: ipAddress,
         p_identifier_type: 'ip',
         p_attempt_type: 'signing-submit',
@@ -737,6 +738,8 @@ serve(async (req) => {
     const outcome = await settleSignature({
       accept: async () => {
         const { error } = await supabase.from('proposal_signatures').insert(signature);
+        // The one-per-link index refused it: a simultaneous submit already signed.
+        if (error?.code === '23505') return { data: 'already_signed', error: null };
         return { data: error ? null : 'ok', error };
       },
       isSaved: async () => !!(await supabase.from('proposal_signatures').select('id')
@@ -745,6 +748,12 @@ serve(async (req) => {
       dropPdf: async () => {},
     });
 
+    if (outcome === 'already_signed') {
+      return new Response(
+        JSON.stringify({ error: 'This document has already been signed.', code: 'already_signed' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
     if (outcome !== 'ok') {
       return new Response(
         JSON.stringify(outcome === 'failed' ? { error: 'Failed to save signature record. Please try again.', retry: true } : { error: MAYBE_SIGNED }),

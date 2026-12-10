@@ -53,7 +53,8 @@ export async function sendSigningEmail(params: {
   const displayName = clientName || 'there';
 
   // Email appears from the organization, reply goes to Qwohter
-  const fromAddress = `${organizationName} via Qwohter <noreply@qwohter.com>`;
+  // Quoted, and stripped of what could end the name or add an address.
+  const fromAddress = `"${fromName(organizationName)} via Qwohter" <noreply@qwohter.com>`;
 
   // Use custom subject or default (escape HTML in custom subject)
   const subject = subjectLine(params.subject ?? '') || (customSubject
@@ -121,3 +122,5 @@ export async function sendSigningEmail(params: {
 
   console.log('[sendSigningEmail] Email sent successfully');
 }
+
+export const fromName = (name: string) => (name || 'Qwohter').replace(/["\\<>\r\n,;]/g, '').trim().slice(0, 80) || 'Qwohter';
