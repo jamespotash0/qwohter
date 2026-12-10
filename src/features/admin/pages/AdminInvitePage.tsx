@@ -17,6 +17,8 @@ import { toast } from '@/components/ui/sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { generateSecureToken } from '@/utils/inviteTokens';
 import { InlineError } from '@/components/common/InlineError';
+import { useQueryClient } from '@tanstack/react-query';
+import { PendingInvites, PENDING_INVITES_KEY } from '../components/PendingInvites';
 
 interface GeneratedInvite {
   token: string;
@@ -34,6 +36,7 @@ export function AdminInvitePage() {
   const [copied, setCopied] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
   const handleGenerateInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +107,8 @@ export function AdminInvitePage() {
         console.error('Error sending invite email:', emailError);
         emailFailed = true;
       }
+
+      queryClient.invalidateQueries({ queryKey: PENDING_INVITES_KEY });
 
       setGeneratedInvite({
         token,
@@ -274,6 +279,8 @@ export function AdminInvitePage() {
           </div>
         )}
       </div>
+
+      <PendingInvites />
 
       {/* Info box */}
       <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">

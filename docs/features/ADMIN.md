@@ -44,6 +44,8 @@ interface SignupInvite {
 3. User clicks link → Pre-fills email, validates token
 4. User completes signup → Token marked as used
 
+**Not used yet:** below the form, a table lists every invite not used or revoked: email, sent date, expiry (expired ones in red), whether the email went out, copy link, and **Revoke** (sets `revoked_at`). `src/features/admin/components/PendingInvites.tsx`.
+
 ## Admin Dashboard
 
 **Location:** `src/features/admin/pages/AdminDashboard.tsx`
