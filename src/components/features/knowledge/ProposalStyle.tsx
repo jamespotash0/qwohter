@@ -167,14 +167,11 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   }
 
   const header = (
-    <div className="mb-4 flex items-start gap-2">
+    <div className="mb-4 flex items-center gap-2">
       <Button asChild variant="ghost" size="icon" className="-ml-2 h-10 w-10 shrink-0">
         <Link to="/knowledge" aria-label="Back to Knowledge" title="Back to Knowledge"><ArrowLeft className="h-5 w-5" /></Link>
       </Button>
-      <div>
-        <h1 className="text-2xl font-semibold leading-10 text-[var(--content-header-text)]">Proposal Style</h1>
-        <p className="text-sm text-[var(--content-muted-text)]">How your proposals are written: their layout, wording, locked text and terms.</p>
-      </div>
+      <h1 className="text-2xl font-semibold leading-10 text-[var(--content-header-text)]">Proposal Style</h1>
     </div>
   );
 
