@@ -108,6 +108,17 @@ Both were run on production by hand, so they are frozen too.
 
 19. `20261208400000_won_jobs_and_change_orders.sql` (winning a quote proposal makes its project and sets its value to the won variation; `start_change_order`, `finish_change_order`; a won proposal can no longer leave Won). Before the new `bid-chat` and the new frontend.
 
+### Push 10: billing and reminder jobs
+
+20. `20261208500000_billing_and_reminder_jobs.sql` (`invoke_edge_function`, an hourly `sync-stripe-quantities` job at :15, and the signature reminder job pointed at this project instead of the old one). It reads two vault secrets, so add them first in the SQL editor:
+
+```sql
+select vault.create_secret('https://iukfjhzmjgvtxefhhshd.supabase.co/functions/v1', 'edge_functions_base_url');
+select vault.create_secret('<service role key>', 'service_role_key');
+```
+
+Without them the jobs log a warning and do nothing.
+
 ### What push 2 does
 
 It copies `project_attachments` rows into `attachments` and leaves the old table
@@ -176,7 +187,11 @@ supabase functions deploy submit-signature
 supabase functions deploy get-signing-data
 supabase functions deploy track-signing-view
 supabase functions deploy signature-reminders
+supabase functions deploy manage-seats
+supabase functions deploy sync-stripe-quantities   # with push 10
 ```
+
+`manage-seats` and `sync-stripe-quantities` need the live `STRIPE_SECRET_KEY`; they no longer fall back to the test key.
 
 The new `proposal-setup` stops asking for a signature line in the closing text, because `send-quote` adds one to every document.
 

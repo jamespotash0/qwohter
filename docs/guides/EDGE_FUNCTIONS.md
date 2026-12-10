@@ -34,7 +34,8 @@ supabase/functions/
 | `stripe-webhook` | Handle Stripe events | Signature verification |
 | `stripe-handler` | Create checkout sessions | JWT required |
 | `create-portal-session` | Generate portal URL | JWT required |
-| `manage-seats` | Update seat count | JWT required |
+| `manage-seats` | Set Stripe seats to the active member count | JWT, org member |
+| `sync-stripe-quantities` | Retry seat counts marked pending (cron-triggered hourly via pg_cron) | Service role (cron) |
 
 ### Notifications
 

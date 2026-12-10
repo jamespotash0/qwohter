@@ -1185,7 +1185,7 @@ describe('syncSeatCount', () => {
       vi.unstubAllGlobals();
     });
 
-    it('should call manage-seats with "update" action and quantity', async () => {
+    it('should call manage-seats with the "update" action', async () => {
       const sub = createActiveSubscription();
       const getSubChain = buildQueryChain({ data: sub, error: null });
       mockFrom.mockReturnValue(getSubChain);
@@ -1204,10 +1204,8 @@ describe('syncSeatCount', () => {
       const result = await syncSeatCount('org_123', 'update', 5);
 
       expect(mockFetch).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({
-          body: expect.stringContaining('"quantity":5'),
-        })
+        expect.stringContaining('/functions/v1/manage-seats'),
+        expect.objectContaining({ body: expect.stringContaining('"action":"update"') })
       );
       expect(result.newQuantity).toBe(5);
 
