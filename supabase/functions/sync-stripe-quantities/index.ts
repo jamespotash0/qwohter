@@ -5,7 +5,7 @@ import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { activeMembers, liveStripeKey, seatsFor } from '../_shared/billing/seats.ts';
-import { isServiceCaller } from '../_shared/auth.ts';
+import { isPlatformCaller } from '../_shared/platform.ts';
 
 /**
  * Scheduled Edge Function to sync subscription quantities to Stripe
@@ -23,7 +23,7 @@ serve(async (req) => {
   try {
     //@ts-ignore
     //@ts-ignore
-    if (!isServiceCaller(req.headers.get('Authorization'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))) {
+    if (!(await isPlatformCaller(req))) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
     }
     //@ts-ignore

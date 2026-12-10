@@ -14,6 +14,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isPlatformCaller } from '../_shared/platform.ts';
 import { getTrackingProvider } from '../_shared/tracking/provider.ts';
 import { normalizeCarrier } from '../_shared/tracking/carriers.ts';
 
@@ -55,8 +56,7 @@ serve(async (req) => {
 
   // Cron-only. The scheduler presents the service role key; nothing else may
   // spend the tracking quota.
-  const authHeader = req.headers.get('Authorization') ?? '';
-  if (!serviceKey || authHeader !== `Bearer ${serviceKey}`) {
+  if (!serviceKey || !(await isPlatformCaller(req))) {
     return json({ error: 'Not authorized' }, 401);
   }
 
