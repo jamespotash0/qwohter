@@ -52,7 +52,7 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
                 '--animation-delay': '600ms'
               } as React.CSSProperties}
             >
-              From manufacturer's quote to signed proposal in minutes, and every job after it in one place.
+              The all-in-one tool to get you from finished quote to finished job.
             </p>
           </div>
 
