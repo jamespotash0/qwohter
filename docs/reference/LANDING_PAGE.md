@@ -49,7 +49,7 @@ Card padding:     p-6 md:p-8
 | Section | Component | Says |
 |---------|-----------|------|
 | Hero | `HeroSection` | "Quote faster. Manage every job. Run your business smarter." (James's wording), over the real dashboard |
-| Features | `FeatureSection` | Tabs above the matching full-app screen: Quoting, Project Management, Analytics; billing is only mentioned |
+| Features | `FeatureSection` | Text tabs with a coral underline above the matching full-app screen, which crossfades: Quoting, Project Management, Analytics; billing is only mentioned. The screens share their edges with the hero image |
 | Impact | `ImpactSection` | Published industry figures (each with its source) beside Qwohter's own results |
 | Use cases | `IndustrySection` | Industries |
 | Pricing | `PricingPlanSection` | One price |
