@@ -88,7 +88,7 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
     }
   }
 
-  if (state === 'cancelled') return <p className="text-sm text-[var(--content-muted-text)]">Skipped: {action.summary}</p>;
+  if (state === 'cancelled') return <p className="text-xs text-[var(--content-muted-text)] opacity-70">Skipped: {action.summary}</p>;
 
   const sample = samples.find(s => s.id === action.params.id);
   return (

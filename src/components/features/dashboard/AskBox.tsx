@@ -79,7 +79,7 @@ export function AskBox({
         if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files));
       }}
       className={cn(
-        'rounded-3xl border bg-white px-4 pb-3 pt-4 shadow-[0_2px_12px_rgba(42,40,40,0.06)] transition-[border-color,background-color,box-shadow] duration-300 ease-out focus-within:shadow-[0_10px_32px_rgba(238,108,77,0.14)] dark:bg-gray-900',
+        'rounded-xl border bg-white px-4 pb-3 pt-4 shadow-[0_2px_12px_rgba(42,40,40,0.06)] transition-[border-color,background-color,box-shadow] duration-300 ease-out focus-within:shadow-[0_10px_32px_rgba(238,108,77,0.14)] dark:bg-gray-900',
         over
           ? 'border-[var(--brand-coral)] bg-[var(--accent-cream)]'
           : 'border-[var(--line)] focus-within:border-transparent focus-within:ring-2 focus-within:ring-[color:color-mix(in_srgb,var(--brand-coral)_40%,transparent)]'
@@ -107,7 +107,7 @@ export function AskBox({
           e.preventDefault();
           onFiles(Array.from(e.clipboardData.files));
         }}
-        className="block w-full resize-none bg-transparent px-1 text-base leading-6 text-[var(--content-header-text)] outline-none placeholder:text-[var(--content-muted-text)]"
+        className="block w-full resize-none bg-transparent px-1 text-sm leading-6 text-[var(--content-header-text)] outline-none placeholder:text-[var(--content-muted-text)]"
       />
       <div className="mt-3 flex items-center justify-between">
         <Tooltip>

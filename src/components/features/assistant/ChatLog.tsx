@@ -1,6 +1,6 @@
 /** An assistant conversation read top-down in its own scrolling window; shared by the dashboard and settings chats. */
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { FilePdf, X } from '@phosphor-icons/react';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
 import { AskThinking } from '@/components/features/dashboard/AskThinking';
@@ -32,6 +32,7 @@ interface Props<A> {
 export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinkingDetail, thinkingSteps, width = 'max-w-3xl', onRetry, renderExtras }: Props<A>) {
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  const fromBottom = useRef(0);
   const lastQuestion = [...turns].reverse().find(t => t.role === 'user')?.content ?? '';
 
   const lastId = turns.at(-1)?.id;
@@ -51,8 +52,18 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
   }, [lastId]);
   const onScroll = () => {
     const el = scroller.current;
-    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (!el) return;
+    fromBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight;
+    pinned.current = fromBottom.current < 80;
   };
+  // When the input box grows, the window shrinks from below: keep the same lines above it, like a messaging app.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(() => { el.scrollTop = el.scrollHeight - el.clientHeight - (pinned.current ? 0 : fromBottom.current); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
@@ -65,7 +76,7 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
                 <div className="flex max-w-[80%] flex-wrap justify-end gap-2">{t.files.map(f => <FileChip key={f} name={f} />)}</div>
               )}
               {(t.shown ?? t.content) && (
-                <p className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-[var(--accent-cream)] px-5 py-2.5 text-base leading-7 text-[var(--content-header-text)]">
+                <p className="max-w-[80%] whitespace-pre-wrap rounded-xl bg-[var(--accent-cream)] px-4 py-2 text-sm leading-6 text-[var(--content-header-text)]">
                   {t.shown ?? t.content}
                 </p>
               )}

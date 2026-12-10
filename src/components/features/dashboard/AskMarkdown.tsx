@@ -42,7 +42,7 @@ export function AskMarkdown({ text }: { text: string }) {
   }
 
   return (
-    <div className="space-y-4 text-base leading-7 text-[var(--content-header-text)]">
+    <div className="space-y-4 text-sm leading-6 text-[var(--content-header-text)]">
       {blocks.filter(b => b.lines.length).map((b, i) => {
         if (b.kind === 'p') return <p key={i}>{withBreaks(b.lines)}</p>;
         const marker = b.kind === 'ul' ? BULLET : NUMBER;

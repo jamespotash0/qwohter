@@ -1,6 +1,6 @@
 /** The proposal chat: price and wording in one thread. It asks for the quote first, and prices change only on Apply. */
 
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { LockSimple, WarningCircle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
@@ -83,6 +83,16 @@ export function ChatPanel({
   const hasFiles = documents.some(d => d.variation_id === variationId);
   const hasLines = lines.some(l => l.variation_id === variationId && !l.removed_at);
 
+  // When the input box grows, the window shrinks from below: keep the same lines above it.
+  const fromBottom = useRef(0);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(() => { el.scrollTop = el.scrollHeight - el.clientHeight - fromBottom.current; });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -146,7 +156,7 @@ export function ChatPanel({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <FilesPanel documents={documents} fileNames={fileNames} filePaths={filePaths} quoteLabel={quoteLabel} startOpen={!versions.length} onAdd={locked ? undefined : () => picker.current?.click()} />
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 md:px-6">
+      <div ref={scroller} onScroll={e => { const el = e.currentTarget; fromBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight; }} className="min-h-0 flex-1 overflow-y-auto px-4 md:px-6">
         <div className="mx-auto flex w-full max-w-2xl flex-col space-y-6 py-6">
           <Assistant>
             <AskMarkdown
@@ -267,7 +277,7 @@ function Mine({ about, children }: { about: string | null; children: string }) {
   return (
     <div className="flex flex-col items-end gap-1">
       {about && <span className="text-xs tabular-nums text-[var(--content-muted-text)]">{about}</span>}
-      <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl bg-[var(--accent-cream)] px-4 py-2 text-base leading-7 text-[var(--content-header-text)]">{children}</p>
+      <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-xl bg-[var(--accent-cream)] px-4 py-2 text-sm leading-6 text-[var(--content-header-text)]">{children}</p>
     </div>
   );
 }

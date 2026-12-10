@@ -216,7 +216,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
         onRetry={retry}
         renderExtras={t => (<>
           {t.past?.map((a, n) => (
-            <p key={n} className="text-sm text-[var(--content-muted-text)]">{OUTCOME[a.state] ?? 'Not saved'}: {a.summary}</p>
+            <p key={n} className="text-xs text-[var(--content-muted-text)] opacity-70">{OUTCOME[a.state] ?? 'Not saved'}: {a.summary}</p>
           ))}
           {t.actions.map((a, n) => (
             <SetupActionCard key={`${a.id}-${n}`} action={a} orgId={organizationId} samples={samples} onSettled={settled} />
