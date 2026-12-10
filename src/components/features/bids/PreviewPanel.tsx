@@ -34,8 +34,11 @@ interface Props {
   onAsk: () => void;
 }
 
+// Fills the pane in white: the cream behind it is for the document page only.
 const Message = ({ children }: { children: ReactNode }) => (
-  <div className="mx-auto max-w-md space-y-4 px-4 py-16 text-center text-sm text-[var(--content-muted-text)]">{children}</div>
+  <div className="flex-1 bg-[var(--content-bg)]">
+    <div className="mx-auto max-w-md space-y-4 px-4 py-16 text-center text-sm text-[var(--content-muted-text)]">{children}</div>
+  </div>
 );
 
 export function PreviewPanel({ status, bid, doc, variationId, versionId, versions, hasLines, priced, active, part, blocks, onPart, onBlocks, onAsk }: Props) {

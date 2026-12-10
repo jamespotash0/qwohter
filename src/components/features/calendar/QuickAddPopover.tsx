@@ -123,7 +123,6 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
             className={cn(
               'h-10 text-sm font-medium rounded-[var(--radius-menu)]',
               'border-[var(--line)]',
-              'bg-[var(--accent-cream)]',
               'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
@@ -138,7 +137,6 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
             className={cn(
               'h-10 text-sm rounded-[var(--radius-menu)]',
               'border-[var(--line)]',
-              'bg-[var(--accent-cream)]',
               'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
@@ -158,7 +156,7 @@ export const QuickAddPopover: React.FC<QuickAddPopoverProps> = ({
                     'flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-all border',
                     isSelected
                       ? 'bg-[var(--content-bg)] shadow-sm text-[var(--content-header-text)] dark:text-white'
-                      : 'bg-[var(--accent-cream)] border-transparent text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)]',
+                      : 'bg-transparent border-[var(--line)] text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)]',
                   )}
                   style={{ borderColor: isSelected ? `${typeColor}40` : undefined }}
                 >

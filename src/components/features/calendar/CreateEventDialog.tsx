@@ -197,7 +197,6 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
             className={cn(
               'h-12 text-[15px] font-medium rounded-[var(--radius-menu)] transition-all',
               'border-[var(--line)]',
-              'bg-[var(--accent-cream)]',
               'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
@@ -213,7 +212,6 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
             className={cn(
               'text-sm rounded-[var(--radius-menu)] resize-none transition-all',
               'border-[var(--line)]',
-              'bg-[var(--accent-cream)]',
               'placeholder:text-[var(--content-muted-text)]',
               'focus:border-[#EE6C4D] focus:ring-2 focus:ring-[#EE6C4D]/20',
             )}
@@ -237,7 +235,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       'flex items-center gap-1.5 px-3 py-[7px] rounded-full text-xs font-medium transition-all duration-150 border outline-none',
                       isSelected
                         ? 'bg-[var(--content-bg)] shadow-sm text-[var(--content-header-text)] dark:text-white'
-                        : 'bg-[var(--accent-cream)] border-transparent text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)]',
+                        : 'bg-transparent border-[var(--line)] text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)]',
                     )}
                     style={{
                       borderColor: isSelected ? `${typeColor}40` : undefined,
@@ -301,7 +299,7 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
               </div>
             </div>
 
-            <div className="bg-[var(--accent-cream)] rounded-[var(--radius-menu)] p-4 border border-[var(--line)] space-y-3">
+            <div className="rounded-[var(--radius-menu)] p-4 border border-[var(--line)] space-y-3">
               {/* Start row */}
               <div>
                 {hasEndDate && (

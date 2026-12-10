@@ -259,7 +259,7 @@ export function ProposalEditor({ data, allVariations, onBack }: Props) {
                 </span>
               </p>
             )}
-            <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+            <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
               <PreviewPanel
                 status={mode} bid={data.bid} doc={doc} variationId={current?.id} versionId={data.bid.current_version_id} versions={data.versions}
                 hasLines={data.lines.some(l => l.variation_id === current?.id && !l.removed_at)} priced={priceable} active={send.opened === null}

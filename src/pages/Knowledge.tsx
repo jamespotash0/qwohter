@@ -111,7 +111,7 @@ const squares = 'grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-4 sm:g
 function Square({ to, inside, icon, title, note }: { to: string; inside: ReactNode; icon: ReactNode; title: string; note?: string }) {
   return (
     <Link to={to} title={title} className="group flex aspect-square flex-col overflow-hidden rounded-lg border border-[var(--line)] text-sm transition-shadow hover:shadow-[var(--menu-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <span aria-hidden className="block min-h-0 flex-1 overflow-hidden border-b border-[var(--line)] bg-[var(--sidebar-nav-bg-hover)]">{inside}</span>
+      <span aria-hidden className="block min-h-0 flex-1 overflow-hidden border-b border-[var(--line)] bg-[var(--content-bg)]">{inside}</span>
       <span className="block p-3">
         <span className="flex items-center gap-2 font-medium text-[var(--content-header-text)]">{icon}<span className="truncate">{title}</span></span>
         {note && <span className={cn(muted, 'block truncate pl-6')}>{note}</span>}
