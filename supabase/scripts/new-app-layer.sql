@@ -681,8 +681,8 @@ BEGIN
   SELECT cleanup_invite_tokens() INTO v_invite_tokens_deleted;
   SELECT cleanup_invite_token_attempts() INTO v_invite_attempts_deleted;
   SELECT cleanup_organization_creation_log() INTO v_creation_log_deleted;
-  SELECT cleanup_expired_onboarding() INTO v_onboarding_deleted;
-  SELECT cleanup_unverified_profiles() INTO v_profiles_deleted;
+  PERFORM cleanup_expired_onboarding();
+  PERFORM cleanup_unverified_profiles();
   SELECT cleanup_auth_rate_limits() INTO v_auth_rate_limits_deleted;
 
   v_result := jsonb_build_object(
@@ -4284,7 +4284,6 @@ REVOKE ALL ON FUNCTION "public"."check_proposal_is_main_version_and_won"("propos
 GRANT ALL ON FUNCTION "public"."check_proposal_is_main_version_and_won"("proposal_id_param" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."check_proposal_is_main_version_and_won"("proposal_id_param" "uuid") TO "service_role";
 REVOKE ALL ON FUNCTION "public"."cleanup_all_expired_data"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."cleanup_all_expired_data"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."cleanup_all_expired_data"() TO "service_role";
 REVOKE ALL ON FUNCTION "public"."cleanup_all_rate_limiting_logs"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."cleanup_all_rate_limiting_logs"() TO "service_role";
