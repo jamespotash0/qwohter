@@ -546,7 +546,11 @@ export const authFlowHelpers = {
         throw rpcError;
       }
 
-      const organizationId = orgData[0].org_id;
+      const createdOrganization = orgData?.[0];
+      if (!createdOrganization?.org_id) {
+        throw new Error('Organization creation RPC returned no organization ID');
+      }
+      const organizationId = createdOrganization.org_id;
       console.log('🏢 [DEBUG] Organization created successfully:', {
         organizationId,
         userId,
