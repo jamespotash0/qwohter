@@ -34,7 +34,7 @@
 -- To restrict deletes to Owner/Admin, swap is_org_folder_member for
 -- is_org_folder_admin in the DELETE policies below.
 --
--- Edge functions (export-proposal-pdf, send-for-signature, submit-signature,
+-- Edge functions (send-quote, download-quote, submit-signature,
 -- get-signing-data) reach storage with the service_role key, which bypasses RLS,
 -- so they need no policy of their own. External signers receive time-limited
 -- signed URLs, which also bypass RLS by design.

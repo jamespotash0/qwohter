@@ -13,10 +13,10 @@ it('sends HTML with a Google Doc type, so Drive converts it, into the given fold
 
   expect(file).toEqual({ fileId: 'f1', webViewLink: 'https://docs.google.com/x' });
   const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-  const boundary = (init.headers as Record<string, string>)['Content-Type'].split('boundary=')[1];
+  const boundary = (init.headers as Record<string, string>)['Content-Type']?.split('boundary=')[1];
   const body = (init.body as unknown as { parts: string[] }).parts.join('');
-  const [, meta, content] = body.split(`--${boundary}`);
-  expect(JSON.parse(meta.split('\r\n\r\n')[1])).toEqual({ name: "P1 O'Brien", mimeType: 'application/vnd.google-apps.document', parents: ['fold'] });
+  const [, meta = '', content] = body.split(`--${boundary}`);
+  expect(JSON.parse(meta.split('\r\n\r\n')[1] ?? '')).toEqual({ name: "P1 O'Brien", mimeType: 'application/vnd.google-apps.document', parents: ['fold'] });
   expect(content).toContain('Content-Type: text/html');
   expect(content).toContain('<p>Hi</p>');
   expect(body.endsWith(`--${boundary}--`)).toBe(true);

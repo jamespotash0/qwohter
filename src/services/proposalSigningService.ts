@@ -74,41 +74,6 @@ export interface SigningActivity {
   created_at: string;
 }
 
-export interface SendForSignatureParams {
-  proposalId: string;
-  organizationId: string;
-  clientEmail: string;
-  clientName?: string;
-  clientCompany?: string;
-  expiresInDays?: number;
-  /** Custom email subject (optional) */
-  emailSubject?: string;
-  /** Custom email body (optional) */
-  emailBody?: string;
-  /** App URL for signing link (auto-detected from window.location.origin) */
-  appUrl?: string;
-  /** Reminder configuration for unsigned proposals */
-  reminderConfig?: {
-    enabled: boolean;
-    intervalDays: number;
-    maxReminders: number;
-  };
-  /** Fallback signature placement when auto-detection fails: 'overlay' (bottom of last page) or 'page' (separate page) */
-  signatureFallbackMode?: 'overlay' | 'page';
-}
-
-export interface SendForSignatureResult {
-  success: boolean;
-  signingTokenId?: string;
-  signingUrl?: string;
-  expiresAt?: string | null;
-  error?: string;
-  /** Whether the email was actually sent */
-  emailSent?: boolean;
-  /** Error message if email failed */
-  emailError?: string | null;
-}
-
 export interface SigningPageData {
   proposal: {
     id: string;
@@ -151,55 +116,7 @@ export interface SubmitSignatureResult {
 }
 
 // ============================================================================
-// Send for Signature (Authenticated)
-// ============================================================================
-
-/**
- * Send a proposal for signature
- * Creates a signing token, exports PDF, and sends email to client
- */
-export async function sendForSignature(
-  params: SendForSignatureParams
-): Promise<SendForSignatureResult> {
-  try {
-    // Auto-detect app URL from current origin (works for localhost and production)
-    const bodyWithAppUrl = {
-      ...params,
-      appUrl: params.appUrl || window.location.origin,
-    };
-
-    const { data, error } = await supabase.functions.invoke('send-for-signature', {
-      body: bodyWithAppUrl,
-    });
-
-    if (error) {
-      console.error('[sendForSignature] Error:', error);
-      return { success: false, error: error.message };
-    }
-
-    if (data.error) {
-      return { success: false, error: data.error };
-    }
-
-    return {
-      success: true,
-      signingTokenId: data.signingTokenId,
-      signingUrl: data.signingUrl,
-      expiresAt: data.expiresAt,
-      emailSent: data.emailSent,
-      emailError: data.emailError,
-    };
-  } catch (error) {
-    console.error('[sendForSignature] Unexpected error:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to send for signature',
-    };
-  }
-}
-
-// ============================================================================
-// Get Signing Data (Public - via token)
+// Signing page (public, via token)
 // ============================================================================
 
 /** The server's own words; without an answer from it the library's message means nothing to a customer. */
@@ -367,28 +284,6 @@ export async function updateSigningReminders(
   }
 
   return { success: true };
-}
-
-/**
- * Resend signing email
- */
-export async function resendSigningEmail(tokenId: string): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { data, error } = await supabase.functions.invoke('send-signing-reminder', {
-      body: { tokenId },
-    });
-
-    if (error || data?.error) {
-      return { success: false, error: error?.message || data?.error };
-    }
-
-    return { success: true };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to resend email',
-    };
-  }
 }
 
 // ============================================================================

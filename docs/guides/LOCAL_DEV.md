@@ -190,7 +190,6 @@ All edge functions live in `supabase/functions/<name>/index.ts`. The local gatew
 | `sync-stripe-quantities` | Sync seat counts | `STRIPE_SECRET_KEY` |
 | `ip-tracking` | Rate limiting IP detection | _(none)_ |
 | `dev-impersonate` | Dev-only user impersonation. Local only: never deploy it, it signs in as any user | `DEV_IMPERSONATE_SECRET` |
-| `export-proposal-pdf` | PDF generation | _(none)_ |
 | `send-quote` | Send a quote proposal for signature | `PDF_RENDER_URL`, `PDF_RENDER_SECRET`, `APP_URL`, `RESEND_API_KEY` (without it the link is made but not emailed) |
 | `download-quote` | Download a quote proposal's document as a PDF | `PDF_RENDER_URL`, `PDF_RENDER_SECRET` |
 | `export-google-doc` | Copy a quote proposal's document into Google Drive as a Google Doc | Google OAuth secrets |

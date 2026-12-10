@@ -254,7 +254,7 @@ Quote proposals (`flow = 'quote'`) and legacy ones share the signing page, the l
 
 | | Legacy (Google Docs) | Quote |
 |---|---|---|
-| Sent by | `send-for-signature` | `send-quote` (see [EDGE_FUNCTIONS.md](../guides/EDGE_FUNCTIONS.md#send-quote)) |
+| Sent by | `send-for-signature` (removed 2026-12-10: no new links; ones already sent still sign) | `send-quote` (see [EDGE_FUNCTIONS.md](../guides/EDGE_FUNCTIONS.md#send-quote)) |
 | Document | Google Doc export | The saved document (`proposal_renders`), printed by `/api/render-pdf` |
 | Link is for | The proposal | One version, variation, document and total, which can't change |
 | Sending again | Adds a link; older ones keep working | Same document, same details: the same link. Otherwise replaces that customer's link, and every link to an older version |
@@ -275,7 +275,7 @@ a creator who is someone else gets their own email if their preferences allow it
 like "P1003 signed.pdf". The download button in them works for 7 days. Over 10 MB the email has the button only and says so
 (`_shared/signing/signed-email.ts`). A failed email never undoes a signature.
 
-The steps below are the legacy flow.
+The steps below are the legacy flow. Its sender, `send-for-signature` (Google Doc export), was removed on 2026-12-10, so step 1 no longer happens; links already sent still go through steps 2 to 5.
 
 **Location:** `src/services/proposalSigningService.ts`
 
@@ -309,7 +309,7 @@ The steps below are the legacy flow.
 
 ### Auto-Detect Signature Placement
 
-When sending for signature, the system scans the exported PDF for signature markers:
+When a legacy link was sent, the system scanned the exported PDF for signature markers:
 
 1. Uses `pdfjs-dist` to parse the PDF and locate `"Signature: ____"` text (placed via the `{{SIGNATURE_BLOCK}}` template variable)
 2. Records the page number and coordinates of each detected marker
@@ -322,7 +322,7 @@ When sending for signature, the system scans the exported PDF for signature mark
 
 Prevents modification of the unsigned PDF between send and sign:
 
-1. A **SHA-256 hash** is computed from the unsigned PDF bytes during `send-for-signature`
+1. A **SHA-256 hash** is computed from the unsigned PDF bytes when the legacy link was sent
 2. Hash stored in `proposal_signing_tokens.unsigned_pdf_hash`
 3. Before embedding the signature in `submit-signature`, the stored hash is compared against a fresh hash of the current PDF in storage
 4. If the hashes do not match, signing is **rejected** and a `'TamperDetected'` event is logged in `proposal_signing_activity`
@@ -331,7 +331,7 @@ Prevents modification of the unsigned PDF between send and sign:
 
 Automated email reminders for unsigned proposals:
 
-**Configuration UI:** `SendForSignatureDialog` includes a reminder config section:
+**Configuration UI:** `ManageRemindersDialog` (Proposals › row menu › reminders) for links already sent; quote links take theirs from `send-quote`:
 - Checkbox to enable/disable reminders (default: enabled)
 - Interval selector (default: every 3 days)
 - Maximum reminders cap (default: 3)

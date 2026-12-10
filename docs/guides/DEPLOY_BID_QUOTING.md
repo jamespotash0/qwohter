@@ -186,7 +186,6 @@ supabase functions deploy proposal-setup      # together with send-quote, not be
 supabase functions deploy knowledge-read
 supabase functions deploy knowledge-write
 supabase functions deploy ask                 # searches Knowledge, so after push 5
-supabase functions deploy send-for-signature
 supabase functions deploy submit-signature
 supabase functions deploy get-signing-data
 supabase functions deploy track-signing-view

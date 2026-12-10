@@ -72,8 +72,7 @@ try {
     assert.deepEqual([await rows('proposal_signing_tokens', q.id), await files(q.id)], [[], []]);
     assert.equal((await row('proposals', q.id)).status, 'Draft');
   });
-  await check('the legacy sender refuses a quote, and the quote sender refuses a legacy proposal', async () => {
-    refused(await call('send-for-signature', { proposalId: q.id, organizationId: org.id, clientEmail: JANE.email }, dealer.token), 409, /sent from their workspace/);
+  await check('the quote sender refuses a legacy proposal', async () => {
     const legacy = must(await admin.from('proposals').insert({ organization_id: org.id, proposal_number: 'L-1', created_by: dealer.id, status: 'Draft' }).select('id').single());
     refused(await send({ ...q, id: legacy.id }), 404, /not found/);
   });

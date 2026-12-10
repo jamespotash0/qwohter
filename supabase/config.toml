@@ -21,8 +21,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.dev-impersonate]
 verify_jwt = false
-[functions.export-proposal-pdf]
-verify_jwt = false
 [functions.get-invoices]
 verify_jwt = false
 [functions.get-mapbox-token]
@@ -52,8 +50,6 @@ verify_jwt = false
 [functions.quickbooks-online-create-invoice]
 verify_jwt = false
 [functions.quickbooks-online-oauth]
-verify_jwt = false
-[functions.send-for-signature]
 verify_jwt = false
 [functions.send-invite]
 verify_jwt = false
