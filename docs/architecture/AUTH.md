@@ -44,7 +44,7 @@ The session lives in `localStorage` and refreshes itself, so a returning user st
 
 `/sign-in` and `/create-account` lead with **Continue with Google** and **Continue with Microsoft** (`ProviderButtons`); stacked, then "or continue with email" and the email form, always shown. Microsoft is the Supabase `azure` provider; its button shows disabled until `VITE_MICROSOFT_SIGN_IN=true`.
 
-Providers ask only for identity scopes; Drive access stays a separate connect step. The provider returns the user to `/sign-in` with a session, and `resumeSignedIn` (`src/pages/Auth/actions/resumeSignedIn.ts`) places anyone signed in with no org and no saved step:
+Providers always show their account chooser (`prompt=select_account`), so a browser already signed into one Google account doesn't pick it silently. Providers ask only for identity scopes; Drive access stays a separate connect step. The provider returns the user to `/sign-in` with a session, and `resumeSignedIn` (`src/pages/Auth/actions/resumeSignedIn.ts`) places anyone signed in with no org and no saved step:
 
 1. Profile name is filled from Google (`full_name`, else `name`, else the email's local part). There's no OTP or name step.
 2. A team invite for that email → joined via `auto_join_pending_invite`, then the dashboard.

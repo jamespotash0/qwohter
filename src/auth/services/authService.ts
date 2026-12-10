@@ -334,8 +334,12 @@ export type SignInProvider = 'google' | 'azure';
 export async function signInWithProvider(provider: SignInProvider): Promise<{ error: Error | null }> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider,
-    // Azure leaves out the email unless asked.
-    options: { redirectTo: `${window.location.origin}/sign-in`, ...(provider === 'azure' && { scopes: 'email' }) },
+    // Azure leaves out the email unless asked. select_account: always pick the account, never reuse the browser's silently.
+    options: {
+      redirectTo: `${window.location.origin}/sign-in`,
+      queryParams: { prompt: 'select_account' },
+      ...(provider === 'azure' && { scopes: 'email' }),
+    },
   });
   return { error };
 }

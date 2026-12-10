@@ -394,6 +394,11 @@ const Auth = () => {
   // ============================================================================
   useEffect(() => {
     if (authFlow.redirectingRef.current) return;
+    // An invite link signs out whoever is here; restoring their saved step would strand the form without a session.
+    if (/[?&](app)?invite=/.test(window.location.search)) {
+      clearAuthState();
+      return;
+    }
 
     const restoreState = async () => {
       const savedState = loadAuthState();
@@ -778,8 +783,6 @@ const Auth = () => {
   // /create-account without an invite
   if (showInviteRequired) return <InviteRequiredScreen />;
 
-  const onboarding = authFlow.step === "verify-otp" || authFlow.step === "organization" || authFlow.step === "company-info";
-
   return (
     <AuthShell
       title={getStepTitle()}
@@ -866,8 +869,9 @@ const Auth = () => {
         />
       )}
 
-      {onboarding && (
-        <button type="button" onClick={handleSwitchAccount} className={`${authLink} mt-6`}>Sign out and use a different account</button>
+      {/* Only before the account exists; once setting up the company there's no other account to switch to. */}
+      {authFlow.step === "verify-otp" && (
+        <button type="button" onClick={handleSwitchAccount} className={`${authLink} mt-6`}>Use a different email</button>
       )}
     </AuthShell>
   );

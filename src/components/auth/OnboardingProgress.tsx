@@ -12,7 +12,9 @@ const SHORT: [StepType, string][] = [['auth', 'Account'], ['verify-otp', 'Verify
 const FULL: [StepType, string][] = [...SHORT, ['organization', 'Organization'], ['company-info', 'Details']];
 
 export const OnboardingProgress = ({ currentStep, isSignUp, isInvitee = false }: OnboardingProgressProps) => {
-  const steps = isInvitee ? SHORT : isSignUp ? FULL : [['auth', 'Sign in'] as const, SHORT[1]!];
+  // Past the login, only company setup is left to show; Google may have skipped Account and Verify.
+  const settingUp = currentStep === 'organization' || currentStep === 'company-info';
+  const steps = settingUp ? FULL.slice(2) : isInvitee ? SHORT : isSignUp ? FULL : [['auth', 'Sign in'] as const, SHORT[1]!];
   const current = steps.findIndex(([key]) => key === currentStep);
 
   return (
