@@ -412,11 +412,34 @@ interface TaskCommentNotificationParams {
   commenterId: string;
 }
 
+/** In-app notice for people added to a board task (never the person who added them). */
+export function notifyTaskAssignees(params: {
+  organizationId: string;
+  taskId: string;
+  taskTitle: string;
+  assignedById: string;
+  assignedByName: string;
+  userIds: string[];
+}): void {
+  for (const userId of params.userIds) {
+    if (userId === params.assignedById) continue;
+    createNotification({
+      user_id: userId,
+      organization_id: params.organizationId,
+      type: 'task_assigned',
+      title: 'New task assigned',
+      message: `${params.assignedByName} assigned you "${params.taskTitle}"`,
+      link: `/task-board?task=${params.taskId}`,
+      metadata: { task_id: params.taskId, assigned_by_name: params.assignedByName },
+    }).catch((err) => console.error('[notifyTaskAssignees] Error:', err));
+  }
+}
+
 /**
  * Notify users who are mentioned in a task comment
  */
 export async function notifyTaskCommentMention(
-  params: TaskCommentNotificationParams & { mentionedUserIds: string[] }
+  params: TaskCommentNotificationParams & { mentionedUserIds: string[]; where?: string }
 ): Promise<void> {
   try {
     // Get mentioned users' info
@@ -430,7 +453,9 @@ export async function notifyTaskCommentMention(
         organization_id: params.organizationId,
         type: 'update_mention',
         title: 'You were mentioned',
-        message: `${params.commenterName} mentioned you in a comment on "${params.taskTitle}"`,
+        message: params.where
+          ? `${params.commenterName} mentioned you in ${params.where}: "${params.taskTitle}"`
+          : `${params.commenterName} mentioned you in a comment on "${params.taskTitle}"`,
         link: `/task-board?task=${params.taskId}`,
         metadata: {
           task_id: params.taskId,

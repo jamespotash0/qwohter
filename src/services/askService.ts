@@ -39,7 +39,7 @@ async function setReminder(a: Extract<ReturnType<typeof parseAction>, { type: 's
   try {
     await scheduleTaskReminder({
       taskId: task.id, userId: user.id, organizationId: orgId, scheduledFor: new Date(a.remind_at).toISOString(),
-      dueDate: task.due_date, taskTitle: task.title, taskReference: task.reference, priority: task.priority, proposalId: task.proposal_id,
+      dueDate: task.due_date, taskTitle: task.title, taskReference: task.reference, priority: task.priority ?? undefined, proposalId: task.proposal_id,
     });
   } catch (e) {
     // Otherwise trying again would make a second task.

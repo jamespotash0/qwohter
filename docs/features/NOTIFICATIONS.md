@@ -49,7 +49,7 @@ interface Notification {
 | Signature | `signature_sent`, `signature_viewed`, `signature_signed` |
 | Proposal | `proposal_submitted`, `proposal_won`, `proposal_rejected` |
 | Approval | `approval_requested`, `approval_approved`, `approval_rejected` |
-| Task | `task_assigned`, `task_due_soon`, `update_mention` |
+| Task | `task_assigned` (people added to a task), `task_reminder`, `task_due`, `update_mention` (@ in a comment or new task) |
 | Payment | `payment_success`, `payment_failed`, `trial_ending` |
 | Team | `member_joined`, `member_removed`, `invitation_sent` |
 
@@ -136,7 +136,9 @@ interface ScheduledNotification {
 }
 ```
 
-Processed by pg_cron every 5 minutes.
+Processed by pg_cron every 5 minutes through `check-due-notifications`, which creates the in-app notification (always) and the email (if the user's preferences allow). Scheduled types are mapped to `notifications.type` codes first (`Reminder` → `task_reminder`, `Due Date` → `task_due`, `Follow Up` → `reminder`); unmapped, the insert broke the type check and reminders never reached the bell.
+
+Task reminders ("Remind me" in the task panel) go to the person who set them, and link to `/task-board?task=<reference>`.
 
 ## User Preferences
 

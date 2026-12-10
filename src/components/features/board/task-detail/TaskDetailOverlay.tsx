@@ -1,85 +1,37 @@
-/**
- * TaskDetailOverlay Component
- *
- * A refined overlay panel for viewing and editing task details.
- * Features compact inline properties, collapsible comments with threads,
- * and a clean, minimal aesthetic.
- */
-
-import { useState, useEffect, useMemo, useRef } from 'react';
+// Task panel: a right-hand dialog with labelled fields that save as you go, attachments, comments and activity.
+import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { format, isPast, isToday, isTomorrow } from 'date-fns';
-import { cn, parseLocalDate } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { format } from 'date-fns';
+import * as Dialog from '@radix-ui/react-dialog';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import {
-  X,
-  Trash,
-  Flag,
-  FolderOpen,
-  Check,
-  CalendarBlank,
-  Clock,
-  ChatCircle,
-  Paperclip,
-  ArrowSquareOut,
-  PaperPlaneTilt,
-  File,
-  DownloadSimple,
-  CaretDown,
-  CaretRight,
-  ClockCounterClockwise,
+  X, Trash, FolderOpen, CalendarBlank, Clock, Paperclip, ArrowSquareOut, File,
+  DownloadSimple, CaretDown, CaretRight,
 } from '@phosphor-icons/react';
 import { TaskDeleteDialog } from './TaskDeleteDialog';
-import { MentionInput } from './MentionInput';
-import { TaskCommentItem } from './TaskCommentItem';
+import { AssigneePicker } from '../AssigneePicker';
+import { DueDatePicker, PriorityPicker } from '../taskFields';
+import { attempt } from '../failed';
+import { TaskComments } from './TaskComments';
 import { ReminderPicker } from './ReminderPicker';
+import { TaskActivityList } from './TaskActivityList';
 import type { ProjectTask, TaskPriority } from '@/lib/types/projectTasks';
 import type { TaskBoardColumn } from '@/lib/types/taskBoardColumns';
 import type { TaskComment, TaskAttachment, TaskActivity, MentionSuggestion } from '@/lib/types/taskComments';
-// import type { ScheduledNotificationRecurrence } from '@/lib/types/scheduledNotifications';
-import { TASK_PRIORITY_LABELS } from '@/lib/types/projectTasks';
-import {
-  getTaskReminder,
-  scheduleTaskReminder,
-  cancelTaskReminder,
-  type TaskReminder,
-} from '@/services/scheduledNotificationsService';
+import { getTaskReminder, scheduleTaskReminder, cancelTaskReminder, type TaskReminder } from '@/services/scheduledNotificationsService';
 import { trackEvent } from '@/lib/analytics';
-
-// =============================================================================
-// Types
-// =============================================================================
 
 interface ProjectOption {
   id: string;
   proposal_id?: string | null;
-  proposal?: {
-    project_name?: string | null;
-    proposal_number?: string | null;
-  } | null;
+  proposal?: { project_name?: string | null; proposal_number?: string | null } | null;
 }
 
-interface Member {
-  user_id: string;
-  full_name?: string | null;
-  email?: string;
-  status: string;
-}
+interface Member { user_id: string; full_name?: string | null; email?: string; status: string }
 
 interface TaskDetailOverlayProps {
   task: ProjectTask;
@@ -90,6 +42,7 @@ interface TaskDetailOverlayProps {
   organizationId: string;
   onClose: () => void;
   onUpdate: (taskId: string, updates: Partial<ProjectTask>) => Promise<void>;
+  onAssign: (ids: string[]) => void;
   onDelete: (taskId: string) => void;
   onStatusChange: (taskId: string, newStatus: string) => void;
   onLinkProject: (taskId: string, projectId: string | null) => Promise<void>;
@@ -107,922 +60,438 @@ interface TaskDetailOverlayProps {
   isLoadingActivities?: boolean;
 }
 
-// =============================================================================
-// Helper Components
-// =============================================================================
+const ALLOWED_FILE_TYPES = [
+  'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+  'application/pdf',
+  'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+];
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-function AttachmentChip({
-  attachment,
-  onDelete,
-}: {
-  attachment: TaskAttachment;
-  onDelete?: () => void;
-}) {
-  const isImage = attachment.attachment_type === 'image';
-  const fileSize = attachment.file_size
+const field = 'h-8 px-2 text-sm rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] hover:bg-[var(--line)] transition-colors';
+const iconButton = 'p-1.5 rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)] transition-colors';
+const spinner = 'animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full';
+
+function AttachmentChip({ attachment, onDelete }: { attachment: TaskAttachment; onDelete?: () => void }) {
+  const size = attachment.file_size
     ? attachment.file_size < 1024 * 1024
       ? `${Math.round(attachment.file_size / 1024)}KB`
       : `${(attachment.file_size / (1024 * 1024)).toFixed(1)}MB`
     : '';
-
   return (
-    <div className="group flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--accent-cream)] border border-[var(--line)] hover:border-[var(--line)] transition-colors">
-      {isImage ? (
-        <div className="w-5 h-5 rounded overflow-hidden bg-[var(--line)] flex-shrink-0">
-          <img src={attachment.file_url} alt="" className="w-full h-full object-cover" />
-        </div>
+    <div className="group flex items-center gap-2 pl-2 pr-1 py-1 rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] border border-[var(--line)]">
+      {attachment.attachment_type === 'image' ? (
+        <img src={attachment.file_url} alt="" className="w-6 h-6 rounded object-cover flex-shrink-0" />
       ) : (
-        <File className="w-3.5 h-3.5 text-[var(--content-muted-text)] flex-shrink-0" />
+        <File className="w-4 h-4 text-[var(--content-muted-text)] flex-shrink-0" />
       )}
-      <span className="text-xs text-[var(--content-muted-text)] truncate max-w-[100px]">{attachment.file_name}</span>
-      <span className="text-xs text-[var(--content-muted-text)]">{fileSize}</span>
-      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-        <a
-          href={attachment.file_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="p-0.5 hover:bg-[var(--line)] rounded text-[var(--content-muted-text)]"
-        >
-          <DownloadSimple className="w-2.5 h-2.5" />
-        </a>
-        {onDelete && (
-          <button aria-label="Remove attachment" onClick={onDelete} className="p-0.5 hover:bg-red-100 rounded text-[var(--content-muted-text)] hover:text-red-500">
-            <X className="w-2.5 h-2.5" />
-          </button>
-        )}
-      </div>
+      <span className="text-sm text-[var(--content-body-text)] truncate max-w-[160px]">{attachment.file_name}</span>
+      <span className="text-xs text-[var(--content-muted-text)]">{size}</span>
+      <a href={attachment.file_url} target="_blank" rel="noopener noreferrer" aria-label={`Download ${attachment.file_name}`} className={iconButton}>
+        <DownloadSimple className="w-3.5 h-3.5" />
+      </a>
+      {onDelete && (
+        <button type="button" aria-label={`Remove ${attachment.file_name}`} onClick={onDelete} className={iconButton}>
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
     </div>
   );
 }
 
-// =============================================================================
-// Main Component
-// =============================================================================
+// Section header: a toggle and, beside it (never inside it), an optional action.
+function Section({ title, count, open, onToggle, action, children }: {
+  title: string; count?: number; open: boolean; onToggle: () => void; action?: ReactNode; children: ReactNode;
+}) {
+  return (
+    <section>
+      <div className="flex items-center justify-between mb-2">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center gap-1.5 text-sm font-medium text-[var(--content-header-text)]">
+          {open ? <CaretDown className="w-3.5 h-3.5" weight="bold" /> : <CaretRight className="w-3.5 h-3.5" weight="bold" />}
+          {title}
+          {!!count && <span className="text-xs font-normal text-[var(--content-muted-text)] bg-[var(--accent-cream)] px-1.5 py-0.5 rounded-full">{count}</span>}
+        </button>
+        {open && action}
+      </div>
+      {open && children}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-sm text-[var(--content-muted-text)] self-center">{label}</dt>
+      <dd className="flex items-center min-w-0">{children}</dd>
+    </>
+  );
+}
 
 export function TaskDetailOverlay({
-  task,
-  columns,
-  members,
-  projects,
-  currentUserId,
-  organizationId,
-  onClose,
-  onUpdate,
-  onDelete,
-  onStatusChange,
-  onLinkProject,
-  comments = [],
-  isLoadingComments = false,
-  onAddComment,
-  onEditComment,
-  onDeleteComment,
-  attachments = [],
-  isUploadingAttachment = false,
-  onUploadAttachment,
-  onDeleteAttachment,
-  activities = [],
-  isLoadingActivities = false,
+  task, columns, members, projects, currentUserId, organizationId,
+  onClose, onUpdate, onAssign, onDelete, onStatusChange, onLinkProject,
+  comments = [], isLoadingComments = false, onAddComment, onEditComment, onDeleteComment,
+  attachments = [], isUploadingAttachment = false, onUploadAttachment, onDeleteAttachment,
+  activities = [], isLoadingActivities = false,
 }: TaskDetailOverlayProps) {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
-  // Local state
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description || '');
   const [priority, setPriority] = useState<TaskPriority | null>(task.priority);
-  const [dueDate, setDueDate] = useState(task.due_date || '');
-  const [assignee, setAssignee] = useState(task.assigned_to || '');
+  const [dueDate, setDueDate] = useState<string | null>(task.due_date);
+  const [assignees, setAssignees] = useState<string[]>(task.assignee_ids ?? []);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [descriptionChanged, setDescriptionChanged] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [newComment, setNewComment] = useState('');
-  const [newCommentMentions, setNewCommentMentions] = useState<string[]>([]);
-  const [isCommentsCollapsed, setIsCommentsCollapsed] = useState(false);
-  const [isAttachmentsCollapsed, setIsAttachmentsCollapsed] = useState(false);
-  const [isActivityCollapsed, setIsActivityCollapsed] = useState(true); // Collapsed by default
+  const [open, setOpen] = useState({ attachments: true, comments: true, activity: false });
   const [taskReminder, setTaskReminder] = useState<TaskReminder | null>(null);
   const [isLoadingReminder, setIsLoadingReminder] = useState(false);
-  const [descriptionDragOver, setDescriptionDragOver] = useState(false);
-  const [commentDragOver, setCommentDragOver] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
 
-  // Sync local state when task changes
   useEffect(() => {
     setTitle(task.title);
     setDescription(task.description || '');
     setPriority(task.priority);
-    setDueDate(task.due_date || '');
-    setAssignee(task.assigned_to || '');
-    setDescriptionChanged(false);
-  }, [task.id, task.title, task.description, task.priority, task.due_date, task.assigned_to]);
+    setDueDate(task.due_date);
+    setAssignees(task.assignee_ids ?? []);
+    setSaveState('idle');
+  }, [task.id, task.title, task.description, task.priority, task.due_date, task.assignee_ids]);
 
-  // Fetch reminder from scheduled_notifications when task changes
   useEffect(() => {
-    const fetchReminder = async () => {
-      setIsLoadingReminder(true);
-      try {
-        const reminder = await getTaskReminder(task.id);
-        setTaskReminder(reminder);
-      } catch (error) {
-        console.error('Failed to fetch task reminder:', error);
-        setTaskReminder(null);
-      } finally {
-        setIsLoadingReminder(false);
-      }
-    };
-
-    fetchReminder();
+    setIsLoadingReminder(true);
+    getTaskReminder(task.id)
+      .then(setTaskReminder)
+      .catch(() => setTaskReminder(null))
+      .finally(() => setIsLoadingReminder(false));
   }, [task.id]);
 
   const activeMembers = members.filter((m) => m.status === 'Active');
+  const mentionSuggestions: MentionSuggestion[] = useMemo(
+    () => activeMembers.map((m) => ({ id: m.user_id, display: m.full_name || m.email || 'Unknown', email: m.email })),
+    [activeMembers]
+  );
 
-  const mentionSuggestions: MentionSuggestion[] = useMemo(() => {
-    return activeMembers.map((m) => ({
-      id: m.user_id,
-      display: m.full_name || m.email || 'Unknown',
-      email: m.email,
-    }));
-  }, [activeMembers]);
-
-  const getInitials = (name?: string | null) => {
-    if (!name) return '?';
-    return name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+  // Every field saves on its own; one quiet indicator in the header says so.
+  const save = async (updates: Partial<ProjectTask>, revert: () => void) => {
+    setSaveState('saving');
+    const ok = await attempt('save the change', () => onUpdate(task.id, updates));
+    if (!ok) revert();
+    setSaveState(ok ? 'saved' : 'idle');
   };
 
-  const handleSave = async (field: string, value: unknown) => {
-    setIsSaving(true);
-    try {
-      // Only convert empty strings to null, preserve false/0 as valid values
-      const normalizedValue = value === '' ? null : value;
-      await onUpdate(task.id, { [field]: normalizedValue });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleTitleSave = async () => {
-    if (title.trim() && title !== task.title) {
-      await handleSave('title', title.trim());
-    }
+  const saveTitle = () => {
     setIsEditingTitle(false);
+    const next = title.trim();
+    if (!next) return setTitle(task.title);
+    if (next !== task.title) save({ title: next }, () => setTitle(task.title));
   };
 
-  const handleDescriptionChange = (value: string) => {
-    setDescription(value);
-    setDescriptionChanged(value !== (task.description || ''));
+  const saveDescription = async () => {
+    const next = description.trim() || null;
+    if (next === (task.description || null)) return;
+    await save({ description: next }, () => setDescription(task.description || ''));
+    trackEvent('task_description_edited');
   };
 
-  const handleDescriptionSave = async () => {
-    if (description !== (task.description || '')) {
-      await handleSave('description', description.trim() || null);
-      setDescriptionChanged(false);
-      trackEvent('task_description_edited');
-    }
+  // Closing never loses typing: a pending description saves first.
+  const close = async () => {
+    await saveDescription();
+    onClose();
   };
 
-  const handleAddComment = () => {
-    if (newComment.trim() && onAddComment) {
-      onAddComment(newComment.trim(), newCommentMentions);
-      setNewComment('');
-      setNewCommentMentions([]);
-    }
-  };
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && onUploadAttachment) {
-      onUploadAttachment(file);
-    }
-    e.target.value = '';
-  };
-
-  // Drag-and-drop file upload handlers
-  const ALLOWED_FILE_TYPES = [
-    'image/jpeg', 'image/png', 'image/gif', 'image/webp',
-    'application/pdf',
-    'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'text/plain',
-  ];
-  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-
-  const handleFileDrop = (e: React.DragEvent, setDragOver: (v: boolean) => void) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragOver(false);
-
+  const addFiles = (files: File[]) => {
     if (!onUploadAttachment) return;
+    for (const file of files) {
+      if (!ALLOWED_FILE_TYPES.includes(file.type)) toast.error(`${file.name}: that file type isn't supported.`);
+      else if (file.size > MAX_FILE_SIZE) toast.error(`${file.name} is over 10MB.`);
+      else onUploadAttachment(file);
+    }
+  };
 
-    const files = Array.from(e.dataTransfer.files);
-    files.forEach((file) => {
-      if (file.size <= MAX_FILE_SIZE && ALLOWED_FILE_TYPES.includes(file.type)) {
-        onUploadAttachment(file);
+  const handleReminderChange = async (date: string | null, recurrence: TaskReminder['recurrence']) => {
+    if (!currentUserId) return;
+    await attempt(date ? 'set the reminder' : 'cancel the reminder', async () => {
+      if (date) {
+        setTaskReminder(await scheduleTaskReminder({
+          taskId: task.id, userId: currentUserId, organizationId, scheduledFor: date, recurrence,
+          dueDate: dueDate || undefined, taskTitle: task.title, taskReference: task.reference, priority: task.priority ?? undefined,
+        }));
+        trackEvent('task_reminder_scheduled', { recurrence });
+      } else {
+        await cancelTaskReminder(task.id, currentUserId);
+        setTaskReminder(null);
+        trackEvent('task_reminder_cancelled');
       }
     });
-  };
-
-  const handleDragOver = (e: React.DragEvent, setDragOver: (v: boolean) => void) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent, setDragOver: (v: boolean) => void) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragOver(false);
   };
 
   const linkedProject = task.project_id ? projects.find((p) => p.id === task.project_id) : null;
   const proposalId = linkedProject?.proposal_id || task.project?.proposal_id;
 
-  const getDueDateInfo = () => {
-    if (!dueDate) return null;
-    const date = parseLocalDate(dueDate);
-    const isOverdue = isPast(date) && !isToday(date);
-    const isDueToday = isToday(date);
-    const isDueTomorrow = isTomorrow(date);
-    return {
-      isOverdue,
-      isDueToday,
-      isDueTomorrow,
-      label: isOverdue
-        ? 'Overdue'
-        : isDueToday
-        ? 'Today'
-        : isDueTomorrow
-        ? 'Tomorrow'
-        : format(date, 'MMM d'),
-    };
-  };
-
-  const dueDateInfo = getDueDateInfo();
-
-  // Group top-level comments (no parent)
-  const topLevelComments = useMemo(() => {
-    return comments.filter((c) => !c.parent_id);
-  }, [comments]);
-
-  const totalComments = comments.length;
-
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-[var(--overlay-scrim)] z-40 animate-in fade-in-0 duration-150"
-        onClick={onClose}
-      />
-
-      {/* Overlay Panel */}
-      <div
-        className={cn(
-          'fixed top-0 right-0 h-full w-[40%] min-w-[400px] max-w-[95vw] z-50',
-          'rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)] flex flex-col',
-          'animate-in slide-in-from-right duration-200'
-        )}
-      >
-        {/* Header */}
-        <div className="flex-shrink-0 border-b border-[var(--line)] px-4 py-3">
-          {/* Top row: Task ID + Status + Actions */}
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              {/* Task reference first */}
-              {task.reference && (
-                <span className="text-xs font-mono text-[var(--content-muted-text)] uppercase tracking-wide whitespace-nowrap">
-                  {task.reference}
+    <Dialog.Root open onOpenChange={(isOpen) => !isOpen && close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[var(--overlay-scrim)] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <Dialog.Content
+          ref={contentRef}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => { e.preventDefault(); contentRef.current?.focus(); }}
+          // Esc in a text field belongs to the field (it leaves or reverts it); the next Esc closes the panel.
+          onEscapeKeyDown={(e) => {
+            const el = document.activeElement;
+            if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) e.preventDefault();
+          }}
+          className={cn(
+            'fixed top-0 right-0 z-50 h-full w-[40%] min-w-[440px] max-w-[95vw] flex flex-col outline-none',
+            'rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]',
+            'data-[state=open]:animate-in data-[state=open]:slide-in-from-right duration-200'
+          )}
+        >
+          <header className="flex-shrink-0 border-b border-[var(--line)] px-6 pt-4 pb-5">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-3">
+                {task.reference && <span className="text-sm text-[var(--content-muted-text)]">{task.reference}</span>}
+                <span aria-live="polite" className="text-xs text-[var(--content-muted-text)]">
+                  {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : ''}
                 </span>
-              )}
-
-              {/* Status pill */}
-              <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
-                <SelectTrigger className="h-6 text-xs border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] px-2 gap-1 rounded-[var(--radius-menu-item)] w-auto min-w-[80px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {columns.map((col) => (
-                    <SelectItem key={col.id} value={col.slug}>
-                      <div className="flex items-center gap-1.5">
-                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: col.color }} />
-                        <span className="text-xs">{col.name}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              </div>
+              <div className="flex items-center gap-1">
+                <button type="button" className={iconButton} onClick={() => setShowDeleteDialog(true)} aria-label="Delete task" title="Delete task">
+                  <Trash className="w-4 h-4" />
+                </button>
+                <button type="button" className={iconButton} onClick={close} aria-label="Close" title="Close (Esc)">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1">
-              <button
-                className="p-1 text-[var(--content-muted-text)] hover:text-red-500 transition-colors"
-                onClick={() => setShowDeleteDialog(true)}
-                title="Delete task"
-                aria-label="Delete task"
-              >
-                <Trash className="w-4 h-4" />
-              </button>
-              <button
-                className="p-1 text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors"
-                onClick={onClose}
-                title="Close"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Title */}
-          <div className="min-h-[24px]">
             {isEditingTitle ? (
-              <Input placeholder="What needs to happen?"
+              <Input
+                aria-label="Title"
+                placeholder="What needs to happen?"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleTitleSave();
-                  if (e.key === 'Escape') {
-                    setTitle(task.title);
-                    setIsEditingTitle(false);
-                  }
+                  if (e.key === 'Enter') saveTitle();
+                  if (e.key === 'Escape') { setTitle(task.title); setIsEditingTitle(false); }
                 }}
-                onBlur={handleTitleSave}
-                className="text-sm font-semibold border-0 px-1 shadow-none focus-visible:ring-0 h-[24px] py-0 -mx-1 bg-[var(--accent-cream)]"
+                onBlur={saveTitle}
+                className="h-9 -mx-2 px-2 text-lg font-semibold bg-[var(--input-bg)] border-[var(--line)] shadow-none"
                 autoFocus
               />
             ) : (
-              <h2
-                className="text-sm font-semibold text-[var(--content-header-text)] cursor-text hover:bg-[var(--accent-cream)] -mx-1 px-1 h-[24px] leading-[24px] rounded transition-colors"
-                onClick={() => setIsEditingTitle(true)}
-              >
-                {task.title}
-              </h2>
-            )}
-          </div>
-
-          {/* Properties Row */}
-          <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-            {/* Priority */}
-            <Select
-              value={priority || 'Low'}
-              onValueChange={(value) => {
-                const newPriority = value as TaskPriority;
-                setPriority(newPriority);
-                handleSave('priority', newPriority);
-              }}
-            >
-              <SelectTrigger className="h-6 text-xs border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] px-2 gap-1 rounded-[var(--radius-menu-item)] w-auto min-w-[80px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(TASK_PRIORITY_LABELS) as TaskPriority[]).map((p) => (
-                  <SelectItem key={p} value={p}>
-                    <div className="flex items-center gap-1.5">
-                      <Flag
-                        weight="fill"
-                        className={cn(
-                          'w-3 h-3',
-                          p === 'High' ? 'text-red-500' : p === 'Medium' ? 'text-amber-500' : 'text-[var(--content-muted-text)]'
-                        )}
-                      />
-                      <span className="text-xs">{TASK_PRIORITY_LABELS[p]}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Assignee */}
-            <Select
-              value={assignee || 'unassigned'}
-              onValueChange={(value) => {
-                const newValue = value === 'unassigned' ? '' : value;
-                setAssignee(newValue);
-                handleSave('assigned_to', newValue || null);
-              }}
-            >
-              <SelectTrigger className="h-6 text-xs border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] px-2 gap-1 rounded-[var(--radius-menu-item)] w-auto min-w-[100px] max-w-[140px]">
-                <SelectValue placeholder="Unassigned" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="unassigned">
-                  <div className="flex items-center gap-1.5">
-                    <Avatar className="h-4 w-4 flex-shrink-0">
-                      <AvatarFallback className="bg-[var(--line)] text-[var(--content-muted-text)] text-[7px]">?</AvatarFallback>
-                    </Avatar>
-                    <span className="text-xs text-[var(--content-muted-text)]">Unassigned</span>
-                  </div>
-                </SelectItem>
-                {activeMembers.map((member) => (
-                  <SelectItem key={member.user_id} value={member.user_id}>
-                    <div className="flex items-center gap-1.5">
-                      <Avatar className="h-4 w-4 flex-shrink-0">
-                        <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[7px]">
-                          {getInitials(member.full_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="text-xs truncate">{member.full_name || member.email}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Due Date */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  className={cn(
-                    'h-6 px-2 text-xs rounded-[var(--radius-menu-item)] flex items-center gap-1',
-                    'bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] transition-colors',
-                    dueDateInfo?.isOverdue && 'bg-red-50 text-red-600 hover:bg-red-100',
-                    dueDateInfo?.isDueToday && 'bg-amber-50 text-amber-600 hover:bg-amber-100'
-                  )}
-                >
-                  <CalendarBlank className="w-3 h-3" />
-                  <span>{dueDateInfo?.label || 'No date'}</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-2" align="start">
-                <Input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => {
-                    setDueDate(e.target.value);
-                    handleSave('due_date', e.target.value || null);
-                    if (e.target.value) trackEvent('task_due_date_set');
-                  }}
-                  className="h-7 text-xs"
-                />
-                {dueDate && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full mt-1 h-6 text-xs text-[var(--content-muted-text)]"
-                    onClick={() => {
-                      setDueDate('');
-                      handleSave('due_date', null);
-                    }}
-                  >
-                    Clear
-                  </Button>
-                )}
-              </PopoverContent>
-            </Popover>
-
-            {/* Reminder */}
-            <ReminderPicker
-              dueDate={dueDate}
-              reminderDate={taskReminder?.scheduledFor ?? null}
-              reminderRecurrence={taskReminder?.recurrence ?? 'Once'}
-              reminderSent={taskReminder?.status === 'Sent'}
-              lastReminderSentAt={taskReminder?.lastSentAt ?? null}
-              disabled={isLoadingReminder}
-              onReminderChange={async (newReminderDate, newRecurrence) => {
-                if (!currentUserId) return;
-
-                try {
-                  if (newReminderDate) {
-                    // Schedule or update reminder
-                    const newReminder = await scheduleTaskReminder({
-                      taskId: task.id,
-                      userId: currentUserId,
-                      organizationId,
-                      scheduledFor: newReminderDate,
-                      recurrence: newRecurrence,
-                      dueDate: dueDate || undefined,
-                      taskTitle: task.title,
-                      taskReference: task.reference,
-                      priority: task.priority,
-                    });
-                    setTaskReminder(newReminder);
-                    trackEvent('task_reminder_scheduled', { recurrence: newRecurrence });
-                  } else {
-                    // Cancel reminder
-                    await cancelTaskReminder(task.id, currentUserId);
-                    setTaskReminder(null);
-                    trackEvent('task_reminder_cancelled');
-                  }
-                } catch (error) {
-                  console.error('Failed to update reminder:', error);
-                }
-              }}
-            />
-
-            {/* Project Link */}
-            <div className="flex items-center gap-0.5">
-              <Select
-                value={task.project_id || 'none'}
-                onValueChange={(value) => {
-                  const newProjectId = value === 'none' ? null : value;
-                  onLinkProject(task.id, newProjectId);
-                  if (newProjectId) trackEvent('task_linked_to_project');
-                }}
-              >
-                <SelectTrigger className="h-6 text-xs border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] px-2 gap-1 rounded-[var(--radius-menu-item)] w-auto min-w-[80px] max-w-[120px]">
-                  <FolderOpen className="w-3 h-3 text-purple-500" />
-                  <SelectValue placeholder="No project" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">
-                    <span className="text-xs text-[var(--content-muted-text)]">No project</span>
-                  </SelectItem>
-                  {projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      <span className="text-xs truncate">{project.proposal?.project_name || 'Unnamed'}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {task.project_id && proposalId && (
-                <button
-                  onClick={() => navigate(`/bids/${proposalId}`)}
-                  className="p-1 hover:bg-purple-100 rounded text-purple-600"
-                  title="Open proposal"
-                >
-                  <ArrowSquareOut className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="px-4 py-3 space-y-4">
-            {/* Description */}
-            <div>
-              <div className="flex items-center mb-1.5">
-                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">Description</span>
-              </div>
-
-              <div
-                onDragOver={(e) => handleDragOver(e, setDescriptionDragOver)}
-                onDragLeave={(e) => handleDragLeave(e, setDescriptionDragOver)}
-                onDrop={(e) => handleFileDrop(e, setDescriptionDragOver)}
-              >
-                {/* Textarea with relative positioning for action buttons */}
-                <div className="relative">
-                  <Textarea
-                    placeholder="e.g. Confirm the stack location with the GC before ordering"
-                    value={description}
-                    onChange={(e) => handleDescriptionChange(e.target.value)}
-                    className={cn(
-                      "min-h-[100px] resize-none text-xs bg-[var(--accent-cream)] border-[var(--line)] focus:bg-[var(--content-bg)] pb-8",
-                      // Remove bottom rounding when attachments or drag overlay shown
-                      (attachments.length > 0 || isUploadingAttachment || descriptionDragOver)
-                        ? "rounded-t-sm rounded-b-none border-b-0"
-                        : "rounded-[var(--radius-menu-item)]",
-                      descriptionDragOver && "border-[var(--brand-coral)]"
-                    )}
-                  />
-
-                  {/* Hidden file input */}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    className="hidden"
-                    onChange={handleFileSelect}
-                    accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"
-                  />
-
-                  {/* Bottom row: Paperclip + Save button */}
-                  <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1">
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploadingAttachment}
-                      className="p-0.5 text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors"
-                      title="Add attachment"
-                    >
-                      {isUploadingAttachment ? (
-                        <div className="animate-spin w-3 h-3 border border-coral border-t-transparent rounded-full" />
-                      ) : (
-                        <Paperclip className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                    {descriptionChanged && (
-                      <button
-                        onClick={handleDescriptionSave}
-                        disabled={isSaving}
-                        className="h-5 px-2 flex items-center gap-0.5 text-xs font-medium text-white bg-coral hover:bg-coral-dark disabled:opacity-50 rounded-[var(--radius-menu-item)] transition-colors"
-                      >
-                        <Check className="w-2.5 h-2.5" />
-                        {isSaving ? 'Saving' : 'Save'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Inline attachments strip - connected to textarea */}
-                {(attachments.length > 0 || isUploadingAttachment) && !descriptionDragOver && (
-                  <div className="flex flex-wrap gap-1.5 px-2.5 py-2 bg-[var(--accent-cream)] border border-t-0 border-[var(--line)] rounded-b-sm">
-                    {attachments.map((attachment) => (
-                      <AttachmentChip
-                        key={attachment.id}
-                        attachment={attachment}
-                        onDelete={() => onDeleteAttachment?.(attachment)}
-                      />
-                    ))}
-                    {isUploadingAttachment && (
-                      <div className="flex items-center gap-1 px-2 py-1 rounded bg-[var(--accent-cream)] border border-[var(--line)]">
-                        <div className="animate-spin w-2.5 h-2.5 border border-coral border-t-transparent rounded-full" />
-                        <span className="text-xs text-[var(--brand-coral-ink)]">Uploading...</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Drop zone strip at bottom */}
-                {descriptionDragOver && (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-[var(--accent-cream)] border-2 border-t-0 border-dashed border-[var(--brand-coral)] rounded-b-sm">
-                    <Paperclip className="w-4 h-4 text-[var(--brand-coral-ink)]" />
-                    <p className="text-xs text-[var(--brand-coral-ink)] font-medium">Drop files here to attach</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Attachments Section - Collapsible like Jira */}
-            <div>
-              <button
-                onClick={() => setIsAttachmentsCollapsed(!isAttachmentsCollapsed)}
-                className="w-full flex items-center justify-between mb-2 group"
-              >
-                <div className="flex items-center gap-1.5">
-                  {isAttachmentsCollapsed ? (
-                    <CaretRight className="w-3 h-3 text-[var(--content-muted-text)]" weight="bold" />
-                  ) : (
-                    <CaretDown className="w-3 h-3 text-[var(--content-muted-text)]" weight="bold" />
-                  )}
-                  <Paperclip className="w-3 h-3 text-[var(--content-muted-text)]" />
-                  <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                    Attachments
-                  </span>
-                  {attachments.length > 0 && (
-                    <span className="text-xs text-[var(--content-muted-text)] bg-[var(--accent-cream)] px-1.5 py-0.5 rounded-full">
-                      {attachments.length}
-                    </span>
-                  )}
-                </div>
-                {!isAttachmentsCollapsed && (
+              <Dialog.Title asChild>
+                <h2>
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                    disabled={isUploadingAttachment}
-                    className="text-xs text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] font-medium"
+                    type="button"
+                    onClick={() => setIsEditingTitle(true)}
+                    className="w-full -mx-2 px-2 py-0.5 text-left text-lg font-semibold leading-8 text-[var(--content-header-text)] rounded-[var(--radius-menu-item)] hover:bg-[var(--accent-cream)] transition-colors"
                   >
-                    + Add
+                    {task.title}
+                  </button>
+                </h2>
+              </Dialog.Title>
+            )}
+
+            <dl className="mt-4 grid grid-cols-[96px_1fr] gap-x-4 gap-y-2">
+              <Row label="Status">
+                <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
+                  <SelectTrigger aria-label="Status" className={cn(field, 'border-0 w-auto min-w-[120px] gap-2')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {columns.map((col) => (
+                      <SelectItem key={col.id} value={col.slug}>
+                        <span className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.color }} />
+                          {col.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Row>
+              <Row label="Assignees">
+                <AssigneePicker
+                  value={assignees}
+                  onChange={(ids) => { setAssignees(ids); onAssign(ids); }}
+                  members={activeMembers}
+                  align="start"
+                  triggerClassName={cn(field, 'flex items-center px-1.5')}
+                  empty={<span className="px-0.5 text-[var(--content-muted-text)]">Add people</span>}
+                />
+              </Row>
+              <Row label="Priority">
+                <PriorityPicker
+                  value={priority}
+                  showLabel
+                  className={field}
+                  onChange={(p) => { const was = priority; setPriority(p); save({ priority: p }, () => setPriority(was)); }}
+                />
+              </Row>
+              <Row label="Due">
+                <DueDatePicker
+                  value={dueDate}
+                  className={cn(field, 'font-medium')}
+                  empty={<><CalendarBlank className="w-4 h-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
+                  onChange={(d) => {
+                    const was = dueDate;
+                    setDueDate(d);
+                    save({ due_date: d }, () => setDueDate(was));
+                    if (d) trackEvent('task_due_date_set');
+                  }}
+                />
+              </Row>
+              <Row label="Remind me">
+                <ReminderPicker
+                  dueDate={dueDate}
+                  reminderDate={taskReminder?.scheduledFor ?? null}
+                  reminderRecurrence={taskReminder?.recurrence ?? 'Once'}
+                  reminderSent={taskReminder?.status === 'Sent'}
+                  lastReminderSentAt={taskReminder?.lastSentAt ?? null}
+                  disabled={isLoadingReminder}
+                  onReminderChange={handleReminderChange}
+                />
+              </Row>
+              <Row label="Job">
+                <Select
+                  value={task.project_id || 'none'}
+                  onValueChange={(value) => {
+                    const id = value === 'none' ? null : value;
+                    onLinkProject(task.id, id);
+                    if (id) trackEvent('task_linked_to_project');
+                  }}
+                >
+                  <SelectTrigger aria-label="Job" className={cn(field, 'border-0 w-auto min-w-[120px] max-w-[240px] gap-2')}>
+                    <FolderOpen className="w-4 h-4 text-[var(--brand-coral-ink)] flex-shrink-0" />
+                    <SelectValue placeholder="No job" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none"><span className="text-[var(--content-muted-text)]">No job</span></SelectItem>
+                    {projects.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.proposal?.project_name || 'Unnamed job'}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {task.project_id && proposalId && (
+                  <button type="button" onClick={() => navigate(`/bids/${proposalId}`)} className={cn(iconButton, 'ml-1')} aria-label="Open the bid" title="Open the bid">
+                    <ArrowSquareOut className="w-4 h-4" />
                   </button>
                 )}
-              </button>
+              </Row>
+            </dl>
+          </header>
 
-              {!isAttachmentsCollapsed && (
-                <div className="space-y-2">
-                  {/* Uploading indicator */}
-                  {isUploadingAttachment && (
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] border border-[var(--line)]">
-                      <div className="animate-spin w-3 h-3 border-2 border-coral border-t-transparent rounded-full" />
-                      <span className="text-xs text-[var(--brand-coral-ink)]">Uploading...</span>
-                    </div>
-                  )}
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+            <section
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(Array.from(e.dataTransfer.files)); }}
+            >
+              <label htmlFor="task-description" className="block mb-2 text-sm font-medium text-[var(--content-header-text)]">Description</label>
+              <Textarea
+                id="task-description"
+                placeholder="e.g. Confirm the stack location with the GC before ordering"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                onBlur={saveDescription}
+                onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.blur()}
+                className={cn(
+                  'min-h-[120px] resize-y text-sm leading-6 bg-[var(--input-bg)] border-[var(--line)] rounded-[var(--radius-menu-item)]',
+                  dragOver && 'border-[var(--brand-coral)] border-dashed'
+                )}
+              />
+              <p className="mt-1 text-xs text-[var(--content-muted-text)]">
+                {dragOver ? 'Drop to attach to this task' : 'Saves when you click away. Drop files here to attach them.'}
+              </p>
+            </section>
 
-                  {/* Attachments list */}
-                  {attachments.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {attachments.map((attachment) => (
-                        <AttachmentChip
-                          key={attachment.id}
-                          attachment={attachment}
-                          onDelete={() => onDeleteAttachment?.(attachment)}
-                        />
-                      ))}
-                    </div>
-                  ) : !isUploadingAttachment ? (
-                    <p className="text-xs text-[var(--content-muted-text)] text-center py-2">
-                      No attachments. Drag files to description or click + Add
-                    </p>
-                  ) : null}
-                </div>
-              )}
-            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }}
+              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"
+            />
 
-            {/* Comments Section */}
-            <div>
-              {/* Section Header - Collapsible */}
-              <button
-                onClick={() => setIsCommentsCollapsed(!isCommentsCollapsed)}
-                className="w-full flex items-center justify-between mb-2 group"
-              >
-                <div className="flex items-center gap-1.5">
-                  {isCommentsCollapsed ? (
-                    <CaretRight className="w-3 h-3 text-[var(--content-muted-text)]" weight="bold" />
-                  ) : (
-                    <CaretDown className="w-3 h-3 text-[var(--content-muted-text)]" weight="bold" />
-                  )}
-                  <ChatCircle className="w-3 h-3 text-[var(--content-muted-text)]" />
-                  <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                    Comments
-                  </span>
-                  {totalComments > 0 && (
-                    <span className="text-xs text-[var(--content-muted-text)] bg-[var(--accent-cream)] px-1.5 py-0.5 rounded-full">
-                      {totalComments}
-                    </span>
-                  )}
-                </div>
-              </button>
-
-              {!isCommentsCollapsed && (
-                <>
-                  {/* New Comment Input */}
-                  <div className="flex gap-2 mb-3">
-                    <Avatar className="h-5 w-5 flex-shrink-0 mt-1">
-                      <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[7px]">
-                        {getInitials(activeMembers.find((m) => m.user_id === currentUserId)?.full_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div
-                      className="flex-1"
-                      onDragOver={(e) => handleDragOver(e, setCommentDragOver)}
-                      onDragLeave={(e) => handleDragLeave(e, setCommentDragOver)}
-                      onDrop={(e) => handleFileDrop(e, setCommentDragOver)}
-                    >
-                      <div className="relative">
-                        <MentionInput
-                          value={newComment}
-                          onChange={(val, mentions) => {
-                            setNewComment(val);
-                            setNewCommentMentions(mentions);
-                          }}
-                          members={mentionSuggestions}
-                          placeholder="Add a comment..."
-                          minRows={1}
-                          onSubmit={handleAddComment}
-                          className={cn("text-xs pr-16", commentDragOver && "border-[var(--brand-coral)] border-b-0 rounded-b-none")}
-                        />
-                        {/* Paperclip + Send button */}
-                        <div className="absolute bottom-2 right-2 flex items-center gap-1">
-                          <button
-                            onClick={() => fileInputRef.current?.click()}
-                            className="p-0.5 text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors"
-                            title="Add attachment"
-                          >
-                            <Paperclip className="w-3.5 h-3.5" />
-                          </button>
-                          {newComment.trim() && (
-                            <button
-                              onClick={handleAddComment}
-                              className="h-5 w-5 flex items-center justify-center text-white bg-coral hover:bg-coral-dark rounded-[var(--radius-menu-item)] transition-colors"
-                            >
-                              <PaperPlaneTilt className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      {/* Drop zone strip at bottom */}
-                      {commentDragOver && (
-                        <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--accent-cream)] border-2 border-t-0 border-dashed border-[var(--brand-coral)] rounded-b-md">
-                          <Paperclip className="w-3.5 h-3.5 text-[var(--brand-coral-ink)]" />
-                          <p className="text-xs text-[var(--brand-coral-ink)] font-medium">Drop files here</p>
-                        </div>
-                      )}
-                    </div>
+            <Section
+              title="Attachments"
+              count={attachments.length}
+              open={open.attachments}
+              onToggle={() => setOpen((o) => ({ ...o, attachments: !o.attachments }))}
+              action={
+                <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploadingAttachment} className="flex items-center gap-1 text-sm font-medium text-[var(--brand-coral-ink)] hover:underline">
+                  <Paperclip className="w-4 h-4" /> Attach
+                </button>
+              }
+            >
+              <div className="flex flex-wrap gap-2">
+                {attachments.map((a) => (
+                  <AttachmentChip key={a.id} attachment={a} onDelete={onDeleteAttachment ? () => onDeleteAttachment(a) : undefined} />
+                ))}
+                {isUploadingAttachment && (
+                  <div className="flex items-center gap-2 px-2 py-1 text-sm text-[var(--content-muted-text)]">
+                    <div className={spinner} /> Uploading…
                   </div>
+                )}
+                {!attachments.length && !isUploadingAttachment && (
+                  <p className="text-sm text-[var(--content-muted-text)]">No files yet</p>
+                )}
+              </div>
+            </Section>
 
-                  {/* Comments List */}
-                  {isLoadingComments ? (
-                    <div className="flex items-center justify-center py-4">
-                      <div className="animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full" />
-                    </div>
-                  ) : topLevelComments.length > 0 ? (
-                    <div className="space-y-3">
-                      {topLevelComments.map((comment) => (
-                        <TaskCommentItem
-                          key={comment.id}
-                          comment={comment}
-                          currentUserId={currentUserId}
-                          members={mentionSuggestions}
-                          onEdit={(commentId, content, mentions) => {
-                            onEditComment?.(commentId, content, mentions);
-                          }}
-                          onDelete={(commentId) => {
-                            onDeleteComment?.(commentId);
-                          }}
-                          onReply={(parentId, content, mentions) => {
-                            onAddComment?.(content, mentions, parentId);
-                          }}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-[var(--content-muted-text)] text-center py-3">No comments yet</p>
-                  )}
-                </>
-              )}
-            </div>
+            <Section
+              title="Comments"
+              count={comments.length}
+              open={open.comments}
+              onToggle={() => setOpen((o) => ({ ...o, comments: !o.comments }))}
+            >
+              <TaskComments
+                comments={comments}
+                isLoading={isLoadingComments}
+                currentUserId={currentUserId}
+                currentUserName={activeMembers.find((m) => m.user_id === currentUserId)?.full_name}
+                members={mentionSuggestions}
+                onAdd={onAddComment}
+                onEdit={onEditComment}
+                onDelete={onDeleteComment}
+              />
+            </Section>
 
-            {/* Activity Section - Collapsible */}
-            <div>
-              <button
-                onClick={() => setIsActivityCollapsed(!isActivityCollapsed)}
-                className="w-full flex items-center justify-between mb-2 group"
-              >
-                <div className="flex items-center gap-1.5">
-                  {isActivityCollapsed ? (
-                    <CaretRight className="w-3 h-3 text-[var(--content-muted-text)]" weight="bold" />
-                  ) : (
-                    <CaretDown className="w-3 h-3 text-[var(--content-muted-text)]" weight="bold" />
-                  )}
-                  <ClockCounterClockwise className="w-3 h-3 text-[var(--content-muted-text)]" />
-                  <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                    Activity
-                  </span>
-                  {activities.length > 0 && (
-                    <span className="text-xs text-[var(--content-muted-text)] bg-[var(--accent-cream)] px-1.5 py-0.5 rounded-full">
-                      {activities.length}
-                    </span>
-                  )}
-                </div>
-              </button>
-
-              {!isActivityCollapsed && (
-                <div className="space-y-2">
-                  {isLoadingActivities ? (
-                    <div className="flex items-center justify-center py-4">
-                      <div className="animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full" />
-                    </div>
-                  ) : activities.length > 0 ? (
-                    <div className="space-y-2">
-                      {activities.map((activity) => (
-                        <div
-                          key={activity.id}
-                          className="flex items-start gap-2 text-xs text-[var(--content-muted-text)] py-1"
-                        >
-                          <Avatar className="h-4 w-4 flex-shrink-0 mt-0.5">
-                            <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--content-muted-text)] text-[6px]">
-                              {activity.user?.full_name?.[0] || '?'}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <span className="font-medium text-[var(--content-muted-text)]">
-                              {activity.user?.full_name || 'Someone'}
-                            </span>{' '}
-                            <span className="text-[var(--content-muted-text)]">
-                              {activity.activity_type === 'status_changed' && activity.metadata?.from_status && activity.metadata?.to_status
-                                ? `moved from ${activity.metadata.from_status} to ${activity.metadata.to_status}`
-                                : activity.activity_type === 'assigned' && activity.metadata?.assigned_to_name
-                                ? `assigned to ${activity.metadata.assigned_to_name}`
-                                : activity.activity_type === 'priority_changed' && activity.metadata?.to_priority
-                                ? `set priority to ${activity.metadata.to_priority}`
-                                : activity.activity_type === 'attachment_added' && activity.metadata?.file_name
-                                ? `uploaded ${activity.metadata.file_name}`
-                                : activity.activity_type === 'attachment_removed' && activity.metadata?.file_name
-                                ? `removed ${activity.metadata.file_name}`
-                                : activity.activity_type === 'comment_added'
-                                ? 'added a comment'
-                                : activity.activity_type === 'created'
-                                ? 'created this task'
-                                : activity.activity_type === 'due_date_changed'
-                                ? activity.metadata?.to_due_date ? `set due date to ${activity.metadata.to_due_date}` : 'removed the due date'
-                                : activity.activity_type.replace(/_/g, ' ')}
-                            </span>
-                            <span className="text-[var(--content-muted-text)] ml-1">
-                              · {format(new Date(activity.created_at), 'MMM d, h:mm a')}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-[var(--content-muted-text)] text-center py-2">No activity yet</p>
-                  )}
-                </div>
-              )}
-            </div>
+            <Section
+              title="Activity"
+              count={activities.length}
+              open={open.activity}
+              onToggle={() => setOpen((o) => ({ ...o, activity: !o.activity }))}
+            >
+              {isLoadingActivities ? <div className="flex justify-center py-4"><div className={spinner} /></div> : <TaskActivityList activities={activities} columns={columns} />}
+            </Section>
           </div>
-        </div>
 
-        {/* Footer */}
-        <div className="flex-shrink-0 px-4 py-2 border-t border-[var(--line)] bg-[var(--accent-cream)]">
-          <div className="flex items-center text-xs text-[var(--content-muted-text)]">
-            <Clock className="w-2.5 h-2.5 mr-1" />
+          <footer className="flex-shrink-0 flex items-center gap-1.5 px-6 py-3 border-t border-[var(--line)] text-xs text-[var(--content-muted-text)]">
+            <Clock className="w-3.5 h-3.5" />
             Created {format(new Date(task.created_at), 'MMM d, yyyy')}
-            {task.creator && <span className="ml-1">by {task.creator.full_name || task.creator.email}</span>}
-          </div>
-        </div>
-      </div>
+            {task.creator && <> by {task.creator.full_name || task.creator.email}</>}
+          </footer>
 
-      {/* Delete Confirmation */}
-      <TaskDeleteDialog
-        open={showDeleteDialog}
-        onOpenChange={setShowDeleteDialog}
-        onConfirm={() => {
-          onDelete(task.id);
-          setShowDeleteDialog(false);
-          onClose();
-        }}
-        taskTitle={task.title}
-        taskReference={task.reference ?? undefined}
-      />
-    </>
+          <TaskDeleteDialog
+            open={showDeleteDialog}
+            onOpenChange={setShowDeleteDialog}
+            onConfirm={() => {
+              onDelete(task.id);
+              setShowDeleteDialog(false);
+              onClose();
+            }}
+            taskTitle={task.title}
+            taskReference={task.reference ?? undefined}
+          />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

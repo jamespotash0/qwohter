@@ -38,6 +38,10 @@ function escapeHtml(text: string | undefined | null): string {
     .replace(/'/g, '&#039;');
 }
 
+// scheduled_notifications says 'Reminder' / 'Due Date' / 'Follow Up'; notifications.type only accepts
+// its own lowercase codes, so unmapped reminders were rejected and never reached the bell.
+const IN_APP_TYPE: Record<string, string> = { Reminder: 'task_reminder', 'Due Date': 'task_due', 'Follow Up': 'reminder' };
+
 interface DueNotification {
   notification_type: string;
   user_id: string;
@@ -230,6 +234,7 @@ serve(async (req) => {
 
     for (const notification of dueNotifications as DueNotification[]) {
       try {
+        notification.notification_type = IN_APP_TYPE[notification.notification_type] ?? notification.notification_type;
         // =================================================================
         // STEP 1: Create in-app notification (always, regardless of email prefs)
         // =================================================================

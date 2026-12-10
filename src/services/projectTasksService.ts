@@ -158,9 +158,10 @@ export async function createProjectTask(
       title: input.title,
       description: input.description || null,
       status: input.status || 'todo',
-      priority: input.priority ?? 'Medium', // NOT NULL; an explicit null would bypass the column default
+      priority: input.priority === undefined ? 'Medium' : input.priority, // null means no priority
       due_date: input.due_date || null,
-      assigned_to: input.assigned_to ?? user.id, // Default to creator if not specified
+      // Default to the creator when nobody is picked.
+      assignee_ids: input.assignee_ids?.length ? input.assignee_ids : [input.assigned_to ?? user.id],
     };
 
     // Only include project_id if it's truthy (not null/undefined)
@@ -222,7 +223,7 @@ export async function updateProjectTask(
   // First, get the current task values for change detection
   const { data: oldTaskData } = await supabase
     .from('project_tasks')
-    .select('organization_id, title, description, status, priority, due_date, assigned_to')
+    .select('organization_id, title, description, status, priority, due_date, assigned_to, assignee_ids')
     .eq('id', taskId)
     .single();
 
@@ -234,6 +235,7 @@ export async function updateProjectTask(
     priority: string | null;
     due_date: string | null;
     assigned_to: string | null;
+    assignee_ids: string[];
   } | null;
 
   // Type assertion needed until migration is applied and types regenerated
@@ -304,8 +306,20 @@ export async function updateProjectTask(
       logTaskActivity(taskId, orgId, 'description_updated', {}).catch(() => {});
     }
 
-    // Assignment changed
-    if (input.assigned_to !== undefined && input.assigned_to !== oldTask.assigned_to) {
+    // People added or removed
+    if (input.assignee_ids) {
+      const added = input.assignee_ids.filter(id => !oldTask.assignee_ids?.includes(id));
+      if (added.length) {
+        supabase.from('profiles').select('full_name, email').in('id', added).then(({ data: people }) =>
+          logTaskActivity(taskId, orgId, 'assigned', {
+            assigned_to: added[0],
+            assigned_to_name: (people || []).map(p => p.full_name || p.email).join(', '),
+          })
+        ).then(undefined, () => {});
+      } else if (input.assignee_ids.length === 0 && oldTask.assignee_ids?.length) {
+        logTaskActivity(taskId, orgId, 'unassigned', {}).catch(() => {});
+      }
+    } else if (input.assigned_to !== undefined && input.assigned_to !== oldTask.assigned_to) {
       if (input.assigned_to) {
         logTaskActivity(taskId, orgId, 'assigned', {
           assigned_to: input.assigned_to,

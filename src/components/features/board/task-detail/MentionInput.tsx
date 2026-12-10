@@ -2,13 +2,17 @@
  * MentionInput Component
  *
  * A textarea that supports @mentions with autocomplete suggestions.
- * Mentions are stored in format: @[Display Name](user_id)
+ * Shows "@Name" in the text; the IDs of picked names are passed to onChange.
  */
 
 import { useState, useRef, useEffect, useCallback, KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import type { MentionSuggestion } from '@/lib/types/taskComments';
+
+// Known names, not a regex: "@Jane Doe please check" must still find Jane Doe.
+export const mentionedIds = (text: string, map: Record<string, string>) =>
+  [...new Set(Object.entries(map).filter(([name]) => text.includes(`@${name}`)).map(([, id]) => id))];
 
 interface MentionInputProps {
   value: string;
@@ -82,18 +86,7 @@ export function MentionInput({
         setMentionStartPos(null);
       }
 
-      // Extract all mentioned names and map to IDs using mentionMap
-      const nameRegex = /@(\w+(?:\s+\w+)*)/g;
-      const mentions: string[] = [];
-      let match;
-      while ((match = nameRegex.exec(newValue)) !== null) {
-        const name = match[1];
-        if (name && mentionMap[name]) {
-          mentions.push(mentionMap[name]);
-        }
-      }
-
-      onChange(newValue, mentions);
+      onChange(newValue, mentionedIds(newValue, mentionMap));
     },
     [onChange, mentionMap]
   );
@@ -112,18 +105,7 @@ export function MentionInput({
       const newMentionMap = { ...mentionMap, [member.display]: member.id };
       setMentionMap(newMentionMap);
 
-      // Extract all mentioned names and map to IDs
-      const nameRegex = /@(\w+(?:\s+\w+)*)/g;
-      const mentions: string[] = [];
-      let match;
-      while ((match = nameRegex.exec(newValue)) !== null) {
-        const name = match[1];
-        if (name && newMentionMap[name]) {
-          mentions.push(newMentionMap[name]);
-        }
-      }
-
-      onChange(newValue, mentions);
+      onChange(newValue, mentionedIds(newValue, newMentionMap));
       setShowSuggestions(false);
       setMentionQuery('');
       setMentionStartPos(null);
@@ -169,6 +151,9 @@ export function MentionInput({
     } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       onSubmit?.();
+    } else if (e.key === 'Escape') {
+      // Leave the field; a panel around it closes on the next Esc.
+      e.currentTarget.blur();
     }
   };
 
@@ -189,14 +174,15 @@ export function MentionInput({
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
+        aria-expanded={showSuggestions}
         placeholder={placeholder}
         disabled={disabled}
         autoFocus={autoFocus}
         className={cn(
-          'w-full resize-none rounded-[var(--radius-menu-item)] border border-[var(--line)] bg-[var(--accent-cream)]',
+          'w-full resize-none rounded-[var(--radius-menu-item)] border border-[var(--line)] bg-[var(--input-bg)]',
           'px-3 py-2.5 text-sm leading-6',
           'placeholder:text-[var(--content-muted-text)]',
-          'focus:border-[var(--line)] focus:bg-[var(--content-bg)] focus:outline-none focus:ring-2 focus:ring-indigo-100',
+          'focus:border-[var(--line)] focus:bg-[var(--content-bg)] focus:outline-none focus:ring-2 focus:ring-ring/30',
           'disabled:cursor-not-allowed disabled:opacity-50',
           'transition-all duration-200',
           className

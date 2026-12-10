@@ -86,7 +86,8 @@ project_tasks
 ├── title, description
 ├── priority ('Low' | 'Medium' | 'High' | 'Urgent')
 ├── due_date
-├── assigned_to (FK → profiles)
+├── assignee_ids (uuid[], any number of assignees; GIN index)
+├── assigned_to (FK → profiles; first of assignee_ids, kept in sync by trigger sync_task_assignees)
 └── created_at, updated_at
 ```
 

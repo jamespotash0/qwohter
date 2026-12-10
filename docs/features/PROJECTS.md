@@ -50,12 +50,13 @@ interface ProjectTask {
   title: string;
   description: string | null;
   status: string;                    // Board column slug (todo, in_progress, done, pending, or custom); never the words 'To Do'/'Done'
-  priority: TaskPriority;            // Low | Medium | High
+  priority: TaskPriority | null;     // Low | Medium | High, or null for no priority
   due_date: string | null;
   reference: string;                 // Auto-generated (e.g., "CW-1", "TES-2")
   position: number;                  // For drag/drop ordering
   created_by: string;
-  assigned_to: string | null;        // User ID
+  assignee_ids: string[];            // Everyone assigned; any number
+  assigned_to: string | null;        // First of assignee_ids, kept in sync by a trigger
   created_at: string;
   updated_at: string;
 }
@@ -284,6 +285,13 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | `TimelineVisualizer.tsx` | Visual timeline/milestone view |
 | `ProjectAttachments.tsx` | File management |
 | `ProjectDeleteDialog.tsx` | Confirmation dialog |
+| `TaskCard.tsx` | A task on the Task Board; hover controls also show on keyboard focus; Enter opens it |
+| `AddTaskCard.tsx` | Quick add at the foot of a column: title, description with @mentions, due date, assignees, priority |
+| `AssigneePicker.tsx` | Multi-select assignees, stacked avatars |
+| `taskFields.tsx` | `PriorityPicker`, `DueDatePicker`, `dueInfo` ("Dec 22", "Today", "2 days overdue"); one format for card and panel |
+| `BoardColumnHeader.tsx` | Column header: collapse, colour, drag handle, rename, count, menu |
+| `AddColumnCard.tsx` | Add-column button and form |
+| `failed.ts` | `attempt()`: board actions that fail show "Couldn't …" and report to Sentry |
 
 ### Task Detail Components
 
@@ -291,11 +299,12 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 
 | Component | Purpose |
 |-----------|---------|
-| `TaskDetailOverlay.tsx` | Full task editor with comments, attachments |
-| `TaskCommentItem.tsx` | Single comment with threading |
-| `MentionInput.tsx` | Comment input with @mentions |
-| `TaskAttachments.tsx` | File attachments UI |
-| `ReminderPicker.tsx` | Set task reminders |
+| `TaskDetailOverlay.tsx` | Task panel (Radix dialog: Esc closes, focus is trapped and returned). Labelled fields save as they change; the description saves on blur and before closing; one Saving/Saved indicator |
+| `TaskActivityList.tsx` | Activity in plain words (column names, not slugs) |
+| `TaskComments.tsx` | Comment box and threaded list |
+| `TaskCommentItem.tsx` | Single comment with threading; delete asks first |
+| `MentionInput.tsx` | Text box with @mentions; Esc leaves the field |
+| `ReminderPicker.tsx` | "Remind me": day (shortcuts before the due date or any date), time, repeat; for the current user only; arrives in the bell and by email |
 | `TaskDeleteDialog.tsx` | Delete confirmation |
 
 ## Data Flow
@@ -420,15 +429,16 @@ Fetch returns flat array; UI builds tree structure client-side.
 
 **Location:** `src/components/features/board/task-detail/MentionInput.tsx`
 
-```typescript
-// Mention format in content
-"Hey @[John Doe](user_id_123), can you check this?"
+The text shows a plain `@John Doe`; the picked names' user IDs go in the comment's `mentions` array. IDs are found by matching known names (`mentionedIds`), so words typed after a name don't drop it.
 
-// Stored in mentions array
-mentions: ['user_id_123', 'user_id_456']
+Works in comments and in the quick-add card's description. Anyone mentioned gets an `update_mention` notification; clicking it opens the task (`/task-board?task=<id>`), switching from any task already open. Mentioning doesn't assign.
 
-// On save: Triggers notification to mentioned users
-```
+## Assignees
+
+Board hooks: `useBoardDrag` (card and column drag and drop), `useTaskPanel` (the panel's comments, attachments, activity and comment notifications).
+
+
+A task can have several assignees (`AssigneePicker`, on the card, the quick-add card and the detail panel). New tasks default to the creator. People added get a `task_assigned` notification, never the person who added them. The board header's **Everyone / Mine** toggle filters to tasks you're assigned to. Commenting notifies every assignee except the commenter.
 
 ## File Attachments
 
@@ -492,12 +502,13 @@ organization_id   uuid REFERENCES organizations(id)
 title             text NOT NULL
 description       text
 status            text NOT NULL
-priority          text DEFAULT 'Medium'
-due_date          timestamptz
+priority          text DEFAULT 'Medium'  -- nullable: no priority
+due_date          date
 reference         text NOT NULL  -- Unique per org
 position          integer DEFAULT 0
 created_by        uuid REFERENCES profiles(id)
-assigned_to       uuid REFERENCES profiles(id)
+assignee_ids      uuid[] NOT NULL DEFAULT '{}'  -- GIN indexed
+assigned_to       uuid REFERENCES profiles(id)  -- = assignee_ids[1], trigger sync_task_assignees
 created_at        timestamptz
 updated_at        timestamptz
 

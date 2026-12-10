@@ -15,11 +15,12 @@ export interface ProjectTask {
   proposal_id: string | null; // Optional link to a proposal
   organization_id: string;
   created_by: string;
-  assigned_to: string | null;
+  assigned_to: string | null; // First of assignee_ids, kept in sync by a trigger
+  assignee_ids: string[];
   title: string;
   description: string | null;
   status: string; // Dynamic status from task_board_columns
-  priority: TaskPriority;
+  priority: TaskPriority | null; // null: no priority set
   due_date: string | null;
   reference: string | null; // Auto-generated reference (e.g., CW-1, TES-2)
   position: number; // Position within column for drag/drop ordering
@@ -52,8 +53,9 @@ export interface CreateProjectTaskInput {
   title: string;
   description?: string;
   status?: string; // Dynamic status from task_board_columns
-  priority?: TaskPriority;
+  priority?: TaskPriority | null;
   assigned_to?: string;
+  assignee_ids?: string[];
   due_date?: string;
 }
 
@@ -61,8 +63,9 @@ export interface UpdateProjectTaskInput {
   title?: string;
   description?: string;
   status?: string;
-  priority?: TaskPriority;
+  priority?: TaskPriority | null;
   assigned_to?: string | null;
+  assignee_ids?: string[];
   due_date?: string | null;
   position?: number;
 }

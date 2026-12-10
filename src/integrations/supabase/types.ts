@@ -2021,6 +2021,7 @@ export type Database = {
       project_tasks: {
         Row: {
           assigned_to: string | null
+          assignee_ids: string[]
           created_at: string | null
           created_by: string
           description: string | null
@@ -2028,7 +2029,7 @@ export type Database = {
           id: string
           organization_id: string
           position: number
-          priority: string
+          priority: string | null
           project_id: string | null
           proposal_id: string | null
           reference: string | null
@@ -2038,6 +2039,7 @@ export type Database = {
         }
         Insert: {
           assigned_to?: string | null
+          assignee_ids?: string[]
           created_at?: string | null
           created_by: string
           description?: string | null
@@ -2045,7 +2047,7 @@ export type Database = {
           id?: string
           organization_id: string
           position?: number
-          priority?: string
+          priority?: string | null
           project_id?: string | null
           proposal_id?: string | null
           reference?: string | null
@@ -2055,6 +2057,7 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
+          assignee_ids?: string[]
           created_at?: string | null
           created_by?: string
           description?: string | null
@@ -2062,7 +2065,7 @@ export type Database = {
           id?: string
           organization_id?: string
           position?: number
-          priority?: string
+          priority?: string | null
           project_id?: string | null
           proposal_id?: string | null
           reference?: string | null

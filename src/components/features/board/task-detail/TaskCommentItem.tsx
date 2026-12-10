@@ -1,9 +1,4 @@
-/**
- * TaskCommentItem Component
- *
- * Displays a single comment with collapsible threaded replies,
- * inline edit/delete actions, and refined compact styling.
- */
+// One comment with its threaded replies, reply box, and edit/delete for its author.
 
 import { useState, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
@@ -17,8 +12,9 @@ function getTimeAgo(date: Date): { text: string; interval: number } {
   const diffMs = now.getTime() - date.getTime();
   const diffSeconds = Math.floor(diffMs / 1000);
 
+  // A seconds counter beside text people are reading is noise.
   if (diffSeconds < 60) {
-    return { text: `${Math.max(1, diffSeconds)}s`, interval: 1000 }; // Update every second
+    return { text: 'just now', interval: 30000 };
   }
 
   const diffMinutes = Math.floor(diffSeconds / 60);
@@ -123,6 +119,7 @@ export function TaskCommentItem({
   const [replyContent, setReplyContent] = useState('');
   const [replyMentions, setReplyMentions] = useState<string[]>([]);
   const [isThreadCollapsed, setIsThreadCollapsed] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const isOwner = currentUserId === comment.user_id;
   const hasReplies = comment.replies && comment.replies.length > 0;
@@ -142,58 +139,32 @@ export function TaskCommentItem({
     return 'Unknown User';
   }, [comment.user]);
 
-  // Get initials from name
-  const getInitials = (name?: string | null) => {
-    if (!name || name === 'Unknown User') return '?';
-    return name
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  // Generate a consistent color based on user id
-  const getAvatarColor = (userId?: string) => {
-    const colors = [
-      'from-violet-100 to-purple-100 text-violet-700',
-      'from-blue-100 to-indigo-100 text-indigo-700',
-      'from-emerald-100 to-teal-100 text-emerald-700',
-      'from-amber-100 to-orange-100 text-amber-700',
-      'from-rose-100 to-pink-100 text-rose-700',
-      'from-cyan-100 to-sky-100 text-cyan-700',
-    ];
-    if (!userId) return colors[0];
-    const hash = userId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return colors[hash % colors.length];
-  };
+  const getInitials = (name?: string | null) =>
+    !name || name === 'Unknown User' ? '?' : name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 
   // Render content with styled mentions
   const renderContent = useMemo(() => {
     const content = isEditing ? editContent : comment.content;
     // Handle undefined/null content
     if (!content) return null;
-    // Split on @mentions - matches @Name or @First Last patterns
-    const mentionRegex = /(@\w+(?:\s+\w+)?)/g;
-    const parts = content.split(mentionRegex);
+    // Highlight known names only, longest first, so "@Jane Doe please" marks just "@Jane Doe".
+    const names = members.map((m) => m.display).sort((a, b) => b.length - a.length)
+      .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!names.length) return content;
+    const parts = content.split(new RegExp(`(@(?:${names.join('|')}))`, 'g'));
 
     return parts.map((part, index) => {
       // Check if this part is a mention (starts with @)
       if (part.startsWith('@') && part.length > 1) {
-        const name = part.slice(1); // Remove the @
         return (
-          <span
-            key={index}
-            className="inline-flex items-center px-1 py-0.5 rounded bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] font-medium text-xs cursor-default"
-            title={name}
-          >
-            @{name}
+          <span key={index} className="px-1 rounded bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] font-medium">
+            {part}
           </span>
         );
       }
       return <span key={index}>{part}</span>;
     });
-  }, [comment.content, editContent, isEditing]);
+  }, [comment.content, editContent, isEditing, members]);
 
   const handleSaveEdit = () => {
     if (editContent.trim()) {
@@ -230,19 +201,8 @@ export function TaskCommentItem({
     <div className={cn('group/comment', marginClass)}>
       <div className="flex gap-2">
         {/* Avatar */}
-        <Avatar
-          className={cn(
-            'ring-1 ring-white/80 shadow-sm flex-shrink-0',
-            isReply ? 'h-5 w-5' : 'h-6 w-6'
-          )}
-        >
-          <AvatarFallback
-            className={cn(
-              'font-medium bg-gradient-to-br',
-              isReply ? 'text-[7px]' : 'text-[8px]',
-              getAvatarColor(comment.user_id)
-            )}
-          >
+        <Avatar className="h-6 w-6 flex-shrink-0">
+          <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[10px] font-medium">
             {getInitials(displayName)}
           </AvatarFallback>
         </Avatar>
@@ -251,7 +211,7 @@ export function TaskCommentItem({
         <div className="flex-1 min-w-0">
           {/* Header Row - Name, Time, Reply, Menu inline */}
           <div className="flex items-center gap-1.5 mb-0.5">
-            <span className={cn('font-medium text-[var(--content-header-text)]', isReply ? 'text-xs' : 'text-xs')}>
+            <span className="text-sm font-medium text-[var(--content-header-text)]">
               {displayName}
             </span>
             <span className="text-xs text-[var(--content-muted-text)]">
@@ -266,19 +226,21 @@ export function TaskCommentItem({
               <div className="flex items-center gap-0.5">
                 {/* Reply button - always available for infinite nesting */}
                 <button
+                  type="button"
                   onClick={() => setIsReplying(!isReplying)}
-                  className="p-0.5 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)] transition-colors"
+                  className="p-1 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)] transition-colors"
                   title="Reply"
+                  aria-label="Reply"
                 >
-                  <ChatCircle className="w-3 h-3" />
+                  <ChatCircle className="w-3.5 h-3.5" />
                 </button>
 
                 {/* Edit/Delete menu (only for owner) */}
                 {isOwner && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="p-0.5 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors">
-                        <DotsThree className="w-3 h-3" weight="bold" />
+                      <button type="button" aria-label="Comment actions" className="p-1 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors">
+                        <DotsThree className="w-3.5 h-3.5" weight="bold" />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-24 min-w-0">
@@ -290,8 +252,8 @@ export function TaskCommentItem({
                         Edit
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        onClick={() => onDelete(comment.id)}
-                        className="gap-1.5 text-xs py-1 text-red-600 focus:text-red-600"
+                        onClick={() => setConfirmDelete(true)}
+                        className="gap-1.5 text-xs py-1 text-[var(--status-lost-text)] focus:text-[var(--status-lost-text)]"
                       >
                         <Trash className="w-3 h-3" />
                         Delete
@@ -315,13 +277,13 @@ export function TaskCommentItem({
                 members={members}
                 minRows={1}
                 autoFocus
-                className="text-xs"
+                className="text-sm"
               />
               <div className="flex gap-1">
                 <Button
                   size="sm"
                   onClick={handleSaveEdit}
-                  className="h-5 text-xs px-2"
+                  className="h-7 text-xs px-3"
                 >
                   Save
                 </Button>
@@ -329,20 +291,27 @@ export function TaskCommentItem({
                   size="sm"
                   variant="ghost"
                   onClick={handleCancelEdit}
-                  className="h-5 text-xs px-2"
+                  className="h-7 text-xs px-3"
                 >
                   Cancel
                 </Button>
               </div>
             </div>
           ) : (
-            <div
-              className={cn(
-                'text-[var(--content-muted-text)] whitespace-pre-wrap break-words leading-relaxed',
-                isReply ? 'text-xs' : 'text-xs'
-              )}
-            >
+            <div className="text-sm leading-6 text-[var(--content-body-text)] whitespace-pre-wrap break-words">
               {renderContent}
+            </div>
+          )}
+
+          {confirmDelete && (
+            <div role="alert" className="mt-1.5 flex items-center gap-2 text-sm text-[var(--content-body-text)]">
+              Delete this comment?
+              <Button size="sm" variant="destructive" className="h-7 text-xs px-3" onClick={() => { setConfirmDelete(false); onDelete(comment.id); }}>
+                Delete
+              </Button>
+              <Button size="sm" variant="ghost" className="h-7 text-xs px-3" onClick={() => setConfirmDelete(false)}>
+                Keep
+              </Button>
             </div>
           )}
 
@@ -356,18 +325,18 @@ export function TaskCommentItem({
                   setReplyMentions(mentions);
                 }}
                 members={members}
-                placeholder="Write a reply..."
+                placeholder="Reply, @ to notify someone. ⌘↵ to send"
                 minRows={1}
                 autoFocus
                 onSubmit={handleSubmitReply}
-                className="text-xs"
+                className="text-sm"
               />
               <div className="flex gap-1">
                 <Button
                   size="sm"
                   onClick={handleSubmitReply}
                   disabled={!replyContent.trim()}
-                  className="h-5 text-xs px-2"
+                  className="h-7 text-xs px-3"
                 >
                   Reply
                 </Button>
@@ -378,7 +347,7 @@ export function TaskCommentItem({
                     setIsReplying(false);
                     setReplyContent('');
                   }}
-                  className="h-5 text-xs px-2"
+                  className="h-7 text-xs px-3"
                 >
                   Cancel
                 </Button>
