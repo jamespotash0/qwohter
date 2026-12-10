@@ -94,7 +94,7 @@ export const handleAuth = async (params: HandleAuthParams) => {
           console.log('Auth form: User onboarding complete, redirecting to dashboard');
           clearAuthState();
           redirectingRef.current = true;
-          navigate('/dashboard');
+          navigate(result.data?.isSuperAdmin ? '/admin' : '/dashboard');
         } else if (result.nextStep === 'profile' || result.nextStep === 'organization') {
           console.log('Signin successful - resuming onboarding at organization step');
           setUserId(result.data?.userId || '');

@@ -5,7 +5,6 @@
 
 import { NavLink } from 'react-router-dom';
 import {
-  ChevronLeft,
   DollarSign,
   LogOut,
   UserPlus,
@@ -43,17 +42,10 @@ export function AdminSidebar() {
   return (
     <aside className="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
       {/* Header */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="h-16 flex items-center px-4 border-b border-gray-200 dark:border-gray-700">
         <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
           Admin
         </h1>
-        <NavLink
-          to="/"
-          className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
-          title="Back to App"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </NavLink>
       </div>
 
       {/* Navigation */}
@@ -88,17 +80,14 @@ export function AdminSidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-gray-200 dark:border-gray-700 space-y-3">
+      <div className="p-4 border-t border-gray-200 dark:border-gray-700">
         <button
           onClick={logoutAdmin}
           className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
         >
           <LogOut className="w-4 h-4" />
-          Lock Admin Panel
+          Sign out
         </button>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Session protected
-        </p>
       </div>
     </aside>
   );

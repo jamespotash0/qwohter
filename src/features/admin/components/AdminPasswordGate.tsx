@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 import { ShieldX, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuthStatus } from '@/auth';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 
 interface AdminPasswordGateProps {
@@ -64,41 +64,8 @@ export function AdminPasswordGate({ children }: AdminPasswordGateProps) {
     );
   }
 
-  // Not signed in - redirect to sign-in
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-        <div className="w-full max-w-md">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8">
-            <div className="text-center mb-8">
-              <div className="w-16 h-16 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-                <ShieldX className="w-8 h-8 text-amber-600 dark:text-amber-400" />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Authentication Required
-              </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                Please sign in to access the admin panel
-              </p>
-            </div>
-
-            <Button onClick={() => navigate('/sign-in')} className="w-full">
-              Sign In
-            </Button>
-
-            <div className="mt-6 text-center">
-              <a
-                href="/"
-                className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-              >
-                &larr; Back to App
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Signed out: sign in, and sign-in routes super admins back here.
+  if (!user) return <Navigate to="/sign-in" replace />;
 
   // Signed in but not a super admin - access denied
   if (!isSuperAdmin) {

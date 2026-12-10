@@ -110,6 +110,12 @@ export const authFlowHelpers = {
 
       console.log('SignIn successful, determining next step...');
 
+      // Super admins skip onboarding and land in the admin panel.
+      const { data: admin } = await supabase.from('profiles').select('is_super_admin').eq('id', user.id).maybeSingle<{ is_super_admin: boolean }>();
+      if (admin?.is_super_admin) {
+        return { success: true, nextStep: 'complete', data: { userId: user.id, isSuperAdmin: true } };
+      }
+
       // Determine where user should go next
       const nextStep = await onboardingStateHelpers.determineOnboardingStep(user.id);
 

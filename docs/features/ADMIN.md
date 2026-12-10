@@ -8,6 +8,8 @@
 
 Only super admins can access the admin panel. This is a global flag, not organization-specific.
 
+Super admins sign in at `/sign-in` like anyone else and land on `/admin` (email and Google both). Opening `/admin` signed out goes straight to `/sign-in`. The sidebar's **Sign out** ends the session.
+
 ## Routes
 
 | Route | Component | Description |
