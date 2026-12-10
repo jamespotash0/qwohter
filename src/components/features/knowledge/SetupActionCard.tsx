@@ -1,6 +1,6 @@
 /** A change the setup assistant proposed to the proposal style. Nothing is saved until the dealer clicks Save. */
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileX, Handshake, ListChecks, Notebook, type Icon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,26 @@ function termsParams(draft: Record<TermKey, string>): Record<string, unknown> {
   return out;
 }
 
+// Long drafts start clipped so a card doesn't fill the chat.
+function ShowMore({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [over, setOver] = useState(false);
+  useLayoutEffect(() => { if (box.current && !open) setOver(box.current.scrollHeight > box.current.clientHeight + 1); }, [children, open]);
+  return (
+    <div>
+      <div ref={box} className={open ? '' : `max-h-40 overflow-hidden ${over ? '[mask-image:linear-gradient(to_bottom,black_60%,transparent)]' : ''}`}>{children}</div>
+      {(over || open) && <MoreButton open={open} onClick={() => setOpen(o => !o)} />}
+    </div>
+  );
+}
+
+const MoreButton = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="mt-1 text-sm font-medium text-[var(--content-muted-text)] underline-offset-2 hover:text-[var(--content-header-text)] hover:underline">
+    {open ? 'Show less' : 'Show more'}
+  </button>
+);
+
 const ICONS: Record<string, Icon> = { save_rules: Notebook, save_locked_block: Handshake, set_terms: ListChecks, remove_sample: FileX };
 
 interface Props {
@@ -43,7 +63,7 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
   const qc = useQueryClient();
   const [state, setState] = useState<'open' | 'editing' | 'running' | 'done' | 'cancelled'>('open');
   const [rules, setRules] = useState(String(action.params.rules_md ?? ''));
-  const [done, setDone] = useState('');
+  const [tall, setTall] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [terms, setTerms] = useState(() =>
     Object.fromEntries(TERM_FIELDS.map(f => [f.key, action.params[f.key] === undefined ? '' : String(action.params[f.key])])) as Record<TermKey, string>);
@@ -57,7 +77,7 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
     if (!orgId) return setError('Your organization is still loading. Try again in a moment.');
     setState('running');
     try {
-      setDone((await runSetupAction(action.id, action.type, p, orgId)).message);
+      await runSetupAction(action.id, action.type, p, orgId);
       setState('done');
       qc.invalidateQueries({ queryKey: ['proposal-kit', orgId] });
       onSettled?.(true);
@@ -75,9 +95,13 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
     <ActionFrame icon={ICONS[action.type] ?? Notebook} summary={action.summary}>
       {action.type === 'save_rules' && (state === 'editing'
         ? <Textarea value={rules} onChange={e => setRules(e.target.value)} rows={16} className="font-mono text-[13px]" aria-label="Proposal rules" />
-        : <div className="max-h-96 overflow-y-auto"><AskMarkdown text={rules} /></div>)}
+        : <ShowMore><AskMarkdown text={rules} /></ShowMore>)}
       {action.type === 'save_locked_block' && (
-        <LockedPreview name={String(action.params.name ?? '')} html={String(action.params.html ?? '')} />
+        // Sandboxed with no scripts, so its height can't be measured: a fixed short and tall size.
+        <div>
+          <LockedPreview name={String(action.params.name ?? '')} html={String(action.params.html ?? '')} height={tall ? 'h-96' : 'h-32'} />
+          <MoreButton open={tall} onClick={() => setTall(t => !t)} />
+        </div>
       )}
       {action.type === 'set_terms' && (state === 'editing' ? (
         <div className="grid gap-2 sm:grid-cols-3">
@@ -95,7 +119,7 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
       )}
 
       {state === 'done' ? (
-        <p className="mt-3 text-sm text-[var(--content-header-text)]">{done}</p>
+        <p className="mt-3 text-sm text-[var(--content-muted-text)]">Saved</p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" onClick={save} disabled={state === 'running' || problems.length > 0}>

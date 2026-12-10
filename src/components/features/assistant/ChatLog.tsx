@@ -58,7 +58,8 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
     <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
       <div className={`mx-auto flex w-full ${width} flex-col space-y-6 pb-8 pt-2`}>
         {turns.map(t =>
-          t.role === 'user' ? (
+          // shown '' with no files or error: a message sent by a click, with nothing to show.
+          t.role === 'user' && !t.files?.length && t.shown === '' && !t.error ? null : t.role === 'user' ? (
             <div key={t.id} className="ask-enter flex flex-col items-end gap-1">
               {!!t.files?.length && (
                 <div className="flex max-w-[80%] flex-wrap justify-end gap-2">{t.files.map(f => <FileChip key={f} name={f} />)}</div>

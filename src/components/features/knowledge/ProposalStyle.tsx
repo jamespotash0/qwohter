@@ -26,14 +26,18 @@ function pastTurns(history: PastSetupTurn[]): Turn[] {
   const open = history.map(p => p.actions.some(a => a.state === 'proposed')).lastIndexOf(true);
   return history.flatMap((p, i): Turn[] => {
     const m = p.prompt.match(UPLOAD);
+    const cue = CUES.includes(p.prompt);
     const live = i === open ? p.actions.filter(a => a.state === 'proposed') : [];
     return [
       m ? { id: -1000 - 2 * i, role: 'user', content: p.prompt, files: (m[1] ?? '').split(', '), shown: m[2] ?? '' }
-        : { id: -1000 - 2 * i, role: 'user', content: p.prompt },
+        : { id: -1000 - 2 * i, role: 'user', content: p.prompt, shown: cue ? '' : undefined },
       { id: -1001 - 2 * i, role: 'assistant', content: p.reply, actions: live, past: p.actions.filter(a => a.state !== 'proposed') },
     ];
   });
 }
+
+// Sent when a card is saved or skipped: the click is the message, so no bubble shows.
+const CUES = ['Saved.', 'Skipped.'];
 
 const EMPTY_GREETING = "Upload a few of your past quotes and I'll learn how you write them — or just tell me how you like them laid out.";
 
@@ -146,7 +150,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
 
   // A saved or skipped card is the cue for the next step.
   function settled(saved: boolean) {
-    send(saved ? 'Saved.' : 'Skipped.');
+    send(saved ? 'Saved.' : 'Skipped.', undefined, '');
   }
 
   async function addSamples(files: File[]) {

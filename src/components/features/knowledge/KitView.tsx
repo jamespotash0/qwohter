@@ -6,7 +6,7 @@ import type { KitSample, ProposalKit } from '@/services/proposalSetupService';
 const PREVIEW_STYLE = '<style>body{font:14px/1.5 system-ui,sans-serif;color:#2a2828;margin:12px}</style>';
 
 /** Locked text rendered as it will print. Sandboxed with no permissions, so model-written HTML can't run anything. */
-export function LockedPreview({ name, html }: { name: string; html: string }) {
+export function LockedPreview({ name, html, height = 'h-48' }: { name: string; html: string; height?: string }) {
   return (
     <div className="space-y-1">
       <p className="text-xs font-medium uppercase tracking-wide text-[var(--content-muted-text)]">{name}</p>
@@ -14,7 +14,7 @@ export function LockedPreview({ name, html }: { name: string; html: string }) {
         title={`Locked text: ${name}`}
         sandbox=""
         srcDoc={`${PREVIEW_STYLE}${html}`}
-        className="h-48 w-full resize-y rounded-md border border-[var(--line)] bg-white"
+        className={`${height} w-full resize-y rounded-md border border-[var(--line)] bg-white`}
       />
     </div>
   );

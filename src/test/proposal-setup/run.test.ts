@@ -34,7 +34,7 @@ describe('setup assistant run', () => {
     // The PDF reaches the model on this turn.
     const first = sent[0]!.messages[0] as { content: { type: string }[] };
     expect(first.content[0]!.type).toBe('document');
-    expect(sent[0]!.system).toContain('one question at a time');
+    expect(sent[0]!.system).toContain('as a numbered list');
     // Reads only: the save is a proposal for the dealer to confirm.
     expect(runReadTool.mock.calls.map((c) => c[0])).toEqual(['read_kit']);
     expect(turn.actions).toEqual([{ id: 't2', type: 'save_rules', summary: 'Save the drafted rules', params: { rules_md: rules } }]);
