@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { splitUnit, withUnit } from "./addressUnit";
 
 interface MapboxInputProps {
   label: string;
@@ -64,10 +65,8 @@ const MapboxInput = ({ label, value, onChange, placeholder, id, required = false
       const proximityLat = 41.0209;  // Latitude for Franklin Lakes, NJ
       
       const response = await fetch(
-        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(inputValue)}.json?access_token=${mapboxToken}&types=poi,address&country=us&limit=8&proximity=${proximityLng},${proximityLat}`
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(splitUnit(inputValue).search)}.json?access_token=${mapboxToken}&types=poi,address&country=us&limit=8&proximity=${proximityLng},${proximityLat}`
       );
-      
-      console.log('Mapbox API response status:', response.status);
       
       if (!response.ok) {
         console.error('Mapbox API error:', response.status, response.statusText);
@@ -95,7 +94,7 @@ const MapboxInput = ({ label, value, onChange, placeholder, id, required = false
   };
 
   const handleSuggestionClick = (suggestion: any) => {
-    onChange(suggestion.place_name.replace(/,\s*United States$/, ''));
+    onChange(withUnit(suggestion.place_name.replace(/,\s*United States$/, ''), splitUnit(value).unit));
     onPick?.(suggestion);
     setSuggestions([]);
     setShowSuggestions(false);
