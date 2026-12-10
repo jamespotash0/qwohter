@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/auth';
+import { LandingAccount } from './LandingAccount';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 
 interface NavItem {
@@ -278,7 +279,7 @@ export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavPro
 
           {/* Desktop actions */}
           <div className="hidden xl:flex items-center gap-5 justify-end shrink-0">
-            {signInButton()}
+            {user ? <LandingAccount /> : signInButton()}
             {demoButton('h-[48px] px-[30px]')}
           </div>
 
@@ -286,7 +287,7 @@ export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavPro
               sheet here — mobileTrigger is md:hidden, so between md and xl it
               would be unreachable. */}
           <div className="hidden md:flex xl:hidden items-center gap-4 shrink-0">
-            {signInButton()}
+            {user ? <LandingAccount /> : signInButton()}
             {demoButton('h-[44px] px-5')}
           </div>
 
