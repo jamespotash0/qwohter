@@ -29,7 +29,7 @@ export function AssigneeAvatars({ ids, members, size = 'h-6 w-6' }: { ids: strin
       ))}
       {ids.length > 3 && (
         <Avatar className={cn(size, 'ring-2 ring-[var(--content-card-bg)]')}>
-          <AvatarFallback className="bg-[var(--line)] text-[var(--content-muted-text)] text-[10px]">+{ids.length - 3}</AvatarFallback>
+          <AvatarFallback className="bg-gray-200 text-gray-600 text-[10px]">+{ids.length - 3}</AvatarFallback>
         </Avatar>
       )}
     </span>
