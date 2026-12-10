@@ -9,7 +9,7 @@ import { Table } from '@tanstack/react-table';
 import {
   Plus, Archive, ArchiveRestore,
   SlidersHorizontal, Eye, Download, ChevronDown, Trash2,
-  Copy, FileSpreadsheet, FileText
+  FileSpreadsheet, FileText
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +23,6 @@ import { StatusOption } from './ProposalStatusMenu';
 
 interface ProposalsTableToolbarProps {
   table: Table<Proposal>;
-  proposals: Proposal[];
   dataDensity: 'compact' | 'comfortable' | 'spacious';
   setDataDensity: (density: 'compact' | 'comfortable' | 'spacious') => void;
   columnVisibilityOpen: boolean;
@@ -34,19 +33,15 @@ interface ProposalsTableToolbarProps {
   onToggleArchive?: () => void;
   /** Archives the proposal, or restores it in the archived view. */
   onArchiveOrRestore?: (id: string) => void;
-  versionSelection: Record<string, boolean>;
-  setVersionSelection: (selection: Record<string, boolean>) => void;
   onCreateProposal?: () => void;
   onBulkDelete?: (ids: string[]) => void;
   onBulkStatusChange?: (ids: string[], status: string) => void;
-  onCreateVersion?: (id: string) => void;
   onExportCSV?: (proposals: Proposal[]) => void;
   onExportPDF?: (proposals: Proposal[]) => void;
 }
 
 export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   table,
-  proposals,
   dataDensity,
   setDataDensity,
   columnVisibilityOpen,
@@ -56,34 +51,23 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   archivedCount = 0,
   onToggleArchive,
   onArchiveOrRestore,
-  versionSelection,
-  setVersionSelection,
   onCreateProposal,
   onBulkDelete,
   onBulkStatusChange,
-  onCreateVersion,
   onExportCSV,
   onExportPDF,
 }) => {
-  const selectedMainRows = table.getFilteredSelectedRowModel().rows.length;
-  const selectedMainIds = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
-  const selectedVersionIds = Object.keys(versionSelection).filter(id => versionSelection[id]);
-  const versionOnlyIds = selectedVersionIds.filter(id => !selectedMainIds.includes(id));
-  const totalSelected = selectedMainRows + versionOnlyIds.length;
-  const allSelectedIds = [...selectedMainIds, ...selectedVersionIds];
+  const selectedRows = table.getFilteredSelectedRowModel().rows.map(row => row.original);
+  const allSelectedIds = selectedRows.map(p => p.id);
+  const totalSelected = selectedRows.length;
   const hasSelections = totalSelected > 0;
-
-  const resetSelections = () => {
-    setVersionSelection({});
-    table.resetRowSelection();
-  };
+  const resetSelections = () => table.resetRowSelection();
 
   return (
     <>
       {hasSelections && (
         <BulkBar
           count={totalSelected}
-          detail={versionOnlyIds.length > 0 ? `${selectedMainRows} main, ${versionOnlyIds.length} version${versionOnlyIds.length > 1 ? 's' : ''}` : undefined}
           onClear={resetSelections}
         >
           <DropdownMenu>
@@ -134,38 +118,13 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => {
-                if (onExportCSV) {
-                  const allSelected = [
-                    ...table.getFilteredSelectedRowModel().rows.map(row => row.original),
-                    ...proposals.filter(p => selectedVersionIds.includes(p.id))
-                  ];
-                  onExportCSV(allSelected);
-                }
-              }}>
+              <DropdownMenuItem onClick={() => onExportCSV?.(selectedRows)}>
                 <FileSpreadsheet className="w-4 h-4 mr-2" />
                 Export selected rows (CSV)
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => {
-                if (onExportPDF) {
-                  const allSelected = [
-                    ...table.getFilteredSelectedRowModel().rows.map(row => row.original),
-                    ...proposals.filter(p => selectedVersionIds.includes(p.id))
-                  ];
-                  onExportPDF(allSelected);
-                }
-              }}>
+              <DropdownMenuItem onClick={() => onExportPDF?.(selectedRows)}>
                 <FileText className="w-4 h-4 mr-2" />
                 Export selected rows (PDF)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => {
-                allSelectedIds.forEach(id => {
-                  if (onCreateVersion) onCreateVersion(id);
-                });
-                resetSelections();
-              }}>
-                <Copy className="w-4 h-4 mr-2" />
-                Duplicate Selected
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

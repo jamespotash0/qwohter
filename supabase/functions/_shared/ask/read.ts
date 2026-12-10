@@ -5,8 +5,8 @@ import type { Priced } from '../bid/types.ts';
 export const MAX_ROWS = 25;
 export const cap = <T>(rows: T[] | null | undefined): T[] => (rows ?? []).slice(0, MAX_ROWS);
 
-export const hrefFor = (type: 'bid' | 'proposal' | 'project' | 'contact' | 'company', id: string): string =>
-  type === 'bid' ? `/bids/${id}` : type === 'proposal' ? `/proposals/${id}/edit` : type === 'project' ? `/projects/${id}` : '/contacts';
+export const hrefFor = (type: 'bid' | 'project' | 'contact' | 'company', id: string): string =>
+  type === 'bid' ? `/bids/${id}` : type === 'project' ? `/projects/${id}` : '/contacts';
 
 const money = (cents: number | null | undefined) => (typeof cents === 'number' ? { cents, display: fmtCents(cents) } : null);
 
@@ -28,14 +28,6 @@ export const shapeBid = (b: R, totals?: Priced | null) => ({
   id: b.id, name: b.project_name || b.proposal_number, label: labelOf(b.proposal_number, b.project_name), proposal_number: b.proposal_number,
   status: b.status, client: b.client_company ?? b.client_name ?? null, due_date: b.due_date ?? null,
   href: hrefFor('bid', String(b.id)), ...(totals !== undefined ? { current_version_totals: bidTotals(totals) } : {}),
-});
-
-// total_value is the legacy dollar column, not cents.
-export const shapeProposal = (p: R) => ({
-  id: p.id, name: p.project_name || p.proposal_number, label: labelOf(p.proposal_number, p.project_name), proposal_number: p.proposal_number, client: p.client_name ?? null,
-  status: p.status ?? null,
-  total: typeof p.total_value === 'number' ? money(Math.round(p.total_value * 100)) : null,
-  href: hrefFor('proposal', String(p.id)),
 });
 
 // A project has no name of its own; it takes its proposal's.

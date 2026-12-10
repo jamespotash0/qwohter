@@ -1,7 +1,7 @@
 /**
  * React Query Hooks for Dashboard
  *
- * Uses the proposals table (new form-builder system)
+ * Uses the proposals table
  */
 
 import { useQuery } from '@tanstack/react-query';

@@ -61,13 +61,12 @@ proposals
 ├── id (uuid, PK)
 ├── organization_id (FK)
 ├── proposal_number (e.g., "SR-1005.2"; unique per organization)
-├── form_id (FK → forms)
-├── form_data (JSONB - all form fields)
+├── form_id (FK → forms; unused by code since the form editor was removed)
+├── form_data (JSONB - legacy form fields; still read by analytics and the proposal engine)
 ├── status ('Draft' | 'Submitted' | 'On-Hold' | 'Won' | 'Rejected' | 'Pending Approval')
 ├── project_name, client_name, client_company, job_location
 ├── total_value (numeric)
-├── parent_proposal_id (FK → proposals, for versioning)
-├── is_main_version (boolean)
+├── parent_proposal_id, is_main_version (legacy versioning; quotes version in proposal_versions)
 ├── submitted_at, won_at, rejected_at
 └── created_at, updated_at
 
@@ -190,6 +189,8 @@ auth_rate_limits
 ```
 
 ### Forms & Contacts
+
+`forms`, `document_templates` and `form_document_templates` stay in the schema but nothing in the app reads or writes them since the Forms feature was removed (2026-12-10).
 
 ```
 forms

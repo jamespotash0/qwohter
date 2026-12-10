@@ -29,8 +29,6 @@ interface UIState {
 
   // Modal and dialog state
   modals: {
-    createProposal: boolean;
-    editProposal: boolean;
     deleteProposal: boolean;
     wallSystemEditor: boolean;
     userProfile: boolean;
@@ -148,8 +146,6 @@ const initialState: UIState = {
   globalLoading: false,
   loadingMessage: null,
   modals: {
-    createProposal: false,
-    editProposal: false,
     deleteProposal: false,
     wallSystemEditor: false,
     userProfile: false,

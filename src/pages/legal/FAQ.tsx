@@ -37,9 +37,6 @@ const FAQ: React.FC = () => {
       <h3>How do I create a new quote?</h3>
       <p>From your dashboard, click "New Quote" to start the quote creation wizard. You'll be guided through entering project details, wall specifications, and pricing information.</p>
 
-      <h3>Can I customize quote templates?</h3>
-      <p>Yes. Qwohter allows you to customize quote templates with your company branding, including logos, colors, and custom terminology.</p>
-
       <h3>How do I share quotes with clients?</h3>
       <p>You can export quotes as PDF documents or share them directly via email from within the platform. Each quote has a unique proposal number for easy reference.</p>
 

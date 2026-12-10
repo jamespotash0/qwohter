@@ -207,5 +207,3 @@ Production steps (backup, catalog export, migration order, functions):
 
 - Line tenant guard: `*_lines.proposal_line_id` is a same-org FK; nothing yet checks the
   line belongs to the job's own proposal. Add when the UI picks proposal lines.
-- Legacy proposals' spec import (`ImportSpecDialog`, `src/lib/sif/`) still uses
-  the `MaterializedOrderLine` shape; it is a quote import, not ordering.

@@ -61,18 +61,6 @@ export interface UpdateContactInput {
 }
 
 /**
- * Combined contact option for dropdown
- * Can represent either a user member or a customer contact
- */
-export interface ContactOption {
-  id: string;
-  name: string;
-  email: string;
-  type: 'member' | 'contact';
-  phone?: string;
-}
-
-/**
  * Predefined contact types for dropdown
  */
 export const CONTACT_TYPES = [

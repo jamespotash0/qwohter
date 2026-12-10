@@ -634,7 +634,7 @@ export function TaskDetailOverlay({
               </Select>
               {task.project_id && proposalId && (
                 <button
-                  onClick={() => navigate(`/proposals/${proposalId}/edit`)}
+                  onClick={() => navigate(`/bids/${proposalId}`)}
                   className="p-1 hover:bg-purple-100 rounded text-purple-600"
                   title="Open proposal"
                 >

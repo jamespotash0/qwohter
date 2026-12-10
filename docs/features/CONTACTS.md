@@ -238,35 +238,7 @@ ContactsPage
 
 ## Integration with Proposals
 
-**Location:** `src/features/proposals/components/tabs/InfoTab.tsx`
-
-Contacts are used in proposal creation for client selection:
-
-```typescript
-// Fetch contacts for dropdown
-const { data: contacts } = useContacts(organizationId);
-
-// Combine members and contacts for unified dropdown
-const contactOptions = combineContactOptions(members, contacts);
-
-// Quick inline contact creation
-const createContact = useCreateContact(organizationId);
-await createContact.mutateAsync({ full_name, emails: [email], ... });
-```
-
-### combineContactOptions Utility
-
-**Location:** `src/lib/utils/contactUtils.ts`
-
-```typescript
-// Merges members and contacts for proposal client selection
-combineContactOptions(members, contacts) → ContactOption[]
-
-// Returns unified list with:
-// - type: 'member' | 'contact'
-// - name, email, company
-// - Deduplicated by email
-```
+A proposal's client is chosen in its workspace chat; see [BIDS.md](BIDS.md).
 
 ## CSV Export
 

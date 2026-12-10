@@ -1,8 +1,4 @@
-/**
- * Pricing library — pure calculation for priced line items.
- *
- * Consumed by the legacy proposal editor and spec import.
- */
+// Pricing library: pure calculation for priced line items.
 
 export {
   round2,
@@ -22,8 +18,6 @@ export {
   calculateCostMarkupPercent,
   formatCurrency,
 } from './calculate';
-
-export type { MaterializedOrderLine } from './materialize';
 
 export {
   FULFILLMENT_TYPES,

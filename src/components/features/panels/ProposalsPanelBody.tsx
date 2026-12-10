@@ -34,7 +34,7 @@ export function ProposalsPanelBody() {
     return rows.filter((p) => [p.proposal_number, p.project_name, clientOf(p)].some((f) => f?.toLowerCase().includes(q)));
   }, [rows, query]);
 
-  const open = (p: Proposal) => navigate(p.source === 'bid' ? `/bids/${p.id}` : `/proposals/${p.id}/edit`);
+  const open = (p: Proposal) => navigate(`/bids/${p.id}`);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

@@ -132,18 +132,9 @@ import Analytics from "@/pages/Analytics";
 import Settings from "@/pages/Settings";
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
-// Proposals pages (NEW - form-builder system)
+// Proposals pages
 const Proposals = lazy(() => import("@/pages/Proposals"));
 const BidWorkspace = lazy(() => import("@/pages/BidWorkspace"));
-
-// Form Builder pages
-const Forms = lazy(() => import("@/pages/Forms"));
-const FormBuilderV4 = lazy(() => import("@/pages/FormBuilderV4"));
-
-// Document Template pages - DEPRECATED: moved to _deprecated, using Presentations now
-
-// Proposal Filler (NEW V4 - filler mode)
-const ProposalFiller = lazy(() => import("@/pages/ProposalFiller"));
 
 // Board pages
 const Board = lazy(() => import("@/pages/Board"));
@@ -261,15 +252,6 @@ export const AppRouter = () => (
           {/* Public signup is disabled - redirect to sign-in */}
           <Route path="/signup" element={<Navigate to="/sign-in" replace />} />
 
-          {/* Proposal Builder V4 - Full screen Apple-level design */}
-          <Route path="/proposals/builder" element={<FormBuilderV4 />} />
-          <Route path="/proposals/builder/:id" element={<FormBuilderV4 />} />
-
-          {/* Document Template Editor - DEPRECATED: now using Presentations tab */}
-
-          {/* Proposal Filler - NEW V4 filler mode for entering proposal data */}
-          <Route path="/proposals/:proposalId/edit" element={<ProposalFiller />} />
-
           {/* Admin Panel - Product Catalog Management (full-screen with own layout) */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
@@ -319,13 +301,10 @@ export const AppRouter = () => (
                 {/* Team redirect - now part of settings */}
                 <Route path="/team" element={<Navigate to="/settings?tab=team" replace />} />
 
-                {/* Proposals - NEW form-builder based system */}
+                {/* Proposals: each one is a quote at /bids/:bidId */}
                 <Route path="/proposals" element={<Proposals />} />
                 <Route path="/bids" element={<Navigate to="/proposals" replace />} />
                 <Route path="/bids/:bidId" element={<BidWorkspace />} />
-
-                <Route path="/forms" element={<Forms />} />
-                <Route path="/forms/library" element={<Forms />} />
 
                 {/* Catch-all redirects to full-screen 404 */}
                 <Route path="*" element={<Navigate to="/404" replace />} />

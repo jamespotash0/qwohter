@@ -47,50 +47,6 @@ const ProposalsSkeleton = () => (
   </div>
 );
 
-/** Forms: search bar + card grid */
-const FormsSkeleton = () => (
-  <div className="space-y-6 animate-in fade-in duration-200">
-    {/* Header with action buttons */}
-    <div className="flex items-center justify-between">
-      <div className="space-y-1">
-        <Skeleton className="h-8 w-24" />
-        <Skeleton className="h-4 w-56" />
-      </div>
-      <div className="flex gap-2">
-        <Skeleton className="h-9 w-20 rounded-lg" />
-        <Skeleton className="h-9 w-28 rounded-lg" />
-      </div>
-    </div>
-
-    {/* Search bar */}
-    <div className="flex items-center gap-3">
-      <Skeleton className="h-9 flex-1 max-w-md rounded-md" />
-      <Skeleton className="h-9 w-9 rounded-md" />
-    </div>
-
-    {/* Card grid */}
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="rounded-lg border border-border/40 overflow-hidden">
-          <Skeleton className="h-3 w-full rounded-none" />
-          <div className="p-4 space-y-3">
-            <Skeleton className="h-5 w-3/4" />
-            <Skeleton className="h-3 w-full" />
-            <Skeleton className="h-3 w-2/3" />
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-5 w-5 rounded-full" />
-                <Skeleton className="h-3 w-16" />
-              </div>
-              <Skeleton className="h-3 w-20" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-);
-
 /** Board / TaskBoard: kanban columns with cards */
 const KanbanSkeleton = () => (
   <div className="space-y-6 animate-in fade-in duration-200">
@@ -225,7 +181,6 @@ const DefaultSkeleton = () => (
  */
 export const getPageSkeleton = (pathname: string) => {
   if (pathname.startsWith('/proposals') || pathname.startsWith('/proposal')) return <ProposalsSkeleton />;
-  if (pathname.startsWith('/forms') || pathname.startsWith('/form-builder')) return <FormsSkeleton />;
   if (pathname.startsWith('/board')) return <KanbanSkeleton />;
   if (pathname.startsWith('/task-board')) return <KanbanSkeleton />;
   if (pathname.startsWith('/contacts')) return <ContactsSkeleton />;

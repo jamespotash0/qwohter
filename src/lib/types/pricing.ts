@@ -5,8 +5,6 @@
  * calculated summary. These live outside the proposal feature because the same
  * shapes are consumed by order lines, purchase orders, and job costing — not
  * just by the proposal editor.
- *
- * Re-exported from FormBuilderContext for backwards compatibility.
  */
 
 /**

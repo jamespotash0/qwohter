@@ -137,8 +137,7 @@ organizations.proposal_engine_enabled  boolean, default false
 RLS: every table scoped with `is_active_member(auth.uid(), organization_id)`. Kit writes need
 `has_org_role(..., ARRAY['Admin','Owner'])`. Samples bucket is per-org, private.
 
-`proposals.google_doc_id` stays during the transition. The completion rule in
-`src/utils/proposalCompletion.ts` changes from "google_doc_id set" to "has a document version".
+`proposals.google_doc_id` stays in the schema; no code reads it. (`src/utils/proposalCompletion.ts` was removed with the form editor.)
 
 ## Pricing and cost control
 
@@ -170,13 +169,13 @@ Guardrails:
 2. Feature flag `google_docs_enabled` (default off for new orgs, on for orgs from step 1). Behind it:
    - `PresentationTab`'s Google mode
    - `IntegrationsTab`, `GoogleDocsConnectDialog`, `GoogleDocsSettingsDialog`
-   - `TemplateVariablesReference`
+   - `TemplateVariablesReference` (removed 2026-12-10)
 3. Existing proposals keep their Google Doc link, read-only, until a new engine version exists.
 4. Once e-signature and PDF export run on engine PDFs (phase 3) and the flag has been off for everyone
    for a release, remove:
    - the Google edge functions (`generate-google-doc`, `check-google-doc`, `google-*`)
    - `googleDocsService`, `useGenerateGoogleDoc`, `useDriveFiles`
-   - the unmounted Tiptap editor in `presentation/` (`utils/documentExport.ts` removed)
+   - the unmounted Tiptap editor in `presentation/` (done 2026-12-10, with the whole form editor and Forms)
    - the Google section of the privacy policy, and Google OAuth scopes
    - `GOOGLE_INTEGRATION.md` and `GOOGLE_RISC_SETUP.md`
 

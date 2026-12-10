@@ -16,7 +16,7 @@ import { knowledgeReader } from '../_shared/knowledge/search.ts';
 import type { AskDeps } from '../_shared/ask/run.ts';
 import { localNow, logFailed, logPrompt, logTurn } from '../_shared/ask/activity.ts';
 import { READ_NAMES } from '../_shared/ask/tools.ts';
-import { bidStats, bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeProject, shapeProposal, shapeTask, shapeWork } from '../_shared/ask/read.ts';
+import { bidStats, bidTotals, cap, likePattern, shapeBid, shapeCompany, shapeContact, shapeProject, shapeTask, shapeWork } from '../_shared/ask/read.ts';
 import { costUsd } from '../_shared/proposal-engine/generate.ts';
 import type { Usage } from '../_shared/bid/ingest.ts';
 
@@ -61,7 +61,7 @@ function readTools(db: Client, org: string, me: string, today: string) {
       if (p === '%%') return { error: 'Say what to search for.' };
       const n = 8;
       const [props, cons, cos] = await Promise.all([
-        db.from('proposals').select('id, proposal_number, project_name, client_name, client_company, status, total_value, due_date, flow').eq('organization_id', org)
+        db.from('proposals').select('id, proposal_number, project_name, client_name, client_company, status, due_date').eq('organization_id', org)
           .or(`project_name.ilike.${p},client_name.ilike.${p},proposal_number.ilike.${p}`).limit(n),
         db.from('contacts').select('id, full_name, company_name, emails').eq('organization_id', org)
           .or(`full_name.ilike.${p},company_name.ilike.${p}`).limit(n),
@@ -74,7 +74,7 @@ function readTools(db: Client, org: string, me: string, today: string) {
           .eq('organization_id', org).in('proposal_id', proposals.map((x) => x.id)).limit(n))
         : [];
       return cap([
-        ...proposals.map((x) => (x.flow === QUOTE ? { type: 'bid', ...shapeBid(x) } : { type: 'proposal', ...shapeProposal(x) })),
+        ...proposals.map((x) => ({ type: 'bid', ...shapeBid(x) })),
         ...projects.map((x) => ({ type: 'project', ...shapeProject(x) })),
         ...rows(cons).map((x) => ({ type: 'contact', ...shapeContact(x) })),
         ...rows(cos).map((x) => ({ type: 'company', ...shapeCompany(x) })),

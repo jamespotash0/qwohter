@@ -13,7 +13,7 @@ export const useSecureActions = () => {
 
   /**
    * Secure proposal creation with validation
-   * Uses the proposals table (new form-builder system)
+   * Uses the proposals table
    */
   const createProposalSecurely = useCallback(async (proposalData: any) => {
     // Rate limiting check
@@ -67,7 +67,7 @@ export const useSecureActions = () => {
 
   /**
    * Secure proposal update with validation
-   * Uses the proposals table (new form-builder system)
+   * Uses the proposals table
    */
   const updateProposalSecurely = useCallback(async (proposalId: string, updates: any) => {
     // Rate limiting

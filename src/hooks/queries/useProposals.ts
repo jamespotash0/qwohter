@@ -15,19 +15,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchProposals,
   fetchProposalById,
-  createProposal,
-  updateProposal,
   deleteProposal,
   updateProposalStatus,
   archiveProposal,
   unarchiveProposal,
-  setMainVersion,
-  createProposalVersion,
-  deleteVersionGroup,
-  deleteVersionWithPromotion,
   type Proposal,
-  type CreateProposalData,
-  type UpdateProposalData,
 } from '@/services/proposalsService';
 import { useRealtimeSubscription } from '@/lib/realtimeSubscriptions';
 import { trackEvent } from '@/lib/analytics';
@@ -39,7 +31,7 @@ import { trackEvent } from '@/lib/analytics';
 export const proposalQueryKeys = {
   all: ['proposals'] as const,
   lists: () => [...proposalQueryKeys.all, 'list'] as const,
-  list: (organizationId: string, filters?: { status?: string; form_id?: string }) =>
+  list: (organizationId: string, filters?: { status?: string }) =>
     [...proposalQueryKeys.lists(), organizationId, filters] as const,
   details: () => [...proposalQueryKeys.all, 'detail'] as const,
   detail: (id: string) => [...proposalQueryKeys.details(), id] as const,
@@ -54,7 +46,7 @@ export const proposalQueryKeys = {
  */
 export function useProposals(
   organizationId: string | undefined,
-  filters?: { status?: string; form_id?: string },
+  filters?: { status?: string },
   enabled: boolean = true
 ) {
   const queryKey = proposalQueryKeys.list(organizationId || '__no_org__', filters);
@@ -103,76 +95,9 @@ export function useProposal(proposalId: string | undefined, enabled: boolean = t
   });
 }
 
-/**
- * Hook: Check if any proposals exist for a form
- * Used to determine if document_type can be changed
- */
-export function useFormHasProposals(formId: string | undefined, organizationId: string | undefined) {
-  return useQuery({
-    queryKey: [...proposalQueryKeys.all, 'hasProposals', formId],
-    queryFn: async () => {
-      if (!formId || !organizationId) return false;
-      const proposals = await fetchProposals(organizationId, { form_id: formId });
-      return proposals.length > 0;
-    },
-    enabled: !!formId && !!organizationId,
-    staleTime: 5 * 60 * 1000, // 5 minutes - this doesn't change often
-  });
-}
-
 // ============================================================================
 // Mutation Hooks
 // ============================================================================
-
-/**
- * Hook: Create a new proposal
- */
-export function useCreateProposal() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: createProposal,
-    onSuccess: (data) => {
-      trackEvent('proposal_created', {
-        document_type: data.document_type,
-        form_id: data.form_id,
-      });
-      // Invalidate all proposal lists
-      queryClient.invalidateQueries({
-        queryKey: proposalQueryKeys.lists(),
-      });
-    },
-  });
-}
-
-/**
- * Hook: Update a proposal
- */
-export function useUpdateProposal() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      proposalId,
-      updates,
-    }: {
-      proposalId: string;
-      updates: UpdateProposalData;
-    }) => {
-      return updateProposal(proposalId, updates);
-    },
-    onSuccess: (data) => {
-      // Invalidate the specific proposal
-      queryClient.invalidateQueries({
-        queryKey: proposalQueryKeys.detail(data.id),
-      });
-      // Invalidate all lists
-      queryClient.invalidateQueries({
-        queryKey: proposalQueryKeys.lists(),
-      });
-    },
-  });
-}
 
 /**
  * Hook: Delete a proposal
@@ -313,90 +238,5 @@ export function useUnarchiveProposal() {
   });
 }
 
-/**
- * Hook: Set a proposal as the main version
- */
-export function useSetMainVersion() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      proposalId,
-      baseProposalNumber,
-    }: {
-      proposalId: string;
-      baseProposalNumber: string;
-    }) => {
-      return setMainVersion(proposalId, baseProposalNumber);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: proposalQueryKeys.lists(),
-      });
-    },
-  });
-}
-
-/**
- * Hook: Create a new version of a proposal
- */
-export function useCreateProposalVersion() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (parentProposalId: string) => {
-      return createProposalVersion(parentProposalId);
-    },
-    onSuccess: () => {
-      trackEvent('proposal_version_created');
-      queryClient.invalidateQueries({
-        queryKey: proposalQueryKeys.lists(),
-      });
-    },
-  });
-}
-
-/**
- * Hook: Delete an entire version group (all versions)
- */
-export function useDeleteVersionGroup() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({
-      baseProposalNumber,
-      organizationId,
-    }: {
-      baseProposalNumber: string;
-      organizationId: string;
-    }) => {
-      return deleteVersionGroup(baseProposalNumber, organizationId);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: proposalQueryKeys.lists(),
-      });
-    },
-  });
-}
-
-/**
- * Hook: Delete a single version with automatic main version promotion
- */
-export function useDeleteVersionWithPromotion() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (proposalId: string) => {
-      return deleteVersionWithPromotion(proposalId);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: proposalQueryKeys.lists(),
-      });
-    },
-  });
-}
-
 // Re-export types
-export type { Proposal, CreateProposalData, UpdateProposalData };
+export type { Proposal };

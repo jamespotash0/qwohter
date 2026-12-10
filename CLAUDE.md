@@ -73,7 +73,7 @@ npm run docs:preview           # Preview built docs
 | [SETTINGS.md](docs/features/SETTINGS.md) | All settings tabs, workflow settings |
 | [BILLING.md](docs/features/BILLING.md) | Stripe subscriptions, webhooks, seat management |
 | [ADMIN.md](docs/features/ADMIN.md) | Super admin panel, product catalog |
-| [GOOGLE_INTEGRATION.md](docs/features/GOOGLE_INTEGRATION.md) | OAuth, Docs/Drive, template variables |
+| [GOOGLE_INTEGRATION.md](docs/features/GOOGLE_INTEGRATION.md) | OAuth, Google Docs export, Drive |
 
 ### Guides (How to do things)
 

@@ -159,7 +159,7 @@ export function ProjectBoardOverlay({
             {/* View Proposal Button */}
             {project.proposal?.id && (
               <button
-                onClick={() => { window.location.href = `/proposals/${project.proposal!.id}/edit`; }}
+                onClick={() => { window.location.href = `/bids/${project.proposal!.id}`; }}
                 className="h-6 px-2.5 text-xs rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors flex items-center gap-1"
               >
                 <FileIcon className="w-3 h-3" />

@@ -73,13 +73,6 @@ interface UIStore {
 }
 ```
 
-### productStore.ts
-
-**Location:** `src/stores/productStore.ts`
-
-- Product selection state for form builder
-- Wall system configuration state
-
 ## Real-time Updates
 
 **Location:** `src/lib/realtimeSubscriptions.ts`
@@ -143,9 +136,7 @@ useRealtimeSubscription(
 | `project_tasks` | `['project_tasks', projectId]` | `project_id=eq.{projectId}` |
 | `notifications` | `['notifications', orgId]` | `organization_id=eq.{orgId}` |
 | `contacts` | `['contacts', orgId]` | `organization_id=eq.{orgId}` |
-| `forms` | `['forms', orgId]` | `organization_id=eq.{orgId}` |
 | `memberships` | `['memberships', orgId]` | `organization_id=eq.{orgId}` |
-| `form_submissions` | `['submissions', formId]` | `form_id=eq.{formId}` |
 | `subscriptions` | `['subscription', orgId]` | `organization_id=eq.{orgId}` |
 
 ### Debounced Cache Invalidation
@@ -314,4 +305,3 @@ const mutation = useMutation({
 - `src/lib/realtimeSubscriptions.ts` - Supabase realtime hooks
 - `src/stores/appStore.ts` - App lifecycle state
 - `src/stores/uiStore.ts` - UI preferences (persisted)
-- `src/stores/productStore.ts` - Product selection state

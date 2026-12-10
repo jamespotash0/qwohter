@@ -12,14 +12,10 @@ import {
   useUpdateProposalStatus,
   useArchiveProposal,
   useUnarchiveProposal,
-  useSetMainVersion,
-  useCreateProposalVersion,
-  useDeleteVersionGroup,
-  useDeleteVersionWithPromotion,
   type Proposal,
 } from '@/hooks/queries/useProposals';
 import { useBidsList } from '@/hooks/queries/useBids';
-import { isQuoteProposal, withQuoteDetails } from '@/utils/bidProposalRows';
+import { withQuoteDetails } from '@/utils/bidProposalRows';
 import { NEW_PROPOSAL } from '@shared/bid/jobName.ts';
 import { createBid } from '@/services/bidsService';
 import { toast } from '@/components/ui/sonner';
@@ -28,14 +24,8 @@ import { OpenAsPanelButton } from '@/components/features/panels/OpenAsPanelButto
 import { EnhancedProposalsTable } from '@/components/features/proposals/table/EnhancedProposalsTable';
 import { groupProposalsByVersion } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
-import { sendProposalToProjectBoard } from '@/services/proposalsService';
-import { checkApprovalRequired, requestApproval, approveProposal, getLatestApprovalRequest } from '@/services/proposalApprovalService';
+import { checkApprovalRequired, requestApproval } from '@/services/proposalApprovalService';
 import { ApprovalRequestDialog } from '@/components/features/proposals/ApprovalRequestDialog';
-import { ManageRemindersDialog } from '@/components/features/signing/ManageRemindersDialog';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 
 // Month-over-month change, measured on what happened in each month.
 function StatTile({ label, value, delta: [current, previous] }: { label: string; value: string; delta: readonly [number, number] }) {
@@ -90,15 +80,9 @@ export default function Proposals() {
 
   // Mutation hooks
   const deleteMutation = useDeleteProposal();
-  const deleteVersionGroupMutation = useDeleteVersionGroup();
-  const deleteVersionWithPromotionMutation = useDeleteVersionWithPromotion();
   const updateStatusMutation = useUpdateProposalStatus();
   const archiveMutation = useArchiveProposal();
   const unarchiveMutation = useUnarchiveProposal();
-  const setMainVersionMutation = useSetMainVersion();
-  const createVersionMutation = useCreateProposalVersion();
-
-  const isAdmin = role === 'Owner' || role === 'Admin';
 
   // Local state
   const [showArchived, setShowArchived] = useState(false);
@@ -107,16 +91,6 @@ export default function Proposals() {
     proposalIds: string[];
     proposalNumber?: string;
   }>({ open: false, proposalIds: [] });
-  const [remindersDialog, setRemindersDialog] = useState<{
-    open: boolean;
-    proposalId: string;
-    proposalNumber?: string;
-  }>({ open: false, proposalId: '' });
-  // "Proposal won — set up billing in the project" prompt
-  const [wonProjectPrompt, setWonProjectPrompt] = useState<{
-    open: boolean;
-    proposalNumber: string | null;
-  }>({ open: false, proposalNumber: null });
 
   // Filter proposals by archived status
   const activeProposals = useMemo(() => allProposals.filter(p => !p.archived), [allProposals]);
@@ -165,133 +139,14 @@ export default function Proposals() {
 
   // Handlers
   const handleEditProposal = (proposal: Proposal, variationId?: string) => {
-    navigate(proposal.source === 'bid'
-      ? `/bids/${proposal.id}${variationId ? `?variation=${variationId}` : ''}`
-      : `/proposals/${proposal.id}/edit`);
+    navigate(`/bids/${proposal.id}${variationId ? `?variation=${variationId}` : ''}`);
   };
 
-  // Delete a single proposal (no versions)
-  const handleDeleteProposal = async (id: string) => {
-    try {
-      await deleteMutation.mutateAsync(id);
-    } catch {
-      toast.error('Failed to delete proposal');
-    }
-  };
+  const handleArchiveProposal = (id: string) =>
+    archiveMutation.mutateAsync(id).catch(() => toast.error('Failed to archive proposal'));
 
-  // Delete entire version group (all versions)
-  const handleDeleteVersionGroup = async (baseNumber: string) => {
-    if (!organization?.id) return;
-    try {
-      await deleteVersionGroupMutation.mutateAsync({
-        baseProposalNumber: baseNumber,
-        organizationId: organization.id,
-      });
-    } catch {
-      toast.error('Failed to delete version group');
-    }
-  };
-
-  // Delete single version with main version promotion
-  const handleDeleteVersion = async (id: string) => {
-    try {
-      await deleteVersionWithPromotionMutation.mutateAsync(id);
-    } catch {
-      toast.error('Failed to delete version');
-    }
-  };
-
-  const handleStatusChange = async (id: string, status: string) => {
-    // Check if this is a Member trying to change to "Submitted"
-    // and approval workflow is enabled
-    if (status === 'Submitted' && role === 'Member' && organization?.id && user?.id) {
-      const approvalRequired = await checkApprovalRequired(organization.id);
-
-      if (approvalRequired) {
-        // Find the proposal to get its number for the dialog
-        const proposal = allProposals.find(p => p.id === id);
-        // Show approval dialog instead of direct status change
-        setApprovalDialog({
-          open: true,
-          proposalIds: [id],
-          proposalNumber: proposal?.proposal_number || undefined,
-        });
-        return;
-      }
-    }
-
-    // Direct status change (for Admins/Owners or when approval not required)
-    updateStatusMutation.mutate({ proposalId: id, status }, {
-      onError: () => toast.error('Failed to update status'),
-      onSuccess: async () => {
-        // A won deal needs a project so it has a payments portal to invoice from.
-        // Auto-create it (sendProposalToProjectBoard guards against duplicates),
-        // then nudge admins toward the project's Payments section to set up billing.
-        if (status === 'Won') {
-          await sendProposalToProjectBoard(id).catch(() => undefined);
-          if (isAdmin) {
-            const proposal = allProposals.find(p => p.id === id);
-            setWonProjectPrompt({ open: true, proposalNumber: proposal?.proposal_number ?? null });
-          }
-        }
-      },
-    });
-  };
-
-  const handleArchiveProposal = async (id: string) => {
-    try {
-      const groups = groupProposalsByVersion(allProposals);
-      const proposal = allProposals.find(p => p.id === id);
-      if (!proposal) return;
-
-      const group = groups.find(g => g.versions.some(v => v.id === id));
-      if (group && group.hasMultipleVersions && group.mainVersion.id === id) {
-        await Promise.all(group.versions.map(v => archiveMutation.mutateAsync(v.id)));
-      } else {
-        await archiveMutation.mutateAsync(id);
-      }
-    } catch {
-      toast.error('Failed to archive proposal');
-    }
-  };
-
-  const handleUnarchiveProposal = async (id: string) => {
-    try {
-      // Check if this is a main version with multiple versions - unarchive ALL versions in the group
-      const groups = groupProposalsByVersion(allProposals);
-      const proposal = allProposals.find(p => p.id === id);
-      if (!proposal) return;
-
-      const group = groups.find(g => g.versions.some(v => v.id === id));
-      if (group && group.hasMultipleVersions && group.mainVersion.id === id) {
-        // This is the main version - unarchive ALL versions in the group (cascade unarchive)
-        await Promise.all(group.versions.map(v => unarchiveMutation.mutateAsync(v.id)));
-      } else {
-        await unarchiveMutation.mutateAsync(id);
-      }
-    } catch {
-      toast.error('Failed to restore proposal');
-    }
-  };
-
-  const handleCreateVersion = async (id: string) => {
-    if (allProposals.some(p => p.id === id && isQuoteProposal(p))) { // versioned inside their workspace
-      toast.info("New proposals are revised in their own chat, so they weren't duplicated.", { id: 'bid-not-duplicated' });
-      return;
-    }
-    try {
-      const newVersion = await createVersionMutation.mutateAsync(id);
-      navigate(`/proposals/${newVersion.id}/edit`);
-    } catch {
-      toast.error('Failed to create version');
-    }
-  };
-
-  const handleSetMainVersion = (proposalId: string, baseNumber: string) => {
-    setMainVersionMutation.mutate({ proposalId, baseProposalNumber: baseNumber }, {
-      onError: () => toast.error('Failed to set main version'),
-    });
-  };
+  const handleUnarchiveProposal = (id: string) =>
+    unarchiveMutation.mutateAsync(id).catch(() => toast.error('Failed to restore proposal'));
 
   const handleBulkDelete = async (all: string[]) => {
     const ids = [...new Set(all)];
@@ -354,26 +209,6 @@ export default function Proposals() {
     } else {
       // ApprovalRequestDialog stays open and shows this inline.
       throw new Error('Failed to request approval');
-    }
-  };
-
-  // Handler for Admin/Owner to approve a pending proposal
-  const handleApproveProposal = async (proposalId: string) => {
-    if (!user?.id) return;
-
-    try {
-      // Get the latest approval request for this proposal
-      const approvalRequest = await getLatestApprovalRequest(proposalId);
-      // Falls through to the catch's generic approve-failed toast.
-      if (!approvalRequest) throw new Error('No pending approval request found');
-
-      const result = await approveProposal(approvalRequest.id, user.id);
-      if (!result.success) {
-        toast.error(result.error || 'Failed to approve proposal');
-      }
-    } catch (error) {
-      console.error('Error approving proposal:', error);
-      toast.error('Failed to approve proposal');
     }
   };
 
@@ -518,11 +353,6 @@ export default function Proposals() {
           <EnhancedProposalsTable
             proposals={displayedProposals}
             onEditProposal={handleEditProposal}
-            onDeleteProposal={handleDeleteProposal}
-            onDeleteVersionGroup={handleDeleteVersionGroup}
-            onDeleteVersion={handleDeleteVersion}
-            onStatusChange={handleStatusChange}
-            onCreateVersion={handleCreateVersion}
             onCreateProposal={startProposal}
             onArchiveProposal={showArchived ? undefined : handleArchiveProposal}
             onUnarchiveProposal={showArchived ? handleUnarchiveProposal : undefined}
@@ -533,12 +363,6 @@ export default function Proposals() {
             onBulkStatusChange={handleBulkStatusChange}
             onExportCSV={handleExportCSV}
             onExportPDF={handleExportPDF}
-            onSetMainVersion={handleSetMainVersion}
-            userRole={role || undefined}
-            onApproveProposal={handleApproveProposal}
-            onManageReminders={(proposalId, proposalNumber) =>
-              setRemindersDialog({ open: true, proposalId, proposalNumber })
-            }
           />
           </div>
         </>
@@ -550,37 +374,6 @@ export default function Proposals() {
         proposalNumber={approvalDialog.proposalIds.length === 1 ? approvalDialog.proposalNumber : undefined}
         onConfirm={handleApprovalConfirm}
       />
-
-      {remindersDialog.proposalId && (
-        <ManageRemindersDialog
-          isOpen={remindersDialog.open}
-          onClose={() => setRemindersDialog(prev => ({ ...prev, open: false }))}
-          proposalId={remindersDialog.proposalId}
-          proposalNumber={remindersDialog.proposalNumber}
-        />
-      )}
-
-      <AlertDialog
-        open={wonProjectPrompt.open}
-        onOpenChange={(open) => setWonProjectPrompt(prev => ({ ...prev, open }))}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Proposal won 🎉</AlertDialogTitle>
-            <AlertDialogDescription>
-              {wonProjectPrompt.proposalNumber
-                ? `${wonProjectPrompt.proposalNumber} now has a project. Set up phased billing in its Payments section?`
-                : 'This deal now has a project. Set up phased billing in its Payments section?'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Later</AlertDialogCancel>
-            <AlertDialogAction onClick={() => navigate('/project-board')}>
-              Go to project board
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </PageContent>
   );
 }

@@ -45,16 +45,13 @@ const PrivacyPolicy: React.FC = () => {
       <p>If you choose to connect your Google account, we may access:</p>
       <ul>
         <li><strong>Basic profile information:</strong> Your name and email address for authentication purposes</li>
-        <li><strong>Google Drive files:</strong> Files you explicitly select or authorize us to access for embedding in presentations and quotes</li>
-        <li><strong>Google Docs content:</strong> Document content for display and embedding within our Services</li>
+        <li><strong>Google Drive files:</strong> Files we create in your Drive when you choose to export content</li>
       </ul>
 
       <h3>How We Use Google Data</h3>
       <p>We use information obtained from Google APIs solely to:</p>
       <ul>
         <li>Authenticate your identity when you sign in with Google</li>
-        <li>Display and embed Google Docs within presentations and quotes you create</li>
-        <li>Read files from your Google Drive that you explicitly select</li>
         <li>Write files to your Google Drive when you choose to save or export content</li>
       </ul>
       <p><strong>Qwohter's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</strong></p>
@@ -63,7 +60,7 @@ const PrivacyPolicy: React.FC = () => {
       <p>We minimize storage of Google user data:</p>
       <ul>
         <li><strong>Authentication tokens:</strong> Stored securely and encrypted to maintain your connection</li>
-        <li><strong>File references:</strong> We store references (IDs) to files you've selected, not copies of the files themselves</li>
+        <li><strong>File references:</strong> We store references (IDs) to files we create for you, not copies of the files themselves</li>
         <li><strong>Cached content:</strong> Temporarily cached for display purposes and cleared when no longer needed</li>
       </ul>
       <p>We do not permanently store the contents of your Google Drive files on our servers.</p>

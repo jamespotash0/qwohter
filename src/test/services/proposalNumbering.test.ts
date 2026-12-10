@@ -31,30 +31,27 @@ vi.mock('@/integrations/supabase/client', () => {
   };
 });
 
-import { generateNextProposalNumber, getNextProposalNumberPreview } from '@/services/proposalsService';
-import { allocateProposalNumber } from '@/services/numberingConfigService';
+import { allocateProposalNumber, previewProposalNumber } from '@/services/numberingConfigService';
 
 const legacy = Array.from({ length: 50 }, (_, i) => `P${1001 + i}`);
 
 describe('one proposal number series', () => {
   beforeEach(() => { db.config = null; db.proposals = [...legacy]; });
 
-  it('no-config org continues legacy numbering for a quote and for a legacy proposal', async () => {
+  it('no-config org continues legacy numbering', async () => {
     expect((await allocateProposalNumber('o')).number).toBe('P1051');
-    db.config = null;
-    expect(await generateNextProposalNumber('o')).toBe('P1051');
   });
 
   it('previews the same number without consuming it', async () => {
-    expect((await getNextProposalNumberPreview('o'))?.number).toBe('P1051');
-    expect((await getNextProposalNumberPreview('o'))?.number).toBe('P1051');
+    expect((await previewProposalNumber('o')).number).toBe('P1051');
+    expect((await previewProposalNumber('o')).number).toBe('P1051');
     expect((await allocateProposalNumber('o')).number).toBe('P1051');
   });
 
   it('counts quote-flow numbers and never hands out the same number twice', async () => {
     db.proposals.push('1060');
     const a = (await allocateProposalNumber('o')).number;
-    const b = await generateNextProposalNumber('o');
+    const b = (await allocateProposalNumber('o')).number;
     expect(a).toBe('P1061');
     expect(b).toBe('P1062');
   });
