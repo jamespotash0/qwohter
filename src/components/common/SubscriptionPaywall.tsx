@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Check, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRealtimeSubscription } from '@/lib/realtimeSubscriptions';
 import { useSubscriptionStatus } from '@/hooks/queries/useSubscription';
 import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
+import { supabase } from '@/integrations/supabase/client';
 
 interface SubscriptionPaywallProps {
   organizationId: string;
@@ -58,6 +59,17 @@ export const SubscriptionPaywall: React.FC<SubscriptionPaywallProps> = ({
   );
 
   const isProvisioning = !!subscription?.provisioning && inProvisioningWindow;
+
+  // No subscription row at all: setup was cut off before the trial started. Start it once; the function no-ops if one exists.
+  const triedTrial = useRef(false);
+  useEffect(() => {
+    if (!subscription?.provisioning || !isOwner || triedTrial.current) return;
+    triedTrial.current = true;
+    supabase.functions
+      .invoke('create-trial-subscription', { body: { organizationId, userEmail: user?.email, userName: user?.email } })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['subscription', 'status', organizationId] }))
+      .catch(() => {});
+  }, [subscription?.provisioning, isOwner, organizationId, user?.email, queryClient]);
 
   useRealtimeSubscription(
     'subscriptions',

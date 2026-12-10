@@ -7,6 +7,8 @@ import { authFlowHelpers } from '@/utils/authFlowHelpers';
 import { onboardingStateHelpers } from '@/services/onboardingStateService';
 import { NavigateFunction } from 'react-router-dom';
 import { trackEvent } from '@/lib/analytics';
+import { supabase } from '@/integrations/supabase/client';
+import { startTrial } from './startTrial';
 
 interface HandleOrganizationSubmitParams {
   userId: string | null;
@@ -67,6 +69,10 @@ export const handleOrganizationSubmit = async (params: HandleOrganizationSubmitP
 
       // Store the organization ID for the company-info step (needed for trial enrollment)
       setOrganizationId(result.data.organizationId);
+
+      // Start the trial now, so leaving before Company details can't strand the org behind the paywall.
+      const { data: { user } } = await supabase.auth.getUser();
+      void startTrial(result.data.organizationId, user?.email);
 
       // create_org_with_owner already spent the signup invite.
       sessionStorage.removeItem('pendingSignupInviteToken');

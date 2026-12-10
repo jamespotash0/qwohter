@@ -8,6 +8,7 @@ import { NavigateFunction } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import * as authService from '@/auth/services/authService';
 import { trackEvent } from '@/lib/analytics';
+import { startTrial } from './startTrial';
 
 interface HandleCompanyInfoSubmitParams {
   userId: string | null;
@@ -84,39 +85,8 @@ export const handleCompanyInfoSubmit = async (params: HandleCompanyInfoSubmitPar
 
     console.log('✅ Company info saved successfully');
 
-    // ✨ Auto-enroll organization in 14-day free trial via Stripe
-    if (resolvedOrgId) {
-      console.log('🎁 Auto-enrolling organization in Stripe trial:', resolvedOrgId);
-
-      const authUser = await authService.getCurrentUser();
-      const userEmail = authUser?.email;
-
-      const { data: trialData, error: trialError } = await supabase.functions.invoke(
-        'create-trial-subscription',
-        {
-          body: {
-            organizationId: resolvedOrgId,
-            userEmail,
-            userName: userEmail,
-          },
-        }
-      );
-
-      if (trialError) {
-        console.error('❌ Stripe trial enrollment failed:', trialError);
-        // Don't block - continue to dashboard
-      } else if (trialData?.success) {
-        trackEvent('trial_started');
-        console.log('✅ Stripe trial enrollment successful:', {
-          subscriptionId: trialData.subscriptionId,
-          customerId: trialData.customerId,
-          trialEnd: trialData.trialEnd,
-        });
-      } else if (trialData?.error) {
-        console.error('❌ Trial enrollment error:', trialData.error);
-        // Don't block - continue to dashboard
-      }
-    }
+    // Started at org creation; repeating covers a signup that skipped that call.
+    if (resolvedOrgId) await startTrial(resolvedOrgId, (await authService.getCurrentUser())?.email);
 
     trackEvent('onboarding_completed');
 

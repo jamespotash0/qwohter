@@ -68,6 +68,8 @@ type SubscriptionStatus =
 
 ## Trial Flow
 
+`create-trial-subscription` runs as soon as the organization is created (`startTrial`, `src/pages/Auth/actions/startTrial.ts`), not at the end of Company details, so leaving setup early can't strand an org with no subscription. Company details calls it again (a no-op if one exists), and the paywall calls it once for an owner whose org has no subscription row at all.
+
 ```
 1. Organization created → Local trial starts (14 days)
 2. User adds payment method → Stripe trial created
