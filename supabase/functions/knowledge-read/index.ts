@@ -6,6 +6,7 @@
  */
 //@ts-ignore
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { aiLimit } from '../_shared/ai/limits.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
@@ -47,12 +48,14 @@ serve(async (req: Request) => {
 
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const limited = await aiLimit(admin, org, user.id);
+    if (limited) return json({ error: limited }, 429);
     //@ts-ignore
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 1 });
     const ask = async (call: string, request: ReturnType<typeof suggestRequest> | ReturnType<typeof transcribeRequest>) => {
       const msg = await anthropic.messages.create({ model: KNOWLEDGE_MODEL, ...request });
       const { error } = await admin.from('proposal_ai_usage').insert({
-        organization_id: org, call, model: KNOWLEDGE_MODEL, input_tokens: msg.usage.input_tokens, output_tokens: msg.usage.output_tokens, cost_usd: costUsd(KNOWLEDGE_MODEL, msg.usage),
+        organization_id: org, user_id: user.id, call, model: KNOWLEDGE_MODEL, input_tokens: msg.usage.input_tokens, output_tokens: msg.usage.output_tokens, cost_usd: costUsd(KNOWLEDGE_MODEL, msg.usage),
       });
       if (error) console.error('[knowledge-read] usage not recorded', error.message);
       // A refusal or a cut-off answer is not the page.

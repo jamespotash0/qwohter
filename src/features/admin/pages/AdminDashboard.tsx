@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { ArrowRight, UserPlus } from 'lucide-react';
+import { ArrowRight, DollarSign, UserPlus } from 'lucide-react';
 
 /**
  * Super admin dashboard.
@@ -28,6 +28,13 @@ const quickLinks: QuickLink[] = [
     path: '/admin/appinvite',
     icon: UserPlus,
     color: 'bg-blue-500',
+  },
+  {
+    title: 'AI costs',
+    description: 'What AI cost, by company, feature, model and person',
+    path: '/admin/ai-costs',
+    icon: DollarSign,
+    color: 'bg-emerald-600',
   },
 ];
 

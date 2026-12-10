@@ -2245,6 +2245,7 @@ export type Database = {
           organization_id: string
           output_tokens: number
           proposal_id: string | null
+          user_id: string | null
         }
         Insert: {
           call?: string | null
@@ -2256,6 +2257,7 @@ export type Database = {
           organization_id: string
           output_tokens: number
           proposal_id?: string | null
+          user_id?: string | null
         }
         Update: {
           call?: string | null
@@ -2267,6 +2269,7 @@ export type Database = {
           organization_id?: string
           output_tokens?: number
           proposal_id?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -5437,6 +5440,22 @@ export type Database = {
       create_site_visit_with_lines: {
         Args: { p_lines?: Json; p_site_visit: Json }
         Returns: string
+      }
+      admin_ai_costs: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          organization_id: string
+          organization_name: string | null
+          seats: number
+          user_id: string | null
+          user_name: string | null
+          call: string | null
+          model: string
+          calls: number
+          input_tokens: number
+          output_tokens: number
+          cost_usd: number
+        }[]
       }
       decide_ai_action: {
         Args: {

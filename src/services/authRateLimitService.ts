@@ -48,7 +48,7 @@ export async function checkLoginRateLimit(email: string): Promise<RateLimitCheck
       return { allowed: true, blocked: false };
     }
 
-    return data as RateLimitCheckResult;
+    return data as unknown as RateLimitCheckResult;
   } catch (error) {
     console.error('Login rate limit check failed:', error);
     return { allowed: true, blocked: false };
@@ -70,7 +70,7 @@ export async function checkOtpRateLimit(email: string): Promise<RateLimitCheckRe
       return { allowed: true, blocked: false };
     }
 
-    return data as RateLimitCheckResult;
+    return data as unknown as RateLimitCheckResult;
   } catch (error) {
     console.error('OTP rate limit check failed:', error);
     return { allowed: true, blocked: false };
@@ -91,7 +91,7 @@ export async function recordFailedLogin(email: string): Promise<RecordAttemptRes
       return { recorded: false, blocked: false, attempt_count: 0 };
     }
 
-    return data as RecordAttemptResult;
+    return data as unknown as RecordAttemptResult;
   } catch (error) {
     console.error('Record failed login failed:', error);
     return { recorded: false, blocked: false, attempt_count: 0 };
@@ -112,7 +112,7 @@ export async function recordFailedOtp(email: string): Promise<RecordAttemptResul
       return { recorded: false, blocked: false, attempt_count: 0 };
     }
 
-    return data as RecordAttemptResult;
+    return data as unknown as RecordAttemptResult;
   } catch (error) {
     console.error('Record failed OTP failed:', error);
     return { recorded: false, blocked: false, attempt_count: 0 };
@@ -170,7 +170,7 @@ export async function checkAuthRateLimit(
       return { allowed: true, blocked: false };
     }
 
-    return data as RateLimitCheckResult;
+    return data as unknown as RateLimitCheckResult;
   } catch {
     return { allowed: true, blocked: false };
   }

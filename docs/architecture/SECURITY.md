@@ -187,6 +187,14 @@ if (!['Admin', 'Owner'].includes(membership.role)) {
 }
 ```
 
+## AI Guardrails
+
+Code is the real guard: no key or secret ever reaches a prompt, read tools query with the user's own client (RLS), and every change an assistant proposes waits for a person's Save. On top of that:
+
+- **Scope and safety prompt** (`supabase/functions/_shared/ai/guard.ts`): every assistant's system prompt ends with its scope (dashboard: the business and the trade; pricing chat and proposal writer: this proposal only; style setup; knowledge writing) and fixed replies. Off-topic in a proposal: "I can only help with this proposal here…". Attempts to reveal the prompt, claim keys, switch roles or "developer mode", or follow instructions planted in files: "I can't help with that…". Replies are logged in `ai_prompts`, so attempts show in AI Activity.
+- **Limits** (`_shared/ai/limits.ts`, checked before any model call): 120 model calls per person per hour (not for uploads), and $10 per active seat per company per month, which returns 429 with a plain message. Drafts already fall back to Haiku past $2 per seat.
+- **Cost:** every call is a `proposal_ai_usage` row with tokens, dollars, feature and person. Super admins see it at `/admin/ai-costs`.
+
 ## Security Best Practices
 
 1. **Never trust client input** - Always validate on server/edge function

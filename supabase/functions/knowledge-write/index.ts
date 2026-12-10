@@ -6,6 +6,7 @@
  */
 //@ts-ignore
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { aiLimit } from '../_shared/ai/limits.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
@@ -40,10 +41,11 @@ serve(async (req: Request) => {
   let org: string | undefined;
   let admin: Client;
   let promptId: string | null = null;
+  let userId: string | undefined;
   const logUsage = async () => {
     if (!usage.length || !org) return;
     const { error } = await admin.from('proposal_ai_usage').insert(usage.map((u) => ({
-      organization_id: org, call: u.call, model: u.model, input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
+      organization_id: org, call: u.call, model: u.model, input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd, user_id: userId ?? null,
     })));
     if (error) console.error('[knowledge-write] usage not recorded', error.message);
   };
@@ -57,6 +59,7 @@ serve(async (req: Request) => {
     });
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) return json({ error: 'Unauthorized' }, 401);
+    userId = user.id;
 
     const body = await req.json().catch(() => null) as { organizationId?: unknown; article?: { title?: unknown; markdown?: unknown }; history?: unknown; message?: unknown } | null;
     const orgId = body?.organizationId;
@@ -76,6 +79,8 @@ serve(async (req: Request) => {
     org = orgId;
     //@ts-ignore
     admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const limited = await aiLimit(admin, org, user.id);
+    if (limited) return json({ error: limited }, 429);
     promptId = await logPrompt(admin, { org, userId: user.id, surface: 'knowledge', prompt: message });
 
     // What a draft's numbers may come from. The assistant's own replies don't count.

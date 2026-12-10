@@ -6,6 +6,7 @@
  */
 //@ts-ignore
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { aiLimit } from '../_shared/ai/limits.ts';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
@@ -68,6 +69,8 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
   while (history[0]?.role === 'assistant') history.shift();
 
   const org = bid.organization_id;
+  const limited = await aiLimit(admin, org, userId);
+  if (limited) return json({ error: limited }, 429);
   const { data: saved, error } = await admin.from('proposal_messages')
     .insert({ organization_id: org, proposal_id: bid.id, role: 'user', content: text, variation_id: variationId ?? null, created_by: userId }).select('id').single();
   if (error) throw new Error(`Could not save the message: ${error.message}`);
@@ -80,7 +83,7 @@ async function message(supabase: Client, admin: Client, bid: Bid, userId: string
       { callModel: (call: ModelCall) => callModel(anthropic, call) },
     );
     const { error: usageError } = await admin.from('proposal_ai_usage').insert(turn.usage.map(u => ({
-      organization_id: org, proposal_id: bid.id, call: u.call, model: u.model,
+      organization_id: org, proposal_id: bid.id, call: u.call, model: u.model, user_id: userId,
       input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
     })));
     if (usageError) console.error('[bid-chat] usage not recorded', usageError.message);

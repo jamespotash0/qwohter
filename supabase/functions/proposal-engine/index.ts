@@ -15,6 +15,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { generate } from '../_shared/proposal-engine/generate.ts';
 import { requestFrom } from '../_shared/proposal-engine/quote-load.ts';
 import { REQUEST_MS, makeDeps } from './deps.ts';
+import { aiLimit } from '../_shared/ai/limits.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -49,6 +50,12 @@ serve(async (req: Request) => {
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { global: { fetch: timed } });
+    // A typed request is the costly, repeatable one; refreshes and first drafts are already capped by the draft budget.
+    if (request.instruction) {
+      const { data: p } = await supabase.from('proposals').select('organization_id').eq('id', request.proposalId).maybeSingle();
+      const limited = p && await aiLimit(admin, p.organization_id, user.id);
+      if (limited) return json({ error: limited }, 429);
+    }
     const result = await generate(request, makeDeps(supabase, admin, user.id, anthropic, request, startedAt));
 
     if (result.status !== 200) {

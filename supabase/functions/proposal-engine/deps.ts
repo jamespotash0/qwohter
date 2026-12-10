@@ -165,7 +165,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
 
     async recordUsage(u) {
       const { error } = await admin.from('proposal_ai_usage').insert({
-        organization_id: u.orgId, proposal_id: u.proposalId, model: u.model,
+        organization_id: u.orgId, proposal_id: u.proposalId, call: 'document', user_id: userId, model: u.model,
         input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
       });
       // Losing a usage row under-counts the budget but must not lose the user's proposal.

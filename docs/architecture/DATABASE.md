@@ -133,6 +133,8 @@ proposal_ai_usage        (one row per model call, including failed and refused o
 └── model, input_tokens, output_tokens, cost_usd (all >= 0), created_at
 
 proposal_ai_spend_monthly (view over proposal_ai_usage, security_invoker) → organization_id, month, cost_usd
+admin_ai_costs(p_from, p_to) (SECURITY DEFINER, super admins only) → cost by company, person, feature (`call`) and model
+proposal_ai_usage.user_id   who made the call; feeds the per-person hourly AI limit
 ```
 
 RLS: members read all four. Owner/Admin manage kits and samples and delete renders. Nobody but the

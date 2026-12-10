@@ -14,6 +14,7 @@ Only super admins can access the admin panel. This is a global flag, not organiz
 |-------|-----------|-------------|
 | `/admin` | AdminDashboard | Main admin dashboard |
 | `/admin/appinvite` | AppInvite | Send signup invitations |
+| `/admin/ai-costs` | AdminAiCostsPage | AI spend this month or last: by company (with per-seat and % of the $10/seat cap), feature, model and person, from `admin_ai_costs()` |
 
 ## Features
 

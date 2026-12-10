@@ -6,6 +6,7 @@
  */
 //@ts-ignore
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { aiLimit } from '../_shared/ai/limits.ts';
 //@ts-ignore
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 //@ts-ignore
@@ -168,6 +169,9 @@ serve(async (req: Request) => {
     //@ts-ignore
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const orgId: string = bid.organization_id;
+    // Uploads run many calls at once, so only the monthly cap applies.
+    const limited = await aiLimit(admin, orgId, user.id, { hourly: false });
+    if (limited) return json({ error: limited }, 429);
     if (await bidLocked(admin, bid)) return json({ error: LOCKED }, 409);
 
     // Checked before the paid extraction. The DB doesn't stop a same-org variation from another bid.
@@ -218,7 +222,7 @@ serve(async (req: Request) => {
     }
 
     const usageRows = results.flatMap(r => r.usage.map(u => ({
-      organization_id: orgId, proposal_id: bid.id, call: u.call, model: u.model,
+      organization_id: orgId, proposal_id: bid.id, call: u.call, model: u.model, user_id: user.id,
       input_tokens: u.inputTokens, output_tokens: u.outputTokens, cost_usd: u.costUsd,
     })));
     if (usageRows.length) {

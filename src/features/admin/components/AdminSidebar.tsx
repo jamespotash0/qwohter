@@ -6,6 +6,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   ChevronLeft,
+  DollarSign,
   LogOut,
   UserPlus,
 } from 'lucide-react';
@@ -28,6 +29,12 @@ const navSections: NavSection[] = [
     title: 'User Management',
     items: [
       { label: 'Send App Invite', path: '/admin/appinvite', icon: UserPlus },
+    ],
+  },
+  {
+    title: 'Usage',
+    items: [
+      { label: 'AI costs', path: '/admin/ai-costs', icon: DollarSign },
     ],
   },
 ];
