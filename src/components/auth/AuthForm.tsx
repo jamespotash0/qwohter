@@ -139,7 +139,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         {isSignUp ? "Create account" : "Sign in"}
       </AuthButton>
 
-      {!isSignUp && <Link to="/forgot-password" className={cn(authLink, "text-primary text-xs block w-fit mx-auto")}>Forgot password?</Link>}
+      {!isSignUp && <Link to="/forgot-password" className={cn(authLink, "block w-fit mx-auto text-xs font-normal text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]")}>Forgot password?</Link>}
 
       {isSignUp && (
         <p className="text-xs text-[var(--content-muted-text)]">
