@@ -57,7 +57,7 @@ export const PricingPlanSection = (): React.JSX.Element => {
               </div>
 
               <p className="relative w-full max-w-[640px] [font-family:'Urbanist',Helvetica] font-normal text-[#343432] text-base tracking-[0] leading-6">
-                Simple per-user pricing that scales with your team. Get a demo and we'll set up your account with you.
+                Simple per-user pricing that scales with your team. Request a demo and we'll set up your account with you.
               </p>
             </div>
 
@@ -80,7 +80,7 @@ export const PricingPlanSection = (): React.JSX.Element => {
               className="flex gap-[5px] w-full bg-[#ee6c4d] hover:bg-[#d95b3e] items-center justify-center px-[30px] py-2.5 relative flex-[0_0_auto] rounded-3xl h-auto min-h-[48px] transition-colors"
             >
               <span className="relative flex-1 [font-family:'Urbanist',Helvetica] font-semibold text-white text-base text-center tracking-[0] leading-6">
-                Get a Demo
+                Request a Demo
               </span>
             </Button>
 

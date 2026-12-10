@@ -128,7 +128,7 @@ export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavPro
       className={`py-0 inline-flex gap-[5px] bg-[#f7f2e9] border border-solid border-neutral-900 items-center justify-center rounded-3xl hover:bg-[#ebe5d9] hover:border-[#ee6c4d] transition-all duration-200 ${className}`}
     >
       <span className="[font-family:'Urbanist',Helvetica] font-semibold text-neutral-900 text-fluid-sm tracking-[0] leading-6 whitespace-nowrap">
-        Get a Demo
+        Request a Demo
       </span>
     </Button>
   );

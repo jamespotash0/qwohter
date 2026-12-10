@@ -43,19 +43,6 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
               <span className="inline-block">Quote faster.</span> <span className="inline-block">Manage every job.</span>{' '}
               <span className="inline-block">Run your business smarter.</span>
             </h1>
-
-            {/* Hero Description */}
-            <p
-              className="w-full max-w-[800px] text-white text-fluid-base text-center text-balance px-2 translate-y-[-1rem] animate-fade-in-delay opacity-0"
-              style={{
-                fontFamily: 'Urbanist, sans-serif',
-                fontWeight: 400,
-                '--animation-delay': '600ms'
-              } as React.CSSProperties}
-            >
-              Turn manufacturer quotes into customer-ready proposals in minutes. Then manage
-              projects, track billing, and monitor business performance, all in one place.
-            </p>
           </div>
 
           {/* CTA Button */}
@@ -74,7 +61,7 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
                 fontWeight: 600,
               }}
             >
-              Get a Demo
+              Request a Demo
             </span>
           </Button>
         </div>

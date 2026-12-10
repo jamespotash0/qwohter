@@ -157,7 +157,7 @@ const ContactUs = () => {
   const faqs = [
   {
     question: 'How do I get started?',
-    answer: "Get a demo. We'll show you how Qwohter works, then send you an invitation to set up your account."
+    answer: "Request a demo. We'll show you how Qwohter works, then send you an invitation to set up your account."
   },
   {
     question: 'What does Qwohter cost?',
@@ -290,12 +290,12 @@ const ContactUs = () => {
           </div>
         </div>
 
-        {/* Get a Demo Button */}
+        {/* Request a Demo Button */}
         <Button
           onClick={() => navigate('/demo')}
           className="mt-8 h-11 px-6"
         >
-          Get a Demo
+          Request a Demo
         </Button>
       </div>
 

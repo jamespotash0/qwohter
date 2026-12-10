@@ -58,7 +58,7 @@ The page's root has `zoom: 0.95`, so 100% looks like 95% browser zoom did (it re
 
 The problem is scattered spreadsheets and teams in different tools. Say each thing once: a section that repeats another should go.
 
-Every button is **Get a Demo** (`/demo`); accounts are by invitation, so nothing offers a trial or sign-up.
+Every button is **Request a Demo** (`/demo`); accounts are by invitation, so nothing offers a trial or sign-up.
 Don't add testimonials or customer logos until real ones exist. Every figure needs a source: a published study, or our own
 records for results under "With Qwohter".
 
