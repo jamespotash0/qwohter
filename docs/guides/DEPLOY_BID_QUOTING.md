@@ -119,6 +119,10 @@ select vault.create_secret('<service role key>', 'service_role_key');
 
 Without them the jobs log a warning and do nothing.
 
+### Push 11: drop products
+
+21. `20261210200000_drop_products.sql`. Production already dropped `products` by hand on 2026-12-10; run it anyway (it does nothing there) so the migration is recorded.
+
 ### What push 2 does
 
 It copies `project_attachments` rows into `attachments` and leaves the old table

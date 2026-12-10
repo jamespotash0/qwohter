@@ -3631,13 +3631,6 @@ COMMENT ON COLUMN "public"."organizations"."primary_storage_provider" IS 'Primar
 COMMENT ON COLUMN "public"."organizations"."sync_to_all_storage_providers" IS 'If true, documents are uploaded to all connected storage providers. If false, only the primary provider is used.';
 COMMENT ON COLUMN "public"."organizations"."require_proposal_approval" IS 'When true, Members must request approval from Admins/Owners before submitting proposals';
 COMMENT ON TABLE "public"."password_reset_audit" IS 'Audit trail for password reset requests';
-COMMENT ON TABLE "public"."products" IS 'Simplified product catalog for organizations. Core fields: name, category, price.';
-COMMENT ON COLUMN "public"."products"."display_id" IS 'User-customizable display ID. Falls back to product_number if null.';
-COMMENT ON COLUMN "public"."products"."amount" IS 'The monetary amount or rate for this product';
-COMMENT ON COLUMN "public"."products"."options" IS 'JSONB for price modifiers: { additions: [{name, value, type}], deductions: [{name, value, type}] }';
-COMMENT ON COLUMN "public"."products"."amount_unit" IS 'Unit type: Flat, Per Hour, Per Day, Per Unit, Per Sq Ft, Per Linear Ft';
-ALTER SEQUENCE "public"."products_product_number_seq" OWNER TO "postgres";
-ALTER SEQUENCE "public"."products_product_number_seq" OWNED BY "public"."products"."product_number";
 COMMENT ON TABLE "public"."profiles" IS 'Information of each users app data';
 COMMENT ON COLUMN "public"."profiles"."is_super_admin" IS 'Platform administrator flag. Super admins can access the admin panel and create signup invites.';
 COMMENT ON TABLE "public"."project_tasks" IS 'Stores project tasks that can be assigned to team members';
@@ -3780,7 +3773,6 @@ CREATE OR REPLACE TRIGGER "on_organization_created_create_task_columns" AFTER IN
 CREATE OR REPLACE TRIGGER "on_proposal_status_update" BEFORE UPDATE ON "public"."proposals" FOR EACH ROW EXECUTE FUNCTION "public"."handle_proposal_status_change"();
 CREATE OR REPLACE TRIGGER "set_contacts_updated_at" BEFORE UPDATE ON "public"."contacts" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
 CREATE OR REPLACE TRIGGER "set_google_oauth_tokens_updated_at" BEFORE UPDATE ON "public"."google_oauth_tokens" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
-CREATE OR REPLACE TRIGGER "set_products_updated_at" BEFORE UPDATE ON "public"."products" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
 CREATE OR REPLACE TRIGGER "set_project_tasks_updated_at" BEFORE UPDATE ON "public"."project_tasks" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
 CREATE OR REPLACE TRIGGER "set_subscription_is_active" BEFORE INSERT OR UPDATE OF "stripe_subscription_status" ON "public"."subscriptions" FOR EACH ROW EXECUTE FUNCTION "public"."update_subscription_is_active"();
 CREATE OR REPLACE TRIGGER "set_task_board_columns_updated_at" BEFORE UPDATE ON "public"."task_board_columns" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
@@ -3825,10 +3817,6 @@ CREATE OR REPLACE TRIGGER "update_signing_token_timestamp" BEFORE UPDATE ON "pub
 CREATE OR REPLACE TRIGGER "update_subscription_plans_updated_at" BEFORE UPDATE ON "public"."subscription_plans" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
 CREATE OR REPLACE TRIGGER "update_subscriptions_updated_at" BEFORE UPDATE ON "public"."subscriptions" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
 CREATE OR REPLACE TRIGGER "update_user_onboarding_progress_updated_at" BEFORE UPDATE ON "public"."user_onboarding_progress" FOR EACH ROW EXECUTE FUNCTION "public"."handle_updated_at"();
-
--- POLICIES
-CREATE POLICY "Active members can insert products" ON "public"."products" FOR INSERT WITH CHECK ("public"."is_active_member"(( SELECT "auth"."uid"() AS "uid"), "organization_id"));
-CREATE POLICY "Active members can update products" ON "public"."products" FOR UPDATE USING ("public"."is_active_member"(( SELECT "auth"."uid"() AS "uid"), "organization_id"));
 CREATE POLICY "Admins can create invite tokens for their organization" ON "public"."invite_tokens" FOR INSERT TO "authenticated" WITH CHECK ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"]));
 CREATE POLICY "Admins can delete Google tokens" ON "public"."google_oauth_tokens" FOR DELETE TO "authenticated" USING ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"]));
 CREATE POLICY "Admins can delete columns" ON "public"."task_board_columns" FOR DELETE TO "authenticated" USING ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"]));
@@ -3868,7 +3856,6 @@ COMMENT ON POLICY "Owner can update subscription" ON "public"."subscriptions" IS
 CREATE POLICY "Owner/Admin can delete integrations" ON "public"."integrations" FOR DELETE TO "authenticated" USING ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"]));
 CREATE POLICY "Owner/Admin can insert integrations" ON "public"."integrations" FOR INSERT TO "authenticated" WITH CHECK ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"]));
 CREATE POLICY "Owner/Admin can update integrations" ON "public"."integrations" FOR UPDATE TO "authenticated" USING ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"])) WITH CHECK ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"]));
-CREATE POLICY "Owners and Admins can delete products" ON "public"."products" FOR DELETE USING ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "organization_id", ARRAY['Owner'::"text", 'Admin'::"text"]));
 CREATE POLICY "Owners can delete organizations" ON "public"."organizations" FOR DELETE TO "authenticated" USING ("public"."has_org_role"(( SELECT "auth"."uid"() AS "uid"), "id", ARRAY['Owner'::"text"]));
 CREATE POLICY "Select signup invites" ON "public"."signup_invites" FOR SELECT USING (("public"."is_super_admin"() OR ((NOT "is_used") AND ("revoked_at" IS NULL) AND ("expires_at" > "now"()))));
 COMMENT ON POLICY "Select signup invites" ON "public"."signup_invites" IS 'Combined SELECT policy: Super admins can view all invites. Others (including anonymous) can only view valid invites for validation purposes.';
@@ -4086,10 +4073,6 @@ CREATE POLICY "Users can view own invite attempts" ON "public"."invite_token_att
 
 
 
-CREATE POLICY "Users can view products in their organization" ON "public"."products" FOR SELECT USING ("public"."is_active_member"(( SELECT "auth"."uid"() AS "uid"), "organization_id"));
-
-
-
 CREATE POLICY "Users can view projects in their organization" ON "public"."projects" FOR SELECT USING (("organization_id" IN ( SELECT "memberships"."organization_id"
    FROM "public"."memberships"
   WHERE ("memberships"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
@@ -4169,7 +4152,6 @@ CREATE POLICY "onboarding_update_policy" ON "public"."user_onboarding_progress" 
 ALTER TABLE "public"."organization_creation_log" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."organizations" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."password_reset_audit" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "public"."products" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."profiles" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "profiles_delete_policy" ON "public"."profiles" FOR DELETE USING (false);
 CREATE POLICY "profiles_insert_policy" ON "public"."profiles" FOR INSERT WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "id"));
@@ -4601,12 +4583,6 @@ GRANT ALL ON TABLE "public"."organizations" TO "service_role";
 GRANT ALL ON TABLE "public"."password_reset_audit" TO "anon";
 GRANT ALL ON TABLE "public"."password_reset_audit" TO "authenticated";
 GRANT ALL ON TABLE "public"."password_reset_audit" TO "service_role";
-GRANT ALL ON TABLE "public"."products" TO "anon";
-GRANT ALL ON TABLE "public"."products" TO "authenticated";
-GRANT ALL ON TABLE "public"."products" TO "service_role";
-GRANT ALL ON SEQUENCE "public"."products_product_number_seq" TO "anon";
-GRANT ALL ON SEQUENCE "public"."products_product_number_seq" TO "authenticated";
-GRANT ALL ON SEQUENCE "public"."products_product_number_seq" TO "service_role";
 GRANT ALL ON TABLE "public"."profiles" TO "anon";
 GRANT ALL ON TABLE "public"."profiles" TO "authenticated";
 GRANT ALL ON TABLE "public"."profiles" TO "service_role";

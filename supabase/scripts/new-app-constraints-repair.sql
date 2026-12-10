@@ -264,20 +264,6 @@ EXCEPTION
   WHEN others THEN RAISE WARNING 'skipped [%] %', SQLSTATE, SQLERRM;
 END $repair$;
 DO $repair$ BEGIN
-  ALTER TABLE ONLY "public"."products"
-      ADD CONSTRAINT "products_pkey" PRIMARY KEY ("id");
-EXCEPTION
-  WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
-  WHEN others THEN RAISE WARNING 'skipped [%] %', SQLSTATE, SQLERRM;
-END $repair$;
-DO $repair$ BEGIN
-  ALTER TABLE ONLY "public"."products"
-      ADD CONSTRAINT "products_unique_display_id_per_org" UNIQUE ("organization_id", "display_id");
-EXCEPTION
-  WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
-  WHEN others THEN RAISE WARNING 'skipped [%] %', SQLSTATE, SQLERRM;
-END $repair$;
-DO $repair$ BEGIN
   ALTER TABLE ONLY "public"."profiles"
       ADD CONSTRAINT "profiles_pkey" PRIMARY KEY ("id");
 EXCEPTION
@@ -850,20 +836,6 @@ EXCEPTION
   WHEN others THEN RAISE WARNING 'skipped [%] %', SQLSTATE, SQLERRM;
 END $repair$;
 DO $repair$ BEGIN
-  ALTER TABLE ONLY "public"."products"
-      ADD CONSTRAINT "products_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("id") ON DELETE SET NULL;
-EXCEPTION
-  WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
-  WHEN others THEN RAISE WARNING 'skipped [%] %', SQLSTATE, SQLERRM;
-END $repair$;
-DO $repair$ BEGIN
-  ALTER TABLE ONLY "public"."products"
-      ADD CONSTRAINT "products_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE CASCADE;
-EXCEPTION
-  WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
-  WHEN others THEN RAISE WARNING 'skipped [%] %', SQLSTATE, SQLERRM;
-END $repair$;
-DO $repair$ BEGIN
   ALTER TABLE ONLY "public"."profiles"
       ADD CONSTRAINT "profiles_id_fkey" FOREIGN KEY ("id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE CASCADE;
 EXCEPTION
@@ -1343,11 +1315,6 @@ CREATE INDEX IF NOT EXISTS "idx_onboarding_expires_at" ON "public"."user_onboard
 CREATE INDEX IF NOT EXISTS "idx_onboarding_user_id" ON "public"."user_onboarding_progress" USING "btree" ("user_id");
 CREATE INDEX IF NOT EXISTS "idx_organizations_has_logo" ON "public"."organizations" USING "btree" ((("logo_data" IS NOT NULL))) WHERE ("logo_data" IS NOT NULL);
 CREATE INDEX IF NOT EXISTS "idx_password_reset_audit_email" ON "public"."password_reset_audit" USING "btree" ("email", "requested_at" DESC);
-CREATE INDEX IF NOT EXISTS "idx_products_category" ON "public"."products" USING "btree" ("category");
-CREATE INDEX IF NOT EXISTS "idx_products_created_by" ON "public"."products" USING "btree" ("created_by");
-CREATE INDEX IF NOT EXISTS "idx_products_name" ON "public"."products" USING "btree" ("name");
-CREATE INDEX IF NOT EXISTS "idx_products_organization_id" ON "public"."products" USING "btree" ("organization_id");
-CREATE INDEX IF NOT EXISTS "idx_products_product_number" ON "public"."products" USING "btree" ("organization_id", "product_number");
 CREATE INDEX IF NOT EXISTS "idx_profiles_is_super_admin" ON "public"."profiles" USING "btree" ("is_super_admin") WHERE ("is_super_admin" = true);
 CREATE UNIQUE INDEX IF NOT EXISTS "idx_profiles_email" ON "public"."profiles" USING "btree" ("email");
 CREATE INDEX IF NOT EXISTS "idx_project_attachments_category" ON "public"."project_attachments" USING "btree" ("category");

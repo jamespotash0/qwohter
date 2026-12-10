@@ -411,27 +411,6 @@ CREATE TABLE IF NOT EXISTS "public"."password_reset_audit" (
     "success" boolean
 );
 ALTER TABLE "public"."password_reset_audit" OWNER TO "postgres";
-CREATE TABLE IF NOT EXISTS "public"."products" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "organization_id" "uuid" NOT NULL,
-    "product_number" integer NOT NULL,
-    "display_id" "text",
-    "name" "text" NOT NULL,
-    "amount" numeric(10,2),
-    "category" "text",
-    "manufacturer" "text",
-    "product_type" "text",
-    "series" "text",
-    "model" "text",
-    "specifications" "jsonb" DEFAULT '{}'::"jsonb",
-    "options" "jsonb" DEFAULT '{}'::"jsonb",
-    "sort_order" integer DEFAULT 0,
-    "created_by" "uuid",
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "amount_unit" "text" DEFAULT 'Flat'::"text"
-);
-ALTER TABLE "public"."products" OWNER TO "postgres";
 CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "id" "uuid" NOT NULL,
     "email" "text" NOT NULL,
@@ -810,7 +789,6 @@ CREATE TABLE IF NOT EXISTS "public"."user_onboarding_progress" (
     "expires_at" timestamp with time zone DEFAULT ("now"() + '24:00:00'::interval)
 );
 ALTER TABLE "public"."user_onboarding_progress" OWNER TO "postgres";
-ALTER TABLE ONLY "public"."products" ALTER COLUMN "product_number" SET DEFAULT "nextval"('"public"."products_product_number_seq"'::"regclass");
 ALTER TABLE ONLY "public"."ai_agent_runs"
     ADD CONSTRAINT "ai_agent_runs_pkey" PRIMARY KEY ("id");
 ALTER TABLE ONLY "public"."ai_capability_gaps"
@@ -869,10 +847,6 @@ ALTER TABLE ONLY "public"."organizations"
     ADD CONSTRAINT "organizations_pkey" PRIMARY KEY ("id");
 ALTER TABLE ONLY "public"."password_reset_audit"
     ADD CONSTRAINT "password_reset_audit_pkey" PRIMARY KEY ("id");
-ALTER TABLE ONLY "public"."products"
-    ADD CONSTRAINT "products_pkey" PRIMARY KEY ("id");
-ALTER TABLE ONLY "public"."products"
-    ADD CONSTRAINT "products_unique_display_id_per_org" UNIQUE ("organization_id", "display_id");
 ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_pkey" PRIMARY KEY ("id");
 ALTER TABLE ONLY "public"."project_tasks"
@@ -1023,11 +997,6 @@ CREATE INDEX "idx_onboarding_expires_at" ON "public"."user_onboarding_progress" 
 CREATE INDEX "idx_onboarding_user_id" ON "public"."user_onboarding_progress" USING "btree" ("user_id");
 CREATE INDEX "idx_organizations_has_logo" ON "public"."organizations" USING "btree" ((("logo_data" IS NOT NULL))) WHERE ("logo_data" IS NOT NULL);
 CREATE INDEX "idx_password_reset_audit_email" ON "public"."password_reset_audit" USING "btree" ("email", "requested_at" DESC);
-CREATE INDEX "idx_products_category" ON "public"."products" USING "btree" ("category");
-CREATE INDEX "idx_products_created_by" ON "public"."products" USING "btree" ("created_by");
-CREATE INDEX "idx_products_name" ON "public"."products" USING "btree" ("name");
-CREATE INDEX "idx_products_organization_id" ON "public"."products" USING "btree" ("organization_id");
-CREATE INDEX "idx_products_product_number" ON "public"."products" USING "btree" ("organization_id", "product_number");
 CREATE INDEX "idx_profiles_is_super_admin" ON "public"."profiles" USING "btree" ("is_super_admin") WHERE ("is_super_admin" = true);
 CREATE UNIQUE INDEX IF NOT EXISTS "idx_profiles_email" ON "public"."profiles" USING "btree" ("email");
 CREATE INDEX "idx_project_tasks_assigned_to" ON "public"."project_tasks" USING "btree" ("assigned_to");
@@ -1198,10 +1167,6 @@ ALTER TABLE ONLY "public"."notifications"
     ADD CONSTRAINT "notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE CASCADE;
 ALTER TABLE ONLY "public"."organization_creation_log"
     ADD CONSTRAINT "organization_creation_log_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE CASCADE;
-ALTER TABLE ONLY "public"."products"
-    ADD CONSTRAINT "products_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("id") ON DELETE SET NULL;
-ALTER TABLE ONLY "public"."products"
-    ADD CONSTRAINT "products_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE CASCADE;
 ALTER TABLE ONLY "public"."profiles"
     ADD CONSTRAINT "profiles_id_fkey" FOREIGN KEY ("id") REFERENCES "auth"."users"("id") ON UPDATE CASCADE ON DELETE CASCADE;
 ALTER TABLE ONLY "public"."project_tasks"

@@ -162,8 +162,6 @@ const AdminLayout = lazy(() => import("@/features/admin/components/AdminLayout")
 const AdminDashboard = lazy(() => import("@/features/admin/pages/AdminDashboard").then(m => ({ default: m.AdminDashboard })));
 const AdminInvitePage = lazy(() => import("@/features/admin/pages/AdminInvitePage").then(m => ({ default: m.AdminInvitePage })));
 
-// Products page - HIDDEN for now
-// const Products = lazy(() => import("@/pages/Products"));
 
 // Dev preview pages (only in development)
 const ErrorBoundaryPreview = lazy(() => import("@/pages/dev/ErrorBoundaryPreview"));
@@ -301,8 +299,6 @@ export const AppRouter = () => (
           {/* Calendar */}
           <Route path="/calendar" element={<Calendar />} />
 
-          {/* Products catalog - HIDDEN for now */}
-          {/* <Route path="/products" element={<Products />} /> */}
 
                 {/* Analytics and reporting */}
                 <Route path="/analytics" element={<Analytics />} />
