@@ -79,9 +79,11 @@ export const MAX_INSTRUCTION = 4000;
 /** The engine stops itself at 140 s and the platform cuts requests at 150 s; this is past both, so only a lost request hits it. */
 export const ENGINE_TIMEOUT_MS = 165_000;
 
-export interface EngineBody { proposalId: string; variationId: string; today: string; instruction?: string; selectionBlockId?: string; redraft?: true }
+export interface TextEdit { blockId: string; changes: { before: string; after: string }[] }
+export interface Revert { renderId: string; blockIds: string[] }
+export interface EngineBody { proposalId: string; variationId: string; today: string; instruction?: string; selectionBlockId?: string; redraft?: true; edit?: TextEdit; revert?: Revert }
 
-export function buildRequest(a: { proposalId: string; variationId: string; instruction?: string; selectionBlockId?: string | null; redraft?: boolean; today?: string }): EngineBody {
+export function buildRequest(a: { proposalId: string; variationId: string; instruction?: string; selectionBlockId?: string | null; redraft?: boolean; today?: string; edit?: TextEdit; revert?: Revert }): EngineBody {
   const instruction = a.instruction?.trim();
   const body: EngineBody = { proposalId: a.proposalId, variationId: a.variationId, today: a.today ?? localDate() };
   if (instruction) {
@@ -89,6 +91,8 @@ export function buildRequest(a: { proposalId: string; variationId: string; instr
     if (a.selectionBlockId) body.selectionBlockId = a.selectionBlockId;
   }
   if (a.redraft) body.redraft = true;
+  if (a.edit) body.edit = a.edit;
+  else if (a.revert) body.revert = a.revert;
   return body;
 }
 

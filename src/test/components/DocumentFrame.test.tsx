@@ -10,7 +10,7 @@ describe('DocumentFrame', () => {
     vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { resize = f; } observe() {} disconnect() {} });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLIFrameElement.prototype, 'contentDocument', 'get').mockReturnValue({ documentElement: null } as unknown as Document);
-    render(<DocumentFrame html="<p>Hi</p>" title="t" selected={null} readOnly onSelect={vi.fn()} onBlocks={vi.fn()} onEnter={vi.fn()} />);
+    render(<DocumentFrame html="<p>Hi</p>" title="t" selected={null} readOnly onSelect={vi.fn()} onBlocks={vi.fn()} onEnter={vi.fn()} canEdit={() => false} onEdit={vi.fn()} review={[]} onReview={vi.fn()} />);
     expect(() => act(() => resize())).not.toThrow();
     vi.unstubAllGlobals();
   });

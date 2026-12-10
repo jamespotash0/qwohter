@@ -117,7 +117,7 @@ proposal_kit_samples     (past proposals the engine imitates)
 ├── (insert trigger proposal_kit_samples_limit: at most 5 per org)
 └── filename, mime, created_at
 
-proposal_renders         (append-only rendered documents; not proposal_documents (attachments) or proposal_versions (priced snapshots))
+proposal_renders         (append-only rendered documents, `source` draft/patch/refill/edit; `edit` = the dealer's own typed text or undo, no model; not proposal_documents (attachments) or proposal_versions (priced snapshots))
 ├── organization_id, proposal_id (FK)
 ├── version (unique per proposal, shared by its variations; a racing second insert fails and the caller retries)
 ├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with; the logo is a short

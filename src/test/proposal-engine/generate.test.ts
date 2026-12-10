@@ -40,6 +40,7 @@ function fakeDeps(opts: { row?: Row; replies?: string[]; prev?: Prev;
     },
     saveVersion: async (v) => { saved.push(v); return opts.save === 'conflict' ? 'conflict' : { id: `r${v.version}` }; },
     recordUsage: async (u) => { usageRows.push(u); },
+    loadRender: async () => null,
   };
   return { deps, calls, saved, usage: usageRows };
 }

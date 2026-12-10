@@ -11,7 +11,7 @@ export const blankStyleContents = (template: string): string =>
   template.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_, open: string, css: string, close: string) => open + ' '.repeat(css.length) + close);
 
 /** Top-level elements that carry data-block. validate() rejects any data-block this scanner can't reach. */
-function blocks(template: string): Block[] {
+export function blocks(template: string): Block[] {
   const out: Block[] = [];
   let depth = 0;
   let open: { id: string; start: number } | null = null;

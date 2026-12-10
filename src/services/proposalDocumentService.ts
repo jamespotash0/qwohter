@@ -10,7 +10,7 @@ export { ENGINE_TIMEOUT_MS };
 export type { LockedChange };
 export interface EngineReply extends SavedDocument {
   version: number;
-  source: 'draft' | 'patch' | 'refill';
+  source: 'draft' | 'patch' | 'refill' | 'edit';
   /** False when a newer price was applied while this was written. */
   current: boolean;
   lockedChanges?: LockedChange[];

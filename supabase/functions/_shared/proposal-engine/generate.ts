@@ -2,6 +2,7 @@
 // Quote: code writes every row, so the model runs only for a first document, a request, or text that no longer fits.
 import { leftoverError, leftovers } from './leftovers.ts';
 import { applyPatch, needsModel } from './patch.ts';
+import { applyTextEdit, revertBlocks } from './edit.ts';
 import { PATCH_SCHEMA, buildDraftMessages, buildPatchMessages, parseDraft, parsePatch } from './prompt.ts';
 import { cleanTemplate } from './quote-css.ts';
 import { NUMBERS_NOTE, keepsValues, quoteLockedErrors, validateQuote, wording } from './quote-validate.ts';
@@ -164,6 +165,23 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     const errors = validateQuote(template, view, texts);
     return errors.length || !prev ? errors : gone(wording(parseTemplate(template))).map(leftoverError);
   };
+  // The dealer's own change: no model, and only to this variation's own document.
+  if (req.edit || req.revert) {
+    if (!prev || borrowed) return { status: 409, error: 'There is no document to change yet.' };
+    let out: { template: string } | { error: string };
+    if (req.edit) out = applyTextEdit(prev.template, req.edit.blockId, req.edit.changes);
+    else {
+      const base = await deps.loadRender(req.proposalId, req.revert!.renderId);
+      if (!base || (quote && base.variationId !== quote.variationId)) return { status: 404, error: 'That earlier document is gone. Reload and try again.' };
+      out = revertBlocks(prev.template, base.template, req.revert!.blockIds);
+    }
+    if ('error' in out) return { status: 409, error: out.error };
+    const errors = check(out.template, locked);
+    if (errors.length) return { status: 422, error: "That change didn't pass the document's checks, so it wasn't saved. Ask in the chat instead.", details: errors };
+    if (out.template === prev.template) return done(prev.renderId, prev.version, { template: prev.template, source: 'edit' });
+    return save({ template: out.template, source: 'edit' });
+  }
+
   // The kit may have changed since the last version (e.g. a new locked block), so re-check the old template.
   const staleErrors = prev ? check(prev.template, locked) : [];
   // The saved document already shows exactly this: same variation, version, values and closing text.

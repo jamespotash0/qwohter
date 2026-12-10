@@ -8,7 +8,7 @@ const { doc, run, download } = vi.hoisted(() => ({ doc: { value: {} as Record<st
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/auth', () => ({ useUser: () => ({ id: 'me' }) }));
 vi.mock('@/lib/realtimeSubscriptions', () => ({ useRealtimeSubscription: () => {} }));
-vi.mock('@/hooks/queries/useProposalDocument', () => ({ docKeys: { outcome: () => ['outcome'] }, useProposalDocument: () => ({ run, tried: false, ...doc.value }) }));
+vi.mock('@/hooks/queries/useProposalDocument', () => ({ docKeys: { outcome: () => ['outcome'], review: () => ['review'] }, useProposalDocument: () => ({ run, tried: false, ...doc.value }) }));
 vi.mock('@/hooks/queries/useSentLinks', async original => ({ ...(await original<object>()), useSentLinks: () => ({ data: [], error: null }) }));
 vi.mock('@/services/downloadProposalService', async original => ({ ...(await original<object>()), downloadQuote: download }));
 vi.mock('@/components/features/bids/ChatPanel', () => ({ ChatPanel: ({ variationId }: { variationId?: string }) => <p>chat on {variationId ?? 'a new one'}</p> }));

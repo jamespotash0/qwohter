@@ -109,6 +109,12 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
       };
     },
 
+    async loadRender(proposalId, renderId) {
+      const row = await read('the earlier document', supabase.from('proposal_renders')
+        .select('template_html, variation_id').eq('proposal_id', proposalId).eq('id', renderId).maybeSingle());
+      return row ? { template: row.template_html, variationId: row.variation_id } : null;
+    },
+
     async currentVersionId(proposalId) {
       // Unknown counts as "not current": the app just asks again, which is free.
       const { data } = await supabase.from('proposals').select('current_version_id').eq('id', proposalId).maybeSingle();

@@ -42,6 +42,9 @@ export interface EngineRequest {
   proposalId: string; instruction?: string; selectionBlockId?: string; redraft?: boolean;
   /** Quote proposals only, and required there. today: the dealer's local date, YYYY-MM-DD. */
   variationId?: string; today?: string;
+  /** The dealer's own changes, saved without the model: typed text in one part, or parts put back as an earlier render had them. */
+  edit?: { blockId: string; changes: { before: string; after: string }[] };
+  revert?: { renderId: string; blockIds: string[] };
 }
 
 export interface ModelUsage {
@@ -60,7 +63,7 @@ export interface ModelReply { text: string; usage: ModelUsage; stopReason?: stri
 /** One model call's spend. Written for every call, failed or not, so the budget sees real spend. */
 export interface UsageRow { orgId: string; proposalId: string; model: string; inputTokens: number; outputTokens: number; costUsd: number }
 
-export type DocSource = 'draft' | 'patch' | 'refill';
+export type DocSource = 'draft' | 'patch' | 'refill' | 'edit';
 
 export interface SavedVersion {
   proposalId: string; orgId: string; version: number; template: string; view: ProposalView; source: DocSource;
@@ -97,6 +100,8 @@ export interface EngineDeps {
   /** Gives up after timeoutMs with stopReason 'timeout'. */
   callModel(call: ModelCall, timeoutMs: number): Promise<ModelReply>;
   saveVersion(v: SavedVersion): Promise<{ id: string } | 'conflict'>;
+  /** One of this proposal's renders by id, for undoing an AI edit. */
+  loadRender(proposalId: string, renderId: string): Promise<{ template: string; variationId: string | null } | null>;
   recordUsage(u: UsageRow): Promise<void>;
   /** The AI activity log; called only when the user typed an instruction. */
   logPrompt(orgId: string, prompt: string): Promise<string | null>;

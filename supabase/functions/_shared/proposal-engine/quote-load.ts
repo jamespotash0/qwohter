@@ -17,9 +17,23 @@ export function requestFrom(body: unknown): EngineRequest | Refusal {
   if (!text(b.today)) return bad('today must be text');
   if (!text(b.instruction) || (b.instruction ?? '').length > MAX_INSTRUCTION) return bad(`instruction must be text of at most ${MAX_INSTRUCTION} characters.`);
   if (!text(b.selectionBlockId) || (b.selectionBlockId && !/^[\w-]{1,100}$/.test(b.selectionBlockId))) return bad('selectionBlockId must be a block id');
+  const blockId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,100}$/.test(v);
+  const e = b.edit as { blockId?: unknown; changes?: unknown } | undefined;
+  const changes = Array.isArray(e?.changes) ? e!.changes as Array<{ before?: unknown; after?: unknown }> : [];
+  if (e != null && (!blockId(e.blockId) || !changes.length || changes.length > 100
+    || !changes.every((c) => typeof c?.before === 'string' && typeof c?.after === 'string' && c.before.length <= MAX_INSTRUCTION && c.after.length <= MAX_INSTRUCTION))) {
+    return bad('edit must name a part and its changed text');
+  }
+  const r = b.revert as { renderId?: unknown; blockIds?: unknown } | undefined;
+  if (r != null && (typeof r.renderId !== 'string' || !UUID.test(r.renderId) || !Array.isArray(r.blockIds) || !r.blockIds.length || r.blockIds.length > 200 || !r.blockIds.every(blockId))) {
+    return bad('revert must name a render and its parts');
+  }
+  if ((e != null && r != null) || ((e != null || r != null) && b.instruction)) return bad('send one change at a time');
   return {
     proposalId: b.proposalId, variationId: b.variationId || undefined, today: b.today || undefined,
     instruction: b.instruction?.trim() || undefined, selectionBlockId: b.selectionBlockId || undefined, redraft: b.redraft === true,
+    ...(e != null ? { edit: { blockId: e.blockId as string, changes: changes as { before: string; after: string }[] } } : {}),
+    ...(r != null ? { revert: { renderId: r.renderId as string, blockIds: r.blockIds as string[] } } : {}),
   };
 }
 

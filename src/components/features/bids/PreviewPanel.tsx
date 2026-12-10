@@ -12,6 +12,7 @@ import { DocumentFrame } from './DocumentFrame';
 import { DocumentNotice } from './DocumentNotice';
 import { GENERIC_ERROR, STYLE_LEAD, docState, isBehind, isEditable, type Block } from './documentState';
 import { OpenedWatch } from './OpenedWatch';
+import { blockTexts, pending } from './docReview';
 
 interface Props {
   /** The proposal's status, or Draft while a change order is open on a won one. */
@@ -43,7 +44,7 @@ const Message = ({ children }: { children: ReactNode }) => (
 
 export function PreviewPanel({ status, bid, doc, variationId, versionId, versions, hasLines, priced, active, part, blocks, onPart, onBlocks, onAsk }: Props) {
   const qc = useQueryClient();
-  const { styleSaved, saved, view, signed, outcome, savedError, slot, run, tried } = doc;
+  const { styleSaved, saved, view, signed, outcome, savedError, slot, run, tried, review } = doc;
   const [, setParams] = useSearchParams();
   const { data: detail } = useBid(bid.id);
   const [now, setNow] = useState(Date.now());
@@ -69,6 +70,19 @@ export function PreviewPanel({ status, bid, doc, variationId, versionId, version
     [saved?.html, title, bid.client_company, bid.client_name] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const number = (id: string | null | undefined) => versions.find(v => v.id === id)?.number;
+  // The AI's last edit, part by part, until each is kept or undone.
+  const changes = useMemo(
+    () => (review && saved?.renderId === review.renderId ? pending(review, blockTexts(saved.html)) : []),
+    [review, saved?.renderId, saved?.html] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const reviewKey = docKeys.review(bid.id, vid);
+  const keep = (ids: string[] | 'all') => qc.setQueryData(reviewKey, ids === 'all' || !review ? null : { ...review, kept: [...review.kept, ...ids] });
+  const undo = (ids: string[]) => review && void run({ revert: { renderId: review.baseRenderId, blockIds: ids } });
+  const onReview = (action: 'keep' | 'undo', id: string) => (action === 'keep' ? keep([id]) : undo([id]));
+  const onEdit = (id: string, edited: { before: string; after: string }[] | null) => {
+    if (edited) return void run({ edit: { blockId: id, changes: edited } });
+    qc.setQueryData(docKeys.outcome(bid.id, vid), { error: { text: "That edit couldn't be saved. Try again, or ask for it in the chat.", style: false, fresh: false } });
+  };
   const behind = editable && isBehind(saved, versionId);
   const nameOf = (id: string) => {
     const list = (detail?.variations ?? []).filter(v => v.status !== 'archived');
@@ -139,6 +153,16 @@ export function PreviewPanel({ status, bid, doc, variationId, versionId, version
           <DocumentNotice outcome={outcome} busy={running} onDismiss={() => qc.setQueryData(docKeys.outcome(bid.id, vid), {})} onFresh={() => run({ redraft: true })} />
         </div>
       )}
+      {editable && changes.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--content-bg)] px-4 py-2 text-sm">
+          <span>The AI changed {changes.length === 1 ? '1 part' : `${changes.length} parts`}. Keep or undo each one in the document.</span>
+          <span className="flex gap-2">
+            <Button size="sm" variant="outline" className="h-8" disabled={running} onClick={() => undo(changes.map(c => c.id))}>Undo all</Button>
+            <Button size="sm" className="h-8" disabled={running} onClick={() => keep('all')}>Keep all</Button>
+          </span>
+        </div>
+      )}
+      {editable && !changes.length && !running && <p className="bg-[var(--content-bg)] px-4 py-2 text-xs text-[var(--content-muted-text)]">Double-click any text to edit it. Amounts come from the price.</p>}
       <OpenedWatch variationId={vid} renderId={saved?.renderId ?? ''} html={html} active={active && !!saved}>
         <div className="mx-auto w-full max-w-[816px]">
           <DocumentFrame
@@ -149,6 +173,10 @@ export function PreviewPanel({ status, bid, doc, variationId, versionId, version
             onSelect={id => onPart(blocks.find(b => b.id === id) ?? null)}
             onBlocks={onBlocks}
             onEnter={onAsk}
+            canEdit={id => blocks.find(b => b.id === id)?.kind === 'text'}
+            onEdit={onEdit}
+            review={editable ? changes : []}
+            onReview={onReview}
           />
         </div>
       </OpenedWatch>

@@ -17,7 +17,7 @@ const labor: PricingOp = { type: 'labor', crew: 1, ratePerDayCents: 50_000, days
 const NOW = new Date('2026-12-06T15:00:00Z');
 const version = (id: string, ops: PricingOp[] = [markup(30), demo], lines: SnapLine[] = [BASE, ALT]) => ({ id, number: 1, snapshot: snap(lines), ops, totals: price(snap(lines), ops) });
 const row = { proposal_number: 'P1', project_name: 'Library', job_location: null, due_date: null, client_name: 'Pat', client_company: 'Example Builders' };
-type Ask = { proposalId: string; variationId: string; today: string; instruction?: string; redraft?: boolean };
+type Ask = { proposalId: string; variationId: string; today: string; instruction?: string; redraft?: boolean; edit?: { blockId: string; changes: { before: string; after: string }[] }; revert?: { renderId: string; blockIds: string[] } };
 const ask = (variationId = 'v1', over: Partial<Ask> = {}): Ask => ({ proposalId: 'p1', variationId, today: '2026-12-06', ...over });
 
 type World = { version: ReturnType<typeof version> | null; locked?: boolean; gone?: boolean; terms?: KitTerms; kitLocked?: Locked; renders: LatestRender[]; replies: string[]; stop?: string; left: number };
@@ -56,7 +56,7 @@ function world(init: Partial<World> = {}) {
         add({ ...v });
         return { id: `r${v.version}` };
       },
-      recordUsage: async () => {},
+      recordUsage: async () => {}, loadRender: async (_, id) => { const r = w.renders.find((x) => x.renderId === id); return r ? { template: r.template, variationId: r.variationId ?? null } : null; },
       logPrompt: async (_, p) => { log.push(`prompt ${p}`); return 'log-1'; },
       logDocument: async (id, renderId, note) => { log.push(`document ${id} ${renderId} ${note ?? ''}`.trim()); },
       logFailed: async (id) => { log.push(`failed ${id}`); },

@@ -8,6 +8,7 @@ import { autoTried, holdSlot, slotFor, subscribeSlot } from '@/services/document
 import {
   GENERIC_ERROR, explainError, isEditable, needsRefresh, shouldAutoGenerate, signedView, type Outcome, type SavedDocument, type Signed,
 } from '@/components/features/bids/documentState';
+import { blockTexts, type Review } from '@/components/features/bids/docReview';
 
 type Args = Parameters<typeof requestDocument>[0];
 export type RunResult = 'ok' | 'declined' | 'failed' | 'busy';
@@ -18,6 +19,8 @@ export const docKeys = {
   outcome: (proposalId: string, variationId: string) => [...bidKeys.detail(proposalId), 'document', 'outcome', variationId] as const,
   signed: (proposalId: string) => [...bidKeys.detail(proposalId), 'document-signed'] as const,
   style: (orgId: string) => ['proposal-style-saved', orgId] as const,
+  /** The AI edit waiting for Keep or Undo; in memory only, so a reload counts as kept. */
+  review: (proposalId: string, variationId: string) => [...bidKeys.detail(proposalId), 'document', 'review', variationId] as const,
 };
 
 function explain(e: unknown) {
@@ -30,9 +33,10 @@ function explain(e: unknown) {
 export async function writeDocument(qc: QueryClient, args: Args): Promise<RunResult> {
   const { proposalId, variationId } = args;
   // A refresh that finds one running has nothing to add; the dealer's own words wait their turn.
-  if (slotFor(proposalId) && !args.instruction) return 'busy';
+  if (slotFor(proposalId) && !args.instruction && !args.edit && !args.revert) return 'busy';
   return holdSlot(proposalId, variationId, async () => {
-    const before = qc.getQueryData<SavedDocument | null>(docKeys.saved(proposalId, variationId))?.renderId;
+    const beforeDoc = qc.getQueryData<SavedDocument | null>(docKeys.saved(proposalId, variationId));
+    const before = beforeDoc?.renderId;
     const store = async (reply: SavedDocument) => {
       // Under the quote the engine answered for, and a read that started earlier must not put the old document back.
       await qc.cancelQueries({ queryKey: docKeys.saved(proposalId, reply.variationId) });
@@ -44,6 +48,12 @@ export async function writeDocument(qc: QueryClient, args: Args): Promise<RunRes
       let last = first;
       // The price moved while this was written: one free refresh, never a loop.
       if (needsRefresh(first, false)) { last = await requestDocument({ proposalId, variationId }); await store(last); }
+      const reviewKey = docKeys.review(proposalId, variationId);
+      const review = qc.getQueryData<Review | null>(reviewKey);
+      if (args.instruction && beforeDoc && first.source === 'patch' && last.renderId !== before) {
+        qc.setQueryData<Review>(reviewKey, { baseRenderId: beforeDoc.renderId, baseBlocks: blockTexts(beforeDoc.html), renderId: last.renderId, kept: [] });
+      } else if (review && args.revert) qc.setQueryData<Review>(reviewKey, { ...review, renderId: last.renderId });
+      else if (review && last.renderId !== review.renderId) qc.setQueryData(reviewKey, null);
       const changes = last.lockedChanges?.length ? last.lockedChanges : first.lockedChanges;
       const note = last.note ?? first.note;
       const declined = !!args.instruction && !!note && last.renderId === before;
@@ -86,6 +96,7 @@ export function useProposalDocument({ proposalId, variationId, orgId, status, pr
   });
   const shown = view?.kind === 'elsewhere' ? null : view ? saved.data : undefined;
   const outcome = useQuery<Outcome | null>({ queryKey: docKeys.outcome(proposalId, variationId ?? ''), queryFn: () => null, enabled: false, staleTime: Infinity });
+  const review = useQuery<Review | null>({ queryKey: docKeys.review(proposalId, variationId ?? ''), queryFn: () => null, enabled: false, staleTime: Infinity });
   const slot = useSyncExternalStore(subscribeSlot, () => slotFor(proposalId));
 
   const run = useCallback(
@@ -107,7 +118,7 @@ export function useProposalDocument({ proposalId, variationId, orgId, status, pr
   }, [active, variationId, priced, status, versionId, style.data, shown, slot, qc, proposalId, run]);
 
   return {
-    styleSaved: style.data, saved: shown, view, signed: signed.data, outcome: outcome.data ?? undefined,
+    styleSaved: style.data, saved: shown, view, signed: signed.data, outcome: outcome.data ?? undefined, review: review.data ?? undefined,
     savedError: saved.error ?? style.error ?? signed.error,
     /** What is being written for this proposal, if anything: it may be for another quote. */
     slot, run,
