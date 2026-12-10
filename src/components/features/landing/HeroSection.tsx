@@ -79,9 +79,9 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
           </Button>
         </div>
 
-        {/* Scales down instead of being cropped */}
+        {/* Same edges as the Features screens: undo the hero's 2.5rem padding, take the sections' gutter. */}
         <img
-          className="w-full max-w-[1286px] h-auto mx-auto translate-y-[-1rem] animate-fade-in-delay opacity-0 relative z-10 mt-12 sm:mt-20 lg:mt-[120px] rounded-t-[12px] sm:rounded-t-[24px] border-[3px] sm:border-8 border-b-0 sm:border-b-0 border-white/25 bg-clip-padding"
+          className="w-full sm:w-[min(100%,calc(100%_+_5rem_-_2*clamp(1.25rem,5vw,4.5rem)))] max-w-[1286px] h-auto mx-auto translate-y-[-1rem] animate-fade-in-delay opacity-0 relative z-10 mt-12 sm:mt-20 lg:mt-[120px] rounded-t-[12px] sm:rounded-t-[24px] border-[3px] sm:border-8 border-b-0 sm:border-b-0 border-white/25 bg-clip-padding"
           alt="The Qwohter dashboard, with a box to ask a question or drop in a manufacturer quote"
           src="/images/landing/app-dashboard.webp"
           width={2880}

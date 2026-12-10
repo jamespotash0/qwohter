@@ -23,18 +23,18 @@ const PARTS = [
   },
 ];
 
-/** The parts of the platform: tabs on top, the matching screen below. */
+/** The parts of the platform: text tabs on top, the matching screen crossfading below. */
 export const FeatureSection = (): React.JSX.Element => (
   <section className="w-full bg-[#FFFEFA] pb-16 sm:pb-24 lg:pb-[120px]" style={{ fontFamily: 'Urbanist, sans-serif' }}>
     <SectionContainer width="full">
       <h2 className="mb-8 text-center text-fluid-3xl font-semibold text-balance text-[#2A2828]">One job, one place, start to finish</h2>
       <Tabs.Root defaultValue={PARTS[0]!.name}>
-        <Tabs.List aria-label="Parts of the platform" className="mx-auto flex w-fit max-w-full rounded-full bg-[#F7F2E9] p-1">
+        <Tabs.List aria-label="Parts of the platform" className="mx-auto flex w-fit max-w-full gap-2 border-b border-[#E8E1D7] sm:gap-6">
           {PARTS.map(({ name }) => (
             <Tabs.Trigger
               key={name}
               value={name}
-              className="min-h-[44px] whitespace-nowrap rounded-full px-3 text-sm font-semibold text-[#5A534F] transition-colors hover:text-[#2A2828] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-[#2A2828] data-[state=active]:text-white sm:px-6 sm:text-fluid-base md:min-h-[48px]"
+              className="relative -mb-px min-h-[44px] whitespace-nowrap px-2 text-sm font-semibold text-[#5A534F] transition-colors duration-300 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-center after:scale-x-0 after:bg-[#EE6C4D] after:transition-transform after:duration-300 after:ease-out hover:text-[#2A2828] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:text-[#2A2828] data-[state=active]:after:scale-x-100 motion-reduce:after:transition-none sm:text-fluid-base md:min-h-[48px]"
             >
               {name}
             </Tabs.Trigger>
@@ -47,7 +47,7 @@ export const FeatureSection = (): React.JSX.Element => (
               key={name}
               value={name}
               forceMount
-              className="col-start-1 row-start-1 flex flex-col rounded-lg transition-[opacity,visibility] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=inactive]:invisible data-[state=inactive]:opacity-0 motion-reduce:transition-none"
+              className="col-start-1 row-start-1 flex flex-col rounded-lg transition-[opacity,transform,visibility] duration-500 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:z-10 data-[state=inactive]:invisible data-[state=inactive]:translate-y-2 data-[state=inactive]:opacity-0 data-[state=inactive]:duration-300 motion-reduce:transition-none motion-reduce:data-[state=inactive]:translate-y-0"
             >
               <p className="mx-auto mb-10 max-w-[800px] flex-1 text-center text-fluid-base leading-normal text-balance text-[#5A534F]">{text}</p>
               <img
