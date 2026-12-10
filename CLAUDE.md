@@ -66,7 +66,6 @@ npm run docs:preview           # Preview built docs
 | [PROPOSALS.md](docs/features/PROPOSALS.md) | Versioning, e-signature, approval workflow, PDF export |
 | [PROJECTS.md](docs/features/PROJECTS.md) | Kanban board, tasks, attachments |
 | [CONTACTS.md](docs/features/CONTACTS.md) | Contact management, phone validation |
-| [FORMS.md](docs/features/FORMS.md) | Form builder, templates, JSONB structure |
 | [BIDS.md](docs/features/BIDS.md) | Bid quoting: quote files in, lines extracted and checked, pricing by chat, Apply creates versions |
 | [BACK_OFFICE.md](docs/features/BACK_OFFICE.md) | After the win: shipments and tracking, receiving, work orders and scheduling, change orders, billing handoff, companies, attachments |
 | [KNOWLEDGE.md](docs/features/KNOWLEDGE.md) | Help center: articles with files, read and searchable to the page; proposal style set up by chat |
@@ -88,7 +87,6 @@ npm run docs:preview           # Preview built docs
 | [LOCAL_DEV.md](docs/guides/LOCAL_DEV.md) | Local development setup, env files, running services |
 | [NEW_PROJECT_SETUP.md](docs/guides/NEW_PROJECT_SETUP.md) | Standing up a new Supabase project: schema scripts, auth config, edge function deploy |
 | [DEPLOY_BID_QUOTING.md](docs/guides/DEPLOY_BID_QUOTING.md) | Production deploy of bid quoting: backup, catalog export, migration order, functions |
-| [VARIABLES.md](docs/guides/VARIABLES.md) | Template variable syntax, BLOCK system, product fields |
 
 ### Reference
 

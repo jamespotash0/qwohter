@@ -176,7 +176,7 @@ Guardrails:
    for a release, remove:
    - the Google edge functions (`generate-google-doc`, `check-google-doc`, `google-*`)
    - `googleDocsService`, `useGenerateGoogleDoc`, `useDriveFiles`
-   - the unmounted Tiptap editor in `presentation/` and `utils/documentExport.ts`
+   - the unmounted Tiptap editor in `presentation/` (`utils/documentExport.ts` removed)
    - the Google section of the privacy policy, and Google OAuth scopes
    - `GOOGLE_INTEGRATION.md` and `GOOGLE_RISC_SETUP.md`
 

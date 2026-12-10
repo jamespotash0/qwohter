@@ -5,7 +5,7 @@
 
 ## The problem
 
-The Google Docs variable system in [VARIABLES.md](../guides/VARIABLES.md) was built for
+The Google Docs variable system in VARIABLES.md (since removed) was built for
 catalog and AI-extracted products, which carried a per-product config schema. A template
 author could write `{{Wall A.stc}}` or `{{Partition B.track_system}}` because:
 

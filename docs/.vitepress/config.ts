@@ -29,7 +29,6 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: 'Proposals', link: '/features/PROPOSALS' },
-          { text: 'Forms & Form Builder', link: '/features/FORMS' },
           { text: 'Projects & Board', link: '/features/PROJECTS' },
           { text: 'Contacts', link: '/features/CONTACTS' },
           { text: 'Billing & Subscriptions', link: '/features/BILLING' },

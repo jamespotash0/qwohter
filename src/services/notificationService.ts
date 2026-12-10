@@ -211,7 +211,7 @@ export async function sendProposalStatusEmail(params: {
         data: {
           proposalNumber: params.proposalNumber,
           proposalName: params.proposalName,
-          link: `/proposals/${params.proposalId}`,
+          link: `/bids/${params.proposalId}`,
         },
       },
     });
@@ -266,7 +266,7 @@ export async function notifyProposalStatusChange(params: {
     type: notificationTypes[params.newStatus],
     title,
     message,
-    link: `/proposals/${params.proposalId}`,
+    link: `/bids/${params.proposalId}`,
     metadata: {
       proposal_id: params.proposalId,
       proposal_number: params.proposalNumber,
