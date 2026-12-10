@@ -8,7 +8,7 @@ Complete guide for running Qwohter locally.
 
 | Tool | Install |
 |------|---------|
-| Node.js 18+ | [nodejs.org](https://nodejs.org) |
+| Node.js 20.19+ (Vite 7) | [nodejs.org](https://nodejs.org) |
 | Supabase CLI | `npm install -g supabase` |
 | Stripe CLI | `brew install stripe/stripe-cli/stripe` |
 | Docker | Required by Supabase CLI ([docker.com](https://docker.com)) |

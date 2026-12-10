@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Essential guidance for Claude Code when working with **Qwohter** - A proposal and quote management platform.
+Essential guidance for Claude Code when working with **Qwohter** - quoting and job management for dealers that furnish and install manufactured products (operable walls first).
+
+Who it's for, positioning, brand and voice: [PRODUCT.md](PRODUCT.md). It stays at the repo root, where the impeccable design plugin reads it.
 
 > **Note:** Directory names use legacy "WallQu/wall-quote-wizard" naming. Do NOT rename.
 
@@ -36,8 +38,9 @@ npm run docs:preview           # Preview built docs
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | React 18 + TypeScript, Vite, Tailwind CSS, shadcn/ui |
+| Frontend | React 19 + TypeScript, Vite 7, Tailwind CSS, shadcn/ui |
 | Backend | Supabase (PostgreSQL + Auth + Storage + Edge Functions) |
+| AI | Claude, called from edge functions (bid chat, quote reading, knowledge) |
 | State | React Query (server) + Zustand (UI) |
 | Payments | Stripe (subscriptions, per-seat pricing) |
 | Email | Resend (transactional emails with retry) |
@@ -100,6 +103,7 @@ npm run docs:preview           # Preview built docs
 | Doc | Description |
 |-----|-------------|
 | [OUTSTANDING.md](docs/plans/OUTSTANDING.md) | What's left to do: before go-live, tabled, not started |
+| [dealer-quoting-spec.md](docs/plans/dealer-quoting-spec.md) | Product and technical spec for dealer quoting, end to end |
 | [CLIENT_PORTAL_PLAN.md](docs/plans/CLIENT_PORTAL_PLAN.md) | Client portal feature plan |
 | [PERMISSIONS_BITMASK_PLAN.md](docs/plans/PERMISSIONS_BITMASK_PLAN.md) | JWT + bitmask permissions (replace per-request DB role checks) |
 | [COORDINATOR_AGENT_PLAN.md](docs/plans/COORDINATOR_AGENT_PLAN.md) | Email-based coordinator agent: inbox, thread→job resolution, connector, tiered writes |
@@ -192,10 +196,10 @@ try {
 
 ## Branching Strategy
 
-- **Development:** `feature/form-builder-system` (active development)
-- **Production:** `main` (deployed to Vercel)
-- **New features:** Branch off `feature/form-builder-system` as `feature/{name}`
-- **Hotfixes:** Branch off `main` as `hotfix/{name}`
+- **Production:** `main`, deployed to Vercel on push
+- **Staging:** `develop`; changes are tested there before `main`
+- **Remote:** push to `github` only. `origin` (Bitbucket) is retired
+- **Hotfixes:** branch off `main` as `hotfix/{name}`
 
 ---
 

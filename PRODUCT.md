@@ -28,7 +28,7 @@ The AI reads and interprets; code calculates. Every number on a proposal is comp
 
 ## Capabilities and Constraints
 
-- Web app: React 18 + TypeScript + Vite + Tailwind + shadcn/ui; Supabase backend; Claude models for reading files and pricing chat.
+- Web app: React 19 + TypeScript + Vite + Tailwind + shadcn/ui; Supabase backend; Claude models for reading files and pricing chat.
 - Money is integer cents end to end; the model never produces a number that reaches a total.
 - Every applied pricing change needs an explicit Apply from the dealer; sending is blocked while any line needs review or a new manufacturer price.
 - Legacy proposals (pre-bids) remain readable in the old editor.
