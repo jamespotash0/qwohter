@@ -40,6 +40,8 @@ Auth screens (sign-in, sign-up, OTP, onboarding, forgot/reset password) show err
 
 The session lives in `localStorage` and refreshes itself, so a returning user stays signed in. `/sign-in` and `/create-account` are wrapped in `AuthRoute` (`src/router/AppRouter.tsx`): a user who arrives signed in sees the loading screen, not the form, until the onboarding check answers, then goes to `/admin` (super admin), `/dashboard`, or back into onboarding. Signing in on the page itself keeps the form mounted. The landing nav says **Go to App** instead of **Sign In** when there's a session; both go to `/sign-in`.
 
+If a token refresh fails on a network error, supabase-js keeps the stored session but sends data requests with the anon key, so a signed-in user's calls fail as signed out (`permission denied for function ...`). `sessionGuardFetch` (`src/integrations/supabase/sessionGuard.ts`, the client's `global.fetch`) catches a REST, storage or functions request about to go out with the anon key while a session is stored: it refreshes and sends the request as the user, or, if the session can't be renewed, signs out locally so `SIGNED_OUT` takes them to sign-in. Pages with no stored session (sign-in, invites) are untouched.
+
 ## Sign in with Google or Microsoft
 
 `/sign-in` and `/create-account` lead with **Continue with Google** and **Continue with Microsoft** (`ProviderButtons`); stacked, then "or continue with email" and the email form, always shown. Microsoft is the Supabase `azure` provider; its button shows disabled until `VITE_MICROSOFT_SIGN_IN=true`.
