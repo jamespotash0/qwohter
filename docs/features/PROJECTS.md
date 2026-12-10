@@ -442,7 +442,7 @@ Board hooks: `useBoardDrag` (card and column drag and drop), `useTaskPanel` (the
 A task can have several assignees (`AssigneePicker`, on the card, the quick-add card and the detail panel). New tasks default to the creator, and **Unassign** hands a task back to its creator, so every task shows on someone's board. People added get a `task_assigned` notification, never the person who added them. The filter bar above the board (`TaskFilterBar`, logic in `taskFilters.ts`) combines:
 - **Search** across title, reference, description and job name
 - **Whose tasks**: yours (the default), everyone's, or any teammate's; the last pick is remembered in the browser
-- **Priority** (any mix, including no priority), **Due** (overdue, today, next 7 days, no date) and **Job** (a job, or not linked)
+- one **Filter** menu, with a sub-menu each for **Priority** (any mix, including no priority), **Due** (overdue, today, next 7 days, no date) and **Job** (a job, or not linked); the button shows how many are set
 - a count of shown tasks and **Clear filters**
 
 Columns sit 8px apart on one grey surface and run the full height of the board, like Jira's. Commenting notifies every assignee except the commenter.

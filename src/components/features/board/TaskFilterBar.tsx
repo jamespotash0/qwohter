@@ -1,7 +1,10 @@
-// The row above the board: search, whose tasks, priority, due date, job, a count and "Clear filters".
-import { Check, Flag, MagnifyingGlass } from '@phosphor-icons/react';
+// The row above the board: search, whose tasks, one Filter menu (priority, due date, job), a count and "Clear filters".
+import { Flag, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem,
+  DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type { TaskPriority } from '@/lib/types/projectTasks';
@@ -22,15 +25,26 @@ interface Props {
   shown: number;
 }
 
+// A sub-menu row: its name, and the current choice in gray when one is set.
+const subLabel = (name: string, value: string | false) => (
+  <span className="flex-1 flex items-center gap-2 min-w-0">
+    {name}
+    {value && <span className="ml-auto truncate max-w-[96px] text-xs text-[var(--content-muted-text)]">{value}</span>}
+  </span>
+);
+
 export function TaskFilterBar({ filters, onChange, members, currentUserId, projects, shown }: Props) {
   const togglePriority = (p: TaskPriority | 'none') =>
     onChange({ priorities: filters.priorities.includes(p) ? filters.priorities.filter((x) => x !== p) : [...filters.priorities, p] });
-  const priorityLabel = filters.priorities.length === 0
-    ? 'Priority'
-    : filters.priorities.map((p) => (p === 'none' ? 'No priority' : p)).join(', ');
+  const priorityLabel = filters.priorities.map((p) => (p === 'none' ? 'No priority' : p)).join(', ');
+  const jobName = filters.job === 'none'
+    ? 'No job'
+    : projects.find((p) => p.id === filters.job)?.proposal?.project_name || 'Unnamed job';
+  // Filters inside the menu; search and person sit outside it.
+  const narrowing = Number(filters.priorities.length > 0) + Number(filters.due !== 'any') + Number(filters.job !== 'any');
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4">
+    <div className="flex flex-wrap items-center gap-2 mb-4 px-1 pt-1">
       <div className="relative">
         <MagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--content-muted-text)]" />
         <Input
@@ -39,7 +53,7 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
           placeholder="Search title, reference, job"
           value={filters.search}
           onChange={(e) => onChange({ search: e.target.value })}
-          className={cn(control, 'w-64 pl-8')}
+          className={cn(control, 'w-96 pl-8')}
         />
       </div>
 
@@ -54,48 +68,55 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
         </SelectContent>
       </Select>
 
-      <Popover>
-        <PopoverTrigger asChild>
-          <button type="button" className={cn(control, 'px-3 border rounded-md flex items-center gap-1.5 max-w-[200px]', filters.priorities.length && on)}>
-            <Flag className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">{priorityLabel}</span>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className={cn(control, 'px-3 border rounded-md flex items-center gap-1.5', narrowing && on)}>
+            <Funnel className="w-4 h-4" />
+            Filter{narrowing > 0 && ` (${narrowing})`}
           </button>
-        </PopoverTrigger>
-        <PopoverContent className="w-44 p-1" align="start">
-          {[...PRIORITIES, 'none' as const].map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={filters.priorities.includes(p)}
-              onClick={() => togglePriority(p)}
-              className="w-full px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-gray-100 flex items-center gap-2 text-left"
-            >
-              <Flag weight={p === 'none' ? 'regular' : 'fill'} className={cn('w-4 h-4', p === 'none' ? 'text-[var(--content-muted-text)]' : PRIORITY_COLOR[p])} />
-              <span className="flex-1">{p === 'none' ? 'No priority' : p}</span>
-              {filters.priorities.includes(p) && <Check className="w-4 h-4 text-[var(--brand-coral-ink)]" weight="bold" />}
-            </button>
-          ))}
-        </PopoverContent>
-      </Popover>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{subLabel('Priority', priorityLabel)}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-44">
+              {[...PRIORITIES, 'none' as const].map((p) => (
+                <DropdownMenuCheckboxItem
+                  key={p}
+                  checked={filters.priorities.includes(p)}
+                  onCheckedChange={() => togglePriority(p)}
+                  // Stay open so several priorities can be ticked in one go.
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  <Flag weight={p === 'none' ? 'regular' : 'fill'} className={cn('w-4 h-4 mr-2', p === 'none' ? 'text-[var(--content-muted-text)]' : PRIORITY_COLOR[p])} />
+                  {p === 'none' ? 'No priority' : p}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
 
-      <Select value={filters.due} onValueChange={(due) => onChange({ due: due as DueFilter })}>
-        <SelectTrigger aria-label="Due date" className={cn(control, 'w-48', filters.due !== 'any' && on)}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {(Object.keys(DUE_LABEL) as DueFilter[]).map((d) => <SelectItem key={d} value={d}>{DUE_LABEL[d]}</SelectItem>)}
-        </SelectContent>
-      </Select>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{subLabel('Due date', filters.due !== 'any' && DUE_LABEL[filters.due])}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup value={filters.due} onValueChange={(due) => onChange({ due: due as DueFilter })}>
+                {(Object.keys(DUE_LABEL) as DueFilter[]).map((d) => <DropdownMenuRadioItem key={d} value={d}>{DUE_LABEL[d]}</DropdownMenuRadioItem>)}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
 
-      {projects.length > 0 && (
-        <Select value={filters.job} onValueChange={(job) => onChange({ job })}>
-          <SelectTrigger aria-label="Job" className={cn(control, 'w-48', filters.job !== 'any' && on)}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="any">Any job</SelectItem>
-            <SelectItem value="none">Not linked to a job</SelectItem>
-            {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.proposal?.project_name || 'Unnamed job'}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      )}
+          {projects.length > 0 && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>{subLabel('Job', filters.job !== 'any' && jobName)}</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+                <DropdownMenuRadioGroup value={filters.job} onValueChange={(job) => onChange({ job })}>
+                  <DropdownMenuRadioItem value="any">Any job</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="none">Not linked to a job</DropdownMenuRadioItem>
+                  {projects.map((p) => <DropdownMenuRadioItem key={p.id} value={p.id}>{p.proposal?.project_name || 'Unnamed job'}</DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <span className="ml-auto text-sm text-[var(--content-muted-text)]">{shown} {shown === 1 ? 'task' : 'tasks'}</span>
       {activeFilterCount(filters) > 0 && (
