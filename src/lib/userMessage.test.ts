@@ -19,8 +19,8 @@ describe('toUserMessage', () => {
     "Cannot read properties of undefined (reading 'id')",
   ])('hides %s', (raw) => expect(toUserMessage(raw)).toBe(GENERIC_ERROR));
 
-  it('words network failures plainly', () => {
-    expect(toUserMessage('Failed to fetch')).toMatch(/connection/);
+  it("doesn't blame the user's connection for a failed fetch", () => {
+    expect(toUserMessage('Upload failed: Failed to fetch')).toBe(GENERIC_ERROR);
   });
 
   it('keeps our own copy', () => {

@@ -3,7 +3,6 @@
 import * as Sentry from '@sentry/react';
 
 export const GENERIC_ERROR = 'Something went wrong. Please try again.';
-const NETWORK_ERROR = "Couldn't reach the server. Check your connection and try again.";
 
 // Database, auth-server and runtime wording. Our own copy never reads like this.
 const TECHNICAL = [
@@ -12,11 +11,11 @@ const TECHNICAL = [
   /permission denied for|invalid input syntax|syntax error at|PGRST\d+|\b(22|23|42|P0)[0-9A-Z]{3}\b/i,
   /\bJWT\b|jwt expired|non-2xx status|FunctionsHttpError|FunctionsRelayError|FunctionsFetchError/i,
   /\b(TypeError|ReferenceError|SyntaxError)\b|Cannot read propert|is not a function|undefined is not|unexpected token/i,
+  // A failed fetch is as often the server refusing as a bad connection; don't blame the user's network.
+  /failed to fetch|networkerror|load failed|network request failed|StorageUnknownError/i,
 ];
-const NETWORK = /failed to fetch|networkerror|load failed|network request failed/i;
 
 export function toUserMessage(text: string): string {
-  if (NETWORK.test(text)) return NETWORK_ERROR;
   if (!TECHNICAL.some((p) => p.test(text))) return text;
   Sentry.captureMessage(`Shown to user as generic error: ${text}`, 'error');
   return GENERIC_ERROR;

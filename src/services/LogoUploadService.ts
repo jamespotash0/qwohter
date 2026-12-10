@@ -1,4 +1,11 @@
+import * as Sentry from '@sentry/react';
 import { supabase } from '@/integrations/supabase/client';
+
+// Storage and database wording (status codes, fetch failures) isn't for users.
+const reportAndHide = (what: string, error: { message: string }) => {
+  Sentry.captureMessage(`${what} failed: ${error.message}`, 'error');
+  return "Couldn't save the logo. Please try again.";
+};
 
 export interface LogoUploadResult {
   success: boolean;
@@ -266,7 +273,7 @@ export class LogoUploadService {
         });
         return {
           success: false,
-          error: `Upload failed: ${error.message}`
+          error: reportAndHide('Logo upload', error)
         };
       }
 
@@ -311,7 +318,7 @@ export class LogoUploadService {
         console.error('Error deleting logo:', error);
         return {
           success: false,
-          error: error.message
+          error: reportAndHide('Logo delete', error)
         };
       }
 
@@ -375,7 +382,7 @@ export class LogoUploadService {
         console.error('❌ Error updating organization logo:', error);
         return {
           success: false,
-          error: error.message
+          error: reportAndHide('Logo save', error)
         };
       }
 
