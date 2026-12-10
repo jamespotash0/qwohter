@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generate } from '../../../supabase/functions/_shared/proposal-engine/generate.ts';
 import { quoteDocument, quoteRequestError, requestFrom } from '../../../supabase/functions/_shared/proposal-engine/quote-load.ts';
 import { visibleText } from '../../../supabase/functions/_shared/proposal-engine/repeat.ts';
+import { NUMBERS_NOTE } from '../../../supabase/functions/_shared/proposal-engine/quote-validate.ts';
 import { price } from '../../../supabase/functions/_shared/bid/pricing.ts';
 import { LOCKED } from '../../../supabase/functions/_shared/bid/lock.ts';
 import type { PricingOp, SnapLine } from '../../../supabase/functions/_shared/bid/types.ts';
@@ -339,11 +340,11 @@ describe('a request to change closing text', () => {
     ['are added in words', '<p>Balance due in 30 days. Late fee <b>1.5%</b> per month, twenty at most.</p><p>Deposit {{terms.depositPct}}%.</p>'],
     ['are added as characters', '<p>Balance due in 30 days. Late fee <b>1.5%</b> per month.&#50;</p><p>Deposit {{terms.depositPct}}%.</p>'],
     ['replace a term', '<p>Balance due in 30 days. Late fee <b>1.5%</b> per month.</p><p>Deposit 40%.</p>'],
-  ])('keeps the text and says where when numbers %s', async (_, h) => {
+  ])('keeps the text when numbers the request didn\'t give %s', async (_, h) => {
     const x = await start();
     x.w.replies = [edit(h)];
     const res = await x.run(ask('v1', say));
-    expect(res).toMatchObject({ status: 200, renderId: 'r1', note: 'Numbers in your closing text are set in Knowledge → Proposal Style.' });
+    expect(res).toMatchObject({ status: 200, renderId: 'r1', note: NUMBERS_NOTE });
     expect(res).not.toHaveProperty('lockedChanges');
     expect(x.calls).toHaveLength(1);
     expect(x.log.at(-1)).toMatch(/^document log-1 null/);
@@ -353,7 +354,7 @@ describe('a request to change closing text', () => {
     const x = await start();
     x.w.replies = [edit('<p>Net 5</p>', intro('Hello there.'))];
     const res = await x.run(ask('v1', say));
-    expect(res).toMatchObject({ status: 200, renderId: 'r2', note: expect.stringContaining('Knowledge → Proposal Style') });
+    expect(res).toMatchObject({ status: 200, renderId: 'r2', note: NUMBERS_NOTE });
     expect(text(res)).toContain('Hello there.');
     expect(text(res)).toContain('Late fee 1.5% per month');
   });
@@ -382,6 +383,48 @@ describe('a request to change closing text', () => {
     x.w.replies = [sneaky, sneaky];
     expect(await x.run(ask('v2'))).toMatchObject({ status: 422 });
     expect(x.saved).toHaveLength(0);
+  });
+});
+
+describe('numbers the dealer gives', () => {
+  const kitLocked = { terms: '<p>Balance due in 30 days. Late fee <b>1.5%</b> per month.</p><p>Deposit {{terms.depositPct}}%.</p>' };
+  const start = () => drafted({ kitLocked, terms: { depositPct: 40, validityDays: 30 } });
+  const sixty = '<p>Balance due in 60 days. Late fee <b>1.5%</b> per month.</p><p>Deposit {{terms.depositPct}}%.</p>';
+  const terms = (t: object) => patch({ terms: { depositPct: null, validityDays: null, paymentTerms: null, ...t } });
+
+  it('change closing text when the request states them, and stay when the kit changes', async () => {
+    const x = await start();
+    x.w.replies = [patch({ locked: [{ name: 'terms', html: sixty, reason: 'asked' }] })];
+    const res = await x.run(ask('v1', { instruction: 'Make the balance due in 60 days on this one' }));
+    expect(res).toMatchObject({ status: 200, lockedChanges: [{ after: expect.stringContaining('60 days') }] });
+    x.w.kitLocked = { terms: kitLocked.terms.replace('1.5%', '2%') };
+    x.w.version = version('ver-2');
+    expect(text(await x.run(ask()))).toContain('Balance due in 60 days.');
+  });
+
+  it('set this quote\'s terms, and code works out the amounts', async () => {
+    const x = await start();
+    x.w.replies = [terms({ depositPct: 30 })];
+    const res = await x.run(ask('v1', { instruction: '30% deposit on this one' }));
+    expect(res).toMatchObject({ status: 200, renderId: 'r2' });
+    expect(text(res)).toContain('Deposit 30%.');
+    expect(text(res)).toContain('The deposit is 30% ($427.04) and the balance is $996.41.');
+    expect(x.saved.at(-1)).toMatchObject({ termsOverrides: { depositPct: 30 } });
+    // A new price keeps this quote's own deposit, with the amount worked out again.
+    x.w.version = version('ver-2', [markup(30)]);
+    expect(text(await x.run(ask()))).toMatch(/deposit is 30% \(\$390\.00\)/);
+  });
+
+  it.each([
+    ['not stated', 'Lower the deposit a bit', { depositPct: 25 }],
+    ['out of range', 'Make the deposit 150%', { depositPct: 150 }],
+    ['payment terms with a new figure', 'Use our usual payment terms', { paymentTerms: 'Net 45' }],
+  ])('are refused when %s', async (_, instruction, t) => {
+    const x = await start();
+    x.w.replies = [terms(t)];
+    const res = await x.run(ask('v1', { instruction }));
+    expect(res).toMatchObject({ status: 200, renderId: 'r1', note: NUMBERS_NOTE });
+    expect(text(res)).toContain('Deposit 40%.');
   });
 });
 

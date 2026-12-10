@@ -91,7 +91,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
 
     async latestVersion(proposalId, variationId) {
       const renders = () => supabase.from('proposal_renders')
-        .select('id, version, template_html, view_snapshot, locked_overrides, variation_id, proposal_version_id').eq('proposal_id', proposalId);
+        .select('id, version, template_html, view_snapshot, locked_overrides, terms_overrides, variation_id, proposal_version_id').eq('proposal_id', proposalId);
       // deno-lint-ignore no-explicit-any
       const newest = (q: any) => read('the latest document', q.order('version', { ascending: false }).limit(1).maybeSingle());
       const any = await newest(renders());
@@ -103,7 +103,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
       return {
         nextVersion: any.version + 1,
         latest: {
-          renderId: row.id, version: row.version, template: row.template_html, view, locked, lockedOverrides: row.locked_overrides ?? {},
+          renderId: row.id, version: row.version, template: row.template_html, view, locked, lockedOverrides: row.locked_overrides ?? {}, termsOverrides: row.terms_overrides ?? {},
           variationId: row.variation_id, proposalVersionId: row.proposal_version_id,
         },
       };
@@ -161,7 +161,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
         organization_id: v.orgId, proposal_id: v.proposalId, version: v.version,
         template_html: v.template, view_snapshot: v.locked ? { ...v.view, locked: v.locked } : v.view, source: v.source, instruction: v.instruction ?? null,
         model: v.model ?? null, input_tokens: v.inputTokens, output_tokens: v.outputTokens, cost_usd: v.costUsd,
-        locked_overrides: v.lockedOverrides, created_by: userId,
+        locked_overrides: v.lockedOverrides, terms_overrides: v.termsOverrides ?? {}, created_by: userId,
         variation_id: v.variationId ?? null, proposal_version_id: v.proposalVersionId ?? null,
       }).select('id').single();
       if (error?.code === '23505') return 'conflict';

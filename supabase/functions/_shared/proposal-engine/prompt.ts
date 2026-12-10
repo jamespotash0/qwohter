@@ -61,15 +61,18 @@ const PATCH_INSTRUCTIONS = `Return only the blocks that must change, as JSON:
 - "replace": blocks whose content changes, each the complete new element with the same data-block id;
 - "insert": new blocks, each placed after an existing block id ("after": null puts it first);
 - "remove": ids of blocks to delete;
-- "locked": only when the user's request asks to change locked text and the company rules allow it: each {"name", "html": the complete new text, "reason": one sentence the user will see}. Keep every number in it exactly as written, in digits or words. Otherwise [].
+- "locked": only when the user's request asks to change locked text: each {"name", "html": the complete new text, "reason": one sentence the user will see}. Keep every number in it exactly as written, in digits or words. Otherwise [].
+- "terms": {"depositPct": null, "validityDays": null, "paymentTerms": null}.
 - "note": one sentence to the user when you did not do all of their request, saying why (e.g. the company rules do not allow it). Otherwise "".
 - "summary": one short, friendly sentence telling the user what you changed, in plain words a salesperson uses, e.g. "Moved the lead time up under the introduction." Never mention blocks, templates, slots or HTML. "" when nothing changed.
-- "remember": when the request is a standing preference for all their proposals ("always…", "never…", "we don't…", a house habit for tone, headings or layout) rather than something about this job, write it as one short rule a writer could follow on any job, e.g. "Never show unit prices; show line totals only." "" when it is about this job, its client, products or places, or the company rules already say it.
+- "remember": when the request is a standing preference for all their proposals ("always…", "never…", "we don't…", a house habit for tone, headings or layout), or asks for something the sample proposals usually have that this one left out, write it as one short rule a writer could follow on any job, e.g. "Never show unit prices; show line totals only." or "Include a warranty section, as the sample proposals do." "" when it is about this job, its client, products or places, or the company rules already say it.
 When the scope and safety rules say to reply with a sentence, change nothing and put that sentence in "note".
 Leave every other block alone; it is kept byte for byte.`;
 
+// Numbers move only when the dealer states them; code checks that and works out every amount and date.
 const QUOTE_PATCH_INSTRUCTIONS = PATCH_INSTRUCTIONS
-  .replace('Keep every number in it exactly as written, in digits or words.', `Keep every number, {{slot}} and signature line in it, in the same order. If the request is to change one of its numbers, leave the text alone and say in "note": "${NUMBERS_NOTE}"`)
+  .replace('Keep every number in it exactly as written, in digits or words.', 'Keep every {{slot}} and signature line in it, in the same order. Change a number in it only to the figure the request states; keep every other number exactly as written. Never work a figure out.')
+  .replace('- "terms": {"depositPct": null, "validityDays": null, "paymentTerms": null}.', `- "terms": this quote's own deposit percent, days the quote is valid, and payment terms. Set one only when the request states its new value for this quote, e.g. "30% deposit on this one" gives {"depositPct": 30, "validityDays": null, "paymentTerms": null}; null leaves it as it is. Never work a figure out or write an amount: code computes the deposit, balance and dates. Change terms here, never by writing a figure into locked text. If the request asks for a figure without stating it, change nothing and say in "note": "${NUMBERS_NOTE}"`)
   .replace('Leave every other block alone', 'Products and prices are up to date already; never edit the template because of them. Leave every other block alone');
 
 const ephemeral = { type: 'ephemeral' } as const;
@@ -169,10 +172,15 @@ export const PATCH_SCHEMA = blockSchema({
   insert: { type: 'array', items: blockSchema({ after: { anyOf: [{ type: 'string' }, { type: 'null' }] }, html: { type: 'string' } }, ['after', 'html']) },
   remove: { type: 'array', items: { type: 'string' } },
   locked: { type: 'array', items: blockSchema({ name: { type: 'string' }, html: { type: 'string' }, reason: { type: 'string' } }, ['name', 'html', 'reason']) },
+  terms: blockSchema({
+    depositPct: { anyOf: [{ type: 'number' }, { type: 'null' }] },
+    validityDays: { anyOf: [{ type: 'integer' }, { type: 'null' }] },
+    paymentTerms: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+  }, ['depositPct', 'validityDays', 'paymentTerms']),
   note: { type: 'string' },
   summary: { type: 'string' },
   remember: { type: 'string' },
-}, ['replace', 'insert', 'remove', 'locked', 'note', 'summary', 'remember']);
+}, ['replace', 'insert', 'remove', 'locked', 'terms', 'note', 'summary', 'remember']);
 
 export const parseDraft = (text: string): string =>
   text.trim().replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/, '').trim();
@@ -187,6 +195,9 @@ export function parsePatch(text: string): Patch | { error: string } {
     && p.remove.every((r) => typeof r === 'string')
     && (p.locked === undefined || (Array.isArray(p.locked)
       && p.locked.every((r) => typeof r?.name === 'string' && typeof r?.html === 'string' && typeof r?.reason === 'string')))
+    && (p.terms === undefined || (!!p.terms && typeof p.terms === 'object'
+      && [p.terms.depositPct, p.terms.validityDays].every((n) => n == null || (typeof n === 'number' && Number.isFinite(n)))
+      && (p.terms.paymentTerms == null || typeof p.terms.paymentTerms === 'string')))
     && [p.note, p.summary, p.remember].every((t) => t === undefined || typeof t === 'string');
   return ok ? (p as Patch) : { error: 'The patch must have "replace", "insert" and "remove" arrays in the documented shape.' };
 }

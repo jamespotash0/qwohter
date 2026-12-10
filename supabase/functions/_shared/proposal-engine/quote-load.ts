@@ -65,9 +65,15 @@ export function quoteDocument({ row, orgId, org, logo, version, hasVariation, lo
   if (!hasVariation) return { status: 404, error: 'That variation is no longer on this proposal.' };
   const priced = version?.snapshot.variations.some((v) => v.id === variationId) && version.totals.variations.some((v) => v.variationId === variationId);
   if (!version || !priced) return { status: 409, error: 'Price this proposal first.' };
-  const view = buildQuoteView({
+  const viewWith = (t: KitTerms) => buildQuoteView({
     proposal: { ...row, proposal_number: row.proposal_number ?? '' }, client: { name: row.client_name ?? '', company: row.client_company ?? '' },
-    version, variationId, terms, today: req.today!, org,
+    version, variationId, terms: t, today: req.today!, org,
   });
-  return { orgId, view, logo, quote: { variationId, versionId: version.id, otherNames: version.snapshot.variations.filter((v) => v.id !== variationId).map((v) => v.name) } };
+  return {
+    orgId, view: viewWith(terms), logo,
+    quote: {
+      variationId, versionId: version.id, otherNames: version.snapshot.variations.filter((v) => v.id !== variationId).map((v) => v.name),
+      terms, withTerms: (own) => viewWith({ ...terms, ...own }),
+    },
+  };
 }

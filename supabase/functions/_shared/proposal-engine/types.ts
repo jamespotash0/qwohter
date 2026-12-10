@@ -6,8 +6,9 @@ export const STYLE_PAGE = 'Knowledge → Proposal Style';
 /** Locked blocks by name: legal text the model places but never writes. */
 export type Locked = Record<string, string>;
 /** This proposal's own copy of locked blocks, changed on a user's request; the kit's text is untouched. */
-export type LockedOverrides = Record<string, { html: string; reason: string }>;
-export interface LockedEdit { name: string; html: string; reason: string }
+/** asked: its numbers differ from the kit's because the dealer gave them, so a kit change doesn't undo it. */
+export type LockedOverrides = Record<string, { html: string; reason: string; asked?: boolean }>;
+export interface LockedEdit { name: string; html: string; reason: string; asked?: boolean }
 
 export interface ProposalRow {
   proposal_number: string;
@@ -69,12 +70,14 @@ export interface SavedVersion {
   proposalId: string; orgId: string; version: number; template: string; view: ProposalView; source: DocSource;
   instruction?: string; model?: string; inputTokens: number; outputTokens: number; costUsd: number;
   lockedOverrides: LockedOverrides;
+  /** Quote proposals only: this quote's own terms, set on the dealer's request; the kit's terms fill the rest. */
+  termsOverrides?: KitTerms;
   /** Quote proposals only: what the document shows, and its closing text as written, so a later kit edit can't change it. */
   variationId?: string; proposalVersionId?: string; locked?: Locked;
 }
 
 export interface LatestRender {
-  renderId: string; version: number; template: string; view: ProposalView; lockedOverrides?: LockedOverrides;
+  renderId: string; version: number; template: string; view: ProposalView; lockedOverrides?: LockedOverrides; termsOverrides?: KitTerms;
   variationId?: string | null; proposalVersionId?: string | null; locked?: Locked;
 }
 
@@ -82,7 +85,11 @@ export interface Refusal { status: 400 | 403 | 404 | 409 | 422 | 504; error: str
 
 /** otherNames: the proposal's other variations.
  *  view.company.logo is the logo's short reference; `logo` is the image, put in only when rendering. */
-export interface LoadedProposal { orgId: string; view: ProposalView; logo: string; quote?: { variationId: string; versionId: string; otherNames: string[] } }
+/** quote.withTerms: the same view with the kit's terms under the given ones; code works out every amount and date from them. */
+export interface LoadedProposal {
+  orgId: string; view: ProposalView; logo: string;
+  quote?: { variationId: string; versionId: string; otherNames: string[]; terms: KitTerms; withTerms: (own: KitTerms) => ProposalView };
+}
 
 /** Everything generate() needs from the outside world, so the edge function stays thin and this stays testable. */
 export interface EngineDeps {
@@ -125,6 +132,8 @@ export interface Patch {
   remove: string[];
   /** Requested changes to this proposal's locked text. */
   locked?: LockedEdit[];
+  /** Quote only: terms the dealer's request stated for this quote; null leaves one as it is. */
+  terms?: { depositPct?: number | null; validityDays?: number | null; paymentTerms?: string | null };
   /** Told to the user when the model did not do all of the request. */
   note?: string;
   /** What changed, in a sentence for the chat. */

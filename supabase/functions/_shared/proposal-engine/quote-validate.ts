@@ -6,7 +6,7 @@ import { headingScope } from './quote-headings.ts';
 import { cssErrors, luminance } from './quote-css.ts';
 import { type El, INLINE, TemplateError, type TplNode, attr, decode, isEl, parseTemplate, renderQuote, visibleText, walk } from './repeat.ts';
 import { BLOCK_REF, SLOT } from './slots.ts';
-import { type Locked, type LockedEdit, type ProposalView, STYLE_PAGE } from './types.ts';
+import type { KitTerms, Locked, LockedEdit, ProposalView } from './types.ts';
 
 /** Slots by scope; true = may be '', so it needs a data-if around it.
  *  info.estimatedDueDate is left out: it is the bid's own deadline, and on a document it reads as a promised date. */
@@ -276,11 +276,63 @@ const LOCKED_VALUE = new RegExp(`\\{\\{\\s*([\\w.-]+)[^}]*\\}\\}|[$€£¥]?\\s*
 const valuesOf = (html: string) => [...visibleText(html).matchAll(LOCKED_VALUE)].map((m) => m[0].toLowerCase().replace(/[\s)-]+/g, ' ').trim());
 const blanksOf = (html: string) => [...visibleText(html).matchAll(/([\p{L}\p{N}]+)[^\p{L}\p{N}_]*_{4,}/gu)].map((m) => m[1]!.toLowerCase());
 
-export const NUMBERS_NOTE = `Numbers in your closing text are set in ${STYLE_PAGE}.`;
+export const NUMBERS_NOTE = 'I left the numbers as they were: I change a number only when your request gives the new figure.';
 
-/** Does a requested edit keep the figures, slots and signature blanks of the text it replaces? */
-export const keepsValues = (edit: LockedEdit, current: Locked): boolean => !(edit.name in current)
-  || (valuesOf(edit.html).join('|') === valuesOf(current[edit.name]!).join('|') && blanksOf(edit.html).join('|') === blanksOf(current[edit.name]!).join('|'));
+/** The figures a request states, as written: "30%", "Net 30" and "30 days" all give "30". */
+const statedIn = (text: string) => new Set([...text.matchAll(/\p{N}+(?:[.,]\p{N}+)*/gu)].map((m) => m[0].replace(/,(?=\p{N}{3})/gu, '')));
+const figureOf = (value: string) => /\p{N}+(?:[.,]\p{N}+)*/u.exec(value)?.[0]?.replace(/,(?=\p{N}{3})/gu, '');
+
+/**
+ * Does a requested edit keep the slots, signature blanks and figures of the text it replaces? A figure may change,
+ * appear or go only when the dealer's request states it; the others stay, in order, with their units.
+ */
+export function keepsValues(edit: LockedEdit, current: Locked, instruction = ''): boolean {
+  if (!(edit.name in current)) return true;
+  const before = valuesOf(current[edit.name]!);
+  const after = valuesOf(edit.html);
+  if (blanksOf(edit.html).join('|') !== blanksOf(current[edit.name]!).join('|')) return false;
+  const slots = (v: string[]) => v.filter((x) => x.startsWith('{{')).join('|');
+  if (slots(after) !== slots(before)) return false;
+  const stated = statedIn(instruction);
+  const given = (v: string) => { const n = figureOf(v); return !!n && stated.has(n); };
+  // Walk both in order: matching values pair up; a value only one side has must be one the dealer gave.
+  let i = 0;
+  let j = 0;
+  while (i < before.length || j < after.length) {
+    if (i < before.length && before[i] === after[j]) { i++; j++; continue; }
+    if (j < after.length && given(after[j]!)) {
+      // A stated figure replaces the one in its place, unless that one still comes later.
+      if (i < before.length && !after.slice(j + 1).includes(before[i]!)) i++;
+      j++;
+      continue;
+    }
+    if (i < before.length && given(before[i]!)) { i++; continue; }
+    return false;
+  }
+  return true;
+}
+
+type AskedTerms = { depositPct?: number | null; validityDays?: number | null; paymentTerms?: string | null };
+
+/** This quote's own terms after a request: a figure is taken only when the dealer's words state it, and code works out the rest. */
+export function termsAsked(asked: AskedTerms | undefined, own: KitTerms, now: KitTerms, instruction: string): { own: KitTerms; refused: boolean } {
+  const stated = statedIn(instruction);
+  const next = { ...own };
+  let refused = false;
+  const { depositPct: d, validityDays: v, paymentTerms: p } = asked ?? {};
+  if (d != null && d !== now.depositPct) {
+    if (d >= 0 && d <= 100 && stated.has(String(d))) next.depositPct = d; else refused = true;
+  }
+  if (v != null && v !== now.validityDays) {
+    if (Number.isInteger(v) && v >= 1 && v <= 365 && stated.has(String(v))) next.validityDays = v; else refused = true;
+  }
+  const text = p?.trim();
+  if (p != null && text !== (now.paymentTerms ?? '')) {
+    const before = statedIn(now.paymentTerms ?? '');
+    if (text && text.length <= 200 && [...statedIn(text)].every((n) => before.has(n) || stated.has(n))) next.paymentTerms = text; else refused = true;
+  }
+  return { own: next, refused };
+}
 
 export function quoteLockedErrors(edits: LockedEdit[], current: Locked): string[] {
   return edits.flatMap((e) => {

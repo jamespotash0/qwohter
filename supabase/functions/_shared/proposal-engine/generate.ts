@@ -5,12 +5,12 @@ import { applyPatch, needsModel } from './patch.ts';
 import { applyTextEdit, revertBlocks } from './edit.ts';
 import { PATCH_SCHEMA, buildDraftMessages, buildPatchMessages, parseDraft, parsePatch } from './prompt.ts';
 import { cleanTemplate } from './quote-css.ts';
-import { NUMBERS_NOTE, keepsValues, quoteLockedErrors, validateQuote, wording } from './quote-validate.ts';
+import { NUMBERS_NOTE, keepsValues, quoteLockedErrors, termsAsked, validateQuote, wording } from './quote-validate.ts';
 import { parseTemplate, renderSaved, visibleText } from './repeat.ts';
 import { SLOT, lookup, render } from './slots.ts';
 import { STYLE_PAGE } from './types.ts';
 import type {
-  DocSource, EngineDeps, EngineRequest, EngineResult, LatestRender, Locked, LockedEdit, LockedOverrides, ModelCall, ModelUsage, ProposalView,
+  DocSource, EngineDeps, EngineRequest, EngineResult, KitTerms, LatestRender, Locked, LockedEdit, LockedOverrides, ModelCall, ModelUsage, ProposalView,
 } from './types.ts';
 import { lockedEditErrors, validate } from './validate.ts';
 
@@ -91,21 +91,30 @@ const newRule = (rule: string | undefined, rulesMd: string) => {
 };
 
 const NO_USAGE: ModelUsage = { input_tokens: 0, output_tokens: 0 };
-interface Doc { template: string; source: DocSource; instruction?: string; model?: string; usage?: ModelUsage; cost?: number; overrides?: LockedOverrides; edits?: LockedEdit[]; note?: string; summary?: string; remember?: string }
+interface Doc {
+  template: string; source: DocSource; instruction?: string; model?: string; usage?: ModelUsage; cost?: number; overrides?: LockedOverrides; edits?: LockedEdit[];
+  note?: string; summary?: string; remember?: string;
+  /** Quote only: new terms for this quote, and the view built from them. */
+  terms?: KitTerms; view?: ProposalView;
+}
 
 export async function generate(req: EngineRequest, deps: EngineDeps): Promise<EngineResult> {
   const loaded = await deps.loadProposal(req.proposalId);
   if (!loaded) return { status: 404, error: 'Proposal not found.' };
   if ('error' in loaded) return loaded;
-  const { orgId, view, logo, quote } = loaded;
+  const { orgId, logo, quote } = loaded;
   const kit = await deps.loadKit(orgId);
   if (!kit) return { status: 409, error: 'Set up your proposal kit first.' };
 
-  // Wall views carry blank terms only to fit the type; using one would print a blank.
-  const slots = quote ? view : { ...view, terms: undefined };
   const { latest, nextVersion } = await deps.latestVersion(req.proposalId, quote?.variationId);
   const isOwn = (r: LatestRender | null) => !!r && (!quote || r.variationId === quote.variationId);
   const borrowed = !!latest && !isOwn(latest);
+  // Terms the dealer set for this quote carry to its next document; the kit's terms fill the rest. Code does the math.
+  const ownTerms: KitTerms = quote && isOwn(latest) ? latest!.termsOverrides ?? {} : {};
+  const viewFor = (own: KitTerms) => (quote && Object.keys(own).length ? quote.withTerms(own) : loaded.view);
+  const view = viewFor(ownTerms);
+  // Wall views carry blank terms only to fit the type; using one would print a blank.
+  const slots = quote ? view : { ...view, terms: undefined };
 
   // Names of things this proposal no longer has. Closing text may keep the ones the kit's own text uses.
   const gone = (text: string) => (quote && latest ? leftovers(text, latest.view, view, borrowed ? quote.otherNames : []) : []);
@@ -117,8 +126,9 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   // This proposal's locked edits survive refills, patches and redrafts; a block dropped from the kit drops its edit.
   const edited = Object.entries(latest?.lockedOverrides ?? {}).filter(([n]) => n in kit.locked);
   // On a quote it also gives way when the kit's figures changed since, or when it names something now gone.
-  const fits = ([name, { html, reason }]: [string, { html: string; reason: string }]) => !quote
-    || (keepsValues({ name, html, reason }, kit.locked) && !goneFromLocked(name, html).length);
+  // Figures the dealer gave stay even when the kit's change.
+  const fits = ([name, { html, reason, asked }]: [string, LockedOverrides[string]]) => !quote
+    || ((asked || keepsValues({ name, html, reason }, kit.locked)) && !goneFromLocked(name, html).length);
   const overrides: LockedOverrides = Object.fromEntries(edited.filter(fits));
   const carryNote = edited.every(fits) ? undefined : 'An earlier change to the closing text no longer fits this proposal, so this document uses your standard closing text.';
   const lockedFor = (o: LockedOverrides): Locked => ({ ...kit.locked, ...Object.fromEntries(Object.entries(o).map(([n, v]) => [n, v.html])) });
@@ -129,11 +139,12 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
 
   const done = async (renderId: string, version: number, d: Doc): Promise<EngineResult> => {
     const note = [d.note, carryNote].filter(Boolean).join(' ');
+    const shown = d.view ?? view;
     return {
-      status: 200, renderId, version, html: renderSaved(d.template, { ...view, locked: lockedFor(d.overrides ?? overrides) }, logo),
+      status: 200, renderId, version, html: renderSaved(d.template, { ...shown, locked: lockedFor(d.overrides ?? overrides) }, logo),
       source: d.source, model: d.model, costUsd: d.cost ?? 0,
       ...(quote ? { variationId: quote.variationId, proposalVersionId: quote.versionId, current: (await deps.currentVersionId(req.proposalId)) === quote.versionId } : {}),
-      ...(d.edits?.length ? { lockedChanges: d.edits.map(({ name, html, reason }) => ({ name, reason, before: plainText(locked[name] ?? '', view), after: plainText(html, view) })) } : {}),
+      ...(d.edits?.length ? { lockedChanges: d.edits.map(({ name, html, reason }) => ({ name, reason, before: plainText(locked[name] ?? '', shown), after: plainText(html, shown) })) } : {}),
       ...(note ? { note } : {}),
       ...(d.summary || note ? { reply: note || d.summary } : {}),
       ...(d.remember ? { remember: d.remember } : {}),
@@ -143,10 +154,10 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     let version = nextVersion;
     for (let attempt = 0; ; attempt++) {
       const result = await deps.saveVersion({
-        proposalId: req.proposalId, orgId, version, template: d.template, view, source: d.source, instruction: d.instruction,
+        proposalId: req.proposalId, orgId, version, template: d.template, view: d.view ?? view, source: d.source, instruction: d.instruction,
         model: d.model, inputTokens: (d.usage ?? NO_USAGE).input_tokens, outputTokens: (d.usage ?? NO_USAGE).output_tokens, costUsd: d.cost ?? 0,
         lockedOverrides: d.overrides ?? overrides,
-        ...(quote ? { variationId: quote.variationId, proposalVersionId: quote.versionId, locked: lockedFor(d.overrides ?? overrides) } : {}),
+        ...(quote ? { variationId: quote.variationId, proposalVersionId: quote.versionId, locked: lockedFor(d.overrides ?? overrides), termsOverrides: d.terms ?? ownTerms } : {}),
       });
       if (result !== 'conflict') return done(result.id, version, d);
       // Variations share the numbering. Another variation taking this number is no reason to lose a paid document;
@@ -160,9 +171,9 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
 
   // A redraft ignores the current template but still takes the next version number.
   const prev = req.redraft ? null : latest;
-  const check = (template: string, texts: Locked): string[] => {
+  const check = (template: string, texts: Locked, shown = view): string[] => {
     if (!quote) return validate(template, slots, texts);
-    const errors = validateQuote(template, view, texts);
+    const errors = validateQuote(template, shown, texts);
     return errors.length || !prev ? errors : gone(wording(parseTemplate(template))).map(leftoverError);
   };
   // The dealer's own change: no model, and only to this variation's own document.
@@ -202,7 +213,7 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     const notApplied = (result: EngineResult) => ({ result, applied: false });
     const base = { quote: !!quote, view, locked: Object.keys(kit.locked), rulesMd: kit.rulesMd, samples: await deps.loadSamples(orgId), instruction: req.instruction };
     let call: ModelCall;
-    let toTemplate: (text: string) => { template: string; edits?: LockedEdit[]; note?: string; summary?: string; remember?: string } | { error: string };
+    let toTemplate: (text: string) => { template: string; edits?: LockedEdit[]; note?: string; summary?: string; remember?: string; terms?: KitTerms } | { error: string };
     if (prev) {
       const changes = quote ? [] : describeChanges(prev.view, view);
       if (borrowed) changes.unshift('This template was written for another option of this quote. Keep its wording and layout, but rewrite any sentence about that option or its products so that it fits this one.');
@@ -226,10 +237,15 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
         const note = p.note?.trim() || undefined;
         const said = { summary: p.summary?.trim() || undefined, remember: newRule(p.remember, kit.rulesMd) };
         if (!quote) return { ...out, edits, note, ...said };
-        // Another try wouldn't help: the dealer sets these figures elsewhere, so say where and keep the text.
-        const kept = edits.filter((e) => e.html !== locked[e.name] && keepsValues(e, locked));
-        const refused = edits.some((e) => !keepsValues(e, locked));
-        return { ...said, template: cleanTemplate(out.template), edits: kept, note: refused && !note?.includes(NUMBERS_NOTE) ? [note, NUMBERS_NOTE].filter(Boolean).join(' ') : note };
+        // A figure the dealer didn't give is never taken, and another try wouldn't help: keep the text and say so.
+        const kept = edits.filter((e) => e.html !== locked[e.name] && keepsValues(e, locked, req.instruction))
+          .map((e) => (keepsValues(e, locked) ? e : { ...e, asked: true }));
+        const terms = termsAsked(p.terms, ownTerms, { ...quote.terms, ...ownTerms }, req.instruction ?? '');
+        const refused = terms.refused || edits.some((e) => !keepsValues(e, locked, req.instruction));
+        return {
+          ...said, template: cleanTemplate(out.template), edits: kept, terms: terms.own,
+          note: refused && !note?.includes(NUMBERS_NOTE) ? [note, NUMBERS_NOTE].filter(Boolean).join(' ') : note,
+        };
       };
     } else {
       const spend = await deps.monthSpend(orgId);
@@ -262,16 +278,19 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
         ? { error: 'The reply was cut off before it finished; write it more compactly.' }
         : toTemplate(reply.text);
       const edits = 'edits' in out ? out.edits ?? [] : [];
-      const next = { ...overrides, ...Object.fromEntries(edits.map((e) => [e.name, { html: e.html, reason: e.reason }])) };
-      errors = 'error' in out ? [out.error] : check(out.template, lockedFor(next));
+      const next = { ...overrides, ...Object.fromEntries(edits.map((e) => [e.name, { html: e.html, reason: e.reason, ...(e.asked ? { asked: true } : {}) }])) };
+      const terms = ('terms' in out && out.terms) || ownTerms;
+      const termsChanged = canonical(terms) !== canonical(ownTerms);
+      const shown = viewFor(terms);
+      errors = 'error' in out ? [out.error] : check(out.template, lockedFor(next), shown);
       if (!errors.length && 'template' in out) {
         const doc = { template: out.template, source: prev ? 'patch' as const : 'draft' as const, model: call.model, cost, note: out.note };
         const said = 'summary' in out ? { summary: out.summary, remember: out.remember } : {};
         // A declined or empty request: explain it rather than stack an identical version, but never on old figures.
-        if (prev && out.template === prev.template && !edits.length) {
+        if (prev && out.template === prev.template && !edits.length && !termsChanged) {
           return notApplied(unchanged ? await done(prev.renderId, prev.version, doc) : await save({ ...doc, usage }));
         }
-        return { result: await save({ ...doc, ...said, instruction: req.instruction, usage, overrides: next, edits }), applied: true };
+        return { result: await save({ ...doc, ...said, instruction: req.instruction, usage, overrides: next, edits, terms, view: shown }), applied: true };
       }
       // A fresh user turn rather than replaying the assistant turn, so no thinking blocks need to be carried.
       const first = call.messages[0]!.content as Array<Record<string, unknown>>;

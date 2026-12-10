@@ -122,7 +122,8 @@ proposal_renders         (append-only rendered documents, `source` draft/patch/r
 ├── version (unique per proposal, shared by its variations; a racing second insert fails and the caller retries)
 ├── template_html (HTML with {{slots}}), view_snapshot (JSONB - values it was rendered with; the logo is a short
 │   reference, and quote documents add `locked`, their closing text as written)
-├── locked_overrides (JSONB {name: {html, reason}} - this proposal's own edits to locked blocks)
+├── locked_overrides (JSONB {name: {html, reason, asked?}} - this proposal's own edits to locked blocks; asked = its figures came from the dealer's request)
+├── terms_overrides (JSONB {depositPct?, validityDays?, paymentTerms?} - this quote's own terms, set on request; the kit's terms fill the rest)
 ├── variation_id, proposal_version_id (quote proposals: what it was written from; null on legacy renders)
 ├── source ('draft' | 'patch' | 'refill'), instruction
 ├── model, input_tokens, output_tokens, cost_usd (of the call that produced this version)
