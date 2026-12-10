@@ -132,7 +132,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
           autoComplete={isSignUp ? "new-password" : "current-password"}
         />
         {isSignUp && <PasswordStrengthMeter password={password} />}
-        <InlineError message={(touched.password && passwordError) || error} />
+        <InlineError className="text-xs" message={(touched.password && passwordError) || error} />
       </div>
 
       <AuthButton type="submit" busy={loading} busyLabel={isSignUp ? "Creating account…" : "Signing in…"}>
