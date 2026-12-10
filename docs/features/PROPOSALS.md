@@ -224,7 +224,6 @@ Saved to localStorage:
 | Section | Required Fields |
 |---------|-----------------|
 | Info | All fields except jobNotes (need jobLocation OR jobLocationName) |
-| Products | At least 1 item |
 | Pricing | Subtotal > $0 |
 | Lead Times | At least 1 phase |
 | Miscellaneous | Optional |

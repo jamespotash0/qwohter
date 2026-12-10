@@ -122,7 +122,6 @@ interface TabComponentProps {
 | Tab | Data Section | Builder Features | Filler Features |
 |-----|--------------|------------------|-----------------|
 | **Info** | Client/project details | Configure required fields | 2x2 quartet layout entry |
-| **Products** | Product catalog | Enable custom products | Browse/search products |
 | **Pricing** | Cost sections | Configure sections, markup display | Line items with calculations |
 | **Lead Times** | Project timeline | Define phases | Duration tracking |
 | **Miscellaneous** | Custom fields | Add field definitions | Enter custom values |

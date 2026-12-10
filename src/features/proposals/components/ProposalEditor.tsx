@@ -1,12 +1,12 @@
 /**
  * Proposal Editor (FormBuilder V4)
  *
- * Tabs: Info | Products | Pricing | Lead Times | Documents
+ * Tabs: Info | Pricing | Lead Times | Documents
  */
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Info, CloudCheck, CloudArrowUp, Package, CurrencyDollar, Clock, FileText } from '@phosphor-icons/react';
+import { Info, CloudCheck, CloudArrowUp, CurrencyDollar, Clock, FileText } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { EditorSidebar } from './EditorSidebar';
 import { ProposalStatusTracker } from './ProposalStatusTracker';
@@ -55,7 +55,6 @@ import { InfoTab, type InfoTabRef, type InfoTabData } from './tabs/InfoTab';
 import { LeadTimesTab } from './tabs/LeadTimesTab';
 import { PricingTab } from './tabs/PricingTab';
 import { DocumentsTab } from './tabs/DocumentsTab';
-import { ProductsTab } from './tabs/ProductsTab';
 
 // Editor mode determines the behavior of tabs
 export type EditorMode = 'builder' | 'filler';
@@ -73,7 +72,6 @@ type TabComponent = React.ComponentType<TabComponentProps> | null;
 // Tab definitions
 const TABS: { id: string; label: string; component: TabComponent; icon: Icon }[] = [
   { id: 'info', label: 'Info', component: InfoTab, icon: Info },
-  { id: 'products', label: 'Products', component: ProductsTab, icon: Package },
   { id: 'pricing', label: 'Pricing', component: PricingTab, icon: CurrencyDollar },
   { id: 'lead_times', label: 'Lead Times', component: LeadTimesTab, icon: Clock },
   { id: 'documents', label: 'Documents', component: DocumentsTab, icon: FileText },
@@ -470,7 +468,7 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
   // Render a single tab's content
   const renderTabContent = (tab: typeof TABS[number]) => {
     if (!tab.component) {
-      const isUserInputTab = tab.id === 'documents' || tab.id === 'products';
+      const isUserInputTab = tab.id === 'documents';
       return (
         <div className="flex items-center justify-center h-96">
           <div className="text-center text-gray-500">

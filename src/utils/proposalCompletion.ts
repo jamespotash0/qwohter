@@ -6,7 +6,6 @@
  *
  * Completion Criteria:
  * - Info Tab: All fields except notes, either jobLocation OR jobLocationName (one is enough)
- * - Products: At least 1 product
  * - Pricing: Has pricing (subtotal > 0)
  * - Lead Times: Has at least 1 phase
  * - Miscellaneous: NOT required
@@ -18,9 +17,6 @@ import type { InfoTabData } from '@/features/proposals/components/tabs/InfoTab';
 // Type for the form data structure
 interface ProposalFormData {
   info?: Partial<InfoTabData>;
-  products?: {
-    items?: Array<unknown>;
-  };
   pricing?: {
     summary?: {
       subtotal?: number;
@@ -43,7 +39,6 @@ export interface CompletionResult {
   isComplete: boolean;
   sections: {
     info: { complete: boolean; missing: string[] };
-    products: { complete: boolean; count: number };
     pricing: { complete: boolean; subtotal: number };
     leadTimes: { complete: boolean; phaseCount: number };
   };
@@ -107,19 +102,6 @@ function checkInfoComplete(info: Partial<InfoTabData> | undefined): { complete: 
 }
 
 /**
- * Check if Products section is complete
- * At least 1 product required
- */
-function checkProductsComplete(products: ProposalFormData['products']): { complete: boolean; count: number } {
-  const items = products?.items ?? [];
-  const count = items.length;
-  return {
-    complete: count > 0,
-    count,
-  };
-}
-
-/**
  * Check if Pricing section is complete
  * Subtotal must be > 0
  */
@@ -159,13 +141,11 @@ export function calculateProposalCompletion(proposal: ProposalForCompletion): Co
   const formData = proposal.form_data ?? {};
 
   const info = checkInfoComplete(formData.info);
-  const products = checkProductsComplete(formData.products);
   const pricing = checkPricingComplete(formData.pricing);
   const leadTimes = checkLeadTimesComplete(formData.leadTimes);
 
   const isComplete =
     info.complete &&
-    products.complete &&
     pricing.complete &&
     leadTimes.complete;
 
@@ -173,7 +153,6 @@ export function calculateProposalCompletion(proposal: ProposalForCompletion): Co
     isComplete,
     sections: {
       info,
-      products,
       pricing,
       leadTimes,
     },
@@ -207,10 +186,6 @@ export function getMissingForCompletion(proposal: ProposalForCompletion): string
     } else {
       missing.push(`Info: ${infoMissing.length} fields missing`);
     }
-  }
-
-  if (!result.sections.products.complete) {
-    missing.push('Products: At least 1 product required');
   }
 
   if (!result.sections.pricing.complete) {
