@@ -28,9 +28,22 @@ export async function downloadQuote({ fileName, ...ids }: { proposalId: string; 
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+export interface ExportDoc { proposalId: string; variationId?: string; renderId?: string }
+
+/** The document to export: the one given, else the newest saved one (of that variation, if given). */
+async function savedIds({ proposalId, variationId, renderId }: ExportDoc) {
+  if (variationId && renderId) return { proposalId, variationId, renderId };
+  let q = supabase.from('proposal_renders').select('id, variation_id').eq('proposal_id', proposalId);
+  if (variationId) q = q.eq('variation_id', variationId);
+  const { data, error } = await q.order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data?.variation_id) throw new Error('This proposal has no document yet. Open it to make one.');
+  return { proposalId, variationId: data.variation_id, renderId: data.id };
+}
+
 /** Copies the saved document into the org's Google Drive as an editable Doc; returns its link. Edits there never come back. */
-export async function exportGoogleDoc(ids: { proposalId: string; variationId: string; renderId: string }): Promise<string> {
-  const { data, error } = await supabase.functions.invoke('export-google-doc', { body: ids });
+export async function exportGoogleDoc(doc: ExportDoc): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('export-google-doc', { body: await savedIds(doc) });
   if (error) throw new Error(await functionError(error));
   if (typeof data?.url !== 'string') throw new Error("The Google Doc couldn't be made. Try again.");
   return data.url;

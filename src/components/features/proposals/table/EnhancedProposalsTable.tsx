@@ -41,6 +41,7 @@ import { invalidateQueries } from "@/lib/queryClient";
 import { ProposalsTableToolbar } from './components/ProposalsTableToolbar';
 import { PROPOSAL_STATUS_TONES, ProposalStatusMenu } from './components/ProposalStatusMenu';
 import { BidVariationRows } from './BidVariationRows';
+import { ExportMenu } from '@/components/features/bids/ExportMenu';
 import { StatusChip } from '@/components/common/backoffice';
 import { groupProposalsByVersion, groupKey, getBaseProposalNumber, type ProposalVersionGroup } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
@@ -636,8 +637,17 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const hasMultipleVersions = groupInfo?.hasMultipleVersions || false;
         const isArchived = proposal.archived;
 
-        // Clicking the row opens it, which is all a quote proposal's menu offered.
-        if (proposal.source === 'bid') return null;
+        // Clicking the row opens a quote proposal; its menu only exports. Two or more variations: pick one per app.
+        if (proposal.source === 'bid') {
+          return (
+            <div onClick={e => e.stopPropagation()}>
+              <ExportMenu
+                compact proposalId={proposal.id} orgId={proposal.organization_id ?? ''}
+                docs={proposal.variations?.length ? proposal.variations.map(v => ({ variationId: v.id, label: [v.number, v.name].filter(Boolean).join(' ') })) : [{}]}
+              />
+            </div>
+          );
+        }
 
         return (
           // Menu clicks bubble here even from its portal; they must not also open the row.
