@@ -17,44 +17,17 @@ import { logTaskActivity } from './taskCommentsService';
 // =============================================================================
 
 /**
- * Generate org initials from name (e.g., "Acme Corp" -> "AC", "WallQu" -> "WAL", "B-Office" -> "BOF")
- * Removes special characters before processing to avoid hyphens/symbols in reference
- */
-function getOrgInitials(orgName: string): string {
-  if (!orgName?.trim()) return 'TSK';
-
-  // Remove special characters (keep only letters, numbers, spaces)
-  const cleanedName = orgName.replace(/[^a-zA-Z0-9\s]/g, '');
-
-  const words = cleanedName.trim().toUpperCase().split(/\s+/).filter(w => w.length > 0);
-
-  if (words.length === 0) return 'TSK';
-
-  if (words.length === 1) {
-    // Single word: take first 3 chars
-    return words[0]!.slice(0, 3);
-  }
-
-  // Multiple words: take first letter of each (max 3)
-  return words
-    .slice(0, 3)
-    .map(w => w[0])
-    .join('');
-}
-
-/**
  * Get the next task reference number for an organization
  */
 async function getNextTaskReference(organizationId: string): Promise<string> {
-  // Get org name for prefix
+  // Stored prefix, not the name: a rename must not change references or restart numbering.
   const { data: org } = await supabase
     .from('organizations')
-    .select('name')
+    .select('org_prefix')
     .eq('id', organizationId)
     .single();
 
-  const orgData = org as { name: string } | null;
-  const initials = getOrgInitials(orgData?.name || 'TASK');
+  const initials = (org as { org_prefix: string } | null)?.org_prefix || 'TSK';
 
   // Find max existing reference number
   const { data: tasks } = await supabase

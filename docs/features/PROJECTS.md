@@ -182,14 +182,7 @@ Manages projects (board items) and workflow columns:
 
 ### Reference Generation
 
-```typescript
-// Auto-generated task reference format: {OrgInitials}-{Number}
-// Examples: "CW-1", "TES-2", "WAL-5"
-
-const reference = generateTaskReference(organizationName, existingCount);
-// "Custom Walls" + 0 → "CW-1"
-// "Test Org" + 4 → "TES-5"
-```
+References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set once when the company is created and doesn't change on rename, so references and numbering stay stable. Two companies may share a prefix: references are unique per company, not globally.
 
 ### Task Board Columns Service
 
