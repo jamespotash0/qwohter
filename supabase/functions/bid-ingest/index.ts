@@ -13,7 +13,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 //@ts-ignore
 import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 //@ts-ignore
-import * as XLSX from 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
+// Vendored copy (Apache-2.0, sha256 1a0fb062…): the deploy bundler refuses imports from cdn.sheetjs.com.
+import * as XLSX from '../_shared/vendor/xlsx-0.20.3.mjs';
 //@ts-ignore
 import mammoth from 'npm:mammoth@1.11.0';
 //@ts-ignore
