@@ -4,12 +4,33 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChatLog, FileChip, type ChatTurn } from '@/components/features/assistant/ChatLog';
 import { AskBox } from '@/components/features/dashboard/AskBox';
-import { askSetup, fetchKit, removeSample, uploadSamples, type AskTurn, type KitSample, type ProposalKit, type SetupProgress } from '@/services/proposalSetupService';
+import { askSetup, fetchKit, fetchSetupHistory, removeSample, uploadSamples, type AskTurn, type KitSample, type PastSetupTurn, type ProposalKit, type SetupProgress } from '@/services/proposalSetupService';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, BookOpenText, CaretDown, Files } from '@phosphor-icons/react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { KitView } from './KitView';
 import { SetupActionCard } from './SetupActionCard';
 import { toUserMessage } from '@/lib/userMessage';
 
-type Turn = ChatTurn<Pick<AskTurn, 'actions'>>;
+// past: what became of an earlier session's cards; they show as a line, not a live card.
+type Turn = ChatTurn<Pick<AskTurn, 'actions'> & { past?: PastSetupTurn['actions'] }>;
+
+const OUTCOME: Record<string, string> = { done: 'Saved', cancelled: 'Skipped', failed: "Didn't save" };
+// Uploads were sent as "I added a.pdf, b.pdf." plus any note, so they come back as chips.
+const UPLOAD = /^I added (.+?)\.(?:\n\n([\s\S]*))?$/;
+
+function pastTurns(history: PastSetupTurn[]): Turn[] {
+  return history.flatMap((p, i): Turn[] => {
+    const m = p.prompt.match(UPLOAD);
+    return [
+      m ? { id: -1000 - 2 * i, role: 'user', content: p.prompt, files: (m[1] ?? '').split(', '), shown: m[2] ?? '' }
+        : { id: -1000 - 2 * i, role: 'user', content: p.prompt },
+      { id: -1001 - 2 * i, role: 'assistant', content: p.reply, actions: [], past: p.actions },
+    ];
+  });
+}
 
 const EMPTY_GREETING = "Upload a few of your past quotes and I'll learn how you write them — or just tell me how you like them laid out.";
 
@@ -44,6 +65,15 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     // The cache is persisted to localStorage; always refetch so a reload right after Save shows it.
     staleTime: 0,
   });
+  // Fetched once per visit: turns sent on this page are logged too and would otherwise show twice.
+  const { data: history = [] } = useQuery({
+    queryKey: ['proposal-style-history', organizationId],
+    queryFn: () => fetchSetupHistory(organizationId!),
+    enabled: !!organizationId,
+    staleTime: Infinity,
+    refetchOnMount: 'always',
+  });
+  const earlier = pastTurns(history);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thinking, setThinking] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -65,7 +95,8 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     if (busy.current) return;
     busy.current = true;
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
-    const history = turns.filter(t => t.role === 'assistant' || !t.error).map(t => ({ role: t.role, content: withCards(t) }));
+    // Earlier sessions go too, so the assistant picks up where the dealer left off; the server keeps the latest.
+    const sent = [...earlier, ...turns].filter(t => t.role === 'assistant' || !t.error).map(t => ({ role: t.role, content: withCards(t) }));
     const id = nextId.current++;
     setTurns(t => [...t, { id, role: 'user', content: message, files, shown }]);
     setThinking(true);
@@ -73,7 +104,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     setReading(!!files);
     try {
       if (!organizationId) throw new Error('Your organization is still loading. Try again in a moment.');
-      const turn = await askSetup(organizationId, history, message, chatSamples.current, setProgress);
+      const turn = await askSetup(organizationId, sent, message, chatSamples.current, setProgress);
       setTurns(t => [...t, { id: nextId.current++, role: 'assistant', content: turn.reply || 'Here is what I have.', actions: turn.actions ?? [] }]);
     } catch (e) {
       const err = e instanceof Error ? toUserMessage(e.message) : "I couldn't answer that just now.";
@@ -85,10 +116,11 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     }
   }
 
-  // Taking a chip out of the box deletes the sample: it was saved the moment it was attached.
-  async function unattach(s: KitSample) {
+  // Samples are saved the moment they're attached, so taking one out of the box deletes it too.
+  async function removeFile(s: KitSample) {
     if (!organizationId) return;
     setAttached(a => a.filter(x => x.id !== s.id));
+    chatSamples.current = chatSamples.current.filter(id => id !== s.id);
     try {
       await removeSample(organizationId, s.id);
     } catch (e) {
@@ -135,9 +167,14 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   }
 
   const header = (
-    <div className="mb-4">
-      <h2 className="text-lg font-medium text-[var(--content-header-text)]">Proposal Style</h2>
-      <p className="text-sm text-[var(--content-muted-text)]">How your proposals are written: their layout, wording, locked text and terms.</p>
+    <div className="mb-4 flex items-start gap-2">
+      <Button asChild variant="ghost" size="icon" className="-ml-2 h-10 w-10 shrink-0">
+        <Link to="/knowledge" aria-label="Back to Knowledge" title="Back to Knowledge"><ArrowLeft className="h-5 w-5" /></Link>
+      </Button>
+      <div>
+        <h1 className="text-2xl font-semibold leading-10 text-[var(--content-header-text)]">Proposal Style</h1>
+        <p className="text-sm text-[var(--content-muted-text)]">How your proposals are written: their layout, wording, locked text and terms.</p>
+      </div>
     </div>
   );
 
@@ -145,41 +182,64 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   if (isLoading || !data) return <div>{header}<p className="text-sm text-[var(--content-muted-text)]">Loading…</p></div>;
   if (!canEdit) return <div className="min-h-0 flex-1 overflow-y-auto">{header}<KitView kit={data.kit} samples={samples} /></div>;
 
+  // A file waiting in the box shows there, not twice.
+  const onFile = samples.filter(s => !attached.some(a => a.id === s.id));
   const greeting: Turn = { id: -1, role: 'assistant', content: kitGreeting(data.kit, samples), actions: [] };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {header}
-      {greeting.content !== EMPTY_GREETING && (
-        <details className="mb-3 text-sm">
-          <summary className="cursor-pointer text-[var(--brand-coral-ink)]">See what's saved</summary>
-          <div className="mt-3 max-h-[50vh] overflow-y-auto rounded-lg border border-[var(--line)] p-4"><KitView kit={data.kit} samples={samples} /></div>
-        </details>
-      )}
+      <div className="flex items-start justify-between gap-4">
+        {header}
+        {greeting.content !== EMPTY_GREETING && (
+          // Beside the chat, so the saved style can be read while changing it.
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="sm" className="shrink-0 gap-2"><BookOpenText className="h-4 w-4" />Current style</Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[560px] overflow-y-auto sm:max-w-[560px]">
+              <SheetHeader className="mb-4"><SheetTitle>Current style</SheetTitle></SheetHeader>
+              <KitView kit={data.kit} samples={samples} />
+            </SheetContent>
+          </Sheet>
+        )}
+      </div>
       <ChatLog
-        turns={[greeting, ...turns]}
+        turns={[...earlier, greeting, ...turns]}
         thinking={thinking}
         thinkingLine={progress?.line ?? (reading ? 'Reading your proposals…' : undefined)}
         thinkingLive={!!progress?.line}
         thinkingDetail={progress?.detail}
         width="max-w-5xl"
         onRetry={retry}
-        renderExtras={t => t.actions.map((a, n) => (
-          <SetupActionCard key={`${a.id}-${n}`} action={a} orgId={organizationId} samples={samples} onSettled={saved => settled(a, saved)} />
-        ))}
+        renderExtras={t => (<>
+          {t.past?.map((a, n) => (
+            <p key={n} className="text-sm text-[var(--content-muted-text)]">{OUTCOME[a.state] ?? 'Not saved'}: {a.summary}</p>
+          ))}
+          {t.actions.map((a, n) => (
+            <SetupActionCard key={`${a.id}-${n}`} action={a} orgId={organizationId} samples={samples} onSettled={saved => settled(a, saved)} />
+          ))}
+        </>)}
       />
       <div className="mx-auto w-full max-w-5xl space-y-2">
-        {samples.length > 0 && (
-          <div className="px-2">
-            <p className="mb-2 text-xs text-[var(--content-muted-text)]">Samples on file</p>
-            <div className="flex flex-wrap gap-2">{samples.map(s => <FileChip key={s.id} name={s.filename} />)}</div>
-          </div>
+        {onFile.length > 0 && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button type="button" className="ml-2 inline-flex items-center gap-1.5 rounded-[var(--radius-menu-item)] px-2 py-1 text-sm text-[var(--content-muted-text)] hover:bg-gray-100 hover:text-[var(--content-header-text)]">
+                <Files className="h-4 w-4" />
+                Samples ({onFile.length})
+                <CaretDown className="h-3.5 w-3.5" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-80 p-2">
+              <div className="flex flex-col gap-2">{onFile.map(s => <FileChip key={s.id} name={s.filename} onRemove={() => removeFile(s)} />)}</div>
+            </PopoverContent>
+          </Popover>
         )}
         {uploadError && <p className="px-2 text-sm text-red-600">{uploadError}</p>}
         <AskBox
           onAsk={ask}
           ready={attached.length > 0}
           header={attached.length > 0 && (
-            <div className="mb-3 flex flex-wrap gap-2">{attached.map(s => <FileChip key={s.id} name={s.filename} onRemove={() => unattach(s)} />)}</div>
+            <div className="mb-3 flex flex-wrap gap-2">{attached.map(s => <FileChip key={s.id} name={s.filename} onRemove={() => removeFile(s)} />)}</div>
           )}
           onFiles={addSamples}
           thinking={thinking}
