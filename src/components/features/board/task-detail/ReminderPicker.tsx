@@ -107,7 +107,7 @@ export function ReminderPicker({
           type="button"
           disabled={disabled}
           className={cn(
-            'h-8 px-2 text-sm rounded-[var(--radius-menu-item)] flex items-center gap-1.5 bg-[var(--accent-cream)] hover:bg-[var(--line)] transition-colors',
+            'w-full h-8 px-2 text-sm rounded-[var(--radius-menu-item)] flex items-center gap-1.5 border border-[var(--line)] bg-[var(--input-bg)] hover:bg-gray-50 transition-colors',
             status === 'scheduled' && 'bg-[var(--status-pending-bg)] text-[var(--status-pending-text)]',
             status === 'sent' && 'bg-[var(--status-won-bg)] text-[var(--status-won-text)]',
             (status === 'expired' || !saved) && 'text-[var(--content-muted-text)]',
@@ -138,8 +138,8 @@ export function ReminderPicker({
                   type="button"
                   onClick={() => pickDay(s.day)}
                   className={cn(
-                    'h-7 px-2 text-xs rounded-[var(--radius-menu-item)] border border-[var(--line)] hover:bg-[var(--accent-cream)]',
-                    day === s.day && 'border-[var(--brand-coral)] bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] font-medium'
+                    'h-7 px-2 text-xs rounded-[var(--radius-menu-item)] border border-[var(--line)] hover:bg-gray-100',
+                    day === s.day && 'border-[var(--brand-coral)] text-[var(--brand-coral-ink)] font-medium'
                   )}
                 >
                   {s.label}

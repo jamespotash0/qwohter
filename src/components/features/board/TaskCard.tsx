@@ -17,7 +17,7 @@ export interface BoardProject {
 
 // Hover-only controls still show for keyboard users.
 export const REVEAL = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity';
-const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)]';
+const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)]';
 
 function reminderText(r: TaskReminder) {
   const d = new Date(r.scheduledFor);
@@ -165,15 +165,15 @@ function JobLink({ task, projects, projectName, onLinkProject }: {
             type="button"
             onClick={() => onLinkProject(p.id)}
             className={cn(
-              'w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-[var(--accent-cream)] truncate',
-              task.project_id === p.id && 'bg-[var(--accent-cream)] font-medium'
+              'w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-gray-100 truncate',
+              task.project_id === p.id && 'bg-gray-100 font-medium'
             )}
           >
             {p.proposal?.project_name || 'Unnamed job'}
           </button>
         ))}
         {task.project_id && (
-          <button type="button" onClick={() => onLinkProject(null)} className="w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)]">
+          <button type="button" onClick={() => onLinkProject(null)} className="w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)]">
             Unlink
           </button>
         )}

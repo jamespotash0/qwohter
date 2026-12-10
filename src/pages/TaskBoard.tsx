@@ -280,7 +280,7 @@ export default function TaskBoard() {
       >
         <div className="flex gap-4 pt-2 px-1" aria-busy="true" aria-label="Loading tasks">
           {[0, 1, 2].map(i => (
-            <div key={i} className="w-72 h-64 rounded-lg bg-[var(--accent-cream)] animate-pulse" />
+            <div key={i} className="w-72 h-64 rounded-lg bg-gray-100 animate-pulse" />
           ))}
         </div>
       </PageContent>
@@ -305,7 +305,7 @@ export default function TaskBoard() {
             className="h-9 w-56 pl-8 text-sm"
           />
         </div>
-        <div role="group" aria-label="Show tasks" className="flex rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] p-0.5 text-sm">
+        <div role="group" aria-label="Show tasks" className="flex rounded-[var(--radius-menu-item)] bg-gray-100 p-0.5 text-sm">
           {[['Everyone', false], ['Mine', true]].map(([label, mine]) => (
             <button
               key={label as string}
@@ -348,7 +348,7 @@ export default function TaskBoard() {
               <div
                 className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col max-h-[calc(100vh-var(--shell-top)-6.5rem)] ${
                   isCollapsed ? 'w-12' : 'w-72'
-                } ${draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : 'bg-[var(--accent-cream)]'} ${
+                } ${draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : 'bg-gray-50 border border-gray-200'} ${
                   isDragOver && !draggedColumnId ? 'ring-2 ring-[var(--brand-coral)]' : ''
                 }`}
                 onDragOver={(e) => handleDragOver(e, column.slug)}
@@ -419,7 +419,7 @@ export default function TaskBoard() {
                     ) : (
                       <button
                         onClick={() => setAddingToColumn(column.slug)}
-                        className="w-full py-2 text-sm text-[var(--content-header-text)] hover:text-[var(--content-header-text)] hover:bg-[var(--line)] rounded-lg flex items-center justify-center gap-1 transition-colors"
+                        className="w-full py-2 text-sm text-[var(--content-header-text)] hover:text-[var(--content-header-text)] hover:bg-gray-100 rounded-lg flex items-center justify-center gap-1 transition-colors"
                       >
                         <Plus className="w-4 h-4" />
                         Create

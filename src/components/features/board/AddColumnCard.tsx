@@ -24,7 +24,7 @@ export function AddColumnCard({ onAdd, isPending }: { onAdd: (name: string, colo
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="w-full h-10 px-4 text-left text-sm text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)] rounded-lg transition-colors flex items-center gap-2 border-2 border-dashed border-[var(--line)] hover:border-[var(--content-muted-text)]"
+          className="w-full h-10 px-4 text-left text-sm text-[var(--content-muted-text)] hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-2 border-2 border-dashed border-[var(--line)] hover:border-[var(--content-muted-text)]"
         >
           <Plus className="w-4 h-4" />
           Add column
@@ -34,7 +34,7 @@ export function AddColumnCard({ onAdd, isPending }: { onAdd: (name: string, colo
   }
 
   return (
-    <div className="flex-shrink-0 w-72 bg-[var(--accent-cream)] rounded-lg p-3 space-y-3">
+    <div className="flex-shrink-0 w-72 bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-3">
       <Input
         aria-label="Column name"
         value={name}
@@ -65,7 +65,7 @@ export function AddColumnCard({ onAdd, isPending }: { onAdd: (name: string, colo
         <Button size="sm" onClick={add} disabled={!name.trim() || isPending} className="flex-1 h-8">
           {isPending ? 'Adding…' : 'Add column'}
         </Button>
-        <button type="button" aria-label="Cancel" onClick={reset} className="p-1.5 hover:bg-[var(--line)] rounded text-[var(--content-muted-text)]">
+        <button type="button" aria-label="Cancel" onClick={reset} className="p-1.5 hover:bg-gray-100 rounded text-[var(--content-muted-text)]">
           <X className="w-4 h-4" />
         </button>
       </div>

@@ -69,8 +69,8 @@ const ALLOWED_FILE_TYPES = [
 ];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-const field = 'h-8 px-2 text-sm rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] hover:bg-[var(--line)] transition-colors';
-const iconButton = 'p-1.5 rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)] transition-colors';
+const field = 'w-full h-8 px-2 text-sm rounded-[var(--radius-menu-item)] border border-[var(--line)] bg-[var(--input-bg)] hover:bg-gray-50 transition-colors';
+const iconButton = 'p-1.5 rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] hover:bg-gray-100 hover:text-[var(--content-header-text)] transition-colors';
 const spinner = 'animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full';
 
 function AttachmentChip({ attachment, onDelete }: { attachment: TaskAttachment; onDelete?: () => void }) {
@@ -80,7 +80,7 @@ function AttachmentChip({ attachment, onDelete }: { attachment: TaskAttachment; 
       : `${(attachment.file_size / (1024 * 1024)).toFixed(1)}MB`
     : '';
   return (
-    <div className="group flex items-center gap-2 pl-2 pr-1 py-1 rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] border border-[var(--line)]">
+    <div className="group flex items-center gap-2 pl-2 pr-1 py-1 rounded-[var(--radius-menu-item)] bg-gray-50 border border-[var(--line)]">
       {attachment.attachment_type === 'image' ? (
         <img src={attachment.file_url} alt="" className="w-6 h-6 rounded object-cover flex-shrink-0" />
       ) : (
@@ -110,7 +110,7 @@ function Section({ title, count, open, onToggle, action, children }: {
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center gap-1.5 text-sm font-medium text-[var(--content-header-text)]">
           {open ? <CaretDown className="w-3.5 h-3.5" weight="bold" /> : <CaretRight className="w-3.5 h-3.5" weight="bold" />}
           {title}
-          {!!count && <span className="text-xs font-normal text-[var(--content-muted-text)] bg-[var(--accent-cream)] px-1.5 py-0.5 rounded-full">{count}</span>}
+          {!!count && <span className="text-xs font-normal text-[var(--content-muted-text)] bg-gray-100 px-1.5 py-0.5 rounded-full">{count}</span>}
         </button>
         {open && action}
       </div>
@@ -121,10 +121,10 @@ function Section({ title, count, open, onToggle, action, children }: {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <>
-      <dt className="text-sm text-[var(--content-muted-text)] self-center">{label}</dt>
+    <div className="min-w-0 space-y-1">
+      <dt className="text-xs text-[var(--content-muted-text)]">{label}</dt>
       <dd className="flex items-center min-w-0">{children}</dd>
-    </>
+    </div>
   );
 }
 
@@ -289,7 +289,7 @@ export function TaskDetailOverlay({
                   <button
                     type="button"
                     onClick={() => setIsEditingTitle(true)}
-                    className="w-full -mx-2 px-2 py-0.5 text-left text-lg font-semibold leading-8 text-[var(--content-header-text)] rounded-[var(--radius-menu-item)] hover:bg-[var(--accent-cream)] transition-colors"
+                    className="w-full -mx-2 px-2 py-0.5 text-left text-lg font-semibold leading-8 text-[var(--content-header-text)] rounded-[var(--radius-menu-item)] hover:bg-gray-100 transition-colors"
                   >
                     {task.title}
                   </button>
@@ -297,10 +297,10 @@ export function TaskDetailOverlay({
               </Dialog.Title>
             )}
 
-            <dl className="mt-4 grid grid-cols-[96px_1fr] gap-x-4 gap-y-2">
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
               <Row label="Status">
                 <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
-                  <SelectTrigger aria-label="Status" className={cn(field, 'border-0 w-auto min-w-[120px] gap-2')}>
+                  <SelectTrigger aria-label="Status" className={cn(field, 'justify-between gap-2')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -366,7 +366,7 @@ export function TaskDetailOverlay({
                     if (id) trackEvent('task_linked_to_project');
                   }}
                 >
-                  <SelectTrigger aria-label="Job" className={cn(field, 'border-0 w-auto min-w-[120px] max-w-[240px] gap-2')}>
+                  <SelectTrigger aria-label="Job" className={cn(field, 'flex-1 min-w-0 gap-2')}>
                     <FolderOpen className="w-4 h-4 text-[var(--brand-coral-ink)] flex-shrink-0" />
                     <SelectValue placeholder="No job" />
                   </SelectTrigger>

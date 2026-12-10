@@ -211,8 +211,8 @@ export function MentionInput({
                   'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[var(--radius-menu-item)] text-left',
                   'transition-colors duration-100',
                   index === suggestionIndex
-                    ? 'bg-[var(--accent-cream)] text-[var(--content-header-text)]'
-                    : 'hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)]'
+                    ? 'bg-gray-100 text-[var(--content-header-text)]'
+                    : 'hover:bg-gray-100 text-[var(--content-muted-text)]'
                 )}
               >
                 <Avatar className="h-7 w-7 ring-2 ring-white">

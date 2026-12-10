@@ -16,7 +16,7 @@ export interface NewTask {
   priority: TaskPriority | null;
 }
 
-const iconButton = 'p-1.5 rounded-[var(--radius-menu-item)] hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)]';
+const iconButton = 'p-1.5 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)]';
 
 export function AddTaskCard({ members, onCreate, onCancel, isPending }: {
   members: PickerMember[];

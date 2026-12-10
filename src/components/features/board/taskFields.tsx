@@ -27,7 +27,7 @@ export function dueInfo(due: string, today = new Date()): { label: string; class
   return { label: format(parseLocalDate(due), 'MMM d'), className: 'text-[var(--content-body-text)]' };
 }
 
-const menuItem = 'w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-[var(--accent-cream)] flex items-center gap-2';
+const menuItem = 'w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-gray-100 flex items-center gap-2';
 
 export function PriorityPicker({ value, onChange, className, showLabel }: {
   value: TaskPriority | null;
@@ -46,12 +46,12 @@ export function PriorityPicker({ value, onChange, className, showLabel }: {
       </PopoverTrigger>
       <PopoverContent className="w-40 p-1" align="start" onClick={(e) => e.stopPropagation()}>
         {PRIORITIES.map((p) => (
-          <button key={p} type="button" onClick={() => onChange(p)} className={cn(menuItem, value === p && 'bg-[var(--accent-cream)]')}>
+          <button key={p} type="button" onClick={() => onChange(p)} className={cn(menuItem, value === p && 'bg-gray-100')}>
             <Flag weight="fill" className={cn('w-4 h-4', PRIORITY_COLOR[p])} />
             {p}
           </button>
         ))}
-        <button type="button" onClick={() => onChange(null)} className={cn(menuItem, 'text-[var(--content-muted-text)]', !value && 'bg-[var(--accent-cream)]')}>
+        <button type="button" onClick={() => onChange(null)} className={cn(menuItem, 'text-[var(--content-muted-text)]', !value && 'bg-gray-100')}>
           <Flag className="w-4 h-4" />
           No priority
         </button>

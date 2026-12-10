@@ -228,7 +228,7 @@ export function TaskCommentItem({
                 <button
                   type="button"
                   onClick={() => setIsReplying(!isReplying)}
-                  className="p-1 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)] transition-colors"
+                  className="p-1 rounded hover:bg-gray-100 text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)] transition-colors"
                   title="Reply"
                   aria-label="Reply"
                 >
@@ -239,7 +239,7 @@ export function TaskCommentItem({
                 {isOwner && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button type="button" aria-label="Comment actions" className="p-1 rounded hover:bg-[var(--accent-cream)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors">
+                      <button type="button" aria-label="Comment actions" className="p-1 rounded hover:bg-gray-100 text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors">
                         <DotsThree className="w-3.5 h-3.5" weight="bold" />
                       </button>
                     </DropdownMenuTrigger>

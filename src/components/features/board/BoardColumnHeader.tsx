@@ -8,7 +8,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { COLUMN_COLORS, type TaskBoardColumn } from '@/lib/types/taskBoardColumns';
 
-const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-[var(--line)] text-[var(--content-muted-text)] flex-shrink-0 transition-colors';
+const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)] flex-shrink-0 transition-colors';
 const count = 'text-xs px-1.5 py-0.5 rounded-full bg-[var(--line)] text-[var(--content-muted-text)] flex-shrink-0';
 
 interface Props {
