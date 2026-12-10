@@ -100,10 +100,17 @@ export const AuthForm: React.FC<AuthFormProps> = ({
               if (isEmailLocked) return;
               const newEmail = sanitizeInput.email(e.target.value);
               onEmailChange(newEmail);
-              const validation = validators.email(newEmail);
-              setEmailError(validation.isValid ? undefined : validation.error);
+              // While typing, only clear an error; a half-typed address isn't wrong yet.
+              if (emailError && validators.email(newEmail).isValid) setEmailError(undefined);
             }}
-            onBlur={() => setTouched(prev => ({ ...prev, email: true }))}
+            onBlur={() => {
+              // Judge it on leaving the field; an empty one waits for submit.
+              if (email) {
+                const validation = validators.email(email);
+                setEmailError(validation.isValid ? undefined : validation.error);
+              }
+              setTouched(prev => ({ ...prev, email: true }));
+            }}
             placeholder="you@company.com"
             required
             disabled={isEmailLocked}
