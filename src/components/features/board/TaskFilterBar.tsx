@@ -1,17 +1,16 @@
-// The row above the board: search, whose tasks, one Filter menu (priority, due date, job), a count and "Clear filters".
+// The row above the board: search, one Filter menu (assigned to, priority, due date, job), a count and "Clear filters".
 import { Flag, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type { TaskPriority } from '@/lib/types/projectTasks';
 import type { PickerMember } from './AssigneePicker';
 import type { BoardProject } from './TaskCard';
 import { PRIORITIES, PRIORITY_COLOR } from './taskFields';
-import { activeFilterCount, DUE_LABEL, NO_FILTERS, type DueFilter, type TaskFilters } from './taskFilters';
+import { DUE_LABEL, NO_FILTERS, type DueFilter, type TaskFilters } from './taskFilters';
 
 const control = 'h-9 text-sm bg-[var(--input-bg)] border-[var(--line)]';
 const on = 'border-[var(--brand-coral)] text-[var(--brand-coral-ink)]';
@@ -37,11 +36,14 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
   const togglePriority = (p: TaskPriority | 'none') =>
     onChange({ priorities: filters.priorities.includes(p) ? filters.priorities.filter((x) => x !== p) : [...filters.priorities, p] });
   const priorityLabel = filters.priorities.map((p) => (p === 'none' ? 'No priority' : p)).join(', ');
+  const assigneeName = filters.person === currentUserId
+    ? 'Me'
+    : members.find((m) => m.user_id === filters.person)?.full_name || members.find((m) => m.user_id === filters.person)?.email || '';
   const jobName = filters.job === 'none'
     ? 'No job'
     : projects.find((p) => p.id === filters.job)?.proposal?.project_name || 'Unnamed job';
-  // Filters inside the menu; search and person sit outside it.
-  const narrowing = Number(filters.priorities.length > 0) + Number(filters.due !== 'any') + Number(filters.job !== 'any');
+  // Everything in the menu; search sits outside it.
+  const narrowing = Number(filters.person !== 'all') + Number(filters.priorities.length > 0) + Number(filters.due !== 'any') + Number(filters.job !== 'any');
 
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4 px-1 pt-1">
@@ -57,17 +59,6 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
         />
       </div>
 
-      <Select value={filters.person} onValueChange={(person) => onChange({ person })}>
-        <SelectTrigger aria-label="Whose tasks" className={cn(control, 'w-44')}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {currentUserId && <SelectItem value={currentUserId}>My tasks</SelectItem>}
-          <SelectItem value="all">Everyone's tasks</SelectItem>
-          {members.filter((m) => m.user_id !== currentUserId).map((m) => (
-            <SelectItem key={m.user_id} value={m.user_id}>{m.full_name || m.email}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className={cn(control, 'px-3 border rounded-md flex items-center gap-1.5', narrowing && on)}>
@@ -76,6 +67,19 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>{subLabel('Assigned to', filters.person !== 'all' && assigneeName)}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+              <DropdownMenuRadioGroup value={filters.person} onValueChange={(person) => onChange({ person })}>
+                {currentUserId && <DropdownMenuRadioItem value={currentUserId}>Me</DropdownMenuRadioItem>}
+                <DropdownMenuRadioItem value="all">Anyone</DropdownMenuRadioItem>
+                {members.filter((m) => m.user_id !== currentUserId).map((m) => (
+                  <DropdownMenuRadioItem key={m.user_id} value={m.user_id}>{m.full_name || m.email}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{subLabel('Priority', priorityLabel)}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-44">
@@ -119,8 +123,8 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
       </DropdownMenu>
 
       <span className="ml-auto text-sm text-[var(--content-muted-text)]">{shown} {shown === 1 ? 'task' : 'tasks'}</span>
-      {activeFilterCount(filters) > 0 && (
-        <button type="button" onClick={() => onChange(NO_FILTERS)} className="text-sm font-medium text-[var(--brand-coral-ink)] hover:underline">
+      {(narrowing > 0 || !!filters.search.trim()) && (
+        <button type="button" onClick={() => onChange({ ...NO_FILTERS, person: 'all' })} className="text-sm font-medium text-[var(--brand-coral-ink)] hover:underline">
           Clear filters
         </button>
       )}
