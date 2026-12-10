@@ -46,6 +46,8 @@ Card padding:     p-6 md:p-8
 
 ## Page Structure
 
+The page's root has `zoom: 0.95`, so 100% looks like 95% browser zoom did (it read large beside Linear and similar sites). `zoom` scales px and rem alike; measure in screenshots, not CSS values.
+
 | Section | Component | Says |
 |---------|-----------|------|
 | Hero | `HeroSection` | "Quote faster. Manage every job. Run your business smarter." (James's wording), over the real dashboard |

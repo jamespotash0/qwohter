@@ -76,8 +76,9 @@ const LandingPage = () => {
     rippleEffect(e.currentTarget, e);
   };
 
+  // 0.95: at 100% the page read large beside its peers. zoom scales px and rem alike, as browser zoom does.
   return (
-    <div className="min-h-screen bg-[#FFFEFA] overflow-x-hidden">
+    <div className="min-h-screen bg-[#FFFEFA] overflow-x-hidden [zoom:0.95]">
       <DebugGrid />
 
       {/* Hero Section */}
