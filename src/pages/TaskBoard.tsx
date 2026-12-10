@@ -1,9 +1,8 @@
-// Task board: columns of the org's tasks, a Mine filter and search, and the task panel.
+// Task board: columns of the org's tasks, filtered by person and search, and the task panel.
 
 import { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageContent } from '@/components/common/layout';
-import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
 import {
   useOrganizationTasks,
@@ -22,6 +21,8 @@ import { useProjects } from '@/hooks/queries/useBoard';
 import { useUser } from '@/auth';
 import { AddTaskCard, type NewTask } from '@/components/features/board/AddTaskCard';
 import { TaskCard } from '@/components/features/board/TaskCard';
+import { TaskFilterBar } from '@/components/features/board/TaskFilterBar';
+import { activeFilterCount, matchesFilters, NO_FILTERS, type TaskFilters } from '@/components/features/board/taskFilters';
 import { BoardColumnHeader } from '@/components/features/board/BoardColumnHeader';
 import { AddColumnCard } from '@/components/features/board/AddColumnCard';
 import { attempt } from '@/components/features/board/failed';
@@ -36,7 +37,7 @@ import { TaskDeleteDialog } from '@/components/features/board/task-detail/TaskDe
 import { getTaskReminders, type TaskReminder } from '@/services/scheduledNotificationsService';
 import type { ProjectTask } from '@/lib/types/projectTasks';
 import type { TaskBoardColumn } from '@/lib/types/taskBoardColumns';
-import { Plus, MagnifyingGlass } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 
 export default function TaskBoard() {
   const user = useUser();
@@ -61,8 +62,10 @@ export default function TaskBoard() {
 
   // State for adding task
   const [addingToColumn, setAddingToColumn] = useState<string | null>(null);
-  const [onlyMine, setOnlyMine] = useState(false);
-  const [search, setSearch] = useState('');
+  // Whose tasks the board shows: 'all' or a user id. Opens on your own, then remembers your last pick.
+  const [picked, setPicked] = useState(() => localStorage.getItem('taskBoard.viewing'));
+  const setViewing = (v: string) => { setPicked(v); localStorage.setItem('taskBoard.viewing', v); };
+  const [filters, setFilters] = useState(NO_FILTERS);
 
   // State for task detail overlay
   const [selectedTask, setSelectedTask] = useState<ProjectTask | null>(null);
@@ -132,15 +135,19 @@ export default function TaskBoard() {
   const [collapsedColumns, setCollapsedColumns] = useState<Set<string>>(new Set());
 
   const activeMembers = members.filter(m => m.status === 'Active');
+  // A saved pick of someone who has since left falls back to your own tasks.
+  const viewing = picked === 'all' || activeMembers.some(m => m.user_id === picked) ? picked! : user?.id ?? 'all';
   const panel = useTaskPanel(selectedTask, organizationId, user, activeMembers);
   const myName = activeMembers.find(m => m.user_id === user?.id)?.full_name || user?.email || 'Someone';
   const isLoading = columnsLoading || tasksLoading;
 
-  // Group tasks by status (column slug) - sorted by position
-  const query = search.trim().toLowerCase();
-  const isShown = (task: ProjectTask) =>
-    (!onlyMine || (task.assignee_ids ?? []).includes(user?.id ?? '')) &&
-    (!query || [task.title, task.reference, task.description].some(v => v?.toLowerCase().includes(query)));
+  const fullFilters = { ...filters, person: viewing };
+  const isShown = (task: ProjectTask) => matchesFilters(task, fullFilters);
+  const shownCount = tasks.filter(isShown).length;
+  const updateFilters = ({ person, ...rest }: Partial<TaskFilters>) => {
+    if (person) setViewing(person);
+    setFilters(f => ({ ...f, ...rest }));
+  };
 
   const getTasksByStatus = (status: string, all = false) => {
     return tasks
@@ -294,36 +301,17 @@ export default function TaskBoard() {
       title="Task Board"
       showPageHeader={true}
       contentClassName="overflow-hidden"
-      headerActions={
-        <div className="flex items-center gap-2">
-        <div className="relative">
-          <MagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--content-muted-text)]" />
-          <Input
-            type="search"
-            aria-label="Search tasks"
-            placeholder="Search tasks"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-56 pl-8 text-sm"
-          />
-        </div>
-        <div role="group" aria-label="Show tasks" className="flex rounded-[var(--radius-menu-item)] bg-gray-100 p-0.5 text-sm">
-          {[['Everyone', false], ['Mine', true]].map(([label, mine]) => (
-            <button
-              key={label as string}
-              type="button"
-              aria-pressed={onlyMine === mine}
-              onClick={() => setOnlyMine(mine as boolean)}
-              className={`h-8 px-3 rounded-[var(--radius-menu-item)] transition-colors ${onlyMine === mine ? 'bg-[var(--content-card-bg)] text-[var(--content-header-text)] font-medium shadow-sm' : 'text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        </div>
-      }
     >
-      <div className="flex gap-4 overflow-x-auto pb-4 pt-2 px-1 h-full">
+      <TaskFilterBar
+        filters={fullFilters}
+        onChange={updateFilters}
+        members={activeMembers}
+        currentUserId={user?.id}
+        projects={projects}
+        shown={shownCount}
+      />
+      {/* One board, like Jira: lanes 8px apart on a shared surface, each running the full height. */}
+      <div className="flex gap-2 overflow-x-auto pb-2 min-h-0 flex-1">
         {columns
           .sort((a, b) => a.position - b.position)
           .map((column: TaskBoardColumn) => {
@@ -334,35 +322,29 @@ export default function TaskBoard() {
           return (
             <div
               key={column.id}
-              className="flex flex-col gap-1 relative"
+              className="flex flex-col relative h-full"
               onDragOver={(e) => handleColumnDragOver(e, column.id)}
               onDragLeave={handleColumnDragLeave}
               onDrop={(e) => handleColumnDrop(e, column.id)}
             >
               {/* Column drop indicators */}
               {dragOverColumnId === column.id && columnDropSide === 'left' && (
-                <div className="absolute -left-2 top-0 bottom-0 w-0.5 bg-[var(--brand-coral)] z-10" />
+                <div className="absolute -left-1.5 top-0 bottom-0 w-0.5 bg-[var(--brand-coral)] z-10" />
               )}
               {dragOverColumnId === column.id && columnDropSide === 'right' && (
-                <div className="absolute -right-2 top-0 bottom-0 w-0.5 bg-[var(--brand-coral)] z-10" />
+                <div className="absolute -right-1.5 top-0 bottom-0 w-0.5 bg-[var(--brand-coral)] z-10" />
               )}
 
               <div
-                className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col max-h-[calc(100vh-var(--shell-top)-6.5rem)] ${
+                className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col h-full ${
                   isCollapsed ? 'w-12' : 'w-72'
-                } ${draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : 'bg-gray-50 border border-gray-200'} ${
+                } ${draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : 'bg-gray-100/70'} ${
                   isDragOver && !draggedColumnId ? 'ring-2 ring-[var(--brand-coral)]' : ''
                 }`}
                 onDragOver={(e) => handleDragOver(e, column.slug)}
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, column.slug)}
               >
-                {/* Colored Banner */}
-                <div
-                  className="h-1.5 rounded-t-lg flex-shrink-0"
-                  style={{ backgroundColor: column.color }}
-                />
-
                 <BoardColumnHeader
                   column={column}
                   taskCount={columnTasks.length}
@@ -378,10 +360,10 @@ export default function TaskBoard() {
                 {!isCollapsed && (
                   <div className="flex-1 overflow-y-auto p-2 flex flex-col min-h-[120px]">
                     {/* Task Cards */}
-                    <div className={`space-y-2 flex-1 ${columnTasks.length === 0 ? 'flex flex-col justify-center' : ''}`}>
+                    <div className="space-y-2">
                     {columnTasks.length === 0 && !draggedTask && addingToColumn !== column.slug && (
                       <p className="mx-auto max-w-[12rem] py-4 text-center text-xs leading-4 text-[var(--content-muted-text)] text-balance">
-                        {query || onlyMine ? 'No matching tasks' : 'Nothing here yet'}
+                        {viewing !== 'all' || activeFilterCount(fullFilters) ? 'No matching tasks' : 'Nothing here yet'}
                       </p>
                     )}
                     {columnTasks.map((task: ProjectTask) => (
@@ -410,7 +392,7 @@ export default function TaskBoard() {
                     </div>
 
                     {/* Add Task Form - at bottom of column (hidden during drag) */}
-                    <div className={columnTasks.length === 0 ? 'mt-auto' : 'mt-2'}>
+                    <div className="mt-2">
                     {!draggedTask && addingToColumn === column.slug ? (
                       <AddTaskCard
                         members={activeMembers}
