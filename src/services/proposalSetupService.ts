@@ -54,16 +54,16 @@ export async function uploadSamples(orgId: string, files: File[], existing: numb
 }
 
 /** One assistant turn, streamed: onProgress gets what is being written as it arrives. */
-export interface PastSetupTurn { id: string; prompt: string; reply: string; actions: { summary: string; state: string }[] }
+export interface PastSetupTurn { id: string; prompt: string; reply: string; actions: (ProposedAction & { state: string })[] }
 
 /** The org's earlier Proposal Style chat, oldest first: answered prompts only, with what became of each card. */
 export async function fetchSetupHistory(orgId: string): Promise<PastSetupTurn[]> {
   const { data, error } = await supabase.from('ai_prompts')
-    .select('id, prompt, reply, ai_actions(summary, state)')
+    .select('id, prompt, reply, ai_actions(id, type, summary, params, state)')
     .eq('organization_id', orgId).eq('surface', 'proposal_style').eq('failed', false).not('reply', 'is', null)
     .order('created_at', { ascending: false }).limit(40);
   if (error) throw error;
-  return (data ?? []).reverse().map(p => ({ id: p.id, prompt: p.prompt, reply: p.reply ?? '', actions: p.ai_actions ?? [] }));
+  return (data ?? []).reverse().map(p => ({ id: p.id, prompt: p.prompt, reply: p.reply ?? '', actions: (p.ai_actions ?? []).map(a => ({ ...a, params: (a.params ?? {}) as Record<string, unknown> })) }));
 }
 
 export async function askSetup(

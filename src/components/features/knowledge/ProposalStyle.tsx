@@ -21,13 +21,16 @@ const OUTCOME: Record<string, string> = { done: 'Saved', cancelled: 'Skipped', f
 // Uploads were sent as "I added a.pdf, b.pdf." plus any note, so they come back as chips.
 const UPLOAD = /^I added (.+?)\.(?:\n\n([\s\S]*))?$/;
 
+// The last unanswered cards come back live, so a reload doesn't lose a draft; older unanswered ones were superseded.
 function pastTurns(history: PastSetupTurn[]): Turn[] {
+  const open = history.map(p => p.actions.some(a => a.state === 'proposed')).lastIndexOf(true);
   return history.flatMap((p, i): Turn[] => {
     const m = p.prompt.match(UPLOAD);
+    const live = i === open ? p.actions.filter(a => a.state === 'proposed') : [];
     return [
       m ? { id: -1000 - 2 * i, role: 'user', content: p.prompt, files: (m[1] ?? '').split(', '), shown: m[2] ?? '' }
         : { id: -1000 - 2 * i, role: 'user', content: p.prompt },
-      { id: -1001 - 2 * i, role: 'assistant', content: p.reply, actions: [], past: p.actions },
+      { id: -1001 - 2 * i, role: 'assistant', content: p.reply, actions: live, past: p.actions.filter(a => a.state !== 'proposed') },
     ];
   });
 }
@@ -81,17 +84,14 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   // Uploaded and on file, waiting in the box for the dealer to add a note and send.
   const [attached, setAttached] = useState<KitSample[]>([]);
   const [progress, setProgress] = useState<SetupProgress | null>(null);
-  const [reading, setReading] = useState(false);
   const nextId = useRef(0);
   const picker = useRef<HTMLInputElement>(null);
-  // Samples dropped in this chat go with every turn, so later steps can still quote them.
-  const chatSamples = useRef<string[]>([]);
   const busy = useRef(false);
 
   const samples = data?.samples ?? [];
 
   /** files: PDFs sent with this message, shown as chips; shown: the dealer's own words, when message adds to them. */
-  async function send(message: string, files?: string[], shown?: string) {
+  async function send(message: string, files?: string[], shown?: string, extraIds: string[] = []) {
     if (busy.current) return;
     busy.current = true;
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
@@ -100,11 +100,13 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     const id = nextId.current++;
     setTurns(t => [...t, { id, role: 'user', content: message, files, shown }]);
     setThinking(true);
-    setProgress(null);
-    setReading(!!files);
+    // Reading is the first step, so it stays in the list once the next one starts.
+    setProgress(files ? { line: 'Reading your proposals…', detail: '', raw: '' } : null);
     try {
       if (!organizationId) throw new Error('Your organization is still loading. Try again in a moment.');
-      const turn = await askSetup(organizationId, sent, message, chatSamples.current, setProgress);
+      // Every sample on file goes with every turn (cached), so a later visit can still quote them.
+      const ids = [...new Set([...samples.map(s => s.id), ...extraIds])];
+      const turn = await askSetup(organizationId, sent, message, ids, setProgress);
       setTurns(t => [...t, { id: nextId.current++, role: 'assistant', content: turn.reply || 'Here is what I have.', actions: turn.actions ?? [] }]);
     } catch (e) {
       const err = e instanceof Error ? toUserMessage(e.message) : "I couldn't answer that just now.";
@@ -120,7 +122,6 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   async function removeFile(s: KitSample) {
     if (!organizationId) return;
     setAttached(a => a.filter(x => x.id !== s.id));
-    chatSamples.current = chatSamples.current.filter(id => id !== s.id);
     try {
       await removeSample(organizationId, s.id);
     } catch (e) {
@@ -133,9 +134,9 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   function ask(text: string) {
     if (!attached.length) { send(text); return; }
     const names = attached.map(s => s.filename);
-    chatSamples.current = [...chatSamples.current, ...attached.map(s => s.id)];
+    const ids = attached.map(s => s.id);
     setAttached([]);
-    send(`I added ${names.join(', ')}.${text ? `\n\n${text}` : ''}`, names, text);
+    send(`I added ${names.join(', ')}.${text ? `\n\n${text}` : ''}`, names, text, ids);
   }
 
   function retry(turn: Turn) {
@@ -144,8 +145,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   }
 
   // A saved or skipped card is the cue for the next step.
-  function settled(a: AskTurn['actions'][number], saved: boolean) {
-    if (saved && a.type === 'remove_sample') chatSamples.current = chatSamples.current.filter(id => id !== a.params.id);
+  function settled(saved: boolean) {
     send(saved ? 'Saved.' : 'Skipped.');
   }
 
@@ -182,6 +182,8 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   // A file waiting in the box shows there, not twice.
   const onFile = samples.filter(s => !attached.some(a => a.id === s.id));
   const greeting: Turn = { id: -1, role: 'assistant', content: kitGreeting(data.kit, samples), actions: [] };
+  // The empty-style invitation only opens a fresh chat; mid-conversation it reads as a reset.
+  const opening = earlier.length && greeting.content === EMPTY_GREETING ? [] : [greeting];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-start justify-between gap-4">
@@ -200,9 +202,10 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
         )}
       </div>
       <ChatLog
-        turns={[...earlier, greeting, ...turns]}
+        turns={[...earlier, ...opening, ...turns]}
         thinking={thinking}
-        thinkingLine={progress?.line ?? (reading ? 'Reading your proposals…' : undefined)}
+        thinkingLine={progress?.line || undefined}
+        thinkingSteps={progress?.steps}
         thinkingLive={!!progress?.line}
         thinkingDetail={progress?.detail}
         width="max-w-5xl"
@@ -212,7 +215,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
             <p key={n} className="text-sm text-[var(--content-muted-text)]">{OUTCOME[a.state] ?? 'Not saved'}: {a.summary}</p>
           ))}
           {t.actions.map((a, n) => (
-            <SetupActionCard key={`${a.id}-${n}`} action={a} orgId={organizationId} samples={samples} onSettled={saved => settled(a, saved)} />
+            <SetupActionCard key={`${a.id}-${n}`} action={a} orgId={organizationId} samples={samples} onSettled={settled} />
           ))}
         </>)}
       />

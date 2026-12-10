@@ -1,6 +1,7 @@
 /** The assistant at work: the mark's quotes breathe while a short status line says what it is doing. */
 
 import { useEffect, useState } from 'react';
+import { Check } from '@phosphor-icons/react';
 import { QwohterMark } from './QwohterMark';
 
 const FIRST: [RegExp, string][] = [
@@ -23,9 +24,11 @@ interface Props {
   live?: boolean;
   /** Text being written right now; its last lines show under the status. */
   detail?: string;
+  /** Finished steps, in order, above the live line. */
+  steps?: string[];
 }
 
-export function AskThinking({ question, line: first, live, detail }: Props) {
+export function AskThinking({ question, line: first, live, detail, steps }: Props) {
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (live || reducedMotion()) return undefined;
@@ -38,6 +41,11 @@ export function AskThinking({ question, line: first, live, detail }: Props) {
     <div className="ask-enter flex items-start gap-3" role="status">
       <QwohterMark breathing className="shrink-0" />
       <div className="min-w-0 flex-1 space-y-2">
+        {steps?.map((s, i) => (
+          <span key={i} className="flex items-center gap-2 text-sm leading-6 text-[var(--content-muted-text)]">
+            <Check className="h-3.5 w-3.5 shrink-0" weight="bold" />{s.replace(/…$/, '')}
+          </span>
+        ))}
         <span key={line} className="ask-enter block text-sm leading-6 text-[var(--content-muted-text)]">{line}</span>
         {detail?.trim() && (
           // Bottom-anchored so the newest line stays in view; the reader sees it being written.

@@ -6,7 +6,8 @@ export type SetupEvent =
   | { type: 'done'; turn: unknown }
   | { type: 'error'; error: string };
 
-export interface SetupProgress { line: string; detail: string; raw: string }
+/** steps: lines already finished, oldest first, shown above the live one. */
+export interface SetupProgress { line: string; detail: string; raw: string; steps?: string[] }
 
 const TOOL_LINES: Record<string, string> = {
   read_kit: "Checking what's saved…",
@@ -27,15 +28,21 @@ export function partialText(json: string): string {
   return text.replace(/<\/(p|li|div)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
 }
 
+const done = (p: SetupProgress, next: string) =>
+  (p.line && p.line !== next && p.steps?.at(-1) !== p.line ? [...(p.steps ?? []), p.line] : p.steps ?? []);
+
 export function nextProgress(p: SetupProgress, e: SetupEvent): SetupProgress {
-  if (e.type === 'tool') return { line: TOOL_LINES[e.name] ?? 'Working…', detail: '', raw: '' };
+  if (e.type === 'tool') {
+    const line = TOOL_LINES[e.name] ?? 'Working…';
+    return { line, detail: '', raw: '', steps: done(p, line) };
+  }
   if (e.type === 'input') {
     const raw = p.raw + e.text;
     return { ...p, raw, detail: partialText(raw) };
   }
   if (e.type === 'text') {
     const raw = (p.line === REPLY ? p.raw : '') + e.text;
-    return { line: REPLY, raw, detail: raw };
+    return { line: REPLY, raw, detail: raw, steps: done(p, REPLY) };
   }
   return p;
 }

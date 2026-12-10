@@ -53,7 +53,7 @@ function readTools(db: Client, org: string) {
   };
 }
 
-// Only the samples uploaded this turn are sent; earlier ones stay in the conversation by name to cap cost.
+// The page sends every sample on file each turn; the last is cached, so resending is cheap.
 async function loadSamples(db: Client, org: string, ids: string[]) {
   const notes: string[] = [];
   if (!ids.length) return { samples: [], notes };
@@ -146,6 +146,8 @@ serve(async (req: Request) => {
   (async () => {
     try {
       const { samples, notes } = await loadSamples(supabase, org!, sampleIds);
+      // History may hold a reply that said the samples couldn't be read; this says what is attached now.
+      if (samples.length) notes.push(`Attached and readable this turn: ${samples.map((x) => x.filename).join(', ')}. Earlier replies that said otherwise are out of date.`);
       const { history: withDocs, message: content } = attachSamples(history, message.trim(), samples, notes);
       //@ts-ignore
       const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });

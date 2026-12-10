@@ -20,6 +20,8 @@ interface Props<A> {
   /** thinkingLine is live progress, not a guess; detail is the text being written. */
   thinkingLive?: boolean;
   thinkingDetail?: string;
+  /** Finished steps of this turn, shown in order above the live line. */
+  thinkingSteps?: string[];
   /** Column width; defaults to max-w-3xl. */
   width?: string;
   onRetry: (turn: ChatTurn<A>) => void;
@@ -27,18 +29,26 @@ interface Props<A> {
   renderExtras?: (turn: Extract<ChatTurn<A>, { role: 'assistant' }>) => ReactNode;
 }
 
-export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinkingDetail, width = 'max-w-3xl', onRetry, renderExtras }: Props<A>) {
+export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinkingDetail, thinkingSteps, width = 'max-w-3xl', onRetry, renderExtras }: Props<A>) {
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const lastQuestion = [...turns].reverse().find(t => t.role === 'user')?.content ?? '';
 
+  const lastId = turns.at(-1)?.id;
   // Follow new messages only while the reader is at the bottom; scrolling up to read stops it.
   // A new question always follows, since the reader just sent it.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (turns.at(-1)?.role === 'user') pinned.current = true;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
-  }, [turns, thinking, thinkingDetail]);
+  }, [turns, thinking, thinkingDetail, thinkingLine, thinkingSteps]);
+  // A reply taller than the window opens at its first line, not its last.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const reply = el?.querySelector<HTMLElement>('[data-turn]:last-child');
+    if (!el || !reply || turns.at(-1)?.role !== 'assistant' || !pinned.current) return;
+    if (reply.offsetHeight > el.clientHeight - 32) el.scrollTop = reply.offsetTop - el.offsetTop - 16;
+  }, [lastId]);
   const onScroll = () => {
     const el = scroller.current;
     if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -68,7 +78,7 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
               )}
             </div>
           ) : (
-            <div key={t.id} className="ask-enter flex gap-3">
+            <div key={t.id} data-turn className="ask-enter flex gap-3">
               <QwohterMark className="mt-0.5 shrink-0" />
               <div className="min-w-0 flex-1 space-y-3">
                 <AskMarkdown text={t.content} />
@@ -77,7 +87,7 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
             </div>
           )
         )}
-        {thinking && <AskThinking question={lastQuestion} line={thinkingLine} live={thinkingLive} detail={thinkingDetail} />}
+        {thinking && <AskThinking question={lastQuestion} line={thinkingLine} live={thinkingLive} detail={thinkingDetail} steps={thinkingSteps} />}
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ export const SETUP_MODEL = 'claude-sonnet-5-5';
 export const MAX_SAMPLE_BYTES = 10 * 1024 * 1024;
 export const MAX_SAMPLES = 5;
 
-export const SETUP_SYSTEM = `You help an operable-wall dealer set up how their proposals are written. You talk with an owner or admin in Knowledge → Proposal Style. Be warm and brief, and use plain trade words.
+export const SETUP_SYSTEM = `You help an operable-wall dealer set up how their proposals are written. You talk with an owner or admin in Knowledge → Proposal Style. Be warm and brief, and use plain trade words. Never say "kit", "tool" or "card"; say "your proposal style" and "saved". Don't recap what is or isn't saved unless asked.
 
 What you keep, through action tools that only propose (the dealer confirms each card before anything is saved; fill summary with one plain line):
 - save_rules: the style guide a proposal writer follows. Always the whole markdown, never a fragment.

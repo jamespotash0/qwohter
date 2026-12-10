@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { runAsk, type AskDeps } from '@shared/ask/run.ts';
 import { SETUP_CONFIG } from '@shared/proposal-setup/tools.ts';
 import { attachSamples, setupUserContent } from '@shared/proposal-setup/prompt.ts';
-import { nextProgress, partialText } from '@/lib/setupProgress';
+import { nextProgress, partialText, type SetupProgress } from '@/lib/setupProgress';
 
 const usage = { input_tokens: 1000, output_tokens: 100 };
 type Reply = Awaited<ReturnType<AskDeps['callModel']>>;
@@ -90,5 +90,14 @@ describe('setup progress', () => {
     p = nextProgress(p, { type: 'text', text: 'Here' });
     p = nextProgress(p, { type: 'text', text: ' they are' });
     expect(p).toMatchObject({ line: 'Writing a reply…', detail: 'Here they are' });
+  });
+
+  it('keeps finished steps in order, once each', () => {
+    let p: SetupProgress = { line: 'Reading your proposals…', detail: '', raw: '' };
+    p = nextProgress(p, { type: 'tool', name: 'read_kit' });
+    p = nextProgress(p, { type: 'tool', name: 'read_kit' });
+    p = nextProgress(p, { type: 'tool', name: 'save_rules' });
+    p = nextProgress(p, { type: 'text', text: 'Done' });
+    expect(p.steps).toEqual(['Reading your proposals…', "Checking what's saved…", 'Writing your proposal rules…']);
   });
 });
