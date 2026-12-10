@@ -42,7 +42,7 @@ The session lives in `localStorage` and refreshes itself, so a returning user st
 
 ## Sign in with Google or Microsoft
 
-`/sign-in` and `/create-account` lead with **Continue with Google** and **Continue with Microsoft** (`ProviderButtons`); side by side, then "or continue with email" and the email form, always shown. Microsoft is the Supabase `azure` provider; its button shows disabled until `VITE_MICROSOFT_SIGN_IN=true`.
+`/sign-in` and `/create-account` lead with **Continue with Google** and **Continue with Microsoft** (`ProviderButtons`); stacked, then "or continue with email" and the email form, always shown. Microsoft is the Supabase `azure` provider; its button shows disabled until `VITE_MICROSOFT_SIGN_IN=true`.
 
 Providers ask only for identity scopes; Drive access stays a separate connect step. The provider returns the user to `/sign-in` with a session, and `resumeSignedIn` (`src/pages/Auth/actions/resumeSignedIn.ts`) places anyone signed in with no org and no saved step:
 

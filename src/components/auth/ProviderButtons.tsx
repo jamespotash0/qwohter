@@ -45,18 +45,14 @@ export const ProviderButtons = () => {
   };
 
   // Every provider shows; one not set up yet stays disabled.
-  const paired = PROVIDERS.length > 1;
-
   return (
     <div className="space-y-2">
-      <div className={paired ? "grid grid-cols-2 gap-4" : undefined}>
-        {PROVIDERS.map(({ id, label, Mark, on }) => (
-          <Button key={id} type="button" variant="outline" className="ask-press w-full" disabled={!on || busy !== null} onClick={() => start(id, label)}>
-            <Mark />
-            {paired ? label.replace("Continue with ", "") : label}
-          </Button>
-        ))}
-      </div>
+      {PROVIDERS.map(({ id, label, Mark, on }) => (
+        <Button key={id} type="button" variant="outline" className="ask-press w-full" disabled={!on || busy !== null} onClick={() => start(id, label)}>
+          <Mark />
+          {label}
+        </Button>
+      ))}
       <InlineError message={error} />
     </div>
   );
