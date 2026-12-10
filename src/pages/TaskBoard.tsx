@@ -22,7 +22,7 @@ import { useUser } from '@/auth';
 import { AddTaskCard, type NewTask } from '@/components/features/board/AddTaskCard';
 import { TaskCard } from '@/components/features/board/TaskCard';
 import { TaskFilterBar } from '@/components/features/board/TaskFilterBar';
-import { activeFilterCount, matchesFilters, NO_FILTERS, type TaskFilters } from '@/components/features/board/taskFilters';
+import { matchesFilters, NO_FILTERS, type TaskFilters } from '@/components/features/board/taskFilters';
 import { BoardColumnHeader } from '@/components/features/board/BoardColumnHeader';
 import { AddColumnCard } from '@/components/features/board/AddColumnCard';
 import { attempt } from '@/components/features/board/failed';
@@ -143,7 +143,6 @@ export default function TaskBoard() {
 
   const fullFilters = { ...filters, person: viewing };
   const isShown = (task: ProjectTask) => matchesFilters(task, fullFilters);
-  const shownCount = tasks.filter(isShown).length;
   const updateFilters = ({ person, ...rest }: Partial<TaskFilters>) => {
     if (person) setViewing(person);
     setFilters(f => ({ ...f, ...rest }));
@@ -308,7 +307,6 @@ export default function TaskBoard() {
         members={activeMembers}
         currentUserId={user?.id}
         projects={projects}
-        shown={shownCount}
       />
       {/* One board, like Jira: lanes 8px apart on a shared surface, each running the full height. */}
       <div className="flex gap-2 overflow-x-auto pb-2 min-h-0 flex-1">
@@ -365,7 +363,7 @@ export default function TaskBoard() {
                     <div className="space-y-2">
                     {columnTasks.length === 0 && !draggedTask && addingToColumn !== column.slug && (
                       <p className="mx-auto max-w-[12rem] py-4 text-center text-xs leading-4 text-[var(--content-muted-text)] text-balance">
-                        {viewing !== 'all' || activeFilterCount(fullFilters) ? 'No matching tasks' : 'Nothing here yet'}
+                        {`No tasks ${column.name.toLowerCase()} yet`}
                       </p>
                     )}
                     {columnTasks.map((task: ProjectTask) => (

@@ -1,4 +1,4 @@
-// The row above the board: search, one Filter menu (assigned to, priority, due date, job), a count and "Clear filters".
+// The row above the board: search, one Filter menu (assigned to, priority, due date, job) and "Clear filters".
 import { Flag, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import {
@@ -21,7 +21,6 @@ interface Props {
   members: PickerMember[];
   currentUserId?: string;
   projects: BoardProject[];
-  shown: number;
 }
 
 // A sub-menu row: its name, and the current choice in gray when one is set.
@@ -32,7 +31,7 @@ const subLabel = (name: string, value: string | false) => (
   </span>
 );
 
-export function TaskFilterBar({ filters, onChange, members, currentUserId, projects, shown }: Props) {
+export function TaskFilterBar({ filters, onChange, members, currentUserId, projects }: Props) {
   const togglePriority = (p: TaskPriority | 'none') =>
     onChange({ priorities: filters.priorities.includes(p) ? filters.priorities.filter((x) => x !== p) : [...filters.priorities, p] });
   const priorityLabel = filters.priorities.map((p) => (p === 'none' ? 'No priority' : p)).join(', ');
@@ -122,7 +121,6 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <span className="ml-auto text-sm text-[var(--content-muted-text)]">{shown} {shown === 1 ? 'task' : 'tasks'}</span>
       {(narrowing > 0 || !!filters.search.trim()) && (
         <button type="button" onClick={() => onChange({ ...NO_FILTERS, person: 'all' })} className="text-sm font-medium text-[var(--brand-coral-ink)] hover:underline">
           Clear filters

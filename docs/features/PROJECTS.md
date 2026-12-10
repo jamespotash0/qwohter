@@ -443,7 +443,7 @@ A task can have several assignees (`AssigneePicker`, on the card, the quick-add 
 - **Search** across title, reference, description and job name
 - **Assigned to**, inside the Filter menu: you (the default), anyone, or any teammate; the last pick is remembered in the browser, and Clear filters sets it to anyone
 - one **Filter** menu, with a sub-menu each for **Priority** (any mix, including no priority), **Due** (overdue, today, next 7 days, no date) and **Job** (a job, or not linked); the button shows how many are set
-- a count of shown tasks and **Clear filters**
+- **Clear filters**
 
 Columns sit 8px apart on one grey surface and run the full height of the board, like Jira's. Commenting notifies every assignee except the commenter.
 

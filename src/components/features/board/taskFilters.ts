@@ -48,6 +48,3 @@ export function matchesFilters(task: ProjectTask, f: TaskFilters, today = new Da
     .some((v) => v?.toLowerCase().includes(q));
 }
 
-/** Filters beyond the person picker, for the "Clear filters" button. */
-export const activeFilterCount = (f: TaskFilters) =>
-  Number(!!f.search.trim()) + Number(f.priorities.length > 0) + Number(f.due !== 'any') + Number(f.job !== 'any');
