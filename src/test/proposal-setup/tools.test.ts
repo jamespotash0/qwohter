@@ -71,7 +71,7 @@ describe('setup tools', () => {
   it('sends uploaded samples as document blocks ahead of the text', () => {
     expect(setupUserContent('hi', [])).toBe('hi');
     expect(setupUserContent('read these', [{ filename: 'a.pdf', base64: 'QUJD' }])).toEqual([
-      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'QUJD' }, title: 'a.pdf' },
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'QUJD' }, title: 'a.pdf', cache_control: { type: 'ephemeral' } },
       { type: 'text', text: 'read these' },
     ]);
   });

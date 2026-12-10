@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runAsk, type AskDeps } from '@shared/ask/run.ts';
 import { SETUP_CONFIG } from '@shared/proposal-setup/tools.ts';
-import { setupUserContent } from '@shared/proposal-setup/prompt.ts';
+import { attachSamples, setupUserContent } from '@shared/proposal-setup/prompt.ts';
+import { nextProgress, partialText } from '@/lib/setupProgress';
 
 const usage = { input_tokens: 1000, output_tokens: 100 };
 type Reply = Awaited<ReturnType<AskDeps['callModel']>>;
@@ -47,5 +48,47 @@ describe('setup assistant run', () => {
     ]);
     const turn = await runAsk([], 'go', deps, SETUP_CONFIG);
     expect(turn.actions).toHaveLength(1);
+  });
+
+  it('shows one card per turn, so the dealer confirms each before the next', async () => {
+    const { deps, sent } = fake([
+      { content: [
+        { type: 'tool_use', id: 't1', name: 'save_rules', input: { rules_md: '# R' } },
+        { type: 'tool_use', id: 't2', name: 'set_terms', input: { depositPct: 33 } },
+      ], usage, stop_reason: 'tool_use' },
+      text('Here are your rules.'),
+    ]);
+    const turn = await runAsk([], 'go', deps, SETUP_CONFIG);
+    expect(turn.actions.map((a) => a.type)).toEqual(['save_rules']);
+    const results = (sent[1]!.messages.at(-1) as { content: { is_error?: boolean }[] }).content;
+    expect(results[1]!.is_error).toBe(true);
+  });
+
+  it('keeps the samples on the first message every turn, cached', () => {
+    const pdf = [{ filename: 'a.pdf', base64: 'QUJD' }];
+    const { history, message } = attachSamples([{ role: 'user', content: 'I added a.pdf.' }, { role: 'assistant', content: 'Rules card' }], 'Saved.', pdf);
+    const first = history[0]!.content as { type: string; cache_control?: unknown }[];
+    expect(first[0]).toMatchObject({ type: 'document', cache_control: { type: 'ephemeral' } });
+    expect(first[1]).toEqual({ type: 'text', text: 'I added a.pdf.' });
+    expect(message).toBe('Saved.');
+  });
+});
+
+describe('setup progress', () => {
+  it('reads the text being written out of a partial tool input', () => {
+    expect(partialText('{"rules_md": "# Rules\\n## Voice\\nFor')).toBe('# Rules\n## Voice\nFor');
+    expect(partialText('{"name":"terms","html":"<p>One</p><p>Tw')).toBe('One\nTw');
+    // A half-sent escape doesn't break it.
+    expect(partialText('{"rules_md":"a\\')).toBe('a');
+  });
+
+  it('names the step and resets the text when a new one starts', () => {
+    let p = { line: '', detail: '', raw: '' };
+    p = nextProgress(p, { type: 'tool', name: 'save_rules' });
+    p = nextProgress(p, { type: 'input', text: '{"rules_md":"# R' });
+    expect(p).toMatchObject({ line: 'Writing your proposal rules…', detail: '# R' });
+    p = nextProgress(p, { type: 'text', text: 'Here' });
+    p = nextProgress(p, { type: 'text', text: ' they are' });
+    expect(p).toMatchObject({ line: 'Writing a reply…', detail: 'Here they are' });
   });
 });

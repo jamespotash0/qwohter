@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChatLog, type ChatTurn } from '@/components/features/assistant/ChatLog';
 import { AskBox } from '@/components/features/dashboard/AskBox';
-import { askSetup, fetchKit, uploadSamples, type AskTurn, type KitSample, type ProposalKit } from '@/services/proposalSetupService';
+import { askSetup, fetchKit, uploadSamples, type AskTurn, type KitSample, type ProposalKit, type SetupProgress } from '@/services/proposalSetupService';
 import { KitView } from './KitView';
 import { SetupActionCard } from './SetupActionCard';
 import { toUserMessage } from '@/lib/userMessage';
@@ -48,35 +48,49 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   const [thinking, setThinking] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<SetupProgress | null>(null);
+  const [reading, setReading] = useState(false);
   const nextId = useRef(0);
   const picker = useRef<HTMLInputElement>(null);
-  // Samples a failed turn was carrying, so Retry sends them again.
-  const turnSamples = useRef(new Map<number, string[]>());
+  // Samples dropped in this chat go with every turn, so later steps can still quote them.
+  const chatSamples = useRef<string[]>([]);
+  const busy = useRef(false);
 
   const samples = data?.samples ?? [];
 
-  async function send(message: string, sampleIds: string[] = []) {
+  async function send(message: string, newSamples = false) {
+    if (busy.current) return;
+    busy.current = true;
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
     const history = turns.filter(t => t.role === 'assistant' || !t.error).map(t => ({ role: t.role, content: withCards(t) }));
     const id = nextId.current++;
-    turnSamples.current.set(id, sampleIds);
     setTurns(t => [...t, { id, role: 'user', content: message }]);
     setThinking(true);
+    setProgress(null);
+    setReading(newSamples);
     try {
       if (!organizationId) throw new Error('Your organization is still loading. Try again in a moment.');
-      const turn = await askSetup(organizationId, history, message, sampleIds);
+      const turn = await askSetup(organizationId, history, message, chatSamples.current, setProgress);
       setTurns(t => [...t, { id: nextId.current++, role: 'assistant', content: turn.reply || 'Here is what I have.', actions: turn.actions ?? [] }]);
     } catch (e) {
       const err = e instanceof Error ? toUserMessage(e.message) : "I couldn't answer that just now.";
       setTurns(t => t.map(x => (x.id === id ? { ...x, error: err } : x)));
     } finally {
+      busy.current = false;
       setThinking(false);
+      setProgress(null);
     }
   }
 
   function retry(turn: Turn) {
     setTurns(t => t.filter(x => x.id !== turn.id));
-    send(turn.content, turnSamples.current.get(turn.id));
+    send(turn.content);
+  }
+
+  // A saved or skipped card is the cue for the next step.
+  function settled(a: AskTurn['actions'][number], saved: boolean) {
+    if (saved && a.type === 'remove_sample') chatSamples.current = chatSamples.current.filter(id => id !== a.params.id);
+    send(saved ? 'Saved.' : 'Skipped.');
   }
 
   async function addSamples(files: File[]) {
@@ -88,7 +102,10 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       // Some files may have landed even when another failed.
       qc.invalidateQueries({ queryKey: ['proposal-kit', organizationId] });
       if (errors.length) setUploadError(errors.join(' '));
-      if (added.length) await send(`I added ${added.map(s => s.filename).join(', ')}.`, added.map(s => s.id));
+      if (added.length) {
+        chatSamples.current = [...chatSamples.current, ...added.map(s => s.id)];
+        await send(`I added ${added.map(s => s.filename).join(', ')}.`, true);
+      }
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : 'Those files did not upload.');
     } finally {
@@ -120,11 +137,16 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       <ChatLog
         turns={[greeting, ...turns]}
         thinking={thinking}
-        thinkingLine={turnSamples.current.get(nextId.current - 1)?.length ? 'Reading your proposals…' : undefined}
+        thinkingLine={progress?.line ?? (reading ? 'Reading your proposals…' : undefined)}
+        thinkingLive={!!progress?.line}
+        thinkingDetail={progress?.detail}
+        width="max-w-5xl"
         onRetry={retry}
-        renderExtras={t => t.actions.map((a, n) => <SetupActionCard key={`${a.id}-${n}`} action={a} orgId={organizationId} samples={samples} />)}
+        renderExtras={t => t.actions.map((a, n) => (
+          <SetupActionCard key={`${a.id}-${n}`} action={a} orgId={organizationId} samples={samples} onSettled={saved => settled(a, saved)} />
+        ))}
       />
-      <div className="mx-auto w-full max-w-3xl space-y-2">
+      <div className="mx-auto w-full max-w-5xl space-y-2">
         {samples.length > 0 && (
           <p className="px-2 text-xs text-[var(--content-muted-text)]">Samples on file: {samples.map(s => s.filename).join(', ')}</p>
         )}

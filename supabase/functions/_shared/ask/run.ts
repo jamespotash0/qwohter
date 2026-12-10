@@ -40,13 +40,15 @@ export interface AssistantConfig {
   call: Usage['call'];
   model: string;
   actionErrors?(name: string, params: Record<string, unknown>): string[];
+  /** At most one card per turn, so the person confirms each before the next. */
+  oneAction?: boolean;
 }
 export const ASK_CONFIG: AssistantConfig = { system: SYSTEM, readTools: READ_TOOLS, actionTools: ACTION_TOOLS, call: 'ask', model: ASK_MODEL };
 
 const rowsOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []);
 
 /** message is text, or content blocks (e.g. PDFs uploaded this turn). */
-export async function runAsk(history: { role: 'user' | 'assistant'; content: string }[], message: string | unknown[], deps: AskDeps, config: AssistantConfig = ASK_CONFIG): Promise<AskTurn> {
+export async function runAsk(history: { role: 'user' | 'assistant'; content: string | unknown[] }[], message: string | unknown[], deps: AskDeps, config: AssistantConfig = ASK_CONFIG): Promise<AskTurn> {
   const messages: unknown[] = [...history, { role: 'user', content: message }];
   const tools = [...config.readTools, ...config.actionTools];
   const readNames = new Set(config.readTools.map((t) => t.name));
@@ -68,12 +70,15 @@ export async function runAsk(history: { role: 'user' | 'assistant'; content: str
       if (actionNames.has(u.name)) {
         const { summary, ...params } = (u.input ?? {}) as Record<string, unknown>;
         const errors = config.actionErrors?.(u.name, params) ?? [];
+        if (config.oneAction && turn.actions.length) errors.push('One card per turn: this one was not shown. Propose it after the dealer saves or skips the first.');
         if (errors.length) {
           results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify({ error: errors.join(' ') }), is_error: true });
           continue;
         }
         turn.actions.push({ id: u.id, type: u.name, summary: typeof summary === 'string' && summary.trim() ? summary.trim() : u.name.replace(/_/g, ' '), params });
-        out = 'Proposed to the user for confirmation.';
+        out = config.oneAction
+          ? 'Shown to the dealer as a card. End your turn now with a line or two about it and no question; the next step waits for them to save or skip it.'
+          : 'Proposed to the user for confirmation.';
       } else if (!readNames.has(u.name)) {
         out = { error: 'Unknown tool' };
         isError = true;

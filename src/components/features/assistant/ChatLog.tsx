@@ -15,12 +15,17 @@ interface Props<A> {
   thinking: boolean;
   /** Overrides the guessed status line while thinking. */
   thinkingLine?: string;
+  /** thinkingLine is live progress, not a guess; detail is the text being written. */
+  thinkingLive?: boolean;
+  thinkingDetail?: string;
+  /** Column width; defaults to max-w-3xl. */
+  width?: string;
   onRetry: (turn: ChatTurn<A>) => void;
   /** Links, cards and the like under an assistant reply. */
   renderExtras?: (turn: Extract<ChatTurn<A>, { role: 'assistant' }>) => ReactNode;
 }
 
-export function ChatLog<A>({ turns, thinking, thinkingLine, onRetry, renderExtras }: Props<A>) {
+export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinkingDetail, width = 'max-w-3xl', onRetry, renderExtras }: Props<A>) {
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const lastQuestion = [...turns].reverse().find(t => t.role === 'user')?.content ?? '';
@@ -31,7 +36,7 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, onRetry, renderExtra
     const el = scroller.current;
     if (turns.at(-1)?.role === 'user') pinned.current = true;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
-  }, [turns, thinking]);
+  }, [turns, thinking, thinkingDetail]);
   const onScroll = () => {
     const el = scroller.current;
     if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -39,7 +44,7 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, onRetry, renderExtra
 
   return (
     <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-3xl flex-col space-y-6 pb-8 pt-2">
+      <div className={`mx-auto flex w-full ${width} flex-col space-y-6 pb-8 pt-2`}>
         {turns.map(t =>
           t.role === 'user' ? (
             <div key={t.id} className="ask-enter flex flex-col items-end gap-1">
@@ -65,7 +70,7 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, onRetry, renderExtra
             </div>
           )
         )}
-        {thinking && <AskThinking question={lastQuestion} line={thinkingLine} />}
+        {thinking && <AskThinking question={lastQuestion} line={thinkingLine} live={thinkingLive} detail={thinkingDetail} />}
       </div>
     </div>
   );

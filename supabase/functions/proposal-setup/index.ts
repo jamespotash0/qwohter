@@ -1,5 +1,6 @@
 /**
  * Proposal setup assistant: one Claude turn over the org's proposal kit, with propose-only action tools.
+ * Streams NDJSON so the page can show what is being written: {type:'tool',name}, {type:'input'|'text',text}, then {type:'done',turn} or {type:'error'}.
  * The loop is ../_shared/ask/run.ts; tools and prompt in ../_shared/proposal-setup (tested in src/test/proposal-setup).
  *
  * Required Supabase Secrets: ANTHROPIC_API_KEY
@@ -16,7 +17,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@0.71.2';
 import { runAsk, type AskDeps } from '../_shared/ask/run.ts';
 import { logFailed, logPrompt, logTurn } from '../_shared/ask/activity.ts';
 import { SETUP_CONFIG } from '../_shared/proposal-setup/tools.ts';
-import { MAX_SAMPLES, MAX_SAMPLE_BYTES, setupUserContent } from '../_shared/proposal-setup/prompt.ts';
+import { MAX_SAMPLES, MAX_SAMPLE_BYTES, attachSamples } from '../_shared/proposal-setup/prompt.ts';
 import { costUsd } from '../_shared/proposal-engine/generate.ts';
 import type { Usage } from '../_shared/bid/ingest.ts';
 
@@ -82,6 +83,10 @@ serve(async (req: Request) => {
   let admin: Client;
   let promptId: string | null = null;
   let userId: string | undefined;
+  let supabase: Client;
+  let message: string;
+  let sampleIds: string[];
+  let history: { role: 'user' | 'assistant'; content: string }[];
   const logUsage = async () => {
     if (!usage.length || !org) return;
     const { error } = await admin.from('proposal_ai_usage').insert(usage.map((u) => ({
@@ -94,7 +99,7 @@ serve(async (req: Request) => {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Missing authorization header' }, 401);
     //@ts-ignore
-    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -104,12 +109,13 @@ serve(async (req: Request) => {
     const body = await req.json().catch(() => null) as { organizationId?: unknown; history?: unknown; message?: unknown; sampleIds?: unknown } | null;
     const orgId = body?.organizationId;
     if (typeof orgId !== 'string' || !UUID.test(orgId)) return json({ error: 'organizationId is required' }, 400);
-    const message = body?.message;
-    if (typeof message !== 'string' || !message.trim() || message.length > MAX_MESSAGE) {
+    const text = body?.message;
+    if (typeof text !== 'string' || !text.trim() || text.length > MAX_MESSAGE) {
       return json({ error: `message must be 1 to ${MAX_MESSAGE} characters` }, 400);
     }
-    const sampleIds = (Array.isArray(body?.sampleIds) ? body!.sampleIds : []).filter((s): s is string => typeof s === 'string').slice(0, MAX_SAMPLES);
-    const history = (Array.isArray(body?.history) ? body!.history as { role?: unknown; content?: unknown }[] : [])
+    message = text;
+    sampleIds = (Array.isArray(body?.sampleIds) ? body!.sampleIds : []).filter((s): s is string => typeof s === 'string').slice(0, MAX_SAMPLES);
+    history = (Array.isArray(body?.history) ? body!.history as { role?: unknown; content?: unknown }[] : [])
       .filter((h) => (h?.role === 'user' || h?.role === 'assistant') && typeof h.content === 'string' && h.content && h.content.length <= MAX_MESSAGE)
       .slice(-HISTORY) as { role: 'user' | 'assistant'; content: string }[];
     while (history[0]?.role === 'assistant') history.shift();
@@ -126,24 +132,48 @@ serve(async (req: Request) => {
     const limited = await aiLimit(admin, org, user.id);
     if (limited) return json({ error: limited }, 429);
     promptId = await logPrompt(admin, { org, userId: user.id, surface: 'proposal_style', prompt: message.trim() });
-
-    const { samples, notes } = await loadSamples(supabase, org, sampleIds);
-    //@ts-ignore
-    const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
-    const deps: AskDeps = {
-      runReadTool: readTools(supabase, org),
-      callModel: async (r) => {
-        const msg = await anthropic.messages.create({ model: SETUP_CONFIG.model, max_tokens: 8000, system: r.system, messages: r.messages, tools: r.tools });
-        usage.push({ call: SETUP_CONFIG.call, model: SETUP_CONFIG.model, inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens, costUsd: costUsd(SETUP_CONFIG.model, msg.usage) });
-        return { content: msg.content, usage: msg.usage, stop_reason: msg.stop_reason };
-      },
-    };
-    const turn = await logTurn(admin, promptId, await runAsk(history, setupUserContent(message.trim(), samples, notes), deps, SETUP_CONFIG));
-    await logUsage();
-    return json(turn);
   } catch (error) {
     console.error('[proposal-setup]', error);
-    await Promise.all([logUsage(), logFailed(admin, promptId)]).catch(() => {});
     return json({ error: 'The assistant could not answer just now. Try again.' }, 502);
   }
+
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const enc = new TextEncoder();
+  // A closed tab must not fail the turn: it still finishes and is logged.
+  const emit = (e: unknown) => writer.write(enc.encode(`${JSON.stringify(e)}\n`)).catch(() => {});
+
+  (async () => {
+    try {
+      const { samples, notes } = await loadSamples(supabase, org!, sampleIds);
+      const { history: withDocs, message: content } = attachSamples(history, message.trim(), samples, notes);
+      //@ts-ignore
+      const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') });
+      const deps: AskDeps = {
+        runReadTool: readTools(supabase, org!),
+        callModel: async (r) => {
+          const stream = anthropic.messages.stream({ model: SETUP_CONFIG.model, max_tokens: 8000, system: r.system, messages: r.messages, tools: r.tools });
+          for await (const ev of stream) {
+            if (ev.type === 'content_block_start' && ev.content_block.type === 'tool_use') emit({ type: 'tool', name: ev.content_block.name });
+            else if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') emit({ type: 'text', text: ev.delta.text });
+            else if (ev.type === 'content_block_delta' && ev.delta.type === 'input_json_delta') emit({ type: 'input', text: ev.delta.partial_json });
+          }
+          const msg = await stream.finalMessage();
+          usage.push({ call: SETUP_CONFIG.call, model: SETUP_CONFIG.model, inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens, costUsd: costUsd(SETUP_CONFIG.model, msg.usage) });
+          return { content: msg.content, usage: msg.usage, stop_reason: msg.stop_reason };
+        },
+      };
+      const turn = await logTurn(admin, promptId, await runAsk(withDocs, content, deps, SETUP_CONFIG));
+      await logUsage();
+      await emit({ type: 'done', turn });
+    } catch (error) {
+      console.error('[proposal-setup]', error);
+      await Promise.all([logUsage(), logFailed(admin, promptId)]).catch(() => {});
+      await emit({ type: 'error', error: 'The assistant could not answer just now. Try again.' });
+    } finally {
+      await writer.close().catch(() => {});
+    }
+  })();
+
+  return new Response(readable, { headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson' } });
 });

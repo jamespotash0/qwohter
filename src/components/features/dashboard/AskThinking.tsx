@@ -16,19 +16,36 @@ export const statusFor = (question: string) => FIRST.find(([re]) => re.test(ques
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function AskThinking({ question, line: first }: { question: string; line?: string }) {
+interface Props {
+  question: string;
+  line?: string;
+  /** The line is what the assistant is really doing, so it stays instead of cycling. */
+  live?: boolean;
+  /** Text being written right now; its last lines show under the status. */
+  detail?: string;
+}
+
+export function AskThinking({ question, line: first, live, detail }: Props) {
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (reducedMotion()) return undefined;
+    if (live || reducedMotion()) return undefined;
     const t = setInterval(() => setStep(s => Math.min(s + 1, LATER.length)), 2400);
     return () => clearInterval(t);
-  }, []);
-  const line = step === 0 ? first ?? statusFor(question) : LATER[step - 1];
+  }, [live]);
+  const line = live || step === 0 ? first ?? statusFor(question) : LATER[step - 1];
 
   return (
-    <div className="ask-enter flex items-center gap-3" role="status">
+    <div className="ask-enter flex items-start gap-3" role="status">
       <QwohterMark breathing className="shrink-0" />
-      <span key={line} className="ask-enter text-sm text-[var(--content-muted-text)]">{line}</span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <span key={line} className="ask-enter block text-sm leading-6 text-[var(--content-muted-text)]">{line}</span>
+        {detail?.trim() && (
+          // Bottom-anchored so the newest line stays in view; the reader sees it being written.
+          <div aria-hidden className="flex max-h-40 flex-col justify-end overflow-hidden rounded-lg border border-[var(--line)] px-4 py-2 [mask-image:linear-gradient(to_bottom,transparent,black_40%)]">
+            <p className="whitespace-pre-wrap text-[13px] leading-5 text-[var(--content-muted-text)]">{detail.trimEnd()}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

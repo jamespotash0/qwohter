@@ -5,11 +5,11 @@ import type { Json } from '@/integrations/supabase/types';
 import type { AskTurn, ProposedAction } from '@shared/ask/run.ts';
 import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
 import { MAX_SAMPLES, MAX_SAMPLE_BYTES } from '@shared/proposal-setup/prompt.ts';
-import { functionError } from '@/services/bidsService';
+import { nextProgress, type SetupEvent, type SetupProgress } from '@/lib/setupProgress';
 import { withActivity, type ActionResult } from '@/services/aiActivityService';
 import { changeLines, textChanges } from '@/lib/askActions';
 
-export type { AskTurn, ProposedAction };
+export type { AskTurn, ProposedAction, SetupProgress };
 export interface KitTerms { depositPct?: number; validityDays?: number; paymentTerms?: string }
 export interface ProposalKit { rules_md: string; locked_blocks: Record<string, string>; terms: KitTerms; updated_at: string | null }
 export interface KitSample { id: string; filename: string; created_at: string }
@@ -53,10 +53,40 @@ export async function uploadSamples(orgId: string, files: File[], existing: numb
   return { added, errors };
 }
 
-export async function askSetup(organizationId: string, history: { role: 'user' | 'assistant'; content: string }[], message: string, sampleIds: string[] = []): Promise<AskTurn> {
-  const { data, error } = await supabase.functions.invoke('proposal-setup', { body: { organizationId, history, message, sampleIds } });
-  if (error) throw new Error(await functionError(error));
-  return data as AskTurn;
+/** One assistant turn, streamed: onProgress gets what is being written as it arrives. */
+export async function askSetup(
+  organizationId: string, history: { role: 'user' | 'assistant'; content: string }[], message: string,
+  sampleIds: string[] = [], onProgress?: (p: SetupProgress) => void,
+): Promise<AskTurn> {
+  const { data: { session } } = await supabase.auth.getSession();
+  // invoke() buffers the whole body, so call the function directly to read it as it streams.
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/proposal-setup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token ?? ''}` },
+    body: JSON.stringify({ organizationId, history, message, sampleIds }),
+  });
+  if (!res.ok || !res.body) {
+    const body = await res.json().catch(() => null) as { error?: string } | null;
+    throw new Error(body?.error ?? 'The assistant could not answer just now. Try again.');
+  }
+  let progress: SetupProgress = { line: '', detail: '', raw: '' };
+  let pending = '';
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const lines = (pending + value).split('\n');
+    pending = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line) continue;
+      const e = JSON.parse(line) as SetupEvent;
+      if (e.type === 'done') return e.turn as AskTurn;
+      if (e.type === 'error') throw new Error(e.error);
+      progress = nextProgress(progress, e);
+      onProgress?.(progress);
+    }
+  }
+  throw new Error('The assistant stopped before answering. Try again.');
 }
 
 async function saveKit(orgId: string, patch: { rules_md?: string; locked_blocks?: Json; terms?: Json }) {

@@ -12,6 +12,7 @@ import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
 import { runSetupAction, type KitSample, type ProposedAction } from '@/services/proposalSetupService';
 import { cancelActivity } from '@/services/aiActivityService';
 import { LockedPreview, TermsList } from './KitView';
+import { toUserMessage } from '@/lib/userMessage';
 
 const TERM_FIELDS = [
   { key: 'depositPct', label: 'Deposit %', number: true },
@@ -32,9 +33,13 @@ function termsParams(draft: Record<TermKey, string>): Record<string, unknown> {
 
 const ICONS: Record<string, Icon> = { save_rules: Notebook, save_locked_block: Handshake, set_terms: ListChecks, remove_sample: FileX };
 
-interface Props { action: ProposedAction; orgId: string | undefined; samples: KitSample[] }
+interface Props {
+  action: ProposedAction; orgId: string | undefined; samples: KitSample[];
+  /** Saved or skipped: the chat moves on to the next step. */
+  onSettled?: (saved: boolean) => void;
+}
 
-export function SetupActionCard({ action, orgId, samples }: Props) {
+export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
   const qc = useQueryClient();
   const [state, setState] = useState<'open' | 'editing' | 'running' | 'done' | 'cancelled'>('open');
   const [rules, setRules] = useState(String(action.params.rules_md ?? ''));
@@ -55,14 +60,15 @@ export function SetupActionCard({ action, orgId, samples }: Props) {
       setDone((await runSetupAction(action.id, action.type, p, orgId)).message);
       setState('done');
       qc.invalidateQueries({ queryKey: ['proposal-kit', orgId] });
+      onSettled?.(true);
     } catch (e) {
       setState('open');
       const message = (e as { message?: unknown } | null)?.message;
-      setError(typeof message === 'string' && message ? message : "That didn't save. Try again?");
+      setError(typeof message === 'string' && message ? toUserMessage(message) : "That didn't save. Try again?");
     }
   }
 
-  if (state === 'cancelled') return <p className="text-sm text-[var(--content-muted-text)]">Cancelled: {action.summary}</p>;
+  if (state === 'cancelled') return <p className="text-sm text-[var(--content-muted-text)]">Skipped: {action.summary}</p>;
 
   const sample = samples.find(s => s.id === action.params.id);
   return (
@@ -98,7 +104,7 @@ export function SetupActionCard({ action, orgId, samples }: Props) {
           {editable && state !== 'editing' && (
             <Button size="sm" variant="outline" onClick={() => setState('editing')} disabled={state === 'running'}>Edit</Button>
           )}
-          <Button size="sm" variant="ghost" onClick={() => { setState('cancelled'); cancelActivity(action.id); }} disabled={state === 'running'}>Cancel</Button>
+          <Button size="sm" variant="ghost" onClick={() => { setState('cancelled'); cancelActivity(action.id); onSettled?.(false); }} disabled={state === 'running'}>Skip</Button>
         </div>
       )}
       {problems.length > 0 && state !== 'done' && <p className="mt-2 text-sm text-red-600">{problems.join(' ')}</p>}

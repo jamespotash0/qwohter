@@ -69,5 +69,5 @@ export function setupActionErrors(name: string, p: Record<string, unknown>): str
 }
 
 export const SETUP_CONFIG: AssistantConfig = {
-  system: SETUP_SYSTEM, readTools: SETUP_READ_TOOLS, actionTools: SETUP_ACTION_TOOLS, call: 'setup', model: SETUP_MODEL, actionErrors: setupActionErrors,
+  system: SETUP_SYSTEM, readTools: SETUP_READ_TOOLS, actionTools: SETUP_ACTION_TOOLS, call: 'setup', model: SETUP_MODEL, actionErrors: setupActionErrors, oneAction: true,
 };
