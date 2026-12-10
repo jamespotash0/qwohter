@@ -34,11 +34,14 @@ export async function logTurn(admin: Client, promptId: string | null, turn: AskT
   return { ...turn, actions: logged };
 }
 
-/** A document edit's result: the proposal_renders row it made, or null when nothing changed. */
-export async function logDocument(admin: Client, promptId: string | null, renderId: string | null, reply?: string): Promise<void> {
+/** A document edit's result: the proposal_renders row it made, or null when nothing changed. remember: a rule to offer for every proposal. */
+export async function logDocument(admin: Client, promptId: string | null, renderId: string | null, reply?: string, remember?: string): Promise<void> {
   if (!promptId) return;
   const { error } = await admin.from('ai_prompts').update({ render_id: renderId, ...(reply ? { reply } : {}) }).eq('id', promptId);
   if (error) console.error('[ai-activity] document not recorded', error.message);
+  if (!remember) return;
+  const { error: actionError } = await admin.from('ai_actions').insert({ prompt_id: promptId, type: 'remember_rule', summary: remember, params: { rule: remember } });
+  if (actionError) console.error('[ai-activity] rule not recorded', actionError.message);
 }
 
 export async function logFailed(admin: Client, promptId: string | null): Promise<void> {

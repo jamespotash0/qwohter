@@ -173,7 +173,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
     },
 
     logPrompt: (orgId, prompt) => logPrompt(admin, { org: orgId, userId, surface: 'document', proposalId: req.proposalId, variationId: req.variationId, prompt }),
-    logDocument: (promptId, renderId, note) => logDocument(admin, promptId, renderId, note),
+    logDocument: (promptId, renderId, reply, remember) => logDocument(admin, promptId, renderId, reply, remember),
     logFailed: (promptId) => logFailed(admin, promptId),
   };
 }

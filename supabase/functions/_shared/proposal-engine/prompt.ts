@@ -60,6 +60,8 @@ const PATCH_INSTRUCTIONS = `Return only the blocks that must change, as JSON:
 - "remove": ids of blocks to delete;
 - "locked": only when the user's request asks to change locked text and the company rules allow it: each {"name", "html": the complete new text, "reason": one sentence the user will see}. Keep every number in it exactly as written, in digits or words. Otherwise [].
 - "note": one sentence to the user when you did not do all of their request, saying why (e.g. the company rules do not allow it). Otherwise "".
+- "summary": one short, friendly sentence telling the user what you changed, in plain words a salesperson uses, e.g. "Moved the lead time up under the introduction." Never mention blocks, templates, slots or HTML. "" when nothing changed.
+- "remember": when the request is a standing preference for all their proposals ("always…", "never…", "we don't…", a house habit for tone, headings or layout) rather than something about this job, write it as one short rule a writer could follow on any job, e.g. "Never show unit prices; show line totals only." "" when it is about this job, its client, products or places, or the company rules already say it.
 Leave every other block alone; it is kept byte for byte.`;
 
 const QUOTE_PATCH_INSTRUCTIONS = PATCH_INSTRUCTIONS
@@ -164,7 +166,9 @@ export const PATCH_SCHEMA = blockSchema({
   remove: { type: 'array', items: { type: 'string' } },
   locked: { type: 'array', items: blockSchema({ name: { type: 'string' }, html: { type: 'string' }, reason: { type: 'string' } }, ['name', 'html', 'reason']) },
   note: { type: 'string' },
-}, ['replace', 'insert', 'remove', 'locked', 'note']);
+  summary: { type: 'string' },
+  remember: { type: 'string' },
+}, ['replace', 'insert', 'remove', 'locked', 'note', 'summary', 'remember']);
 
 export const parseDraft = (text: string): string =>
   text.trim().replace(/^```(?:html)?\s*/i, '').replace(/\s*```$/, '').trim();
@@ -179,6 +183,6 @@ export function parsePatch(text: string): Patch | { error: string } {
     && p.remove.every((r) => typeof r === 'string')
     && (p.locked === undefined || (Array.isArray(p.locked)
       && p.locked.every((r) => typeof r?.name === 'string' && typeof r?.html === 'string' && typeof r?.reason === 'string')))
-    && (p.note === undefined || typeof p.note === 'string');
+    && [p.note, p.summary, p.remember].every((t) => t === undefined || typeof t === 'string');
   return ok ? (p as Patch) : { error: 'The patch must have "replace", "insert" and "remove" arrays in the documented shape.' };
 }

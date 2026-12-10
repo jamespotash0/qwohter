@@ -17,6 +17,7 @@ import { FilesPanel } from './FilesPanel';
 import { LinesDialog } from './LinesDialog';
 import { MessageHeader } from './MessageHeader';
 import { PriceCard } from './PriceCard';
+import { RememberCard } from './RememberCard';
 import { ReviewCard } from './ReviewCard';
 import { routeMessage } from './routeMessage';
 import { buildThread } from './thread';
@@ -104,7 +105,7 @@ export function ChatPanel({
 
   async function reword(text: string, on: string | undefined, block: string | null, ready = hasDocument) {
     if (!on || !ready) {
-      setError('Apply a price first. Then I can change the wording.');
+      setError('Set a price first, then I can change how the proposal reads.');
       return giveBack(text);
     }
     setAsked({ text, variationId: on, wording: true });
@@ -150,8 +151,10 @@ export function ChatPanel({
           <Assistant>
             <AskMarkdown
               text={hasFiles
-                ? "I've read your files. Tell me how to price it: markup, labor, freight, anything to add or leave out."
-                : "Let's build this quote. **Drop the manufacturer quote** (PDF, Excel or .sif) and I'll pull the lines in, then tell me how you'd like it priced. Or tell me about the job first."}
+                ? hasDocument
+                  ? "Your proposal is ready. Ask me to change the price, or how it reads, in your own words: \"shorten the intro\", \"add freight at $850\"."
+                  : "I've read your files and pulled in the lines. How would you like to price it? Give me your markup, labor and freight, or anything to add or leave out."
+                : "Let's put this quote together. **Drop in the manufacturer's quote** (PDF, Excel or .sif) and I'll read the lines for you. Then tell me how you'd like to price it, in your own words."}
             />
             {hasLines && <Button variant="outline" size="sm" className="h-8" onClick={() => setSeeLines(true)}>See lines</Button>}
             {hasFiles && !messages.length && !locked && (
@@ -171,7 +174,10 @@ export function ChatPanel({
               return (
                 <div key={item.id} className="space-y-6">
                   <Mine about={quoteLabel(item.variationId)}>{item.prompt}</Mine>
-                  <Assistant><AskMarkdown text={item.result} /></Assistant>
+                  <Assistant>
+                    <AskMarkdown text={item.result} />
+                    {item.entry.rule && !locked && <RememberCard bidId={bid.id} entry={item.entry} />}
+                  </Assistant>
                 </div>
               );
             }
@@ -216,7 +222,7 @@ export function ChatPanel({
           {asked && (
             <>
               <Mine about={quoteLabel(asked.variationId ?? null)}>{asked.text}</Mine>
-              <AskThinking key={String(asked.wording)} question={asked.text} line={asked.wording ? 'Changing the document…' : undefined} />
+              <AskThinking key={String(asked.wording)} question={asked.text} line={asked.wording ? 'Updating your proposal…' : undefined} />
             </>
           )}
         </div>
@@ -247,7 +253,7 @@ export function ChatPanel({
           uploading={upload.busy}
           picker={picker}
           field={field}
-          placeholder={part ? 'What should change here?' : hasDocument ? 'Set the price, change the wording, or drop a file' : hasFiles ? 'Tell me how to price it' : 'Drop the quote, or tell me about the job'}
+          placeholder={part ? 'What should change here?' : hasDocument ? 'Change the price or the wording, or drop a file' : hasFiles ? 'How would you like to price it?' : 'Drop in the quote, or tell me about the job'}
         />
         )}
       </div>

@@ -47,4 +47,6 @@ One chat. Owners and admins drop 1–5 past proposals (PDFs, stored in the `prop
 - `set_terms` → `proposal_kits.terms` (`depositPct`, `validityDays`, `paymentTerms`), the source of truth for the deposit; editable before saving
 - `remove_sample` → deletes the sample row and file
 
+**Learning from edits.** When a wording request in a proposal's chat reads as a standing preference ("never show unit prices", "always lead with the STC rating"), the document writer returns it as a one-line rule (`remember` in the patch). It is logged as a `remember_rule` action on the prompt and shown under the reply as "Do this on every proposal?" with Save to my style / Edit / Just this one. Save appends it under `## Learned from edits` in `rules_md` (`rememberRule` in `proposalSetupService`). Only the person who asked, and only an owner or admin, can save it; anyone else sees a pointer to this page. Rules already in `rules_md` are not offered again. Nothing is learned silently.
+
 At most 5 samples per org (insert trigger) and 10 MB per PDF (bucket limit). A PDF goes to the model only on the turn it is uploaded; later turns know samples by name. Members see the saved style read-only.

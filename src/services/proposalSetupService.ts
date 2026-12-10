@@ -74,6 +74,17 @@ const num = (n: number | undefined, unit: string) => (n === undefined ? null : `
 export const runSetupAction = (id: string, type: string, p: Record<string, unknown>, orgId: string): Promise<SetupResult> =>
   withActivity(id, () => run(type, p, orgId));
 
+const LEARNED = '## Learned from edits';
+
+/** A preference picked up in a proposal's chat, added to the saved rules under its own heading. */
+export const rememberRule = (id: string, rule: string, orgId: string): Promise<SetupResult> =>
+  withActivity(id, async () => {
+    const { kit } = await fetchKit(orgId);
+    const line = `- ${rule.trim()}`;
+    const rules = kit.rules_md.includes(LEARNED) ? kit.rules_md.replace(LEARNED, `${LEARNED}\n${line}`) : `${kit.rules_md.trim()}\n\n${LEARNED}\n${line}`;
+    return run('save_rules', { rules_md: rules }, orgId);
+  });
+
 async function run(type: string, p: Record<string, unknown>, orgId: string): Promise<SetupResult> {
   const errors = setupActionErrors(type, p);
   if (errors.length) throw new Error(errors.join(' '));

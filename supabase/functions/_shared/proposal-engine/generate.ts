@@ -83,8 +83,14 @@ function lockedProblem(locked: Locked, slots: object, quote: boolean): string | 
 const plainText = (html: string, view: ProposalView) => visibleText(render(html, view, {}).replace(/<br\s*\/?>|<\/(?:p|div|li|ol|ul)>/gi, '\u0001')).replace(/\s*\u0001[\s\u0001]*/g, '\n').trim();
 const wordsOf = (html: string) => visibleText(html.replace(SLOT, ' '));
 
+/** A rule worth offering: said, and not already in the company rules. */
+const newRule = (rule: string | undefined, rulesMd: string) => {
+  const r = rule?.trim();
+  return r && !rulesMd.toLowerCase().includes(r.toLowerCase().replace(/\.$/, '')) ? r : undefined;
+};
+
 const NO_USAGE: ModelUsage = { input_tokens: 0, output_tokens: 0 };
-interface Doc { template: string; source: DocSource; instruction?: string; model?: string; usage?: ModelUsage; cost?: number; overrides?: LockedOverrides; edits?: LockedEdit[]; note?: string }
+interface Doc { template: string; source: DocSource; instruction?: string; model?: string; usage?: ModelUsage; cost?: number; overrides?: LockedOverrides; edits?: LockedEdit[]; note?: string; summary?: string; remember?: string }
 
 export async function generate(req: EngineRequest, deps: EngineDeps): Promise<EngineResult> {
   const loaded = await deps.loadProposal(req.proposalId);
@@ -128,6 +134,8 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
       ...(quote ? { variationId: quote.variationId, proposalVersionId: quote.versionId, current: (await deps.currentVersionId(req.proposalId)) === quote.versionId } : {}),
       ...(d.edits?.length ? { lockedChanges: d.edits.map(({ name, html, reason }) => ({ name, reason, before: plainText(locked[name] ?? '', view), after: plainText(html, view) })) } : {}),
       ...(note ? { note } : {}),
+      ...(d.summary || note ? { reply: note || d.summary } : {}),
+      ...(d.remember ? { remember: d.remember } : {}),
     };
   };
   const save = async (d: Doc): Promise<EngineResult> => {
@@ -176,7 +184,7 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
     const notApplied = (result: EngineResult) => ({ result, applied: false });
     const base = { quote: !!quote, view, locked: Object.keys(kit.locked), rulesMd: kit.rulesMd, samples: await deps.loadSamples(orgId), instruction: req.instruction };
     let call: ModelCall;
-    let toTemplate: (text: string) => { template: string; edits?: LockedEdit[]; note?: string } | { error: string };
+    let toTemplate: (text: string) => { template: string; edits?: LockedEdit[]; note?: string; summary?: string; remember?: string } | { error: string };
     if (prev) {
       const changes = quote ? [] : describeChanges(prev.view, view);
       if (borrowed) changes.unshift('This template was written for another option of this quote. Keep its wording and layout, but rewrite any sentence about that option or its products so that it fits this one.');
@@ -198,11 +206,12 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
         const out = applyPatch(prev.template, p);
         if ('error' in out) return out;
         const note = p.note?.trim() || undefined;
-        if (!quote) return { ...out, edits, note };
+        const said = { summary: p.summary?.trim() || undefined, remember: newRule(p.remember, kit.rulesMd) };
+        if (!quote) return { ...out, edits, note, ...said };
         // Another try wouldn't help: the dealer sets these figures elsewhere, so say where and keep the text.
         const kept = edits.filter((e) => e.html !== locked[e.name] && keepsValues(e, locked));
         const refused = edits.some((e) => !keepsValues(e, locked));
-        return { template: cleanTemplate(out.template), edits: kept, note: refused && !note?.includes(NUMBERS_NOTE) ? [note, NUMBERS_NOTE].filter(Boolean).join(' ') : note };
+        return { ...said, template: cleanTemplate(out.template), edits: kept, note: refused && !note?.includes(NUMBERS_NOTE) ? [note, NUMBERS_NOTE].filter(Boolean).join(' ') : note };
       };
     } else {
       const spend = await deps.monthSpend(orgId);
@@ -239,11 +248,12 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
       errors = 'error' in out ? [out.error] : check(out.template, lockedFor(next));
       if (!errors.length && 'template' in out) {
         const doc = { template: out.template, source: prev ? 'patch' as const : 'draft' as const, model: call.model, cost, note: out.note };
+        const said = 'summary' in out ? { summary: out.summary, remember: out.remember } : {};
         // A declined or empty request: explain it rather than stack an identical version, but never on old figures.
         if (prev && out.template === prev.template && !edits.length) {
           return notApplied(unchanged ? await done(prev.renderId, prev.version, doc) : await save({ ...doc, usage }));
         }
-        return { result: await save({ ...doc, instruction: req.instruction, usage, overrides: next, edits }), applied: true };
+        return { result: await save({ ...doc, ...said, instruction: req.instruction, usage, overrides: next, edits }), applied: true };
       }
       // A fresh user turn rather than replaying the assistant turn, so no thinking blocks need to be carried.
       const first = call.messages[0]!.content as Array<Record<string, unknown>>;
@@ -259,7 +269,7 @@ export async function generate(req: EngineRequest, deps: EngineDeps): Promise<En
   let outcome: Awaited<ReturnType<typeof write>>;
   try { outcome = await write(); } catch (e) { await deps.logFailed(promptId); throw e; }
   const { result, applied } = outcome;
-  if (result.status === 200) await deps.logDocument(promptId, applied ? result.renderId : null, result.note);
+  if (result.status === 200) await deps.logDocument(promptId, applied ? result.renderId : null, result.reply, applied ? result.remember : undefined);
   else await deps.logFailed(promptId);
   return result;
 }

@@ -31,6 +31,10 @@ export interface WordingEntry {
   id: string; prompt: string; reply: string | null; failed: boolean; created_at: string; variationId: string | null;
   /** It made a new document. */
   changed: boolean;
+  /** Who asked; only they can save its rule. */
+  userId?: string | null;
+  /** A preference offered for every proposal. */
+  rule?: { id: string; text: string; state: string };
 }
 
 /** The change order revising a won proposal right now. */
@@ -137,7 +141,7 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     supabase.from('proposal_lines').select('*').eq('proposal_id', bidId).is('removed_at', null).order('created_at').order('line_no').order('id'),
     supabase.from('proposal_versions').select('*').eq('proposal_id', bidId).order('number', { ascending: false }),
     supabase.from('proposal_messages').select('*').eq('proposal_id', bidId).order('created_at'),
-    supabase.from('ai_prompts').select('id, prompt, reply, failed, created_at, variation_id, render_id').eq('proposal_id', bidId).eq('surface', 'document').order('created_at'),
+    supabase.from('ai_prompts').select('id, prompt, reply, failed, created_at, variation_id, render_id, user_id, ai_actions(id, type, summary, state)').eq('proposal_id', bidId).eq('surface', 'document').order('created_at'),
     // from_version_id: one logged by hand has no version to go back to.
     supabase.from('change_orders').select('id, title, change_order_number, from_version_id').eq('proposal_id', bidId).eq('status', 'open').not('from_version_id', 'is', null).limit(1).maybeSingle(),
     supabase.from('projects').select('id').eq('proposal_id', bidId).limit(1).maybeSingle(),
@@ -159,7 +163,10 @@ export async function getBid(bidId: string): Promise<BidDetail> {
     lines: lines.data ?? [],
     versions: versions.data ?? [],
     messages: messages.data ?? [],
-    wording: (wording.data ?? []).map(({ variation_id, render_id, ...w }) => ({ ...w, variationId: variation_id, changed: !!render_id })),
+    wording: (wording.data ?? []).map(({ variation_id, render_id, user_id, ai_actions, ...w }) => {
+      const a = ai_actions.find(x => x.type === 'remember_rule');
+      return { ...w, variationId: variation_id, changed: !!render_id, userId: user_id, ...(a ? { rule: { id: a.id, text: a.summary, state: a.state } } : {}) };
+    }),
     fileNames: Object.fromEntries((names.data ?? []).map(a => [a.id, a.file_name])),
     filePaths: Object.fromEntries((names.data ?? []).map(a => [a.id, a.file_path])),
   };

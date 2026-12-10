@@ -100,13 +100,15 @@ export interface EngineDeps {
   recordUsage(u: UsageRow): Promise<void>;
   /** The AI activity log; called only when the user typed an instruction. */
   logPrompt(orgId: string, prompt: string): Promise<string | null>;
-  logDocument(promptId: string | null, renderId: string | null, note?: string): Promise<void>;
+  logDocument(promptId: string | null, renderId: string | null, reply?: string, remember?: string): Promise<void>;
   logFailed(promptId: string | null): Promise<void>;
 }
 
 export type EngineResult =
   | { status: 200; renderId: string; version: number; html: string; source: DocSource; model?: string; costUsd: number;
       lockedChanges?: { name: string; reason: string; before: string; after: string }[]; note?: string;
+      /** For the activity log only: the chat reply, and a rule to offer. */
+      reply?: string; remember?: string;
       /** Quote proposals only. current: false when a newer price was applied while this was written. */
       variationId?: string; proposalVersionId?: string; current?: boolean }
   | Refusal;
@@ -120,6 +122,10 @@ export interface Patch {
   locked?: LockedEdit[];
   /** Told to the user when the model did not do all of the request. */
   note?: string;
+  /** What changed, in a sentence for the chat. */
+  summary?: string;
+  /** A standing preference the request revealed, offered to the dealer as a rule for every proposal. */
+  remember?: string;
 }
 
 export interface PriceRow { kind: 'section' | 'subtotal' | 'tax' | 'total'; label: string; amount: string }
