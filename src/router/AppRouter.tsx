@@ -167,8 +167,7 @@ const Notifications = lazy(() => import("@/pages/Notifications"));
 const AdminLayout = lazy(() => import("@/features/admin/components/AdminLayout").then(m => ({ default: m.AdminLayout })));
 const AdminDashboard = lazy(() => import("@/features/admin/pages/AdminDashboard").then(m => ({ default: m.AdminDashboard })));
 const AdminInvitePage = lazy(() => import("@/features/admin/pages/AdminInvitePage").then(m => ({ default: m.AdminInvitePage })));
-const AdminAiCostsPage = lazy(() => import("@/features/admin/pages/AdminAiCostsPage").then(m => ({ default: m.AdminAiCostsPage })));
-
+const AdminAICostsPage = lazy(() => import("@/features/admin/pages/AdminAICostsPage").then(m => ({ default: m.AdminAICostsPage })));
 
 // Dev preview pages (only in development)
 const ErrorBoundaryPreview = lazy(() => import("@/pages/dev/ErrorBoundaryPreview"));
@@ -275,7 +274,7 @@ export const AppRouter = () => (
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="appinvite" element={<AdminInvitePage />} />
-            <Route path="ai-costs" element={<AdminAiCostsPage />} />
+            <Route path="ai-costs" element={<AdminAICostsPage />} />
           </Route>
 
           {/* Main application routes (protected by MainLayout with sidebar) */}

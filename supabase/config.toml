@@ -164,7 +164,12 @@ enabled = false
 enabled = false
 
 [auth.external.google]
-enabled = false
+# Sign in with Google. Google client's redirect URIs need .../auth/v1/callback
+# for each Supabase project (local: http://127.0.0.1:54321/auth/v1/callback).
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+skip_nonce_check = false
 
 [auth.external.kakao]
 enabled = false
