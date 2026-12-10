@@ -325,14 +325,17 @@ export async function resendOtp(email: string): Promise<{ error: Error | null }>
   }
 }
 
+export type SignInProvider = 'google' | 'azure';
+
 /**
- * Leaves the page for Google; the user comes back to /sign-in with a session.
+ * Leaves the page for Google or Microsoft; the user comes back to /sign-in with a session.
  * Only identity scopes here; Drive access is its own connect step.
  */
-export async function signInWithGoogle(): Promise<{ error: Error | null }> {
+export async function signInWithProvider(provider: SignInProvider): Promise<{ error: Error | null }> {
   const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: `${window.location.origin}/sign-in` },
+    provider,
+    // Azure leaves out the email unless asked.
+    options: { redirectTo: `${window.location.origin}/sign-in`, ...(provider === 'azure' && { scopes: 'email' }) },
   });
   return { error };
 }

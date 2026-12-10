@@ -81,6 +81,17 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=GOCSPX-...
 
 The Google client's authorized redirect URIs need each Supabase project's `/auth/v1/callback` (local: `http://127.0.0.1:54321/auth/v1/callback`).
 
+### Sign in with Microsoft (Supabase Auth, off until set up)
+
+1. Microsoft Entra admin center → App registrations → New registration. Supported account types: **any organizational directory and personal Microsoft accounts**. Redirect URI (Web): `https://<project-ref>.supabase.co/auth/v1/callback`.
+2. Certificates & secrets → new client secret; copy the **Value**, not the ID.
+3. Supabase dashboard → Auth → Providers → Azure: Application (client) ID, the secret, and Azure Tenant URL `https://login.microsoftonline.com/common`.
+4. Vercel (frontend): `VITE_MICROSOFT_SIGN_IN=true`, then redeploy. Without it the button stays hidden.
+
+```bash
+VITE_MICROSOFT_SIGN_IN=true
+```
+
 ### Carrier tracking
 
 All optional. With none of them set, shipments are still recorded and their

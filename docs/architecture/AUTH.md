@@ -40,9 +40,11 @@ Auth screens (sign-in, sign-up, OTP, onboarding, forgot/reset password) show err
 
 The session lives in `localStorage` and refreshes itself, so a returning user stays signed in. `/sign-in` and `/create-account` are wrapped in `AuthRoute` (`src/router/AppRouter.tsx`): a user who arrives signed in sees the loading screen, not the form, until the onboarding check answers, then goes to `/admin` (super admin), `/dashboard`, or back into onboarding. Signing in on the page itself keeps the form mounted. The landing nav says **Go to App** instead of **Sign In** when there's a session; both go to `/sign-in`.
 
-## Sign in with Google
+## Sign in with Google or Microsoft
 
-**Continue with Google** sits above the email form on `/sign-in` and `/create-account` (`GoogleSignInButton`). It asks only for identity scopes; Drive access stays a separate connect step. Google returns the user to `/sign-in` with a session, and `resumeSignedIn` (`src/pages/Auth/actions/resumeSignedIn.ts`) places anyone signed in with no org and no saved step:
+`/sign-in` and `/create-account` lead with **Continue with Google** and **Continue with Microsoft** (`ProviderButtons`); **Continue with email** opens the email form in place. The form starts open for a locked team-invite email or a `?method=email` link (Forgot/Reset password send people back that way). Microsoft is the Supabase `azure` provider and only shows when `VITE_MICROSOFT_SIGN_IN=true`.
+
+Providers ask only for identity scopes; Drive access stays a separate connect step. The provider returns the user to `/sign-in` with a session, and `resumeSignedIn` (`src/pages/Auth/actions/resumeSignedIn.ts`) places anyone signed in with no org and no saved step:
 
 1. Profile name is filled from Google (`full_name`, else `name`, else the email's local part). There's no OTP or name step.
 2. A team invite for that email → joined via `auto_join_pending_invite`, then the dashboard.

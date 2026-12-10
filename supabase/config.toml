@@ -143,6 +143,8 @@ verify_enabled = true
 [auth.external]
 # Disable unused auth providers to reduce attack surface
 [auth.external.azure]
+# Sign in with Microsoft; off until an Entra app exists. To turn on locally:
+# enabled = true, client_id/secret from env, url = "https://login.microsoftonline.com/common"
 enabled = false
 
 [auth.external.bitbucket]

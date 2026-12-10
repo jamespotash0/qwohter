@@ -64,6 +64,8 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...googleusercontent.com
 SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=GOCSPX-...
 ```
 
+Sign in with Microsoft is off by default: it needs the `azure` provider in `supabase/config.toml` and `VITE_MICROSOFT_SIGN_IN=true` in the frontend env. Setup is in [ENVIRONMENT.md](../reference/ENVIRONMENT.md).
+
 > **Where to get these keys:**
 > - `STRIPE_SECRET_KEY` — [Stripe Dashboard](https://dashboard.stripe.com/test/apikeys) (use test mode)
 > - `STRIPE_CLI_WEBHOOK_SECRET` — Output of `stripe listen` (starts with `whsec_`)

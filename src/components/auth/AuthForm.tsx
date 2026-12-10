@@ -5,11 +5,11 @@ import { sanitizeInput } from "@/utils/security";
 import { validators } from "@/utils/validation";
 import { PasswordStrengthMeter } from "@/components/auth/PasswordStrengthMeter";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { InlineError } from "@/components/common/InlineError";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { AuthButton, authLink } from "@/components/auth/AuthShell";
-import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { ProviderButtons } from "@/components/auth/ProviderButtons";
 import { cn } from "@/lib/utils";
 
 interface AuthFormProps {
@@ -46,6 +46,10 @@ export const AuthForm: React.FC<AuthFormProps> = ({
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
   const [touched, setTouched] = useState({ email: false, password: false, names: false });
+  const [params] = useSearchParams();
+  const [emailChosen, setEmailChosen] = useState(false);
+  // Providers lead; email opens on request, for a locked team-invite email, or a link with ?method=email.
+  const emailOpen = emailChosen || isEmailLocked || params.get('method') === 'email';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,9 +79,27 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
   const invalid = 'border-red-600 focus:border-red-600 focus:ring-red-600';
 
+  if (!emailOpen) {
+    return (
+      <div className="space-y-4">
+        <ProviderButtons />
+        <button type="button" onClick={() => setEmailChosen(true)} className={cn(authLink, "block w-fit mx-auto text-sm font-normal text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]")}>
+          Continue with email
+        </button>
+        <InlineError className="text-xs" message={error} />
+        {isSignUp && <Terms />}
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <GoogleSignInButton />
+      <ProviderButtons />
+      <div className="flex items-center gap-4 text-xs text-[var(--content-muted-text)]">
+        <span className="h-px flex-1 bg-[var(--content-border)]" />
+        or
+        <span className="h-px flex-1 bg-[var(--content-border)]" />
+      </div>
 
       {isSignUp && (
         <div className="grid grid-cols-2 gap-4">
@@ -151,14 +173,16 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
       {!isSignUp && <Link to="/forgot-password" className={cn(authLink, "block w-fit mx-auto text-xs font-normal text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]")}>Forgot password?</Link>}
 
-      {isSignUp && (
-        <p className="text-xs text-[var(--content-muted-text)]">
-          By creating an account you accept our{" "}
-          <a href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--content-header-text)]">Terms of Service</a>{" "}
-          and{" "}
-          <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--content-header-text)]">Privacy Policy</a>.
-        </p>
-      )}
+      {isSignUp && <Terms />}
     </form>
   );
 };
+
+const Terms = () => (
+  <p className="text-xs text-[var(--content-muted-text)]">
+    By creating an account you accept our{" "}
+    <a href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--content-header-text)]">Terms of Service</a>{" "}
+    and{" "}
+    <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--content-header-text)]">Privacy Policy</a>.
+  </p>
+);
