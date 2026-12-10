@@ -73,9 +73,15 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
     checkOnboarding();
   }, [user]);
 
+  // Signed in on arrival: hold the spinner until the onboarding check answers, so the form doesn't flash before the redirect.
+  // Only on arrival: signing in or up on this page must keep the form mounted.
+  const signedInOnArrival = React.useRef<boolean | null>(null);
+  if (isInitialized && signedInOnArrival.current === null) signedInOnArrival.current = !!user;
+  const checkingArrival = !!signedInOnArrival.current && !!user && hasCompletedOnboarding === null;
+
   // Show loading spinner while auth is initializing (prevents flash of sign-in page)
   // Skip this spinner if there's an invite token - Auth.tsx shows its own "Validating invitation..." spinner
-  if (!isInitialized && !hasInviteToken) {
+  if ((!isInitialized || checkingArrival) && !hasInviteToken) {
     return (
       <div className="h-screen w-full bg-[var(--content-bg)] flex items-center justify-center">
         <div className="text-center">

@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useUser } from '@/auth';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 
 interface NavItem {
@@ -105,15 +106,19 @@ export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavPro
       isActive ? 'text-[#ee6c4d]' : 'text-white'
     }`;
 
+  // /sign-in sends a signed-in user on to their app (admin, onboarding or dashboard); the label just says where they're going.
+  const user = useUser();
+  const account = { to: '/sign-in', label: user ? 'Go to App' : 'Sign In' };
+
   const signInButton = (className = '') => (
     <button
       onClick={() => {
         setMobileOpen(false);
-        navigate('/sign-in');
+        navigate(account.to);
       }}
       className={`[font-family:'Urbanist',Helvetica] font-semibold text-[#ee6c4d] text-fluid-sm tracking-[0] leading-6 whitespace-nowrap relative group transition-all ${className}`}
     >
-      Sign In
+      {account.label}
       <span className="absolute bottom-0 left-0 w-0 h-[2px] bg-[#ee6c4d] transition-all duration-300 group-hover:w-full" />
     </button>
   );
@@ -218,11 +223,11 @@ export const LandingNav = ({ activeSection, onGetDemo, onRipple }: LandingNavPro
             <button
               onClick={() => {
                 setMobileOpen(false);
-                navigate('/sign-in');
+                navigate(account.to);
               }}
               className="[font-family:'Urbanist',Helvetica] font-semibold text-[#ee6c4d] text-fluid-base min-h-[48px] rounded-3xl border border-[#ee6c4d]/40 hover:bg-[#ee6c4d]/10 transition-colors"
             >
-              Sign In
+              {account.label}
             </button>
             {demoButton('w-full min-h-[48px] px-[30px]')}
           </div>
