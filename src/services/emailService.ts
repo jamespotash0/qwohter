@@ -25,7 +25,7 @@ export async function sendContactUsEmail(data: ContactUsData): Promise<{
   error?: string;
 }> {
   try {
-    const { data: responseData, error } = await supabase.functions.invoke('contact-us-email', {
+    const { data: responseData, error } = await supabase.functions.invoke('contact-us', {
       body: data,
     });
 
