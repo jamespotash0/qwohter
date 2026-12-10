@@ -5,8 +5,43 @@ type Db = any;
 
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 
-/** A valid access token for the org, refreshed if needed. Null when Google isn't connected or can't be refreshed. */
+/** A valid access token for the org and the folder its files go in. Null when Google isn't connected or can't be refreshed. */
 export async function getOrgGoogleAccessToken(admin: Db, organizationId: string): Promise<{ accessToken: string; folderId: string | null } | null> {
+  const token = await freshToken(admin, organizationId);
+  if (!token) return null;
+  return { accessToken: token.accessToken, folderId: await orgFolder(admin, token.id, token.accessToken, token.folderId) };
+}
+
+/**
+ * The org's folder, made as "Qwohter" when it has none or the app can't reach it. drive.file only reaches folders the
+ * app made, so a folder ID typed in before the scope narrowed is replaced, not written into. Null (Drive's root) if Drive refuses.
+ */
+export async function orgFolder(admin: Db, tokenId: string, accessToken: string, folderId: string | null): Promise<string | null> {
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  try {
+    if (folderId) {
+      const seen = await fetch(`${DRIVE}/${encodeURIComponent(folderId)}?fields=id,trashed`, { headers });
+      if (seen.ok && !(await seen.json()).trashed) return folderId;
+    }
+    const made = await fetch(`${DRIVE}?fields=id`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Qwohter', mimeType: 'application/vnd.google-apps.folder' }),
+    });
+    if (!made.ok) {
+      console.error('[google] org folder not made:', await made.text());
+      return null;
+    }
+    const id: string = (await made.json()).id;
+    await admin.from('google_oauth_tokens').update({ drive_folder_id: id }).eq('id', tokenId);
+    return id;
+  } catch (error) {
+    console.error('[google] org folder error:', error);
+    return null;
+  }
+}
+
+async function freshToken(admin: Db, organizationId: string): Promise<{ id: string; accessToken: string; folderId: string | null } | null> {
   // Not filtered by is_valid: an invalid token may still refresh.
   const { data: token } = await admin.from('google_oauth_tokens').select('*').eq('organization_id', organizationId).maybeSingle();
   if (!token) return null;
@@ -16,7 +51,7 @@ export async function getOrgGoogleAccessToken(admin: Db, organizationId: string)
 
   if (token.is_valid && !expired) {
     await admin.from('google_oauth_tokens').update({ last_used_at: now.toISOString() }).eq('id', token.id);
-    return { accessToken: token.access_token, folderId };
+    return { id: token.id, accessToken: token.access_token, folderId };
   }
 
   //@ts-ignore Deno global
@@ -42,7 +77,7 @@ export async function getOrgGoogleAccessToken(admin: Db, organizationId: string)
       last_used_at: new Date().toISOString(),
       is_valid: true,
     }).eq('id', token.id);
-    return { accessToken: fresh.access_token, folderId };
+    return { id: token.id, accessToken: fresh.access_token, folderId };
   } catch (error) {
     console.error('[google] token refresh error:', error);
     return null;

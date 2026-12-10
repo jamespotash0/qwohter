@@ -35,8 +35,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.google-risc-receiver]
 verify_jwt = false
-[functions.google-update-settings]
-verify_jwt = false
 [functions.ip_tracking]
 verify_jwt = false
 [functions.manage-seats]

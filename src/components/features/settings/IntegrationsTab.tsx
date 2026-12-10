@@ -14,7 +14,6 @@ import { IntegrationCard } from '@/components/features/integrations/IntegrationC
 import { QBOnlineConnectDialog } from '@/components/features/integrations/QBOnlineConnectDialog';
 import { QBDesktopConnectDialog } from '@/components/features/integrations/QBDesktopConnectDialog';
 import { GoogleDocsConnectDialog } from '@/components/features/integrations/GoogleDocsConnectDialog';
-import { GoogleDocsSettingsDialog } from '@/components/features/integrations/GoogleDocsSettingsDialog';
 import { useIntegrationsData } from '@/hooks/useIntegrations';
 import { useGoogleConnection } from '@/hooks/queries/useGoogleConnection';
 import { disconnectQBOnline } from '@/services/quickbooksOnlineService';
@@ -51,7 +50,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
   const [showQBOnlineDialog, setShowQBOnlineDialog] = useState(false);
   const [showQBDesktopDialog, setShowQBDesktopDialog] = useState(false);
   const [showGoogleDocsDialog, setShowGoogleDocsDialog] = useState(false);
-  const [showGoogleDocsSettings, setShowGoogleDocsSettings] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<IntegrationType | null>(null);
 
@@ -94,8 +92,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
 
   // Get Google Docs settings for the settings dialog
   const storageConnections = connectedIntegrations.filter(i => i.integration_type === 'google_docs' || i.integration_type === 'dropbox');
-  const googleDocsIntegration = connectedIntegrations.find(i => i.integration_type === 'google_docs');
-  const googleDocsSettings = googleDocsIntegration?.settings as { drive_folder_id?: string; connected_email?: string } | undefined;
 
   React.useEffect(() => {
     if (error) console.error('Failed to load integrations:', error);
@@ -126,15 +122,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
 
     setPendingDisconnect(type);
     setShowDisconnectConfirm(true);
-  };
-
-  // Handle configure - open settings dialog
-  const handleConfigure = (type: IntegrationType) => {
-    if (!hasEditPermission) return;
-
-    if (type === 'google_docs') {
-      setShowGoogleDocsSettings(true);
-    }
   };
 
   // Actually perform the disconnect after confirmation
@@ -263,7 +250,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
                   needsReconnection={googleNeedsReconnection}
                   onConnect={() => handleConnect(integration.type)}
                   onDisconnect={() => handleDisconnect(integration.type)}
-                  onConfigure={isGoogleDocs ? () => handleConfigure(integration.type) : undefined}
                   isConnecting={connectingType === integration.type}
                   isDisconnecting={disconnectingType === integration.type}
                   comingSoon={integration.comingSoon}
@@ -367,14 +353,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
         onClose={() => setShowGoogleDocsDialog(false)}
         onSuccess={handleConnectionSuccess}
         organizationId={organization?.id || ''}
-      />
-
-      <GoogleDocsSettingsDialog
-        isOpen={showGoogleDocsSettings}
-        onClose={() => setShowGoogleDocsSettings(false)}
-        organizationId={organization?.id || ''}
-        currentFolderId={googleDocsSettings?.drive_folder_id}
-        connectedEmail={googleDocsSettings?.connected_email}
       />
 
       {/* Disconnect Confirmation Dialog */}

@@ -12,17 +12,10 @@ import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, ExternalLink, CheckCircle2, AlertCircle, FolderOpen, HelpCircle, X } from 'lucide-react';
+import { Loader2, ExternalLink, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { getGoogleAuthUrl } from '@/services/googleDocsIntegrationService';
 import { useUser } from '@/auth';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 
 interface GoogleDocsConnectDialogProps {
   isOpen: boolean;
@@ -40,7 +33,6 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [oauthWindow, setOauthWindow] = useState<Window | null>(null);
-  const [folderId, setFolderId] = useState('');
   const checkClosedIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const user = useUser();
 
@@ -110,8 +102,7 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
     setError(null);
 
     try {
-      // Pass folder ID to be stored with the OAuth state
-      const authUrl = getGoogleAuthUrl(organizationId, user.id, folderId.trim() || undefined);
+      const authUrl = getGoogleAuthUrl(organizationId, user.id);
 
       // Open OAuth in popup window
       const width = 600;
@@ -238,57 +229,13 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
             <p
               className="text-[var(--content-muted-text)] text-sm leading-relaxed"
             >
-              Enable document generation for your entire organization
+              Copy proposals and signed PDFs into your organization's Google Drive
             </p>
           </div>
         </div>
 
         {/* Content */}
         <div className="px-8 py-6 space-y-5">
-          {/* Folder ID Input */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="folderId"
-                className="text-sm font-medium text-[var(--content-header-text)]"
-              >
-                Shared Folder ID
-              </label>
-              <TooltipProvider delayDuration={300} skipDelayDuration={0}>
-                <Tooltip disableHoverableContent>
-                  <TooltipTrigger
-                    type="button"
-                    className="inline-flex focus:outline-none"
-                    onFocus={(e) => e.preventDefault()}
-                  >
-                    <HelpCircle className="w-4 h-4 text-[var(--content-muted-text)] hover:text-[var(--content-muted-text)] cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">
-                    <p className="text-sm">The folder ID from your Google Drive URL:</p>
-                    <p className="text-xs mt-1.5 font-mono bg-[var(--accent-cream)] p-1.5 rounded">
-                      drive.google.com/drive/folders/<span className="text-[var(--brand-coral)]">FOLDER_ID</span>
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-            <div className="relative">
-              <FolderOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--content-muted-text)]" />
-              <Input
-                id="folderId"
-                placeholder="e.g. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
-                value={folderId}
-                onChange={(e) => setFolderId(e.target.value)}
-                className="pl-10 h-12 bg-[var(--accent-cream)] border-[var(--line)] rounded-[var(--radius-menu)] placeholder:text-[var(--content-muted-text)] focus:border-[var(--brand-coral)] focus:ring-[#EE6C4D]/20"
-              />
-            </div>
-            <p
-              className="text-xs font-medium text-[var(--content-muted-text)]"
-            >
-              Documents will be saved here. Share this folder with your team.
-            </p>
-          </div>
-
           {/* How it works */}
           <div className="space-y-3">
             <h4
@@ -299,9 +246,9 @@ export const GoogleDocsConnectDialog: React.FC<GoogleDocsConnectDialogProps> = (
             <div className="grid grid-cols-2 gap-2">
               {[
                 { icon: '1', text: 'Connect once for your team' },
-                { icon: '2', text: 'Docs saved to your folder' },
-                { icon: '3', text: 'Variables auto-replaced' },
-                { icon: '4', text: 'Share folder with team' },
+                { icon: '2', text: 'Files go to a Qwohter folder' },
+                { icon: '3', text: 'Signed PDFs are copied there' },
+                { icon: '4', text: 'Share the folder with your team' },
               ].map((item, i) => (
                 <div
                   key={i}
