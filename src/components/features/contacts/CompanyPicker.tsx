@@ -22,7 +22,6 @@ export function CompanyPicker({ organizationId, value, onChange, id }: Props) {
   const { data: companies = [] } = useCompanies(organizationId, true);
   const typed = value.name.trim();
   const matches = (typed ? companies.filter(c => c.name.toLowerCase().includes(typed.toLowerCase())) : companies).slice(0, 8);
-  const isNew = !!typed && !value.id && !companies.some(c => same(c.name, typed));
 
   return (
     <div className="relative">
@@ -48,7 +47,6 @@ export function CompanyPicker({ organizationId, value, onChange, id }: Props) {
         className="pl-9"
       />
       </div>
-      {isNew && <p className="mt-1 text-xs text-[var(--content-muted-text)]">New company. It's added to Companies when you save.</p>}
       {open && matches.length > 0 && (
         <ul
           role="listbox"

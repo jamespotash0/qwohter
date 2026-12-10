@@ -1,7 +1,7 @@
 /** Phone number with a country picker; formats for that country as you type and reports it with its country code. */
 
 import { useMemo, useState } from 'react';
-import { AsYouType, getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
+import { AsYouType, getCountries, getCountryCallingCode, parsePhoneNumberFromString, validatePhoneNumberLength, type CountryCode } from 'libphonenumber-js';
 import { CaretDown } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -39,6 +39,8 @@ export function PhoneInput({ id, value, onChange, invalid }: Props) {
   };
 
   const type = (text: string) => {
+    // No more digits than a number in this country can have (10 for the US).
+    if (text.length > national.length && validatePhoneNumberLength(text, country) === 'TOO_LONG') return;
     // Reformatting while deleting would put back the ")" or "-" just removed.
     const next = text.length < national.length ? text : format(country, text);
     setNational(next);
@@ -46,7 +48,10 @@ export function PhoneInput({ id, value, onChange, invalid }: Props) {
   };
 
   const pick = (c: CountryCode) => {
-    const next = format(c, national.replace(/\D/g, ''));
+    // Switching to a country with shorter numbers drops the extra digits.
+    let digits = national.replace(/\D/g, '');
+    while (digits && validatePhoneNumberLength(digits, c) === 'TOO_LONG') digits = digits.slice(0, -1);
+    const next = format(c, digits);
     setCountry(c);
     setNational(next);
     emit(c, next);

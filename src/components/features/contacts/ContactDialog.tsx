@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { PhoneInput } from '@/components/common/inputs/PhoneInput';
+import { toast } from '@/components/ui/sonner';
 
 interface ContactDialogProps {
   open: boolean;
@@ -267,6 +268,10 @@ export const ContactDialog = ({
         const newContact = await createContact.mutateAsync(cleanedData);
         onSuccess?.(newContact);
       }
+
+      // Saving with a name that isn't in Companies creates it there.
+      const newCompany = !formData.company_id && formData.company_name?.trim();
+      if (newCompany) toast.success(`${newCompany} added to Companies`);
 
       onOpenChange(false);
     } catch (error) {

@@ -11,11 +11,21 @@ describe('PhoneInput', () => {
     expect(onChange).toHaveBeenLastCalledWith('+18135550142');
   });
 
-  it('reformats when the country changes', () => {
+  it("won't take more digits than the country allows", () => {
     const onChange = vi.fn();
     render(<PhoneInput id="p" value="" onChange={onChange} />);
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '02012345678' } });
+    const box = screen.getByRole('textbox');
+    fireEvent.change(box, { target: { value: '8135550142' } });
+    fireEvent.change(box, { target: { value: '(813) 555-01429' } });
+    expect(box).toHaveValue('(813) 555-0142');
+    expect(onChange).toHaveBeenLastCalledWith('+18135550142');
+  });
+
+  it('formats for the picked country', () => {
+    const onChange = vi.fn();
+    render(<PhoneInput id="p" value="" onChange={onChange} />);
     fireEvent.change(screen.getByLabelText('Country code'), { target: { value: 'GB' } });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '02012345678' } });
     expect(screen.getByRole('textbox')).toHaveValue('020 1234 5678');
     expect(onChange).toHaveBeenLastCalledWith('+442012345678');
   });
