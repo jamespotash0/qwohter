@@ -129,7 +129,7 @@ const Dashboard = () => {
   }, [organizationId]);
 
   // Always prefer cached data to prevent flashing
-  const effectiveProfile = cachedProfile || (profile?.id ? profile : null);
+  const effectiveProfile = (cachedProfile?.id === user?.id ? cachedProfile : null) || (profile?.id ? profile : null);
 
   // React Query automatically fetches proposals - no manual fetching needed!
 

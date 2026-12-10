@@ -16,6 +16,8 @@ export async function resumeSignedIn(user: User, hasName: boolean, queryClient: 
       { id: user.id, email: user.email, full_name: fullName, updated_at: new Date().toISOString() } as any,
       { onConflict: 'id' },
     );
+    // The profile was cached at sign-in without the name; the dashboard greeting reads that cache.
+    queryClient.invalidateQueries({ queryKey: queryKeys.user.all });
   }
 
   // Team invite for this email: join that org.
