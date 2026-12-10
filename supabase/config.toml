@@ -11,11 +11,7 @@ project_id = "iukfjhzmjgvtxefhhshd"
 # Each function handles its own auth via supabase.auth.getUser().
 # In production, Supabase Cloud handles gateway JWT verification separately.
 
-[functions.ai-product-extraction]
-verify_jwt = false
 [functions.check-due-notifications]
-verify_jwt = false
-[functions.check-google-doc]
 verify_jwt = false
 [functions.contact-us]
 verify_jwt = false
@@ -27,8 +23,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.export-proposal-pdf]
 verify_jwt = false
-[functions.generate-google-doc]
-verify_jwt = false
 [functions.get-invoices]
 verify_jwt = false
 [functions.get-mapbox-token]
@@ -38,8 +32,6 @@ verify_jwt = false
 [functions.google-disconnect]
 verify_jwt = false
 [functions.google-get-token]
-verify_jwt = false
-[functions.google-list-drive-files]
 verify_jwt = false
 [functions.google-oauth-callback]
 verify_jwt = false

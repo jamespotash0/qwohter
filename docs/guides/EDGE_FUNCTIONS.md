@@ -20,8 +20,6 @@ supabase/functions/
 │   └── index.ts
 ├── send-notification-email/
 │   └── index.ts
-├── generate-google-doc/
-│   └── index.ts
 └── ...
 ```
 
@@ -48,11 +46,8 @@ supabase/functions/
 
 | Function | Purpose | Auth |
 |----------|---------|------|
-| `generate-google-doc` | Create/update documents | JWT required |
 | `google-oauth-callback` | OAuth code exchange | None (redirect) |
 | `google-disconnect` | Revoke tokens | JWT required |
-| `check-google-doc` | Verify doc accessibility | JWT required |
-| `google-list-drive-files` | List Drive files | JWT required |
 | `google-risc-receiver` | Security events | Google verification |
 
 ### Proposals

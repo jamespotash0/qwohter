@@ -1,13 +1,12 @@
 /**
  * Proposal Editor (FormBuilder V4)
  *
- * Premium SaaS design with 6-tab structure:
- * Info | Products | Pricing | Lead Times | Documents | Presentation
+ * Tabs: Info | Products | Pricing | Lead Times | Documents
  */
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Info, CloudCheck, CloudArrowUp, Package, CurrencyDollar, Clock, FileText, FilePdf } from '@phosphor-icons/react';
+import { Info, CloudCheck, CloudArrowUp, Package, CurrencyDollar, Clock, FileText } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { EditorSidebar } from './EditorSidebar';
 import { ProposalStatusTracker } from './ProposalStatusTracker';
@@ -57,7 +56,6 @@ import { LeadTimesTab } from './tabs/LeadTimesTab';
 import { PricingTab } from './tabs/PricingTab';
 import { DocumentsTab } from './tabs/DocumentsTab';
 import { ProductsTab } from './tabs/ProductsTab';
-import { PresentationTab } from './tabs/PresentationTab';
 
 // Editor mode determines the behavior of tabs
 export type EditorMode = 'builder' | 'filler';
@@ -79,7 +77,6 @@ const TABS: { id: string; label: string; component: TabComponent; icon: Icon }[]
   { id: 'pricing', label: 'Pricing', component: PricingTab, icon: CurrencyDollar },
   { id: 'lead_times', label: 'Lead Times', component: LeadTimesTab, icon: Clock },
   { id: 'documents', label: 'Documents', component: DocumentsTab, icon: FileText },
-  { id: 'presentation', label: 'Presentation', component: PresentationTab, icon: FilePdf },
 ];
 
 type TabId = typeof TABS[number]['id'];
@@ -164,27 +161,10 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
   // Track dirty state for each tab
   const [tabDirtyStates, setTabDirtyStates] = useState<Record<string, boolean>>({});
 
-  // Track selected Google Doc template ID (for presentation tab)
+  // Kept so saving doesn't clear a doc linked before the Presentation tab was removed.
   const [selectedGoogleDocId, setSelectedGoogleDocId] = useState<string | null>(
     proposalData?.google_doc_id || null
   );
-
-  // Extract Google Docs templates from the form's metadata (for filler mode)
-  const formTemplates = useMemo(() => {
-    const metadata = proposalFormData?.metadata as Record<string, unknown> | null;
-    if (!metadata) return undefined;
-
-    // Check new format: metadata.defaults.presentation.templates
-    if ('defaults' in metadata && metadata.defaults) {
-      const defaults = metadata.defaults as Record<string, unknown>;
-      const presentation = defaults.presentation as Record<string, unknown> | undefined;
-      return presentation?.templates as typeof builderData.presentation.templates | undefined;
-    }
-
-    // Check legacy format: metadata.presentation.templates
-    const presentation = metadata.presentation as Record<string, unknown> | undefined;
-    return presentation?.templates as typeof builderData.presentation.templates | undefined;
-  }, [proposalFormData?.metadata, builderData.presentation.templates]);
 
   // Confirmation dialog for unsaved changes
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
@@ -275,22 +255,6 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
       setProposalName(name);
     }
   }, [isBuilderMode]);
-
-  // Callback for PresentationTab when a Google Doc is generated/selected
-  const handleGoogleDocGenerated = useCallback((docId: string) => {
-    trackEvent('google_doc_generated');
-    setSelectedGoogleDocId(docId);
-    // Mark as dirty to trigger auto-save
-    setTabDirtyStates(prev => ({ ...prev, presentation: true }));
-  }, []);
-
-  // Callback for PresentationTab when a Google Doc is unlinked
-  const handleGoogleDocUnlinked = useCallback(() => {
-    trackEvent('google_doc_unlinked');
-    setSelectedGoogleDocId(null);
-    // Mark as dirty to trigger auto-save
-    setTabDirtyStates(prev => ({ ...prev, presentation: true }));
-  }, []);
 
   // Create stable callbacks for each tab (memoized to prevent infinite loops)
   const tabCallbacks = useMemo(() => {
@@ -404,11 +368,7 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
         const totalValue = builderData.pricing?.summary?.subtotal;
 
         // Calculate is_complete based on filled fields
-        const proposalForCompletion = {
-          google_doc_id: selectedGoogleDocId,
-          form_data: formDataPayload,
-        };
-        const isComplete = isProposalComplete(proposalForCompletion);
+        const isComplete = isProposalComplete({ form_data: formDataPayload });
 
         // Track completed_at timestamp: set when first becoming complete
         const wasComplete = proposalData?.is_complete === true;
@@ -550,7 +510,7 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
       );
     }
 
-    // Merge organization into proposalData for tabs that need it (e.g., PresentationTab)
+    // Merge organization into proposalData for tabs that need it
     // Convert null values to undefined to match expected types
     const proposalWithOrg = {
       id: proposalData?.id,
@@ -560,26 +520,6 @@ function ProposalEditorInner({ formId, proposalId, mode = 'filler', onClose }: P
       organization: currentOrganization ?? undefined,
       google_doc_id: selectedGoogleDocId,
     };
-
-    // PresentationTab needs extra props - use directly instead of generic TabComponent
-    if (tab.id === 'presentation') {
-      return (
-        <PresentationTab
-          mode={mode}
-          proposalData={proposalWithOrg}
-          proposalId={proposalId}
-          organizationId={currentOrganization?.id}
-          onDirtyChange={onDirtyChange}
-          onGoogleDocGenerated={handleGoogleDocGenerated}
-          onGoogleDocUnlinked={handleGoogleDocUnlinked}
-          formTemplates={formTemplates}
-          // Force save before generation to ensure latest data is used
-          onBeforeGenerate={async () => {
-            await handleSave(false); // false = not auto-save, so it reports errors
-          }}
-        />
-      );
-    }
 
     return <TabComponent mode={mode} proposalData={proposalWithOrg} onDirtyChange={onDirtyChange} />;
   };

@@ -11,7 +11,6 @@
  * - Lead Times: Has at least 1 phase
  * - Miscellaneous: NOT required
  * - Documents: NOT required
- * - Presentation: Has template/document connected (google_doc_id) OR generated
  */
 
 import type { InfoTabData } from '@/features/proposals/components/tabs/InfoTab';
@@ -36,7 +35,6 @@ interface ProposalFormData {
 
 // Type for the proposal object passed to completion check
 interface ProposalForCompletion {
-  google_doc_id?: string | null;
   form_data?: ProposalFormData;
 }
 
@@ -48,7 +46,6 @@ export interface CompletionResult {
     products: { complete: boolean; count: number };
     pricing: { complete: boolean; subtotal: number };
     leadTimes: { complete: boolean; phaseCount: number };
-    presentation: { complete: boolean; hasDocument: boolean };
   };
 }
 
@@ -153,21 +150,9 @@ function checkLeadTimesComplete(leadTimes: ProposalFormData['leadTimes']): { com
 }
 
 /**
- * Check if Presentation section is complete
- * Must have google_doc_id set (document connected or generated)
- */
-function checkPresentationComplete(googleDocId: string | null | undefined): { complete: boolean; hasDocument: boolean } {
-  const hasDocument = !!googleDocId && googleDocId.trim() !== '';
-  return {
-    complete: hasDocument,
-    hasDocument,
-  };
-}
-
-/**
  * Calculate whether a proposal is complete based on all required sections
  *
- * @param proposal - The proposal object containing form_data and google_doc_id
+ * @param proposal - The proposal object containing form_data
  * @returns CompletionResult with overall status and per-section details
  */
 export function calculateProposalCompletion(proposal: ProposalForCompletion): CompletionResult {
@@ -177,14 +162,12 @@ export function calculateProposalCompletion(proposal: ProposalForCompletion): Co
   const products = checkProductsComplete(formData.products);
   const pricing = checkPricingComplete(formData.pricing);
   const leadTimes = checkLeadTimesComplete(formData.leadTimes);
-  const presentation = checkPresentationComplete(proposal.google_doc_id);
 
   const isComplete =
     info.complete &&
     products.complete &&
     pricing.complete &&
-    leadTimes.complete &&
-    presentation.complete;
+    leadTimes.complete;
 
   return {
     isComplete,
@@ -193,7 +176,6 @@ export function calculateProposalCompletion(proposal: ProposalForCompletion): Co
       products,
       pricing,
       leadTimes,
-      presentation,
     },
   };
 }
@@ -237,10 +219,6 @@ export function getMissingForCompletion(proposal: ProposalForCompletion): string
 
   if (!result.sections.leadTimes.complete) {
     missing.push('Lead Times: At least 1 phase required');
-  }
-
-  if (!result.sections.presentation.complete) {
-    missing.push('Presentation: Document not generated');
   }
 
   return missing;

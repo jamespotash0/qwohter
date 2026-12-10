@@ -1,16 +1,15 @@
 /**
  * Products Tab - Orchestrator
  *
- * Entry-point cards when empty, stacked sections when products exist:
- * - Line Items section (manual products)
- * - Catalog Products section (catalog + AI-extracted products)
+ * Line Items section (manual products) and Catalog Products section
+ * (products extracted before upload was removed, kept and editable).
  *
  * Builder Mode: Disabled (no functionality)
  * Filler Mode: Full functionality - persisted via FormBuilderContext
  */
 
-import { useState, useCallback, useRef } from 'react';
-import { Plus, UploadSimple, Package, PencilSimple } from '@phosphor-icons/react';
+import { useState, useCallback } from 'react';
+import { Plus, Package, PencilSimple } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -20,20 +19,13 @@ import {
 } from '@/components/ui/dialog';
 import { TAB_INPUT_CLASS } from './shared/tabStyles';
 import { toast } from '@/components/ui/sonner';
-import { InlineError } from '@/components/common/InlineError';
 import type { EditorMode } from '../ProposalEditor';
-import { extractProductsWithSummary, type ExtractedProduct, type ExtractionResult } from '@/services/productExtraction';
+import type { ExtractedProduct } from '@/services/productExtraction';
 import { useFormBuilder, type Product, type PricingSection, type PricingLineItem } from '../../context/FormBuilderContext';
-import { ExtractedProductsPreview } from './ExtractedProductsPreview';
-import { ExtractionProgressDialog } from './ExtractionProgressDialog';
 import { ExtractedProductEditor } from './ExtractedProductEditor';
-import { generateProductAlias } from '../../utils/productVariables';
-import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
-import { useUser } from '@/auth';
-import { ProductEntryCards } from './products/ProductEntryCards';
+import { trackEvent } from '@/lib/analytics';
 import { LineItemsSection } from './products/LineItemsSection';
 import { CatalogProductsSection } from './products/CatalogProductsSection';
-import { trackEvent } from '@/lib/analytics';
 
 interface ProductsTabProps {
   mode: EditorMode;
@@ -42,24 +34,11 @@ interface ProductsTabProps {
 
 export function ProductsTab({ mode, onDirtyChange }: ProductsTabProps) {
   const isBuilderMode = mode === 'builder';
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Context for products and pricing data persistence
   const { data, setProductsData, setPricingData } = useFormBuilder();
   const products = data.products.items;
   const pricingSections = data.pricing.sections;
-
-  const [extracting, setExtracting] = useState(false);
-  const [extractingFile, setExtractingFile] = useState<File | null>(null);
-  const [extractError, setExtractError] = useState<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [extractedProducts, setExtractedProducts] = useState<ExtractedProduct[]>([]);
-  const [extractedFileName, setExtractedFileName] = useState<string>();
-  const [extractionSummary, setExtractionSummary] = useState<ExtractionResult['summary']>();
-
-  // Catalog selection state
-  const user = useUser();
-  const { organization } = useCurrentOrganization(user?.id ?? '');
 
   // AI-extracted product editing state
   const [aiEditDialogOpen, setAiEditDialogOpen] = useState(false);
@@ -73,7 +52,6 @@ export function ProductsTab({ mode, onDirtyChange }: ProductsTabProps) {
   const manualProducts = products.filter(p => !isAIExtractedProduct(p));
   const hasManualProducts = manualProducts.length > 0;
   const hasCatalogProducts = catalogProducts.length > 0;
-  const hasAnyProducts = hasManualProducts || hasCatalogProducts;
 
   // ==================== Product CRUD ====================
 
@@ -179,85 +157,6 @@ export function ProductsTab({ mode, onDirtyChange }: ProductsTabProps) {
     onDirtyChange?.(true);
   }, [pricingSections, data.pricing, setPricingData, onDirtyChange]);
 
-  // ==================== AI Extraction ====================
-
-  const handleFileSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    handleAIExtract(file);
-  }, []);
-
-  const handleAIExtract = useCallback(async (file: File) => {
-    const validTypes = [
-      'application/pdf',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'image/jpeg', 'image/jpg', 'image/png', 'text/plain',
-    ];
-    const isValidExtension = file.name.toLowerCase().endsWith('.docx');
-    setExtractError(null);
-    if (!validTypes.includes(file.type) && !isValidExtension) {
-      setExtractError('Invalid file type. Please upload PDF, DOCX, image, or text file.');
-      return;
-    }
-    trackEvent('ai_extraction_used');
-    setExtracting(true);
-    setExtractingFile(file);
-    try {
-      const result = await extractProductsWithSummary(file);
-      setExtracting(false);
-      setExtractingFile(null);
-      if (result.products.length === 0) {
-        setExtractError(`No products found in ${file.name}`);
-      } else {
-        setExtractedProducts(result.products);
-        setExtractedFileName(file.name);
-        setExtractionSummary(result.summary);
-        setPreviewOpen(true);
-      }
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    } catch (error) {
-      console.error('AI extraction error:', error);
-      setExtractError(`Failed to extract products: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      setExtracting(false);
-      setExtractingFile(null);
-    }
-  }, []);
-
-  const handleConfirmExtraction = useCallback((selectedProducts: ExtractedProduct[]) => {
-    if (selectedProducts.length > 0) {
-      const existingAliases = products.filter(p => p.alias).map(p => p.alias as string);
-      const generatedAliases: string[] = [];
-      const productsWithAliases: Product[] = selectedProducts.map((product, index) => {
-        const rawData = {
-          ...product.rawData,
-          ...(product.frame && { frame: product.frame }),
-          ...(product.closures && { closures: product.closures }),
-          ...(product.seals && { seals: product.seals }),
-          ...(product.track && { track: product.track }),
-          ...(product.stacking && { stacking: product.stacking }),
-          ...(product.dimensions?.panelCount != null && { panelCount: product.dimensions.panelCount }),
-        };
-        const converted: Product = {
-          id: product.id, name: product.name, quantity: product.quantity,
-          unit: product.unit, description: product.description, rawData,
-          isConfigurable: product.isConfigurable, options: product.options,
-          selectedConfiguration: product.selectedConfiguration, pricing: product.pricing,
-        } as Product;
-        if (product.rawData && Object.keys(product.rawData).length > 0) {
-          const alias = generateProductAlias(converted, [...existingAliases, ...generatedAliases], index);
-          generatedAliases.push(alias);
-          converted.alias = alias;
-        }
-        return converted;
-      });
-      setProductsData({ items: [...products, ...productsWithAliases] });
-      onDirtyChange?.(true);
-    }
-    setExtractedProducts([]);
-    setExtractedFileName(undefined);
-    setExtractionSummary(undefined);
-  }, [products, setProductsData, onDirtyChange]);
-
   // ==================== AI Edit ====================
 
   const handleEditAiProduct = useCallback((product: Product) => {
@@ -316,53 +215,18 @@ export function ProductsTab({ mode, onDirtyChange }: ProductsTabProps) {
 
   return (
     <div className="space-y-6">
-      {/* Hidden file input for AI upload */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        onChange={handleFileSelect}
-        className="hidden"
-        accept=".pdf,.docx,.png,.jpg,.jpeg,.txt"
-        disabled={extracting}
-      />
+      <div className="flex items-center justify-end">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={addProduct}
+          className="text-gray-400 hover:text-coral hover:bg-coral/5 h-7 text-xs"
+        >
+          <Plus className="w-3.5 h-3.5 mr-1" />
+          Add Line Item
+        </Button>
+      </div>
 
-      {/* Entry Cards (shown when no products) */}
-      {!hasAnyProducts && (
-        <ProductEntryCards
-          onAddLineItem={addProduct}
-          onUploadDocument={() => fileInputRef.current?.click()}
-          isExtracting={extracting}
-        />
-      )}
-
-      {/* Compact Action Bar (shown when products exist) */}
-      {hasAnyProducts && (
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={addProduct}
-            className="text-gray-400 hover:text-coral hover:bg-coral/5 h-7 text-xs"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" />
-            Add Line Item
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={extracting}
-            className="border-purple-300 text-purple-700 hover:bg-purple-50 dark:border-purple-700 dark:text-purple-400 dark:hover:bg-purple-900/20 h-7 text-xs"
-          >
-            <UploadSimple className="w-3.5 h-3.5 mr-1" />
-            {extracting ? 'Extracting...' : 'Upload (AI)'}
-          </Button>
-        </div>
-      )}
-
-      <InlineError message={extractError} className={hasAnyProducts ? 'justify-end' : ''} />
-
-      {/* Stacked Sections */}
       {hasManualProducts && (
         <LineItemsSection
           products={manualProducts}
@@ -385,21 +249,6 @@ export function ProductsTab({ mode, onDirtyChange }: ProductsTabProps) {
       )}
 
       {/* ==================== Dialogs ==================== */}
-
-      <ExtractionProgressDialog
-        open={extracting}
-        file={extractingFile}
-        isExtracting={extracting}
-      />
-
-      <ExtractedProductsPreview
-        open={previewOpen}
-        onOpenChange={setPreviewOpen}
-        products={extractedProducts}
-        onConfirm={handleConfirmExtraction}
-        fileName={extractedFileName}
-        summary={extractionSummary}
-      />
 
       {/* Edit dialog for any non-manual product — extracted, or picked from
           the product library before that was removed. */}

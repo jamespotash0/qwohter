@@ -127,7 +127,6 @@ interface TabComponentProps {
 | **Lead Times** | Project timeline | Define phases | Duration tracking |
 | **Miscellaneous** | Custom fields | Add field definitions | Enter custom values |
 | **Documents** | File uploads | Set allowed types, max size | Upload files |
-| **Presentation** | Document generation | Configure sections | Rich text/Google Docs |
 
 ### Pricing Data Structure
 

@@ -46,12 +46,5 @@ export { EditorHelpButton } from './EditorHelpButton';
 export { PreviewDialog } from './PreviewDialog';
 export { VariableSuggestion, setVariablesGetter } from './VariableSuggestion';
 
-// Google Docs Integration
-export { GoogleDocsEmbed } from './GoogleDocsEmbed';
-export { GoogleDocsMode } from './GoogleDocsMode';
 
-// Variables Reference
-export { VariablesReferencePanel } from './VariablesReferencePanel';
 
-// Builder Configuration
-export { PresentationBuilderConfig } from './PresentationBuilderConfig';

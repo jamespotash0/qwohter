@@ -20,7 +20,6 @@ class WasmFactory {
 }
 
 export function openPdf(data: Uint8Array): Promise<PDFDocumentProxy> {
-  // Set here, not on import: pdfExtractor sets its own.
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   return pdfjs.getDocument({ data, WasmFactory, useWorkerFetch: false, verbosity: 0 }).promise;
 }

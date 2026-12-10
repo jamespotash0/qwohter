@@ -227,7 +227,6 @@ Saved to localStorage:
 | Products | At least 1 item |
 | Pricing | Subtotal > $0 |
 | Lead Times | At least 1 phase |
-| Presentation | google_doc_id set (document generated/linked) |
 | Miscellaneous | Optional |
 | Documents | Optional |
 
