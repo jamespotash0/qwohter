@@ -99,7 +99,7 @@ export async function fetchProposalDates(
           status: p.status || 'Submitted',
           sourceId: p.id,
           linkedProposalId: p.id,
-          linkUrl: '/proposals',
+          linkUrl: `/bids/${p.id}`,
         });
       }
     }
@@ -118,7 +118,7 @@ export async function fetchProposalDates(
           status: 'Won',
           sourceId: p.id,
           linkedProposalId: p.id,
-          linkUrl: '/proposals',
+          linkUrl: `/bids/${p.id}`,
         });
       }
     }
@@ -161,7 +161,7 @@ export async function fetchReminderDates(
     status: r.status,
     sourceId: r.id,
     linkedTaskId: r.entity_type === 'Task' ? r.entity_id : null,
-    linkUrl: r.entity_type === 'Task' ? '/task-board' : undefined,
+    linkUrl: r.entity_type === 'Task' ? `/task-board?task=${r.entity_id}` : undefined,
   }));
 }
 
@@ -199,7 +199,7 @@ export async function fetchTaskDeadlines(
     status: TASK_STATUS_LABELS[t.status] ?? t.status ?? 'To-Do',
     sourceId: t.id,
     linkedTaskId: t.id,
-    linkUrl: '/task-board',
+    linkUrl: `/task-board?task=${t.reference || t.id}`,
   }));
 }
 

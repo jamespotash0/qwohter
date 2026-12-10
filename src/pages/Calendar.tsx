@@ -7,7 +7,8 @@
  */
 
 import { useState, useMemo, useCallback } from 'react';
-import { format, isSameDay, getYear, addDays, startOfWeek } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
+import { format, isSameDay, getYear, addDays, startOfWeek, parseISO } from 'date-fns';
 import { Plus } from '@phosphor-icons/react';
 import { PageContent } from '@/components/common/layout';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,6 @@ import { useUser } from '@/auth';
 import { useCurrentOrganization } from '@/hooks/queries/useOrganization';
 import {
   useCalendarItems,
-  useDeleteCalendarEvent,
 } from '@/hooks/queries/useCalendarEvents';
 import {
   CalendarNavHeader,
@@ -28,9 +28,7 @@ import { CalendarWeekView } from '@/components/features/calendar/CalendarWeekVie
 import { CalendarDayView } from '@/components/features/calendar/CalendarDayView';
 import { CalendarYearView } from '@/components/features/calendar/CalendarYearView';
 import { CreateEventDialog } from '@/components/features/calendar/CreateEventDialog';
-import { WorkOrderDialog } from '@/components/features/projects/WorkOrderDialog';
 import { useCrews } from '@/hooks/queries/useWorkOrders';
-import { CalendarItemDetailSheet } from '@/components/features/calendar/CalendarItemDetailSheet';
 import {
   CALENDAR_SOURCE_LABELS,
   type CalendarEvent,
@@ -46,10 +44,9 @@ const Calendar = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [currentYear, setCurrentYear] = useState<number>(getYear(new Date()));
   const [view, setView] = useState<CalendarViewType>('month');
+  const navigate = useNavigate();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
-  const [detailItem, setDetailItem] = useState<UnifiedCalendarItem | null>(null);
-  const [bookingFor, setBookingFor] = useState<UnifiedCalendarItem | null>(null);
   // '' = everyone. Picking a crew turns the calendar into that crew's schedule.
   const [crewFilter, setCrewFilter] = useState('');
   const { data: crews = [] } = useCrews(organization?.id);
@@ -59,8 +56,6 @@ const Calendar = () => {
     currentMonth,
   );
 
-  const deleteEvent = useDeleteCalendarEvent();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Every layer on by default: a calendar that hides a delivery date until you
   // find the right toggle is the two-calendar problem again, in one page.
@@ -102,7 +97,7 @@ const Calendar = () => {
   const itemsByDate = useMemo(() => {
     const map = new Map<string, UnifiedCalendarItem[]>();
     for (const item of visibleItems) {
-      const key = format(new Date(item.date), 'yyyy-MM-dd');
+      const key = format(parseISO(item.date), 'yyyy-MM-dd');
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(item);
     }
@@ -112,7 +107,7 @@ const Calendar = () => {
   // Items for the selected day
   const selectedDayItems = useMemo(() => {
     return visibleItems.filter((item) =>
-      isSameDay(new Date(item.date), selectedDate),
+      isSameDay(parseISO(item.date), selectedDate),
     );
   }, [visibleItems, selectedDate]);
 
@@ -205,28 +200,10 @@ const Calendar = () => {
 
   // ── Event handlers ──
 
+  // A click goes straight to the thing itself; your own events open for editing.
   const handleEventClick = (item: UnifiedCalendarItem) => {
-    setDetailItem(item);
-  };
-
-  const handleEditFromDetail = () => {
-    if (detailItem?.source === 'calendar_event' && detailItem.calendarEvent) {
-      setEditingEvent(detailItem.calendarEvent);
-      setDetailItem(null);
-    }
-  };
-
-  const handleDeleteFromDetail = async () => {
-    if (detailItem?.source === 'calendar_event' && detailItem.calendarEvent) {
-      const eventId = detailItem.calendarEvent.id;
-      setDeletingId(eventId);
-      try {
-        await deleteEvent.mutateAsync(eventId);
-        setDetailItem(null);
-      } finally {
-        setDeletingId(null);
-      }
-    }
+    if (item.linkUrl) navigate(item.linkUrl);
+    else if (item.source === 'calendar_event' && item.calendarEvent) setEditingEvent(item.calendarEvent);
   };
 
   const handleDayZoom = (date: Date) => {
@@ -362,37 +339,6 @@ const Calendar = () => {
         defaultDate={selectedDate}
       />
 
-      {/* Item Detail Sidebar */}
-      <CalendarItemDetailSheet
-        item={detailItem}
-        open={!!detailItem}
-        onOpenChange={(open) => {
-          if (!open) setDetailItem(null);
-        }}
-        onEdit={handleEditFromDetail}
-        onDelete={handleDeleteFromDetail}
-        isDeleting={!!deletingId}
-        onAssignCrew={
-          detailItem?.source === 'shipment_eta' && detailItem.projectId
-            ? () => {
-                setBookingFor(detailItem);
-                setDetailItem(null);
-              }
-            : undefined
-        }
-      />
-
-      {bookingFor?.projectId && organization?.id && (
-        <WorkOrderDialog
-          open
-          onOpenChange={open => !open && setBookingFor(null)}
-          organizationId={organization.id}
-          projectId={bookingFor.projectId}
-          defaultSite={bookingFor.site}
-          defaultDate={bookingFor.date.slice(0, 10)}
-          defaultWorkType="Delivery"
-        />
-      )}
     </PageContent>
   );
 };
