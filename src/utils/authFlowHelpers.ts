@@ -7,7 +7,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeInput } from "@/utils/security";
 import { onboardingStateHelpers } from "@/services/onboardingStateService";
-import { OrganizationCreationLimiter } from "@/services/rateLimitingService";
 import { generateOrgPrefix } from "@/utils/orgPrefixGenerator";
 import { tempSignupService } from "@/services/tempSignupService";
 import * as authService from "@/auth/services/authService";
@@ -523,13 +522,7 @@ export const authFlowHelpers = {
         return { success: false, error: "Organization name is required" };
       }
 
-      // Rate limiting
-      const rateLimitCheck = await OrganizationCreationLimiter.canCreateOrganization(userId);
-      if (!rateLimitCheck.allowed) {
-        await OrganizationCreationLimiter.logCreationAttempt(userId, 'Rate_Limited');
-        return { success: false, error: rateLimitCheck.reason || "Rate limit exceeded" };
-      }
-
+      // No separate limit: create_org_with_owner spends a one-time signup invite.
       // --- Transaction-safe insert via RPC function ---
       console.log('🏢 [DEBUG] Creating organization with RPC:', {
         orgName: choice.orgName,
@@ -552,7 +545,6 @@ export const authFlowHelpers = {
 
       if (rpcError) {
         console.error('🏢 [DEBUG] RPC Error:', rpcError);
-        await OrganizationCreationLimiter.logCreationAttempt(userId, 'Failed', undefined, rpcError.message);
         throw rpcError;
       }
 
@@ -581,9 +573,6 @@ export const authFlowHelpers = {
         membershipData: membershipCheck,
         error: membershipCheckError
       });
-
-      // Log success
-      await OrganizationCreationLimiter.logCreationAttempt(userId, 'Success');
 
       // Note: Trial enrollment moved to company-info step completion
 

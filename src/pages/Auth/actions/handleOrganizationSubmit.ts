@@ -5,7 +5,6 @@
 
 import { authFlowHelpers } from '@/utils/authFlowHelpers';
 import { onboardingStateHelpers } from '@/services/onboardingStateService';
-import { OrganizationCreationLimiter } from '@/services/rateLimitingService';
 import { NavigateFunction } from 'react-router-dom';
 import { trackEvent } from '@/lib/analytics';
 
@@ -46,18 +45,6 @@ export const handleOrganizationSubmit = async (params: HandleOrganizationSubmitP
   setLoading(true);
 
   try {
-    // Check rate limiting before creation
-    const rateLimitCheck = await OrganizationCreationLimiter.canCreateOrganization(userId);
-
-    if (!rateLimitCheck.allowed) {
-      toast({
-        title: 'Creation Limit Reached',
-        description: rateLimitCheck.reason as any,
-        variant: 'destructive',
-      });
-      return;
-    }
-
     // Save current form state before submission
     await onboardingStateHelpers.saveOnboardingProgress(userId, 'organization', {
       orgName,
