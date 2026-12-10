@@ -45,7 +45,7 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
             </h1>
 
             <p
-              className="w-full max-w-[800px] text-white text-fluid-base text-center text-balance px-2 translate-y-[-1rem] animate-fade-in-delay opacity-0"
+              className="w-full max-w-[800px] text-white text-fluid-lg text-center text-balance px-2 translate-y-[-1rem] animate-fade-in-delay opacity-0"
               style={{
                 fontFamily: 'Urbanist, sans-serif',
                 fontWeight: 400,
