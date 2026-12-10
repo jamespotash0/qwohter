@@ -3,23 +3,23 @@ import { differenceInCalendarDays } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils';
 import type { ProjectTask, TaskPriority } from '@/lib/types/projectTasks';
 
-export type DueFilter = 'any' | 'overdue' | 'today' | 'week' | 'none';
+export type DueFilter = 'overdue' | 'today' | 'week' | 'none';
 
+// Each list is "any of these"; an empty list doesn't filter.
 export interface TaskFilters {
   search: string;
-  /** 'all' or a user id: tasks that person is assigned to. */
-  person: string;
-  /** Empty means any; 'none' matches tasks with no priority. */
+  /** User ids: tasks assigned to any of them. */
+  people: string[];
+  /** 'none' matches tasks with no priority. */
   priorities: (TaskPriority | 'none')[];
-  due: DueFilter;
-  /** 'any', 'none' (no job), or a project id. */
-  job: string;
+  due: DueFilter[];
+  /** Project ids, or 'none' for tasks not linked to a job. */
+  jobs: string[];
 }
 
-export const NO_FILTERS: Omit<TaskFilters, 'person'> = { search: '', priorities: [], due: 'any', job: 'any' };
+export const NO_FILTERS: TaskFilters = { search: '', people: [], priorities: [], due: [], jobs: [] };
 
 export const DUE_LABEL: Record<DueFilter, string> = {
-  any: 'Any due date',
   overdue: 'Overdue',
   today: 'Due today',
   week: 'Due in the next 7 days',
@@ -27,7 +27,6 @@ export const DUE_LABEL: Record<DueFilter, string> = {
 };
 
 function dueMatches(due: string | null, filter: DueFilter, today: Date) {
-  if (filter === 'any') return true;
   if (filter === 'none') return !due;
   if (!due) return false;
   const days = differenceInCalendarDays(parseLocalDate(due), today);
@@ -37,11 +36,10 @@ function dueMatches(due: string | null, filter: DueFilter, today: Date) {
 }
 
 export function matchesFilters(task: ProjectTask, f: TaskFilters, today = new Date()): boolean {
-  if (f.person !== 'all' && !(task.assignee_ids ?? []).includes(f.person)) return false;
+  if (f.people.length && !f.people.some((id) => (task.assignee_ids ?? []).includes(id))) return false;
   if (f.priorities.length && !f.priorities.includes(task.priority ?? 'none')) return false;
-  if (!dueMatches(task.due_date, f.due, today)) return false;
-  if (f.job === 'none' && task.project_id) return false;
-  if (f.job !== 'any' && f.job !== 'none' && task.project_id !== f.job) return false;
+  if (f.due.length && !f.due.some((d) => dueMatches(task.due_date, d, today))) return false;
+  if (f.jobs.length && !f.jobs.includes(task.project_id ?? 'none')) return false;
   const q = f.search.trim().toLowerCase();
   if (!q) return true;
   return [task.title, task.reference, task.description, task.project?.proposal?.project_name]

@@ -285,7 +285,7 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | `TimelineVisualizer.tsx` | Visual timeline/milestone view |
 | `ProjectAttachments.tsx` | File management |
 | `ProjectDeleteDialog.tsx` | Confirmation dialog |
-| `TaskCard.tsx` | A task on the Task Board; hover controls also show on keyboard focus; Enter opens it |
+| `TaskCard.tsx` | A task on the Task Board: title and job, with an icon (not the text) when it has a description, as Trello does; hover controls also show on keyboard focus; Enter opens it |
 | `AddTaskCard.tsx` | Quick add at the foot of a column: title, description with @mentions, due date, assignees, priority |
 | `AssigneePicker.tsx` | Multi-select assignees, stacked avatars |
 | `taskFields.tsx` | `PriorityPicker`, `DueDatePicker`, `dueInfo` ("Dec 22", "Today", "2 days overdue"); one format for card and panel |
@@ -441,9 +441,9 @@ Board hooks: `useBoardDrag` (card and column drag and drop), `useTaskPanel` (the
 
 A task can have several assignees (`AssigneePicker`, on the card, the quick-add card and the detail panel). New tasks default to the creator, and **Unassign** hands a task back to its creator, so every task shows on someone's board. People added get a `task_assigned` notification, never the person who added them. The filter bar above the board (`TaskFilterBar`, logic in `taskFilters.ts`) combines:
 - **Search** across title, reference, description and job name
-- **Assigned to**, inside the Filter menu: you (the default), anyone, or any teammate; the last pick is remembered in the browser, and Clear filters sets it to anyone
-- one **Filter** menu, with a sub-menu each for **Priority** (any mix, including no priority), **Due** (overdue, today, next 7 days, no date) and **Job** (a job, or not linked); the button shows how many are set
-- **Clear filters**
+- **Assigned to**: you (the default) and any teammates, ticked together; the pick is remembered in the browser, and none ticked means anyone
+- one **Filter** menu of checkbox sub-menus (tick several in each; none ticked means any) for **Assigned to**, **Priority** (any mix, including no priority), **Due** (overdue, today, next 7 days, no date) and **Job** (a job, or not linked)
+- **Clear filters** at the foot of the Filter menu, once any filter is set; it leaves the search alone
 
 Columns sit 8px apart on one grey surface and run the full height of the board, like Jira's. Commenting notifies every assignee except the commenter.
 

@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageContent } from '@/components/common/layout';
 import { toast } from '@/components/ui/sonner';
+import { queryClient } from '@/lib/queryClient';
+import { updateProjectTask, updateTaskStatus, deleteProjectTask } from '@/services/projectTasksService';
 import {
   useOrganizationTasks,
   useCreateProjectTask,
@@ -62,9 +64,9 @@ export default function TaskBoard() {
 
   // State for adding task
   const [addingToColumn, setAddingToColumn] = useState<string | null>(null);
-  // Whose tasks the board shows: 'all' or a user id. Opens on your own, then remembers your last pick.
-  const [picked, setPicked] = useState(() => localStorage.getItem('taskBoard.viewing'));
-  const setViewing = (v: string) => { setPicked(v); localStorage.setItem('taskBoard.viewing', v); };
+  // Whose tasks the board shows (empty = anyone). Opens on your own, then remembers your last pick.
+  const [picked, setPicked] = useState<string[] | null>(() => JSON.parse(localStorage.getItem('taskBoard.people') ?? 'null'));
+  const setPeople = (ids: string[]) => { setPicked(ids); localStorage.setItem('taskBoard.people', JSON.stringify(ids)); };
   const [filters, setFilters] = useState(NO_FILTERS);
 
   // State for task detail overlay
@@ -135,16 +137,18 @@ export default function TaskBoard() {
   const [collapsedColumns, setCollapsedColumns] = useState<Set<string>>(new Set());
 
   const activeMembers = members.filter(m => m.status === 'Active');
-  // A saved pick of someone who has since left falls back to your own tasks.
-  const viewing = picked === 'all' || activeMembers.some(m => m.user_id === picked) ? picked! : user?.id ?? 'all';
+  // Drop anyone saved who has since left; members still loading keeps the pick as is.
+  const people = picked === null
+    ? (user ? [user.id] : [])
+    : activeMembers.length ? picked.filter(id => activeMembers.some(m => m.user_id === id)) : picked;
   const panel = useTaskPanel(selectedTask, organizationId, user, activeMembers);
   const myName = activeMembers.find(m => m.user_id === user?.id)?.full_name || user?.email || 'Someone';
   const isLoading = columnsLoading || tasksLoading;
 
-  const fullFilters = { ...filters, person: viewing };
+  const fullFilters = { ...filters, people };
   const isShown = (task: ProjectTask) => matchesFilters(task, fullFilters);
-  const updateFilters = ({ person, ...rest }: Partial<TaskFilters>) => {
-    if (person) setViewing(person);
+  const updateFilters = ({ people: next, ...rest }: Partial<TaskFilters>) => {
+    if (next) setPeople(next);
     setFilters(f => ({ ...f, ...rest }));
   };
 
@@ -177,9 +181,7 @@ export default function TaskBoard() {
   });
 
   const handleStatusUpdate = (taskId: string, newStatus: string, projectId: string | null) => attempt('move the task', async () => {
-    const { updateTaskStatus } = await import('@/services/projectTasksService');
     await updateTaskStatus(taskId, newStatus as any);
-    const { queryClient } = await import('@/lib/queryClient');
     queryClient.invalidateQueries({ queryKey: ['organization-tasks', organizationId] });
     if (projectId) {
       queryClient.invalidateQueries({ queryKey: ['project-tasks', projectId] });
@@ -187,9 +189,7 @@ export default function TaskBoard() {
   });
 
   const handleDeleteTask = (taskId: string, projectId: string | null) => attempt('delete the task', async () => {
-    const { deleteProjectTask } = await import('@/services/projectTasksService');
     await deleteProjectTask(taskId);
-    const { queryClient } = await import('@/lib/queryClient');
     queryClient.invalidateQueries({ queryKey: ['organization-tasks', organizationId] });
     if (projectId) {
       queryClient.invalidateQueries({ queryKey: ['project-tasks', projectId] });
@@ -197,11 +197,21 @@ export default function TaskBoard() {
   });
 
   // Throws, so callers decide how to report: the panel and the card wrappers below both use attempt().
+  // Shows the change at once, then saves; a failed save puts the card back.
   const handleUpdateTask = async (taskId: string, updates: Partial<ProjectTask>) => {
-    const { updateProjectTask } = await import('@/services/projectTasksService');
-    await updateProjectTask(taskId, updates as any);
-    const { queryClient } = await import('@/lib/queryClient');
-    queryClient.invalidateQueries({ queryKey: ['organization-tasks', organizationId] });
+    const key = ['organization-tasks', organizationId];
+    // An in-flight refetch would land after this and undo the change on screen.
+    await queryClient.cancelQueries({ queryKey: key });
+    const previous = queryClient.getQueryData<ProjectTask[]>(key);
+    queryClient.setQueryData<ProjectTask[]>(key, old => old?.map(t => t.id === taskId ? { ...t, ...updates } : t));
+    try {
+      await updateProjectTask(taskId, updates as any);
+    } catch (e) {
+      queryClient.setQueryData(key, previous);
+      throw e;
+    } finally {
+      queryClient.invalidateQueries({ queryKey: key });
+    }
   };
 
   // Saves the assignee list and tells anyone newly added.

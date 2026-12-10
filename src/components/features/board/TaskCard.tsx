@@ -1,6 +1,6 @@
-// One task on the board: title, job, description, then reference, priority, due date, reminder and assignees.
+// One task on the board: title and job, then reference, priority, due date, description and reminder icons, and assignees.
 import type { DragEvent } from 'react';
-import { BellSimple, CalendarBlank, DotsThreeVertical, FolderOpen, Trash, User } from '@phosphor-icons/react';
+import { BellSimple, CalendarBlank, DotsThreeVertical, FolderOpen, TextAlignLeft, Trash, User } from '@phosphor-icons/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -93,10 +93,6 @@ export function TaskCard({
         <JobLink task={task} projects={projects} projectName={projectName} onLinkProject={onLinkProject} />
       )}
 
-      {task.description && (
-        <p className="mt-1 text-sm text-[var(--content-muted-text)] line-clamp-2">{task.description}</p>
-      )}
-
       <div className="mt-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {task.reference && <span className="text-xs text-[var(--content-muted-text)]">{task.reference}</span>}
@@ -107,6 +103,12 @@ export function TaskCard({
             className={task.due_date ? 'h-6 px-1.5 text-xs font-medium rounded-[var(--radius-menu-item)]' : cn(iconButton, REVEAL)}
             empty={<CalendarBlank className="w-4 h-4" />}
           />
+          {/* Like Trello: a hint that there's more inside, keeping cards short. */}
+          {task.description && (
+            <span title="Has a description" aria-label="Has a description" className="p-1 text-[var(--content-muted-text)]">
+              <TextAlignLeft className="w-4 h-4" />
+            </span>
+          )}
           {reminder && (
             <TooltipProvider>
               <Tooltip>
