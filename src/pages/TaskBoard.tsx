@@ -199,7 +199,9 @@ export default function TaskBoard() {
   };
 
   // Saves the assignee list and tells anyone newly added.
-  const handleQuickAssign = async (task: ProjectTask, ids: string[]) => {
+  const handleQuickAssign = async (task: ProjectTask, picked: string[]) => {
+    // A task always belongs to someone: unassigning everyone hands it back to its creator.
+    const ids = picked.length ? picked : [task.created_by];
     if (!await attempt('update the assignees', () => handleUpdateTask(task.id, { assignee_ids: ids }))) return;
     setSelectedTask(prev => prev?.id === task.id ? { ...prev, assignee_ids: ids, assigned_to: ids[0] ?? null } : prev);
     if (user) notifyTaskAssignees({

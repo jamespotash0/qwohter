@@ -57,7 +57,6 @@ export function AssigneePicker({ value, onChange, members, empty, triggerClassNa
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-56 p-1" align={align} onClick={(e) => e.stopPropagation()}>
-        <p className="px-2 py-1.5 text-xs text-[var(--content-muted-text)]">Assign to anyone who should see it</p>
         {members.map((m) => {
           const on = value.includes(m.user_id);
           return (
@@ -79,6 +78,15 @@ export function AssigneePicker({ value, onChange, members, empty, triggerClassNa
             </button>
           );
         })}
+        {value.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            className="w-full mt-1 px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-left text-[var(--content-muted-text)] border-t border-[var(--line)]"
+          >
+            Unassign
+          </button>
+        )}
       </PopoverContent>
     </Popover>
   );

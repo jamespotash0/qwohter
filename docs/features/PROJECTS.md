@@ -438,7 +438,7 @@ Works in comments and in the quick-add card's description. Anyone mentioned gets
 Board hooks: `useBoardDrag` (card and column drag and drop), `useTaskPanel` (the panel's comments, attachments, activity and comment notifications).
 
 
-A task can have several assignees (`AssigneePicker`, on the card, the quick-add card and the detail panel). New tasks default to the creator. People added get a `task_assigned` notification, never the person who added them. The board header's **Everyone / Mine** toggle filters to tasks you're assigned to. Commenting notifies every assignee except the commenter.
+A task can have several assignees (`AssigneePicker`, on the card, the quick-add card and the detail panel). New tasks default to the creator, and **Unassign** hands a task back to its creator, so every task shows under someone's Mine. People added get a `task_assigned` notification, never the person who added them. The board header's **Everyone / Mine** toggle filters to tasks you're assigned to. Commenting notifies every assignee except the commenter.
 
 ## File Attachments
 
