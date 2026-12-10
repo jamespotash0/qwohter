@@ -58,7 +58,7 @@ export const AuthShell = ({ title, subtitle, progress, wide, headline = DEFAULT_
           <div key={title}>
             <QwohterMark size={36} entering />
             <h1 className="ask-rise mt-6 text-2xl font-semibold tracking-tight text-[var(--content-header-text)]">{title}</h1>
-            {subtitle && <p className="ask-rise mt-2 text-sm text-[var(--content-muted-text)]" style={at(60)}>{subtitle}</p>}
+            {subtitle && <p className="ask-rise mt-2 text-base text-[var(--content-muted-text)]" style={at(60)}>{subtitle}</p>}
             <div className="ask-rise mt-8" style={at(120)}>{children}</div>
           </div>
         </div>
