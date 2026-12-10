@@ -1,0 +1,67 @@
+/* The new look for sign-in, onboarding, password reset and Contact, while the rest of the app keeps the old one.
+   Delete this file and its import once feature/bid-quoting is merged: the same values become global there.
+   Set on :root so portalled dropdowns get them too. .min-h-dvh is AuthShell; #faq is Contact. */
+:root:has(.min-h-dvh, #faq) {
+  --font-primary: 'IBM Plex Sans', system-ui, sans-serif;
+  --radius: 0.5rem;
+  --brand-coral: #EE6C4D;
+  --brand-coral-ink: #B9472C;
+  --brand-orange-600: #EE6C4D; /* input focus */
+  --sidebar-icon-active: #EE6C4D; /* select focus */
+  --line: #E8E1D7;
+  --accent-cream: #F7F2E9;
+  --content-bg: #FFFFFF;
+  --content-header-text: #2A2828;
+  --content-body-text: #4A4542;
+  --content-muted-text: #6F6863;
+  --background: 0 0% 100%;
+  --foreground: 0 2% 16%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 20 14% 12.2%;
+  --primary: 12 83% 62%;
+  --primary-foreground: 0 0% 100%;
+  --muted-foreground: 20 8% 45%;
+  --accent: 40 47% 94%;
+  --accent-foreground: 0 2% 16%;
+  --destructive: 0 75% 55%;
+  --border: 40 15% 90%;
+  --input: 40 15% 88%;
+  --ring: 12 83% 62%;
+}
+:root.dark:has(.min-h-dvh, #faq) {
+  color-scheme: dark;
+  --brand-coral-ink: #F4937B;
+  --line: #2A2D38;
+  --accent-cream: rgba(247, 242, 233, 0.06);
+  --content-bg: #0F1419;
+  --content-header-text: #F9FAFB;
+  --content-body-text: #D1D5DB;
+  --content-muted-text: #9CA3AF;
+  --background: 210 25% 8%;
+  --foreground: 220 14% 96%;
+  --popover: 225 28% 14%;
+  --popover-foreground: 220 14% 96%;
+  --muted-foreground: 218 11% 65%;
+  --accent: 225 22% 18%;
+  --accent-foreground: 220 14% 96%;
+  --destructive: 0 75% 60%;
+  --border: 227 14% 19%;
+  --input: 227 14% 19%;
+}
+
+/* Main's shared controls hard-code the old colours and sizes. */
+:root:has(.min-h-dvh, #faq) {
+  & body { -webkit-font-smoothing: antialiased; }
+  & .bg-\[\#3A86FF\] { background-color: #EE6C4D; }
+  & .bg-\[\#3A86FF\]:hover { background-color: #D85B3E; }
+  & input.border-gray-300:not(:focus) { border-color: hsl(var(--input)); }
+  & .text-xs { font-size: 0.875rem; }
+  & .text-xs:not([class*='leading-']) { line-height: 1.25rem; }
+  & .text-sm { font-size: 0.9375rem; }
+  & .text-sm:not([class*='leading-']) { line-height: 1.375rem; }
+  /* On main the address box is a pill, with its label font set inline. */
+  & label[for='address'] { font-family: inherit !important; color: inherit; }
+  & input#address { height: 2.5rem; border-radius: calc(var(--radius) - 2px); background-color: #FFFFFF; }
+  & input#address:not(:focus) { border-color: hsl(var(--input)); }
+}
+:root.dark:has(.min-h-dvh, #faq) input#address { background-color: #1F2937; }
