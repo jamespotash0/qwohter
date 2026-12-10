@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { InlineError } from "@/components/common/InlineError";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { AuthButton, authLink } from "@/components/auth/AuthShell";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { cn } from "@/lib/utils";
 
 interface AuthFormProps {
@@ -76,6 +77,8 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      <GoogleSignInButton />
+
       {isSignUp && (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">

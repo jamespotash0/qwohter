@@ -70,6 +70,17 @@ GOOGLE_OAUTH_CLIENT_ID=...googleusercontent.com
 GOOGLE_OAUTH_CLIENT_SECRET=GOCSPX-...
 ```
 
+### Sign in with Google (Supabase Auth)
+
+Hosted: set in Supabase dashboard → Auth → Providers → Google. Local: `supabase/.env`, read by `supabase start` through `config.toml`.
+
+```bash
+SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...googleusercontent.com
+SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=GOCSPX-...
+```
+
+The Google client's authorized redirect URIs need each Supabase project's `/auth/v1/callback` (local: `http://127.0.0.1:54321/auth/v1/callback`).
+
 ### Carrier tracking
 
 All optional. With none of them set, shipments are still recorded and their

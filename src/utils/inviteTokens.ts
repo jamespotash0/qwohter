@@ -353,28 +353,6 @@ export const validateSignupInviteToken = async (token: string): Promise<SignupIn
 };
 
 /**
- * Mark signup invite token as used
- */
-export const markSignupInviteAsUsed = async (token: string, userId: string): Promise<boolean> => {
-  const { error } = await (supabase
-    .from('signup_invites') as any)
-    .update({
-      is_used: true,
-      used_at: new Date().toISOString(),
-      used_by_user_id: userId,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('token', token);
-
-  if (error) {
-    console.error('Error marking signup invite as used:', error);
-    return false;
-  }
-
-  return true;
-};
-
-/**
  * Clean up expired and old revoked tokens
  * - Deletes expired tokens
  * - Deletes revoked tokens older than 30 days

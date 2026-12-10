@@ -32,6 +32,7 @@ import {
   handleOrganizationSubmit,
   handleInviteJoin,
   handleCompanyInfoSubmit,
+  resumeSignedIn,
 } from "./Auth/actions";
 
 // Import extracted utilities
@@ -488,6 +489,21 @@ const Auth = () => {
           setTimeout(() => {
             redirectAfterAuth(navigate);
           }, 500);
+        } else if (!membership && !loadAuthState() && !/[?&](app)?invite=/.test(window.location.search)) {
+          // Signed in but no org and no saved step: usually just back from Google.
+          const result = await resumeSignedIn(session.user, !!typedProfile?.full_name, queryClient);
+          if (result === 'joined') {
+            authFlow.redirectingRef.current = true;
+            redirectAfterAuth(navigate);
+          } else if (result === 'organization') {
+            setShowInviteRequired(false);
+            authFlow.setUserId(session.user.id);
+            authFlow.setStep('organization');
+            saveAuthState({ step: 'organization', userId: session.user.id });
+          } else {
+            await supabase.auth.signOut().catch(() => {});
+            setFormError(`No invitation found for ${session.user.email}. Sign in with the address your invitation was sent to.`);
+          }
         }
       } catch (error) {
         console.error('Error checking onboarding completion:', error);

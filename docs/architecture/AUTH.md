@@ -40,6 +40,21 @@ Auth screens (sign-in, sign-up, OTP, onboarding, forgot/reset password) show err
 
 The session lives in `localStorage` and refreshes itself, so a returning user stays signed in. `/sign-in` and `/create-account` are wrapped in `AuthRoute` (`src/router/AppRouter.tsx`): a user who arrives signed in sees the loading screen, not the form, until the onboarding check answers, then goes to `/admin` (super admin), `/dashboard`, or back into onboarding. Signing in on the page itself keeps the form mounted. The landing nav says **Go to App** instead of **Sign In** when there's a session; both go to `/sign-in`.
 
+## Sign in with Google
+
+**Continue with Google** sits above the email form on `/sign-in` and `/create-account` (`GoogleSignInButton`). It asks only for identity scopes; Drive access stays a separate connect step. Google returns the user to `/sign-in` with a session, and `resumeSignedIn` (`src/pages/Auth/actions/resumeSignedIn.ts`) places anyone signed in with no org and no saved step:
+
+1. Profile name is filled from Google (`full_name`, else `name`, else the email's local part). There's no OTP or name step.
+2. A team invite for that email → joined via `auto_join_pending_invite`, then the dashboard.
+3. A signup invite for that email (`has_pending_signup_invite()`) → organization step.
+4. Neither → signed out, with "No invitation found for {email}".
+
+Invites match on the Google account's email, so a different Google address won't pick up an invite. Supabase links a Google login to an existing email/password account with the same verified email. A Google-only user has no password until they set one through Forgot Password.
+
+## Invite-only, enforced on the server
+
+`create_org_with_owner` refuses unless the caller is `owner_id` and has an unused, unrevoked, unexpired `signup_invites` row for their email (super admins exempt). It marks that invite used in the same transaction. The `/create-account` invite screen is only the friendly front of this.
+
 ## Complete Signup Flow
 
 ```

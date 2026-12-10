@@ -6,7 +6,6 @@
 import { authFlowHelpers } from '@/utils/authFlowHelpers';
 import { onboardingStateHelpers } from '@/services/onboardingStateService';
 import { OrganizationCreationLimiter } from '@/services/rateLimitingService';
-import { markSignupInviteAsUsed } from '@/utils/inviteTokens';
 import { NavigateFunction } from 'react-router-dom';
 import { trackEvent } from '@/lib/analytics';
 
@@ -82,18 +81,9 @@ export const handleOrganizationSubmit = async (params: HandleOrganizationSubmitP
       // Store the organization ID for the company-info step (needed for trial enrollment)
       setOrganizationId(result.data.organizationId);
 
-      // Mark signup invite as used if this was a signup invite flow
-      const pendingSignupInviteToken = sessionStorage.getItem('pendingSignupInviteToken');
-      if (pendingSignupInviteToken) {
-        try {
-          await markSignupInviteAsUsed(pendingSignupInviteToken, userId);
-          sessionStorage.removeItem('pendingSignupInviteToken');
-          sessionStorage.removeItem('pendingSignupInviteEmail');
-        } catch (error) {
-          console.error('Failed to mark signup invite as used:', error);
-          // Don't fail the signup flow for this
-        }
-      }
+      // create_org_with_owner already spent the signup invite.
+      sessionStorage.removeItem('pendingSignupInviteToken');
+      sessionStorage.removeItem('pendingSignupInviteEmail');
 
       setStep('company-info');
       saveAuthState({

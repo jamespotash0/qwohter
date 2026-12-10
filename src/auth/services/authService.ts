@@ -326,6 +326,18 @@ export async function resendOtp(email: string): Promise<{ error: Error | null }>
 }
 
 /**
+ * Leaves the page for Google; the user comes back to /sign-in with a session.
+ * Only identity scopes here; Drive access is its own connect step.
+ */
+export async function signInWithGoogle(): Promise<{ error: Error | null }> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}/sign-in` },
+  });
+  return { error };
+}
+
+/**
  * Reset password (send reset email)
  */
 export async function resetPassword(email: string): Promise<{ error: Error | null }> {

@@ -58,6 +58,10 @@ APP_URL=http://localhost:8080
 
 # Mapbox
 MAPBOX_PUBLIC_TOKEN=pk_...
+
+# Sign in with Google (read by `supabase start`, not the functions)
+SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...googleusercontent.com
+SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=GOCSPX-...
 ```
 
 > **Where to get these keys:**
