@@ -1046,7 +1046,7 @@ export default function Board() {
                       {/* Empty state message - only show when not dragging */}
                       {columnProjects.length === 0 && !draggedProject && (
                         <p className="mx-auto max-w-[12rem] py-4 text-center text-xs leading-4 text-gray-400 text-balance">
-                          {isLastColumn ? 'No bids completed yet' : 'No bids active yet'}
+                          {isLastColumn ? 'No projects completed yet' : 'No projects active yet'}
                         </p>
                       )}
                     </div>
