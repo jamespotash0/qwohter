@@ -8,7 +8,7 @@
  * when the viewer can manage payments.
  */
 
-import { Plus, Trash2, CheckCircle2, Send } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import {
   useProjectPayments,
   useProjectPaymentMutations,
@@ -182,7 +182,6 @@ function PhaseRow({
 }) {
   const resolved = resolvePhaseAmount(phase, job.contract_total);
   const isPaid = phase.status === 'Paid';
-  const canSend = phase.status === 'Draft';
 
   return (
     <div className="flex items-center gap-1.5">
@@ -223,18 +222,6 @@ function PhaseRow({
       <span className={`px-1.5 py-0.5 rounded text-xs ${PHASE_STATUS_COLORS[phase.status]}`}>
         {phase.status}
       </span>
-
-      {/* Send invoice to QuickBooks (Draft phases only) */}
-      {canSend && (
-        <button
-          onClick={() => m.sendInvoice.mutate({ phase, job })}
-          disabled={m.sendInvoice.isPending}
-          title="Send invoice to QuickBooks"
-          className="p-0.5 text-[var(--content-muted-text)] hover:text-[var(--brand-coral-ink)] transition-colors disabled:opacity-50"
-        >
-          <Send className="w-3.5 h-3.5" />
-        </button>
-      )}
 
       {/* Mark paid */}
       {!isPaid && (

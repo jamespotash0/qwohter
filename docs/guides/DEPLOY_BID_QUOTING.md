@@ -137,6 +137,10 @@ Without them the jobs log a warning and do nothing.
 
 Deploy the scheduled-job functions in the same sitting as push 13, so the job and the function agree on the key.
 
+### Push 14: hide QuickBooks
+
+28. `20261210900000_hide_quickbooks.sql` turns off the QuickBooks cards in Settings → Integrations. The QuickBooks tables and rows stay.
+
 ### What push 2 does
 
 It copies `project_attachments` rows into `attachments` and leaves the old table

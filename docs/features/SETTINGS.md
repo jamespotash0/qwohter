@@ -26,7 +26,7 @@ sidebar item.
 | Team | Admin+ | Invite/manage members, roles |
 | Plan & Billing | Admin+ | Subscription, invoices, payment method |
 | Notifications | All users | Email preferences per notification type |
-| Integrations | Admin+ | Google Docs, QuickBooks connections |
+| Integrations | Admin+ | Google Docs connection |
 | Appearance | All users | Theme settings (light/dark/system) |
 | AI Activity | Owner/Admin | What the team asks the AI and what it changed ([BIDS.md](BIDS.md#ai-activity)) |
 
@@ -179,11 +179,6 @@ See [NOTIFICATIONS.md](./NOTIFICATIONS.md) for notification types.
 - Template folder selection
 
 See [GOOGLE_INTEGRATION.md](./GOOGLE_INTEGRATION.md) for details.
-
-### QuickBooks
-
-- Connection status (if implemented)
-- Sync settings
 
 ## Appearance Settings
 

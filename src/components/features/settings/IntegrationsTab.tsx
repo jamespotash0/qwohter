@@ -11,13 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { InlineError } from '@/components/common/InlineError';
 import { IntegrationCard } from '@/components/features/integrations/IntegrationCard';
-import { QBOnlineConnectDialog } from '@/components/features/integrations/QBOnlineConnectDialog';
-import { QBDesktopConnectDialog } from '@/components/features/integrations/QBDesktopConnectDialog';
 import { GoogleDocsConnectDialog } from '@/components/features/integrations/GoogleDocsConnectDialog';
 import { useIntegrationsData } from '@/hooks/useIntegrations';
 import { useGoogleConnection } from '@/hooks/queries/useGoogleConnection';
-import { disconnectQBOnline } from '@/services/quickbooksOnlineService';
-import { disconnectQBDesktop } from '@/services/quickbooksDesktopService';
 import { disconnectGoogle } from '@/services/googleDocsIntegrationService';
 import { hasAdminPermissions } from '@/utils/permissions';
 import { invalidateQueries } from '@/lib/queryClient';
@@ -47,8 +43,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
 }) => {
   const [connectingType, setConnectingType] = useState<IntegrationType | null>(null);
   const [disconnectingType, setDisconnectingType] = useState<IntegrationType | null>(null);
-  const [showQBOnlineDialog, setShowQBOnlineDialog] = useState(false);
-  const [showQBDesktopDialog, setShowQBDesktopDialog] = useState(false);
   const [showGoogleDocsDialog, setShowGoogleDocsDialog] = useState(false);
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<IntegrationType | null>(null);
@@ -104,11 +98,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
     setConnectingType(type);
 
     try {
-      if (type === 'quickbooks_online') {
-        setShowQBOnlineDialog(true);
-      } else if (type === 'quickbooks_desktop') {
-        setShowQBDesktopDialog(true);
-      } else if (type === 'google_docs') {
+      if (type === 'google_docs') {
         setShowGoogleDocsDialog(true);
       }
     } finally {
@@ -133,11 +123,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
     setDisconnectError(null);
 
     try {
-      if (pendingDisconnect === 'quickbooks_online') {
-        await disconnectQBOnline(organization.id);
-      } else if (pendingDisconnect === 'quickbooks_desktop') {
-        await disconnectQBDesktop(organization.id);
-      } else if (pendingDisconnect === 'google_docs') {
+      if (pendingDisconnect === 'google_docs') {
         await disconnectGoogle(organization.id);
         trackEvent('google_disconnected');
       }
@@ -162,8 +148,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
   const getIntegrationName = (type: IntegrationType | null): string => {
     if (!type) return 'this integration';
     const names: Record<IntegrationType, string> = {
-      quickbooks_online: 'QuickBooks Online',
-      quickbooks_desktop: 'QuickBooks Desktop',
       google_docs: 'Google Docs',
       dropbox: 'Dropbox',
     };
@@ -174,8 +158,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
   const handleConnectionSuccess = async () => {
     const wasGoogleDocs = showGoogleDocsDialog;
 
-    setShowQBOnlineDialog(false);
-    setShowQBDesktopDialog(false);
     setShowGoogleDocsDialog(false);
 
     if (!organization?.id) return;
@@ -334,20 +316,6 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
       </div>
 
       {/* Connection Dialogs */}
-      <QBOnlineConnectDialog
-        isOpen={showQBOnlineDialog}
-        onClose={() => setShowQBOnlineDialog(false)}
-        onSuccess={handleConnectionSuccess}
-        organizationId={organization?.id || ''}
-      />
-
-      <QBDesktopConnectDialog
-        isOpen={showQBDesktopDialog}
-        onClose={() => setShowQBDesktopDialog(false)}
-        onSuccess={handleConnectionSuccess}
-        organizationId={organization?.id || ''}
-      />
-
       <GoogleDocsConnectDialog
         isOpen={showGoogleDocsDialog}
         onClose={() => setShowGoogleDocsDialog(false)}

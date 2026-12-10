@@ -177,11 +177,8 @@ SELECT count(*) FROM pg_tables t
 
 ---
 
-## Known blocker
+## QuickBooks tables
 
-`quickbooks_online_connections` and `quickbooks_online_invoice_sync` are queried by
-[quickbooksOnlineService.ts](../../src/services/quickbooksOnlineService.ts) from five live
-modules, but no migration creates them — so they are absent from these scripts too.
-Either the feature is dead code to be deleted, or the squashed baseline lost schema.
-`supabase db diff --linked` against the current production project settles it, and is
-worth running regardless to confirm the baseline still matches reality.
+No migration creates `quickbooks_online_connections` or `quickbooks_online_invoice_sync`, and
+nothing reads them since QuickBooks was removed from the app (2026-12-10), so they are not needed.
+`supabase db diff --linked` against production is still worth running to confirm the baseline matches.
