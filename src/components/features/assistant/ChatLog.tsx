@@ -1,12 +1,14 @@
 /** An assistant conversation read top-down in its own scrolling window; shared by the dashboard and settings chats. */
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { FilePdf } from '@phosphor-icons/react';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
 import { AskThinking } from '@/components/features/dashboard/AskThinking';
 import { QwohterMark } from '@/components/features/dashboard/QwohterMark';
 
 export type ChatTurn<A> = { id: number } & (
-  | { role: 'user'; content: string; error?: string }
+  // files: a turn that only sends attachments shows them as chips; content still goes to the model.
+  | { role: 'user'; content: string; error?: string; files?: string[] }
   | ({ role: 'assistant'; content: string } & A)
 );
 
@@ -48,9 +50,13 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
         {turns.map(t =>
           t.role === 'user' ? (
             <div key={t.id} className="ask-enter flex flex-col items-end gap-1">
-              <p className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-[var(--accent-cream)] px-5 py-2.5 text-base leading-7 text-[var(--content-header-text)]">
-                {t.content}
-              </p>
+              {t.files?.length ? (
+                <div className="flex max-w-[80%] flex-wrap justify-end gap-2">{t.files.map(f => <FileChip key={f} name={f} />)}</div>
+              ) : (
+                <p className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-[var(--accent-cream)] px-5 py-2.5 text-base leading-7 text-[var(--content-header-text)]">
+                  {t.content}
+                </p>
+              )}
               {t.error && (
                 <p className="text-sm text-red-600">
                   {t.error}{' '}
@@ -73,5 +79,15 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
         {thinking && <AskThinking question={lastQuestion} line={thinkingLine} live={thinkingLive} detail={thinkingDetail} />}
       </div>
     </div>
+  );
+}
+
+/** An attached file, as a chip: in a sent message or a list of what's on file. */
+export function FileChip({ name }: { name: string }) {
+  return (
+    <span title={name} className="inline-flex max-w-64 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--content-card-bg)] px-3 py-2 text-sm text-[var(--content-header-text)]">
+      <FilePdf className="h-5 w-5 shrink-0 text-red-600" weight="fill" />
+      <span className="truncate">{name}</span>
+    </span>
   );
 }

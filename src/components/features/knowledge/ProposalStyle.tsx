@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChatLog, type ChatTurn } from '@/components/features/assistant/ChatLog';
+import { ChatLog, FileChip, type ChatTurn } from '@/components/features/assistant/ChatLog';
 import { AskBox } from '@/components/features/dashboard/AskBox';
 import { askSetup, fetchKit, uploadSamples, type AskTurn, type KitSample, type ProposalKit, type SetupProgress } from '@/services/proposalSetupService';
 import { KitView } from './KitView';
@@ -58,16 +58,17 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
 
   const samples = data?.samples ?? [];
 
-  async function send(message: string, newSamples = false) {
+  /** files: the PDFs just dropped, shown as chips in place of the message. */
+  async function send(message: string, files?: string[]) {
     if (busy.current) return;
     busy.current = true;
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
     const history = turns.filter(t => t.role === 'assistant' || !t.error).map(t => ({ role: t.role, content: withCards(t) }));
     const id = nextId.current++;
-    setTurns(t => [...t, { id, role: 'user', content: message }]);
+    setTurns(t => [...t, { id, role: 'user', content: message, files }]);
     setThinking(true);
     setProgress(null);
-    setReading(newSamples);
+    setReading(!!files);
     try {
       if (!organizationId) throw new Error('Your organization is still loading. Try again in a moment.');
       const turn = await askSetup(organizationId, history, message, chatSamples.current, setProgress);
@@ -84,7 +85,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
 
   function retry(turn: Turn) {
     setTurns(t => t.filter(x => x.id !== turn.id));
-    send(turn.content);
+    send(turn.content, turn.role === 'user' ? turn.files : undefined);
   }
 
   // A saved or skipped card is the cue for the next step.
@@ -104,7 +105,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       if (errors.length) setUploadError(errors.join(' '));
       if (added.length) {
         chatSamples.current = [...chatSamples.current, ...added.map(s => s.id)];
-        await send(`I added ${added.map(s => s.filename).join(', ')}.`, true);
+        await send(`I added ${added.map(s => s.filename).join(', ')}.`, added.map(s => s.filename));
       }
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : 'Those files did not upload.');
@@ -148,7 +149,10 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       />
       <div className="mx-auto w-full max-w-5xl space-y-2">
         {samples.length > 0 && (
-          <p className="px-2 text-xs text-[var(--content-muted-text)]">Samples on file: {samples.map(s => s.filename).join(', ')}</p>
+          <div className="px-2">
+            <p className="mb-2 text-xs text-[var(--content-muted-text)]">Samples on file</p>
+            <div className="flex flex-wrap gap-2">{samples.map(s => <FileChip key={s.id} name={s.filename} />)}</div>
+          </div>
         )}
         {uploadError && <p className="px-2 text-sm text-red-600">{uploadError}</p>}
         <AskBox
