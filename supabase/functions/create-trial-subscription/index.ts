@@ -56,7 +56,7 @@ serve(async (req) => {
     }
 
     // Parse request body
-    const { organizationId, userName } = await req.json();
+    const { organizationId } = await req.json();
 
     console.log('Creating trial subscription:', { organizationId, userId: user.id });
 
@@ -125,7 +125,8 @@ serve(async (req) => {
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email, // never a caller-chosen address: Stripe sends receipts here
-        name: userName || org?.name || 'Unknown',
+        // The company is the billing customer; the portal greets it by this name.
+        name: org?.name || user.email,
         metadata: {
           organization_id: organizationId,
           user_id: user.id,
