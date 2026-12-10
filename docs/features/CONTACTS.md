@@ -100,8 +100,9 @@ const international = parsed.formatInternational(); // +1 555 123 4567
 
 ### Phone Input Features
 
-- Country flag display based on detected country
-- As-you-type formatting
+- Country picker beside each number (`PhoneInput`, `src/components/common/inputs/PhoneInput.tsx`), US by default; a saved number opens in its own country
+- Formats as you type for the picked country; no `+` code to type
+- Numbers saved before the picker without a `+` are read as US
 - E.164 format storage in database
 - Type selector (Mobile, Business, Home, Fax, Other)
 - Multiple phones per contact

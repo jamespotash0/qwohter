@@ -14,12 +14,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -42,9 +36,9 @@ import {
   X,
   ChevronDown,
   ChevronUp,
-  Info,
 } from 'lucide-react';
-import { parsePhoneNumberFromString, AsYouType } from 'libphonenumber-js';
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
+import { PhoneInput } from '@/components/common/inputs/PhoneInput';
 
 interface ContactDialogProps {
   open: boolean;
@@ -101,14 +95,10 @@ export const ContactDialog = ({
       return null;
     }
 
-    // Check if it starts with + (country code required)
-    if (!numberStr.startsWith('+')) {
-      return 'Phone number must start with country code (e.g., +1 for US/Canada)';
-    }
-
     try {
       // Try to parse the phone number
-      const phoneNumber = parsePhoneNumberFromString(numberStr);
+      // PhoneInput always adds the country code; older saved numbers without one are US.
+      const phoneNumber = parsePhoneNumberFromString(numberStr, 'US');
 
       if (!phoneNumber) {
         return 'Unable to parse phone number. Please check the country code and format.';
@@ -127,34 +117,6 @@ export const ContactDialog = ({
     }
   };
 
-  // Helper to format phone number as user types
-  const formatPhoneAsYouType = (value: string): string => {
-    const formatter = new AsYouType();
-    return formatter.input(value);
-  };
-
-  // Helper to get country name from phone number
-  const getCountryFromPhone = (phoneNumber: string): { country: string; flag: string } | null => {
-    try {
-      const parsed = parsePhoneNumberFromString(phoneNumber);
-      if (parsed && parsed.country) {
-        // Get country name using Intl.DisplayNames
-        const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
-        const countryName = regionNames.of(parsed.country);
-
-        // Get flag emoji (convert country code to flag emoji)
-        const flag = parsed.country
-          .toUpperCase()
-          .replace(/./g, char => String.fromCodePoint(char.charCodeAt(0) + 127397));
-
-        return { country: countryName || parsed.country, flag };
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  };
-
   // Initialize form data when contact changes (edit mode)
   useEffect(() => {
     if (contact) {
@@ -163,7 +125,7 @@ export const ContactDialog = ({
         ? contact.phones.map(phone => {
             try {
               // Try to parse and format the stored phone number
-              const parsed = parsePhoneNumberFromString(phone.number);
+              const parsed = parsePhoneNumberFromString(phone.number, 'US');
               return {
                 number: parsed ? parsed.formatInternational() : phone.number,
                 type: phone.type,
@@ -269,7 +231,7 @@ export const ContactDialog = ({
         .map(phone => {
           try {
             // Try to parse and convert to E.164 format (e.g., +12019269883)
-            const parsed = parsePhoneNumberFromString(phone.number);
+            const parsed = parsePhoneNumberFromString(phone.number, 'US');
             return {
               number: parsed?.number || phone.number, // E.164 format or original if parsing fails
               type: phone.type,
@@ -371,8 +333,8 @@ export const ContactDialog = ({
 
   // Phone-specific handler for single field
   const handlePhoneNumberChange = (index: number, value: string) => {
-    // Use AsYouType to format as the user types
-    const formatted = formatPhoneAsYouType(value);
+    // PhoneInput formats for the chosen country and reports "+<code> <number>".
+    const formatted = value;
 
     setFormData(prev => {
       const newPhones = [...(prev.phones || [])];
@@ -555,8 +517,6 @@ export const ContactDialog = ({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               {(formData.phones || []).map((phone, index) => {
-                const countryInfo = phone.number ? getCountryFromPhone(phone.number) : null;
-
                 return (
                   <div key={index} className="space-y-1">
                     <div className="flex items-center justify-between">
@@ -564,27 +524,6 @@ export const ContactDialog = ({
                         <Label htmlFor={`phone_${index}`} className="font-semibold">
                           Phone #{index + 1}
                         </Label>
-                        <TooltipProvider delayDuration={200}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="inline-flex items-center cursor-help">
-                                <Info className="w-3.5 h-3.5 text-muted-foreground" />
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom" align="start" className="max-w-xs">
-                              <p className="text-sm font-semibold mb-2">Phone Number Format</p>
-                              <p className="text-xs mb-2">
-                                Enter phone number starting with <strong>+</strong> followed by the country code and number.
-                              </p>
-                              <p className="text-xs font-medium mb-1">Examples:</p>
-                              <p className="text-xs space-y-1">
-                                <span className="block">• +1 (201) 555-0400 (US/Canada)</span>
-                                <span className="block">• +44 20 1234 5678 (UK)</span>
-                                <span className="block">• +52 55 1234 5678 (Mexico)</span>
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
                       </div>
                       {index === (formData.phones || []).length - 1 && (
                         <Button
@@ -600,21 +539,14 @@ export const ContactDialog = ({
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <div className="flex-1 relative">
-                        <Input
+                      <div className="flex-1">
+                        <PhoneInput
+                          key={`${index}-${(formData.phones || []).length}`}
                           id={`phone_${index}`}
-                          type="tel"
                           value={phone.number}
-                          onChange={(e) => handlePhoneNumberChange(index, e.target.value)}
-                          placeholder="(813) 555-0142"
-                          className={`${phoneErrors[index] ? 'border-red-500' : ''} ${countryInfo ? 'pr-32' : ''}`}
+                          onChange={(v) => handlePhoneNumberChange(index, v)}
+                          invalid={!!phoneErrors[index]}
                         />
-                        {countryInfo && (
-                          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 text-xs text-muted-foreground bg-background px-2 py-1 rounded pointer-events-none">
-                            <span className="text-base">{countryInfo.flag}</span>
-                            <span className="hidden sm:inline">{countryInfo.country}</span>
-                          </div>
-                        )}
                       </div>
                       {(formData.phones || []).length > 1 && (
                         <Button
