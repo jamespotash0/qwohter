@@ -292,7 +292,7 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
 
   return (
       // --shell-top: space above the content panel. Pages that size to the viewport subtract it.
-      <div className="h-screen flex flex-col w-full overflow-hidden bg-[var(--sidebar-bg)] [--shell-top:3.5rem] md:[--shell-top:0px]">
+      <div className="app-shell h-screen flex flex-col w-full overflow-hidden bg-[var(--sidebar-bg)] [--shell-top:3.5rem] md:[--shell-top:0px]">
         {/* Phones only: the sidebar is hidden there, so the bell and account menu need a home. */}
         <AppTopBar onLogout={handleLogout} />
 

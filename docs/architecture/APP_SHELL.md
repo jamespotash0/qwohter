@@ -39,6 +39,10 @@ a Settings title, and the grouped sections.
 The content panel is rounded on the **top-left corner only** so it meets the
 sidebar with a soft edge and runs flush against the window elsewhere.
 
+## Size
+
+The shell's root element has `app-shell`, and `html:has(.app-shell)` sets the root font size to 93.75% (15px) in `src/index.css`. Everything sized in rem inside the signed-in app, dialogs included, scales with it; the landing and sign-in pages stay at 16px.
+
 ## Sidebar display modes
 
 The sidebar has two persisted modes, toggled by `SidebarModeToggle` (hover the logo). State lives in `SidebarProvider`

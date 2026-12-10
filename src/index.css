@@ -235,4 +235,9 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* The signed-in app reads at 15px root (93.75%): 16px looked zoomed in. Everything in rem scales with it, dialogs included. */
+  html:has(.app-shell) {
+    font-size: 93.75%;
+  }
 }
