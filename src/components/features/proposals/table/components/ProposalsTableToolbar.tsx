@@ -144,7 +144,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
                 }
               }}>
                 <FileSpreadsheet className="w-4 h-4 mr-2" />
-                Export Selected (CSV)
+                Export selected rows (CSV)
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => {
                 if (onExportPDF) {
@@ -156,7 +156,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
                 }
               }}>
                 <FileText className="w-4 h-4 mr-2" />
-                Export Selected (PDF)
+                Export selected rows (PDF)
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => {
                 allSelectedIds.forEach(id => {

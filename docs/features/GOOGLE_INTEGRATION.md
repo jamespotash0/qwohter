@@ -4,7 +4,7 @@
 
 ## Overview
 
-One admin connects Google for the entire organization. Quote proposals use it two ways: **Export › Google Docs** (proposal header, and each quote proposal's row in the table) copies the saved document into Drive as an editable Doc (`export-google-doc`, HTML converted by Drive, no template), and signed PDFs are copied to the proposal's Drive folder. Edits in the Doc never come back to the app.
+One admin connects Google for the entire organization. Quote proposals use it two ways: **Copy to… › Google Docs** (proposal header, and each quote proposal's row in the table) copies the saved document into Drive as an editable Doc (`export-google-doc`, HTML converted by Drive, no template), and signed PDFs are copied to the proposal's Drive folder. Edits in the Doc never come back to the app.
 
 The template-based generation below (`generate-google-doc`, Drive file picker, `{{variables}}`) belongs to the old form-based proposals and goes away with them.
 

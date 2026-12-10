@@ -1,8 +1,8 @@
-/** Sends a proposal's document to a connected app. Each app is one entry in TARGETS; Dropbox would be the next. */
+/** Copies one proposal's document to a connected app (not the table's list export). Each app is one entry in useTargets; Dropbox would be next. */
 
 import { useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CaretDown, Export, GoogleDriveLogo } from '@phosphor-icons/react';
+import { CaretDown, CloudArrowUp, GoogleDriveLogo } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
@@ -53,29 +53,29 @@ export function ExportMenu({ proposalId, orgId, docs, off, compact }: Props) {
       else window.open(url, '_blank');
     } catch (e) {
       tab?.close();
-      toast.error(e instanceof Error ? e.message : `Couldn't export to ${target.label}. Try again.`);
+      toast.error(e instanceof Error ? e.message : `Couldn't copy it to ${target.label}. Try again.`);
     } finally {
       setBusy(false);
     }
   }
 
-  const label = busy ? 'Exporting…' : 'Export';
+  const label = busy ? 'Copying…' : 'Copy to…';
   const disabled = busy || !!off || !docs.length;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
         {compact ? (
-          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={label} title={off ?? label}>
-            <Export className="h-4 w-4" aria-hidden />
+          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={busy ? label : 'Copy document to…'} title={off ?? 'Copy this proposal\'s document to Google Docs or another app'}>
+            <CloudArrowUp className="h-4 w-4" aria-hidden />
           </Button>
         ) : (
           <Button variant="outline" size="sm" className="h-10 flex-1 gap-2" title={off ?? undefined}>
-            <Export className="h-4 w-4" aria-hidden /> {label} <CaretDown className="h-3 w-3" aria-hidden />
+            <CloudArrowUp className="h-4 w-4" aria-hidden /> {label} <CaretDown className="h-3 w-3" aria-hidden />
           </Button>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuLabel className="text-xs font-normal text-[var(--content-muted-text)]">Export to</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs font-normal text-[var(--content-muted-text)]">Copy the document to</DropdownMenuLabel>
         {targets.map(t => {
           const Icon = t.icon;
           const name = <><Icon className="mr-2 h-4 w-4" aria-hidden />{t.label}</>;

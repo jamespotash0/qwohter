@@ -638,7 +638,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         const hasMultipleVersions = groupInfo?.hasMultipleVersions || false;
         const isArchived = proposal.archived;
 
-        // Clicking the row opens a quote proposal; its menu only exports. Two or more variations: pick one per app.
+        // Clicking the row opens a quote proposal; its only menu copies the document to an app. Two or more variations: pick one per app.
         if (proposal.source === 'bid') {
           return (
             <div onClick={e => e.stopPropagation()}>

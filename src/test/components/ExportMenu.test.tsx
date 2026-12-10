@@ -1,4 +1,4 @@
-// The Export menu: apps not connected yet point to Settings; several variations mean picking one.
+// The Copy to menu: apps not connected yet point to Settings; several variations mean picking one.
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -26,7 +26,7 @@ function show(docs: Parameters<typeof ExportMenu>[0]['docs']) {
       </Routes>
     </MemoryRouter>
   );
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Export' }), { key: 'Enter' });
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Copy to…' }), { key: 'Enter' });
 }
 
 it('sends an app that is not connected to Settings', async () => {
