@@ -42,14 +42,24 @@ describe('orgFolder', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it('makes and remembers a Qwohter folder when the stored one is out of reach', async () => {
+  it('makes and remembers a Qwohter folder when the stored one is out of reach and none exists', async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(new Response('not found', { status: 404 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ files: [] })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'made' })));
     vi.stubGlobal('fetch', fetch);
     const { admin, update } = db();
     expect(await orgFolder(admin, 't', 'tok', 'typed-in')).toBe('made');
-    expect(JSON.parse((fetch.mock.calls[1] as [string, RequestInit])[1].body as string)).toEqual({ name: 'Qwohter', mimeType: 'application/vnd.google-apps.folder' });
+    expect(JSON.parse((fetch.mock.calls[2] as [string, RequestInit])[1].body as string)).toEqual({ name: 'Qwohter', mimeType: 'application/vnd.google-apps.folder' });
     expect(update).toHaveBeenCalledWith({ drive_folder_id: 'made' });
+  });
+
+  it('reuses the Qwohter folder it made before a disconnect, instead of making a second', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ files: [{ id: 'earlier' }] })));
+    vi.stubGlobal('fetch', fetch);
+    const { admin, update } = db();
+    expect(await orgFolder(admin, 't', 'tok', null)).toBe('earlier');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith({ drive_folder_id: 'earlier' });
   });
 });

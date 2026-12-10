@@ -21,7 +21,6 @@ interface RequestBody {
   code: string;
   redirectUri: string;
   organizationId: string;
-  driveFolderId?: string; // Optional: folder where docs will be created
 }
 
 interface GoogleTokenResponse {
@@ -72,7 +71,7 @@ serve(async (req) => {
     }
 
     // Parse request
-    const { code, redirectUri, organizationId, driveFolderId }: RequestBody = await req.json();
+    const { code, redirectUri, organizationId }: RequestBody = await req.json();
 
     if (!code || !redirectUri || !organizationId) {
       return new Response(JSON.stringify({ error: 'Missing required parameters' }), {
@@ -89,7 +88,7 @@ serve(async (req) => {
       });
     }
 
-    console.log(`Processing OAuth callback for org ${organizationId}, folder: ${driveFolderId || 'none'}`);
+    console.log(`Processing OAuth callback for org ${organizationId}`);
 
     // Get OAuth credentials
     const clientId = Deno.env.get('GOOGLE_CLIENT_ID');
@@ -175,7 +174,7 @@ serve(async (req) => {
       google_email: googleUserInfo?.email || null,
       google_name: googleUserInfo?.name || null,
       google_sub: googleUserInfo?.id || null, // Google's security events name the account by this
-      drive_folder_id: driveFolderId || null, // Store folder ID
+      // drive_folder_id is left out on purpose: a reconnect keeps the app's Qwohter folder (_shared/google/drive.ts).
       is_valid: true,
       last_used_at: new Date().toISOString(),
     };
@@ -184,7 +183,6 @@ serve(async (req) => {
       organization_id: organizationId,
       hasRefreshToken: !!tokenDataToStore.refresh_token,
       google_email: tokenDataToStore.google_email,
-      drive_folder_id: tokenDataToStore.drive_folder_id,
     });
 
     const { error: insertError } = await supabaseAdmin
@@ -217,7 +215,6 @@ serve(async (req) => {
         settings: {
           connected_email: googleUserInfo?.email,
           connected_name: googleUserInfo?.name,
-          drive_folder_id: driveFolderId || null,
         },
       }, {
         onConflict: 'organization_id,integration_type',

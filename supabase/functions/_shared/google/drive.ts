@@ -23,16 +23,22 @@ export async function orgFolder(admin: Db, tokenId: string, accessToken: string,
       const seen = await fetch(`${DRIVE}/${encodeURIComponent(folderId)}?fields=id,trashed`, { headers });
       if (seen.ok && !(await seen.json()).trashed) return folderId;
     }
-    const made = await fetch(`${DRIVE}?fields=id`, {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Qwohter', mimeType: 'application/vnd.google-apps.folder' }),
-    });
-    if (!made.ok) {
-      console.error('[google] org folder not made:', await made.text());
-      return null;
+    // A disconnect deletes the stored ID, but the folder the app made before is still reachable: reuse it.
+    const q = "name='Qwohter' and mimeType='application/vnd.google-apps.folder' and 'root' in parents and trashed=false";
+    const found = await fetch(`${DRIVE}?q=${encodeURIComponent(q)}&fields=files(id)&orderBy=createdTime`, { headers });
+    let id: string | undefined = found.ok ? (await found.json()).files?.[0]?.id : undefined;
+    if (!id) {
+      const made = await fetch(`${DRIVE}?fields=id`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Qwohter', mimeType: 'application/vnd.google-apps.folder' }),
+      });
+      if (!made.ok) {
+        console.error('[google] org folder not made:', await made.text());
+        return null;
+      }
+      id = (await made.json()).id as string;
     }
-    const id: string = (await made.json()).id;
     await admin.from('google_oauth_tokens').update({ drive_folder_id: id }).eq('id', tokenId);
     return id;
   } catch (error) {

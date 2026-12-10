@@ -15,8 +15,9 @@ non-sensitive, so the consent screen needs no sensitive or restricted scopes and
 user's other Drive files.
 
 Files go in a "Qwohter" folder the app makes on first use and stores in `google_oauth_tokens.drive_folder_id`, with one subfolder
-per proposal. `_shared/google/drive.ts` checks the stored folder on every use and makes a new "Qwohter" folder if the app can't reach
-it (trashed, or a folder ID typed in before the scope narrowed). There is no folder setting; share the Qwohter folder in Drive to give
+per proposal. `_shared/google/drive.ts` checks the stored folder on every use. If the app can't reach it (trashed, or a folder ID typed in
+before the scope narrowed), it reuses a "Qwohter" folder it made earlier in the root of that Drive, else makes one. Reconnecting
+keeps the stored folder (`google-oauth-callback` doesn't write it), and disconnect-then-connect finds the old folder again. There is no folder setting; share the Qwohter folder in Drive to give
 the team access.
 
 Organizations connected before 2026-12-10 hold tokens with the old, broader scopes. They keep working; reconnecting gives a narrow one.
