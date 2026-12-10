@@ -151,7 +151,7 @@ const ResetPassword = () => {
       setSuccess(true);
 
       setTimeout(() => {
-        navigate("/sign-in?method=email");
+        navigate("/sign-in");
       }, 3000);
 
     } catch (error: any) {
@@ -176,7 +176,7 @@ const ResetPassword = () => {
       {expired ? (
         <AuthButton onClick={() => navigate("/forgot-password")}>Send a new link</AuthButton>
       ) : success ? (
-        <AuthButton onClick={() => navigate("/sign-in?method=email")}>Continue to sign in</AuthButton>
+        <AuthButton onClick={() => navigate("/sign-in")}>Continue to sign in</AuthButton>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">

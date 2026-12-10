@@ -44,14 +44,20 @@ export const ProviderButtons = () => {
     }
   };
 
+  const shown = PROVIDERS.filter((p) => p.on);
+  // Side by side when there are two; one alone spells out what it does.
+  const paired = shown.length > 1;
+
   return (
     <div className="space-y-2">
-      {PROVIDERS.filter((p) => p.on).map(({ id, label, Mark }) => (
-        <Button key={id} type="button" variant="outline" className="ask-press w-full" disabled={busy !== null} onClick={() => start(id, label)}>
-          <Mark />
-          {label}
-        </Button>
-      ))}
+      <div className={paired ? "grid grid-cols-2 gap-4" : undefined}>
+        {shown.map(({ id, label, Mark }) => (
+          <Button key={id} type="button" variant="outline" className="ask-press w-full" disabled={busy !== null} onClick={() => start(id, label)}>
+            <Mark />
+            {paired ? label.replace("Continue with ", "") : label}
+          </Button>
+        ))}
+      </div>
       <InlineError message={error} />
     </div>
   );

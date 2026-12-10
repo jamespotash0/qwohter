@@ -46,7 +46,7 @@ const ForgotPassword = () => {
           <AuthButton type="submit" busy={loading} busyLabel="Sending…">Send reset link</AuthButton>
         </form>
       )}
-      <Link to="/sign-in?method=email" className={cn(authLink, "mt-6 block w-fit mx-auto text-xs font-normal text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]")}>Back to sign in</Link>
+      <Link to="/sign-in" className={cn(authLink, "mt-6 block w-fit mx-auto text-xs font-normal text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]")}>Back to sign in</Link>
     </AuthShell>
   );
 };
