@@ -385,7 +385,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
           </div>
         );
       },
-      size: 32,
+      size: 40,
       enableSorting: false,
     }),
     columnHelper.accessor('proposal_number', {
@@ -849,7 +849,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                     {headerGroup.headers.map((header) => {
                       const isSelectColumn = header.id === 'select';
                       const isActionsColumn = header.id === 'actions';
-                      const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
+                      const columnPadding = isSelectColumn ? 'pl-4 pr-1' : 'px-3';
                       const canResize = header.column.getCanResize() && !isSelectColumn && !isActionsColumn;
 
                       return (
@@ -957,7 +957,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                       >
                         {row.getVisibleCells().map((cell) => {
                           const isSelectColumn = cell.column.id === 'select';
-                          const columnPadding = isSelectColumn ? 'px-1' : 'px-3';
+                          const columnPadding = isSelectColumn ? 'pl-4 pr-1' : 'px-3';
                           const columnBorder = '';
                           return (
                             <td key={cell.id} className={`${columnPadding} ${paddingY} text-sm ${columnBorder}`} style={{ width: cell.column.getSize() }}
