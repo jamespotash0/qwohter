@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { InlineError } from "@/components/common/InlineError";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { AuthButton, authLink } from "@/components/auth/AuthShell";
+import { cn } from "@/lib/utils";
 
 interface AuthFormProps {
   isSignUp: boolean;
@@ -117,7 +118,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="password">Password</Label>
-          {!isSignUp && <Link to="/forgot-password" className={authLink}>Forgot password?</Link>}
+          {!isSignUp && <Link to="/forgot-password" className={cn(authLink, "text-primary")}>Forgot password?</Link>}
         </div>
         <PasswordInput
           id="password"
@@ -128,6 +129,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
             if (passwordError) setPasswordError(undefined);
           }}
           onBlur={() => setTouched(prev => ({ ...prev, password: true }))}
+          placeholder={isSignUp ? "Create a password" : "Your password"}
           required
           className={touched.password && passwordError ? invalid : ''}
           autoComplete={isSignUp ? "new-password" : "current-password"}
