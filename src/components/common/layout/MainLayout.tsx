@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryClient';
 import { toast } from '@/components/ui/sonner';
 import { getPageSkeleton } from '@/components/common/PageSkeleton';
+import { AppLoader } from '@/components/common/AppLoader';
 
 
 interface MainLayoutProps {
@@ -251,26 +252,12 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
 
   // Show loading only for auth initialization
   if (!isInitialized) {
-    return (
-      <div className="h-screen w-full bg-[var(--content-bg)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[var(--content-muted-text)]">Loading...</p>
-        </div>
-      </div>
-    );
+    return <AppLoader />;
   }
 
   // Show loading while redirecting to sign-in
   if (!user && shouldShowSidebar) {
-    return (
-      <div className="h-screen w-full bg-[var(--content-bg)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[var(--content-muted-text)]">Redirecting...</p>
-        </div>
-      </div>
-    );
+    return <AppLoader />;
   }
 
   // Settings swaps the app sidebar for its own, with a way back.

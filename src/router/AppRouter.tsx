@@ -11,7 +11,7 @@ import { MainLayout } from "@/components/common/layout/MainLayout";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { Canonical } from "@/components/common/Canonical";
 import { Suspense, lazy } from "react";
-import { Loader2 } from "lucide-react";
+import { AppLoader } from "@/components/common/AppLoader";
 import { useUser, useAuthStatus } from "@/auth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -82,14 +82,7 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   // Show loading spinner while auth is initializing (prevents flash of sign-in page)
   // Skip this spinner if there's an invite token - Auth.tsx shows its own "Validating invitation..." spinner
   if ((!isInitialized || checkingArrival) && !hasInviteToken) {
-    return (
-      <div className="h-screen w-full bg-[var(--content-bg)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-coral border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[var(--content-muted-text)]">Loading...</p>
-        </div>
-      </div>
-    );
+    return <AppLoader />;
   }
 
   // If user is logged in AND has completed onboarding, redirect appropriately
@@ -166,11 +159,7 @@ const ErrorBoundaryPreview = lazy(() => import("@/pages/dev/ErrorBoundaryPreview
 const UiPreview = lazy(() => import("@/pages/dev/UiPreview"));
 
 // Loading component
-const PageLoader = () => (
-  <div className="flex items-center justify-center min-h-screen">
-    <Loader2 className="h-8 w-8 animate-spin text-coral" />
-  </div>
-);
+const PageLoader = AppLoader;
 
 /**
  * Enhanced routing structure for Qwohter

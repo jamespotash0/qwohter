@@ -11,7 +11,6 @@ import { CompanyInfoSetupForm } from "@/components/auth/CompanyInfoSetupForm";
 import { OnboardingProgress } from "@/components/auth/OnboardingProgress";
 import { SignupRecoveryPrompt } from "@/components/auth/SignupRecoveryPrompt";
 import { AuthShell, authLink } from "@/components/auth/AuthShell";
-import { QwohterMark } from "@/components/features/dashboard/QwohterMark";
 import { InviteRequiredScreen } from "@/components/auth/InviteRequiredScreen";
 import { InlineError } from "@/components/common/InlineError";
 import { validateInviteTokenDetailed, validateSignupInviteToken } from "@/utils/inviteTokens";
@@ -38,6 +37,7 @@ import {
 // Import extracted utilities
 import { saveAuthState, loadAuthState, clearAuthState } from "./Auth/utils/authStatePersistence";
 import { redirectAfterAuth } from "./Auth/utils/redirectHelpers";
+import { AppLoader } from '@/components/common/AppLoader';
 
 const getPendingInviteEmail = () => {
   if (sessionStorage.getItem('pendingInviteToken')) return sessionStorage.getItem('pendingInviteEmail');
@@ -772,12 +772,7 @@ const Auth = () => {
 
   // Show loading state while validating invite token to prevent form flash
   if (validatingInviteToken) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[var(--content-bg)]" role="status">
-        <QwohterMark size={36} breathing />
-        <p className="text-sm text-[var(--content-muted-text)]">Checking your invitation…</p>
-      </div>
-    );
+    return <AppLoader />;
   }
 
   // /create-account without an invite

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAppStore, useUIStore } from '@/stores';
+import { AppLoader } from '@/components/common/AppLoader';
 
 interface StoreProviderProps {
   children: React.ReactNode;
@@ -9,10 +10,7 @@ export const StoreProvider: React.FC<StoreProviderProps> = ({ children }) => {
   const [initError, setInitError] = useState<string | null>(null);
   const isInitialized = useAppStore((state) => state.isInitialized);
   const initializeApp = useAppStore((state) => state.initialize);
-  const { loading: globalLoading, message: loadingMessage } = useUIStore((state) => ({
-    loading: state.globalLoading,
-    message: state.loadingMessage,
-  }));
+  const globalLoading = useUIStore((state) => state.globalLoading);
 
   // Initialize the application on mount
   useEffect(() => {
@@ -55,19 +53,7 @@ export const StoreProvider: React.FC<StoreProviderProps> = ({ children }) => {
 
   // Show loading state during initialization
   if (!isInitialized || globalLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-coral mx-auto"></div>
-          <h2 className="text-xl font-semibold text-foreground">
-            {loadingMessage || 'Initializing Qwohter...'}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Setting up your workspace
-          </p>
-        </div>
-      </div>
-    );
+    return <AppLoader />;
   }
 
   // Render children once fully initialized

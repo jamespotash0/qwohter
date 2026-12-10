@@ -14,6 +14,7 @@ import "@/utils/debugImpersonate"; // Registers window.impersonate() in dev
 
 // Lazy load signing page (public, no auth required)
 const ProposalSigningPage = lazy(() => import("@/pages/ProposalSigningPage"));
+import { AppLoader } from '@/components/common/AppLoader';
 
 /**
  * Main App component - Industry Standard Architecture
@@ -44,7 +45,7 @@ const App = () => {
             <Toaster />
             <Sonner />
             <BrowserRouter>
-              <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-coral"></div></div>}>
+              <Suspense fallback={<AppLoader />}>
                 <Routes>
                   <Route path="/sign/:token" element={<ProposalSigningPage />} />
                 </Routes>

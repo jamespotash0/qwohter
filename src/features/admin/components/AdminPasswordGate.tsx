@@ -4,11 +4,12 @@
  */
 
 import { useState, useEffect } from 'react';
-import { ShieldX, Loader2 } from 'lucide-react';
+import { ShieldX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuthStatus } from '@/auth';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { AppLoader } from '@/components/common/AppLoader';
 
 interface AdminPasswordGateProps {
   children: React.ReactNode;
@@ -54,14 +55,7 @@ export function AdminPasswordGate({ children }: AdminPasswordGateProps) {
 
   // Still checking auth/admin state
   if (!isInitialized || checking) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-coral mx-auto mb-4" />
-          <p className="text-gray-500 dark:text-gray-400">Verifying access...</p>
-        </div>
-      </div>
-    );
+    return <AppLoader />;
   }
 
   // Signed out: sign in, and sign-in routes super admins back here.
