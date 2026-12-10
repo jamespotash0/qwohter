@@ -79,9 +79,9 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     <form onSubmit={handleSubmit} className="space-y-4">
       <ProviderButtons />
       <div className="flex items-center gap-4 py-2 text-xs text-[var(--content-muted-text)]">
-        <span className="h-px flex-1 bg-[var(--content-border)]" />
+        <span className="h-px flex-1 bg-[var(--content-card-border)]" />
         or continue with email
-        <span className="h-px flex-1 bg-[var(--content-border)]" />
+        <span className="h-px flex-1 bg-[var(--content-card-border)]" />
       </div>
 
       {isSignUp && (

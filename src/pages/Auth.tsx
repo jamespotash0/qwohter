@@ -758,7 +758,7 @@ const Auth = () => {
   const getStepSubtitle = () => {
     if (authFlow.step === "auth") return authFlow.isSignUp
       ? "You'll be quoting in a few minutes."
-      : "Sign in to pick up where you left off.";
+      : "Your quotes and jobs are right where you left them.";
     if (authFlow.step === "signup-recovery") return "You have a signup to finish.";
     if (authFlow.step === "verify-otp") return `We sent a code to ${formState.email}.`;
     if (authFlow.step === "organization") return "This is the name your team and customers will see.";

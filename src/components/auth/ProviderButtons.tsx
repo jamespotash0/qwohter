@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/common/InlineError";
 import { signInWithProvider, type SignInProvider } from "@/auth/services/authService";
 
-// Off until the Azure provider is set up in Supabase.
+// Disabled until the Azure provider is set up in Supabase.
 const MICROSOFT_ON = import.meta.env.VITE_MICROSOFT_SIGN_IN === "true";
 
 const GoogleMark = () => (
@@ -44,15 +44,14 @@ export const ProviderButtons = () => {
     }
   };
 
-  const shown = PROVIDERS.filter((p) => p.on);
-  // Side by side when there are two; one alone spells out what it does.
-  const paired = shown.length > 1;
+  // Every provider shows; one not set up yet stays disabled.
+  const paired = PROVIDERS.length > 1;
 
   return (
     <div className="space-y-2">
       <div className={paired ? "grid grid-cols-2 gap-4" : undefined}>
-        {shown.map(({ id, label, Mark }) => (
-          <Button key={id} type="button" variant="outline" className="ask-press w-full" disabled={busy !== null} onClick={() => start(id, label)}>
+        {PROVIDERS.map(({ id, label, Mark, on }) => (
+          <Button key={id} type="button" variant="outline" className="ask-press w-full" disabled={!on || busy !== null} onClick={() => start(id, label)}>
             <Mark />
             {paired ? label.replace("Continue with ", "") : label}
           </Button>

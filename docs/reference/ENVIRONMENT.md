@@ -86,7 +86,7 @@ The Google client's authorized redirect URIs need each Supabase project's `/auth
 1. Microsoft Entra admin center → App registrations → New registration. Supported account types: **any organizational directory and personal Microsoft accounts**. Redirect URI (Web): `https://<project-ref>.supabase.co/auth/v1/callback`.
 2. Certificates & secrets → new client secret; copy the **Value**, not the ID.
 3. Supabase dashboard → Auth → Providers → Azure: Application (client) ID, the secret, and Azure Tenant URL `https://login.microsoftonline.com/common`.
-4. Vercel (frontend): `VITE_MICROSOFT_SIGN_IN=true`, then redeploy. Without it the button stays hidden.
+4. Vercel (frontend): `VITE_MICROSOFT_SIGN_IN=true`, then redeploy. Without it the button shows disabled.
 
 ```bash
 VITE_MICROSOFT_SIGN_IN=true
