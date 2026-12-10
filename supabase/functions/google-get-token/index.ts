@@ -3,7 +3,7 @@
  *
  * Validates and refreshes the organization's Google OAuth token.
  * Called proactively by the frontend to ensure tokens stay valid
- * without requiring a full re-OAuth flow.
+ * without requiring a full re-OAuth flow. Returns status only, never the token.
  *
  * Required Supabase Secrets:
  * - GOOGLE_CLIENT_ID: OAuth client ID
@@ -12,6 +12,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { activeRole } from '../_shared/auth.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -60,6 +61,14 @@ serve(async (req) => {
       });
     }
 
+    const role = await activeRole(supabase, user.id, organizationId);
+    if (!role) {
+      return new Response(JSON.stringify({ error: 'Not a member of this organization.' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Use service role to read/update tokens
     const supabaseAdmin = createClient(
       supabaseUrl,
@@ -99,7 +108,6 @@ serve(async (req) => {
 
       return new Response(JSON.stringify({
         valid: true,
-        accessToken: tokenData.access_token,
         email: tokenData.google_email,
       }), {
         status: 200,
@@ -198,7 +206,6 @@ serve(async (req) => {
 
     return new Response(JSON.stringify({
       valid: true,
-      accessToken: newTokens.access_token,
       email: tokenData.google_email,
       refreshed: true,
     }), {

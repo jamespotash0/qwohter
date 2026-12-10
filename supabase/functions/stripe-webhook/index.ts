@@ -263,6 +263,11 @@ serve(async (req) => {
           console.log('Created new subscription for org:', organizationId, 'with number of users:', quantity);
         }
 
+        // A checkout trial counts too, so the next checkout can't start another one.
+        if (subscriptionStatus === 'Trialing') {
+          await supabase.from('organizations').update({ has_used_trial: true }).eq('id', organizationId);
+        }
+
         break;
       }
 

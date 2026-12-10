@@ -4,6 +4,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import Stripe from 'https://esm.sh/stripe@14.14.0?target=deno';
 //@ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { activeMembers, seatsFor } from '../_shared/billing/seats.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -52,9 +53,9 @@ serve(async (req) => {
     }
 
     // Parse request body
-    const { organizationId, planId, priceId, quantity, successUrl, cancelUrl, skipTrial } = await req.json();
+    const { organizationId, planId, priceId, successUrl, cancelUrl, skipTrial } = await req.json();
 
-    console.log('Creating checkout session:', { organizationId, planId, priceId, quantity, userId: user.id });
+    console.log('Creating checkout session:', { organizationId, planId, priceId, userId: user.id });
 
     // Validate inputs
     if (!organizationId || !planId || !priceId) {
@@ -85,6 +86,31 @@ serve(async (req) => {
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Price, seats and trial are decided here, not by the browser: the price must belong to the
+    // active plan named, seats are the real member count, and a trial is given once per org.
+    const [{ data: plan }, { data: orgTrial }, members] = await Promise.all([
+      supabase.from('subscription_plans').select('stripe_price_id_monthly, stripe_price_id_yearly, is_active').eq('id', planId).maybeSingle(),
+      supabase.from('organizations').select('has_used_trial').eq('id', organizationId).single(),
+      activeMembers(supabase, organizationId),
+    ]);
+    if (!plan?.is_active || ![plan.stripe_price_id_monthly, plan.stripe_price_id_yearly].includes(priceId)) {
+      return new Response(
+        JSON.stringify({ error: 'That price is not part of an available plan.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const seats = seatsFor(members);
+    const withTrial = !skipTrial && !orgTrial?.has_used_trial;
+
+    // Stripe redirects only back to our own site (or localhost in development).
+    const frontendUrl = Deno.env.get('FRONTEND_URL') || 'https://www.qwohter.com';
+    const ours = (url?: string) => {
+      try {
+        const o = new URL(url ?? '').origin;
+        return o === new URL(frontendUrl).origin || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+      } catch { return false; }
+    };
 
     // Check if organization already has a Stripe customer
     const { data: existingSubscription } = await supabase
@@ -123,20 +149,20 @@ serve(async (req) => {
       line_items: [
         {
           price: priceId,
-          quantity: quantity || 1, // Use calculated quantity
+          quantity: seats,
         },
       ],
       mode: 'subscription',
       //@ts-ignore
-      success_url: successUrl || `${Deno.env.get('FRONTEND_URL')}/settings?tab=billing&success=true`,
+      success_url: ours(successUrl) ? successUrl : `${frontendUrl}/settings?tab=billing&success=true`,
       //@ts-ignore
-      cancel_url: cancelUrl || `${Deno.env.get('FRONTEND_URL')}/subscription`,
+      cancel_url: ours(cancelUrl) ? cancelUrl : `${frontendUrl}/subscription`,
       metadata: {
         organization_id: organizationId,
         plan_id: planId,
       },
       subscription_data: {
-        ...(skipTrial ? {} : { trial_period_days: 14 }), // Skip trial on recovery checkout
+        ...(withTrial ? { trial_period_days: 14 } : {}),
         metadata: {
           organization_id: organizationId,
           plan_id: planId,
@@ -163,7 +189,7 @@ serve(async (req) => {
     console.error('Error creating checkout session:', error);
     return new Response(
       JSON.stringify({
-        error: error.message || 'Failed to create checkout session'
+        error: 'Failed to create checkout session'
       }),
       {
         status: 500,

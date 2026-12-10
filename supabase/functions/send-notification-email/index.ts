@@ -10,6 +10,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 // @ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
+import { activeRole } from '../_shared/auth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -29,6 +30,15 @@ function escapeHtml(text: string | undefined | null): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 }
+
+// Only a path inside the app: no other host, no attribute break-out.
+const appPath = (link?: string) => link && /^\/(?!\/)[^\s"'<>\\@]*$/.test(link) ? link : undefined;
+
+// What the app sends from the browser; everything else comes from edge functions.
+const BROWSER_TYPES = new Set(['task_assigned', 'proposal_won', 'proposal_rejected', 'proposal_submitted']);
+
+const json = (body: unknown, status: number) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 type NotificationType =
   | 'signature_sent'
@@ -51,7 +61,7 @@ interface NotificationEmailRequest {
   userId: string;
   organizationId: string;
   notificationType: NotificationType;
-  recipientEmail: string;
+  recipientEmail?: string;  // ignored: the profile's address is used
   recipientName: string;
   data: {
     proposalNumber?: string;
@@ -333,24 +343,36 @@ serve(async (req) => {
     // @ts-ignore
     const appUrl = Deno.env.get('APP_URL') || 'https://www.qwohter.com';
 
-    if (!resendApiKey) {
-      console.error('RESEND_API_KEY not configured');
-      return new Response(
-        JSON.stringify({ error: 'Email service not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
 
     const supabase = createClient(supabaseUrl, supabaseKey);
     const requestData: NotificationEmailRequest = await req.json();
 
     // Validate required fields
-    if (!requestData.userId || !requestData.organizationId || !requestData.notificationType || !requestData.recipientEmail) {
+    if (!requestData.userId || !requestData.organizationId || !requestData.notificationType) {
       return new Response(
         JSON.stringify({ error: 'Missing required fields' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    // Edge functions call with the service key. A browser caller must be signed in, and both
+    // they and the recipient must be active members of the organization.
+    const authHeader = req.headers.get('Authorization') ?? '';
+    if (authHeader !== `Bearer ${supabaseKey}`) {
+      // @ts-ignore
+      const caller = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: authHeader } } });
+      const { data: { user } } = await caller.auth.getUser();
+      if (!user) return json({ error: 'Unauthorized' }, 401);
+      if (!BROWSER_TYPES.has(requestData.notificationType)) return json({ error: 'Not allowed' }, 403);
+      const [callerRole, recipientRole] = await Promise.all([
+        activeRole(supabase, user.id, requestData.organizationId),
+        activeRole(supabase, requestData.userId, requestData.organizationId),
+      ]);
+      if (!callerRole || !recipientRole) return json({ error: 'Not allowed' }, 403);
+    }
+
+    // The address comes from the recipient's profile, never from the request.
+    const { data: profile } = await supabase.from('profiles').select('email').eq('id', requestData.userId).maybeSingle();
 
     // Fetch user's notification preferences
     const { data: preferences } = await supabase
@@ -378,10 +400,19 @@ serve(async (req) => {
     }
 
     // Generate email content
-    const emailContent = generateEmailContent(requestData.notificationType, requestData.data, appUrl);
+    const emailContent = generateEmailContent(requestData.notificationType, { ...requestData.data, link: appPath(requestData.data?.link) }, appUrl);
 
     // Determine recipient email (custom notification_email or default)
-    const recipientEmail = preferences?.notification_email || requestData.recipientEmail;
+    const recipientEmail = preferences?.notification_email || profile?.email;
+    if (!recipientEmail) return json({ success: true, message: 'Recipient has no email' }, 200);
+
+    if (!resendApiKey) {
+      console.error('RESEND_API_KEY not configured');
+      return new Response(
+        JSON.stringify({ error: 'Email service not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // Send immediately via Resend
     const resendResponse = await fetch('https://api.resend.com/emails', {
@@ -436,7 +467,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in send-notification-email:', error);
     return new Response(
-      JSON.stringify({ error: 'Internal server error', message: error instanceof Error ? error.message : 'Unknown error' }),
+      JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

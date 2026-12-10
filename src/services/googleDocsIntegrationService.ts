@@ -136,7 +136,8 @@ export async function getGoogleToken(
 ): Promise<GoogleOAuthToken | null> {
   const { data, error } = await supabase
     .from('google_oauth_tokens')
-    .select('*')
+    // The token columns aren't readable from the browser.
+    .select('id, organization_id, connected_by_user_id, token_expires_at, scopes, google_email, google_name, drive_folder_id, is_valid, last_used_at, created_at, updated_at')
     .eq('organization_id', organizationId)
     .single();
 
@@ -158,12 +159,12 @@ export async function isGoogleConnected(organizationId: string): Promise<boolean
 }
 
 /**
- * Get a valid access token (refreshes if expired)
+ * Check the org's Google connection, refreshing its token server-side if needed
  * Calls edge function that handles token refresh securely server-side
  */
 export async function getValidAccessToken(
   organizationId: string
-): Promise<{ valid: boolean; accessToken?: string; email?: string; reason?: string; error?: string }> {
+): Promise<{ valid: boolean; email?: string; reason?: string; error?: string }> {
   const { data, error } = await supabase.functions.invoke('google-get-token', {
     body: { organizationId },
   });

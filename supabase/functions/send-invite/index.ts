@@ -29,7 +29,7 @@ interface InviteData {
   inviteToken: string;
   inviterName: string;
   role: 'Admin' | 'Member';
-  appUrl?: string; // Optional: passed from frontend for dev environment support
+  appUrl?: string; // Used only when it is a localhost origin (development)
 }
 
 // @ts-ignore
@@ -82,36 +82,14 @@ serve(async (req) => {
     // @ts-ignore
     const defaultAppUrl = Deno.env.get('APP_URL') || 'https://www.qwohter.com';
 
-    if (!resendApiKey) {
-      console.error('RESEND_API_KEY not found in environment variables');
-      return new Response(
-        JSON.stringify({ error: 'Email service not configured' }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
-    }
 
     // Parse request body
     const requestData: InviteData = await req.json();
 
     // Validate required fields
-    if (!requestData.email || !requestData.organizationName || !requestData.inviteToken || !requestData.inviterName || !requestData.role) {
+    if (!requestData.inviteToken || !requestData.organizationId) {
       return new Response(
         JSON.stringify({ error: 'Missing required fields' }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(requestData.email)) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid email address' }),
         {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -125,6 +103,7 @@ serve(async (req) => {
       .select('role')
       .eq('user_id', user.id)
       .eq('organization_id', requestData.organizationId)
+      .eq('status', 'Active')
       .single();
 
     if (membershipError || !membership || !['Owner', 'Admin'].includes(membership.role)) {
@@ -137,9 +116,27 @@ serve(async (req) => {
       );
     }
 
-    // Create invite URL - use frontend-provided URL for dev, otherwise default
-    const appUrl = requestData.appUrl || defaultAppUrl;
-    const inviteUrl = `${appUrl}/create-account?invite=${requestData.inviteToken}`;
+    // Everything in the email comes from the stored invite, never from the request.
+    const { data: invite } = await supabase.from('invite_tokens').select('email, role, expires_at, is_used, revoked_at')
+      .eq('token', requestData.inviteToken).eq('organization_id', requestData.organizationId).maybeSingle();
+    if (!invite?.email || invite.is_used || invite.revoked_at || new Date(invite.expires_at) < new Date()) {
+      return new Response(JSON.stringify({ error: 'Invitation not found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const [{ data: org }, { data: inviter }] = await Promise.all([
+      supabase.from('organizations').select('name').eq('id', requestData.organizationId).single(),
+      supabase.from('profiles').select('full_name, email').eq('id', user.id).single(),
+    ]);
+    requestData.email = invite.email;
+    requestData.role = invite.role;
+    requestData.organizationName = org?.name ?? 'your team';
+    requestData.inviterName = inviter?.full_name || inviter?.email || 'A teammate';
+
+    // Local origins are allowed so invites work in development.
+    const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestData.appUrl ?? '');
+    const appUrl = local ? requestData.appUrl! : defaultAppUrl;
+    const inviteUrl = `${appUrl}/create-account?invite=${encodeURIComponent(requestData.inviteToken)}`;
 
     // Prepare email content - clean, minimal design
     const emailHtml = `
@@ -193,6 +190,17 @@ Accept your invitation: ${inviteUrl}
 Sent to ${requestData.email}
     `;
 
+    if (!resendApiKey) {
+      console.error('RESEND_API_KEY not found in environment variables');
+      return new Response(
+        JSON.stringify({ error: 'Email service not configured' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
     // Send email using Resend API
     const resendResponse = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -214,7 +222,7 @@ Sent to ${requestData.email}
     if (!resendResponse.ok) {
       console.error('Resend API error:', resendData);
       return new Response(
-        JSON.stringify({ error: 'Failed to send invitation email', details: resendData }),
+        JSON.stringify({ error: 'Failed to send invitation email' }),
         {
           status: 500,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -240,8 +248,7 @@ Sent to ${requestData.email}
 
     return new Response(
       JSON.stringify({
-        error: 'Internal server error',
-        message: error instanceof Error ? error.message : 'Unknown error'
+        error: 'Internal server error'
       }),
       {
         status: 500,
