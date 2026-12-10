@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Shield, Edit2 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { InlineError } from "@/components/common/InlineError";
 import { hasAdminPermissions } from "@/utils/permissions";
 import { supabase } from "@/integrations/supabase/client";
@@ -200,7 +201,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
               <div className="flex-1 pr-8">
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Company Logo</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Upload your organization's logo
+                  JPG or SVG, up to 5MB
                 </p>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
@@ -219,14 +220,11 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             <InlineError message={errorFor('logo')} className="px-6 -mt-4 justify-end" />
 
             {/* Organization Name */}
-            <div className="flex items-start justify-between py-6 px-6 rounded-lg">
+            <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                   Organization Name <span className="text-red-500">*</span>
                 </h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                  The name of your organization
-                </p>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingName ? (
@@ -283,12 +281,9 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             <InlineError message={errorFor('name')} className="px-6 -mt-4 justify-end" />
 
             {/* Industry */}
-            <div className="flex items-start justify-between py-6 px-6 rounded-lg">
+            <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Industry</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Your organization's industry sector
-                </p>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Industry</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingIndustry ? (
@@ -340,12 +335,9 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             <InlineError message={errorFor('industry')} className="px-6 -mt-4 justify-end" />
 
             {/* Website */}
-            <div className="flex items-start justify-between py-6 px-6 rounded-lg">
+            <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Website</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Your organization's website URL
-                </p>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Website</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingWebsite ? (
@@ -405,12 +397,9 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
 
           <div className="space-y-1">
             {/* Phone Number */}
-            <div className="flex items-start justify-between py-6 px-6 rounded-lg">
+            <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Phone Number</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Primary Phone Number
-                </p>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Phone Number</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingPhone ? (
@@ -468,12 +457,9 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             <InlineError message={errorFor('phone_number')} className="px-6 -mt-4 justify-end" />
 
             {/* Fax Number */}
-            <div className="flex items-start justify-between py-6 px-6 rounded-lg">
+            <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Fax Number</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Fax number
-                </p>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Fax Number</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingFax ? (
@@ -531,14 +517,12 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             <InlineError message={errorFor('fax_number')} className="px-6 -mt-4 justify-end" />
 
             {/* Company Address */}
-            <div className="flex items-start justify-between py-6 px-6 rounded-lg">
+            {/* Editing stacks: a full address needs the whole row, not the 480px a phone number gets. */}
+            <div className={cn("flex py-6 px-6 rounded-lg", isEditingAddress ? "flex-col gap-3" : "items-center justify-between")}>
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Company Address</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                  Your organization's physical address
-                </p>
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Company Address</h3>
               </div>
-              <div className="flex items-center gap-3 min-w-[480px] justify-end">
+              <div className={cn("flex items-center gap-3", isEditingAddress ? "w-full" : "min-w-[480px] justify-end")}>
                 {isEditingAddress ? (
                   <>
                     <div className="flex-1">
@@ -548,6 +532,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
                         value={editedAddress}
                         onChange={(value) => setEditedAddress(value)}
                         placeholder="Start typing your address to search..."
+                        className="h-9 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600"
                       />
                     </div>
                     <Button
