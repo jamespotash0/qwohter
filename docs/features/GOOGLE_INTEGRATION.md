@@ -8,6 +8,19 @@ One admin connects Google for the entire organization. Quote proposals use it tw
 
 Template-based generation (Google Docs templates with `{{variables}}` filled from the old form-based editor) has been removed, along with its functions.
 
+## Scopes and the Drive folder
+
+The app asks only for `drive.file` (files and folders the app itself made), `userinfo.email` and `userinfo.profile`. `drive.file` is
+non-sensitive, so the consent screen needs no sensitive or restricted scopes and no yearly security assessment. Nothing reads a
+user's other Drive files.
+
+Files go in a "Qwohter" folder the app makes on first use and stores in `google_oauth_tokens.drive_folder_id`, with one subfolder
+per proposal. `_shared/google/drive.ts` checks the stored folder on every use and makes a new "Qwohter" folder if the app can't reach
+it (trashed, or a folder ID typed in before the scope narrowed). There is no folder setting; share the Qwohter folder in Drive to give
+the team access.
+
+Organizations connected before 2026-12-10 hold tokens with the old, broader scopes. They keep working; reconnecting gives a narrow one.
+
 ## OAuth Flow
 
 ```

@@ -18,13 +18,11 @@ import type {
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 const GOOGLE_REDIRECT_URI = `${window.location.origin}/auth/google/callback`;
 
-// Scopes needed for Google Docs generation and template selection
+// drive.file only reaches files and folders the app made; anything broader is a sensitive or restricted scope Google reviews.
 const GOOGLE_SCOPES = [
-  'https://www.googleapis.com/auth/drive.file', // Create/edit files created by the app
-  'https://www.googleapis.com/auth/drive.readonly', // Read existing files for template selection
-  'https://www.googleapis.com/auth/documents', // Edit Google Docs
-  'https://www.googleapis.com/auth/userinfo.email', // Get user email
-  'https://www.googleapis.com/auth/userinfo.profile', // Get user name
+  'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile',
 ].join(' ');
 
 // ============================================================================
@@ -36,19 +34,17 @@ const GOOGLE_SCOPES = [
  */
 export function getGoogleAuthUrl(
   organizationId: string,
-  userId: string,
-  driveFolderId?: string
+  userId: string
 ): string {
   // Generate a random nonce for security
   const nonce = crypto.randomUUID();
 
-  // Create state object to verify callback (includes folder ID)
-  const state: GoogleOAuthState & { drive_folder_id?: string } = {
+  // Create state object to verify callback
+  const state: GoogleOAuthState = {
     organization_id: organizationId,
     user_id: userId,
     return_url: window.location.href,
     nonce,
-    drive_folder_id: driveFolderId,
   };
 
   // Store state in sessionStorage for verification
@@ -62,7 +58,6 @@ export function getGoogleAuthUrl(
     scope: GOOGLE_SCOPES,
     access_type: 'offline', // Get refresh token
     prompt: 'consent', // Always show consent to get refresh token
-    include_granted_scopes: 'true', // Enable incremental authorization
     state: btoa(JSON.stringify(state)),
   });
 
@@ -94,16 +89,12 @@ export async function handleGoogleOAuthCallback(
     // Clear stored state
     sessionStorage.removeItem('google_oauth_state');
 
-    // Extract folder ID from state (if provided during OAuth init)
-    const driveFolderId = (decodedState as GoogleOAuthState & { drive_folder_id?: string }).drive_folder_id;
-
     // Exchange code for tokens via edge function
     const { data, error } = await supabase.functions.invoke('google-oauth-callback', {
       body: {
         code,
         redirectUri: GOOGLE_REDIRECT_URI,
         organizationId: decodedState.organization_id,
-        driveFolderId,
       },
     });
 
