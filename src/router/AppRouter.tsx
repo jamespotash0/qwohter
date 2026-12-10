@@ -93,7 +93,8 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   // If user is logged in AND has completed onboarding, redirect appropriately
-  if (user && hasCompletedOnboarding) {
+  // Not with an invite link: Auth.tsx signs out or auto-joins, and redirecting here would race its sign-out.
+  if (user && hasCompletedOnboarding && !hasInviteToken) {
     // Super admins go to admin panel, regular users go to dashboard
     return <Navigate to={isSuperAdmin ? "/admin" : "/dashboard"} replace />;
   }
