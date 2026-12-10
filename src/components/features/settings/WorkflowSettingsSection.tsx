@@ -120,7 +120,7 @@ export const WorkflowSettingsSection: React.FC<WorkflowSettingsSectionProps> = (
         {/* Proposal Approval Toggle */}
         <div className="flex items-start justify-between py-6 px-6 rounded-lg">
           <div className="flex-1 pr-8">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">
               Proposal Approval
             </h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
@@ -144,7 +144,7 @@ export const WorkflowSettingsSection: React.FC<WorkflowSettingsSectionProps> = (
         {/* Signing Reminders Defaults */}
         <div className="flex items-start justify-between py-6 px-6 rounded-lg">
           <div className="flex-1 pr-8">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">
               Signing Reminders
             </h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">

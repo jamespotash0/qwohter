@@ -135,7 +135,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
             {/* Full Name Section */}
             <div className="flex items-start justify-between py-4 px-6 rounded-lg">
           <div className="flex-1 pr-8">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Full name</h3>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Full name</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
               Your name as it appears on your profile
             </p>
@@ -201,7 +201,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
             {/* Email Address Section */}
             <div className="flex items-start justify-between py-4 px-6 rounded-lg">
           <div className="flex-1 pr-8">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Email address</h3>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Email address</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
               The email address associated with your account
             </p>
@@ -291,7 +291,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, profile }) => {
             {/* Password Section */}
             <div className="flex items-start justify-between py-4 px-6 rounded-lg">
           <div className="flex-1 pr-8">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Password</h3>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Password</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
               Set a unique password to protect your account
             </p>

@@ -199,7 +199,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             {/* Company Logo */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Company Logo</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Company Logo</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   JPG or SVG, up to 5MB
                 </p>
@@ -222,7 +222,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             {/* Organization Name */}
             <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                   Organization Name <span className="text-red-500">*</span>
                 </h3>
               </div>
@@ -283,7 +283,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             {/* Industry */}
             <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Industry</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Industry</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingIndustry ? (
@@ -337,7 +337,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             {/* Website */}
             <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Website</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Website</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingWebsite ? (
@@ -399,7 +399,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             {/* Phone Number */}
             <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Phone Number</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Phone Number</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingPhone ? (
@@ -459,7 +459,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             {/* Fax Number */}
             <div className="flex items-center justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Fax Number</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Fax Number</h3>
               </div>
               <div className="flex items-center gap-3 min-w-[480px] justify-end">
                 {isEditingFax ? (
@@ -520,7 +520,7 @@ export const OrganizationTab: React.FC<OrganizationTabProps> = ({
             {/* Editing stacks: a full address needs the whole row, not the 480px a phone number gets. */}
             <div className={cn("flex py-6 px-6 rounded-lg", isEditingAddress ? "flex-col gap-3" : "items-center justify-between")}>
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Company Address</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">Company Address</h3>
               </div>
               <div className={cn("flex items-center gap-3", isEditingAddress ? "w-full" : "min-w-[480px] justify-end")}>
                 {isEditingAddress ? (

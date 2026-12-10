@@ -256,7 +256,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
             {/* Primary Storage Provider */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Primary Storage Provider</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Primary Storage Provider</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   Additional cloud provider to sync documents to
                 </p>
@@ -282,7 +282,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
             {/* Sync to All Providers */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Sync to All Providers</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Sync to All Providers</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   Upload documents to all connected storage providers instead of just the primary
                 </p>

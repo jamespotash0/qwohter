@@ -206,7 +206,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
             {/* Bank Name */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Bank Name</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Bank Name</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   Name of your bank (e.g., TD Bank, Chase)
                 </p>
@@ -263,7 +263,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
             {/* Routing Number */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Routing Number</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Routing Number</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   9-digit ABA routing number
                 </p>
@@ -333,7 +333,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
             {/* Account Number */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Account Number</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Account Number</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   6 to 17 digit bank account number
                 </p>
@@ -411,7 +411,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
             {/* Payment URL */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Payment URL</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Payment URL</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   Link to your external payment page
                 </p>
@@ -468,7 +468,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = ({
             {/* Button Label */}
             <div className="flex items-start justify-between py-6 px-6 rounded-lg">
               <div className="flex-1 pr-8">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">Button Label</h3>
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">Button Label</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                   Text shown on the payment button in the client portal
                 </p>

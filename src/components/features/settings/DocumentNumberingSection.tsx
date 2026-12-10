@@ -446,7 +446,7 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
                 <>
                   <div className="flex-1 pr-8">
                     <div className="flex items-center gap-2 mb-1.5">
-                      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                      <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                         {docType}
                       </h3>
                       {inUse && (
@@ -515,7 +515,7 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
         {/* Add new sequence row */}
         {addingNew && (
           <div className="py-6 px-6 rounded-lg bg-gray-50 dark:bg-gray-800/50">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-3">
               New Document Sequence
             </h3>
             {renderEditForm('', true)}
@@ -526,7 +526,7 @@ export const DocumentNumberingSection: React.FC<DocumentNumberingSectionProps> =
         {!addingNew && hasEditPermission && (
           <div className="flex items-start justify-between py-6 px-6 rounded-lg">
             <div className="flex-1 pr-8">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1.5">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1.5">
                 Add Document Sequence
               </h3>
               <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
