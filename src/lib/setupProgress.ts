@@ -10,14 +10,14 @@ export type SetupEvent =
 export interface SetupProgress { line: string; detail: string; raw: string; steps?: string[] }
 
 const TOOL_LINES: Record<string, string> = {
-  read_kit: "Checking what's saved…",
-  list_samples: 'Checking your samples…',
-  save_rules: 'Writing your proposal rules…',
-  save_locked_block: 'Copying your closing text…',
-  set_terms: 'Setting your terms…',
-  remove_sample: 'Removing a sample…',
+  save_rules: 'Writing up how you like your proposals…',
+  save_locked_block: 'Keeping your wording word for word…',
+  set_terms: 'Filling in your payment terms…',
+  remove_sample: 'Taking that sample out…',
 };
-const REPLY = 'Writing a reply…';
+const REPLY = 'Putting my answer together…';
+// Lookups the model makes before it gets going; naming them reads as stalling, so the current line stays.
+const SILENT = new Set(['read_kit', 'list_samples']);
 
 /** The long text field of a tool input that is still arriving, readable: rules markdown, or a block's HTML as lines. */
 export function partialText(json: string): string {
@@ -33,7 +33,8 @@ const done = (p: SetupProgress, next: string) =>
 
 export function nextProgress(p: SetupProgress, e: SetupEvent): SetupProgress {
   if (e.type === 'tool') {
-    const line = TOOL_LINES[e.name] ?? 'Working…';
+    if (SILENT.has(e.name)) return p;
+    const line = TOOL_LINES[e.name] ?? 'On it…';
     return { line, detail: '', raw: '', steps: done(p, line) };
   }
   if (e.type === 'input') {

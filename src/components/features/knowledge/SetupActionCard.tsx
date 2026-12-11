@@ -1,6 +1,7 @@
 /** A change the setup assistant proposed to the proposal style. Nothing is saved until the dealer clicks Save. */
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import DOMPurify from 'dompurify';
 import { useQueryClient } from '@tanstack/react-query';
 import { FileX, Handshake, ListChecks, Notebook, type Icon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
@@ -8,9 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ActionFrame } from '@/components/features/assistant/ActionFrame';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
-import { setupActionErrors } from '@shared/proposal-setup/tools.ts';
+import { LOCKED_TAGS, setupActionErrors } from '@shared/proposal-setup/tools.ts';
 import { runSetupAction, type KitSample, type ProposedAction } from '@/services/proposalSetupService';
-import { cancelActivity } from '@/services/aiActivityService';
 import { LockedPreview, TermsList } from './KitView';
 import { toUserMessage } from '@/lib/userMessage';
 
@@ -51,24 +51,31 @@ const MoreButton = ({ open, onClick }: { open: boolean; onClick: () => void }) =
   </button>
 );
 
+// Edited text keeps to the tags locked text allows, so pasting from Word can't break the save.
+const cleanLocked = (html: string) => DOMPurify.sanitize(html, { ALLOWED_TAGS: [...LOCKED_TAGS], ALLOWED_ATTR: [] });
+
 const ICONS: Record<string, Icon> = { save_rules: Notebook, save_locked_block: Handshake, set_terms: ListChecks, remove_sample: FileX };
 
 interface Props {
   action: ProposedAction; orgId: string | undefined; samples: KitSample[];
-  /** Saved or skipped: the chat moves on to the next step. */
+  /** Saved: the chat moves on to the next step. */
   onSettled?: (saved: boolean) => void;
 }
 
 export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
   const qc = useQueryClient();
-  const [state, setState] = useState<'open' | 'editing' | 'running' | 'done' | 'cancelled'>('open');
+  const [state, setState] = useState<'open' | 'editing' | 'running' | 'done'>('open');
   const [rules, setRules] = useState(String(action.params.rules_md ?? ''));
   const [tall, setTall] = useState(false);
+  // The editor is seeded once and then owns its text; re-rendering its HTML would move the cursor.
+  const [startHtml] = useState(() => cleanLocked(String(action.params.html ?? '')));
+  const [html, setHtml] = useState(startHtml);
   const [error, setError] = useState<string | null>(null);
   const [terms, setTerms] = useState(() =>
     Object.fromEntries(TERM_FIELDS.map(f => [f.key, action.params[f.key] === undefined ? '' : String(action.params[f.key])])) as Record<TermKey, string>);
-  const editable = action.type === 'save_rules' || action.type === 'set_terms';
+  const editable = action.type !== 'remove_sample';
   const p = action.type === 'save_rules' ? { ...action.params, rules_md: rules }
+    : action.type === 'save_locked_block' ? { ...action.params, html }
     : action.type === 'set_terms' ? termsParams(terms) : action.params;
   const problems = setupActionErrors(action.type, p);
 
@@ -88,21 +95,24 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
     }
   }
 
-  if (state === 'cancelled') return <p className="text-xs text-[var(--content-muted-text)] opacity-70">Skipped: {action.summary}</p>;
-
   const sample = samples.find(s => s.id === action.params.id);
   return (
     <ActionFrame icon={ICONS[action.type] ?? Notebook} summary={action.summary}>
       {action.type === 'save_rules' && (state === 'editing'
         ? <Textarea value={rules} onChange={e => setRules(e.target.value)} rows={16} className="font-mono text-[13px]" aria-label="Proposal rules" />
         : <ShowMore><AskMarkdown text={rules} /></ShowMore>)}
-      {action.type === 'save_locked_block' && (
+      {action.type === 'save_locked_block' && (state === 'editing' ? (
+        <div contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label={String(action.params.name ?? 'Locked text')}
+          className="min-h-32 rounded-md border border-[var(--line)] bg-white px-3 py-2 text-sm leading-6 text-[#2a2828] outline-none focus:ring-2 focus:ring-[var(--ring)] [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-6"
+          dangerouslySetInnerHTML={{ __html: startHtml }}
+          onInput={e => setHtml(cleanLocked(e.currentTarget.innerHTML))} />
+      ) : (
         // Sandboxed with no scripts, so its height can't be measured: a fixed short and tall size.
         <div>
-          <LockedPreview name={String(action.params.name ?? '')} html={String(action.params.html ?? '')} height={tall ? 'h-96' : 'h-32'} />
+          <LockedPreview name={String(action.params.name ?? '')} html={html} height={tall ? 'h-96' : 'h-32'} />
           <MoreButton open={tall} onClick={() => setTall(t => !t)} />
         </div>
-      )}
+      ))}
       {action.type === 'set_terms' && (state === 'editing' ? (
         <div className="grid gap-2 sm:grid-cols-3">
           {TERM_FIELDS.map(f => (
@@ -128,7 +138,6 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
           {editable && state !== 'editing' && (
             <Button size="sm" variant="outline" onClick={() => setState('editing')} disabled={state === 'running'}>Edit</Button>
           )}
-          <Button size="sm" variant="ghost" onClick={() => { setState('cancelled'); cancelActivity(action.id); onSettled?.(false); }} disabled={state === 'running'}>Skip</Button>
         </div>
       )}
       {problems.length > 0 && state !== 'done' && <p className="mt-2 text-sm text-red-600">{problems.join(' ')}</p>}

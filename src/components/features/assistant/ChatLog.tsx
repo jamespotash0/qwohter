@@ -1,7 +1,7 @@
 /** An assistant conversation read top-down in its own scrolling window; shared by the dashboard and settings chats. */
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { FilePdf, X } from '@phosphor-icons/react';
+import { CircleNotch, FilePdf, X } from '@phosphor-icons/react';
 import { AskMarkdown } from '@/components/features/dashboard/AskMarkdown';
 import { AskThinking } from '@/components/features/dashboard/AskThinking';
 import { QwohterMark } from '@/components/features/dashboard/QwohterMark';
@@ -106,10 +106,12 @@ export function ChatLog<A>({ turns, thinking, thinkingLine, thinkingLive, thinki
 }
 
 /** An attached file, as a chip: in a sent message or a list of what's on file. */
-export function FileChip({ name, onRemove }: { name: string; onRemove?: () => void }) {
+export function FileChip({ name, onRemove, loading }: { name: string; onRemove?: () => void; loading?: boolean }) {
   return (
-    <span title={name} className="inline-flex max-w-64 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--content-card-bg)] px-3 py-2 text-sm text-[var(--content-header-text)]">
-      <FilePdf className="h-5 w-5 shrink-0 text-red-600" weight="fill" />
+    <span title={loading ? `Uploading ${name}` : name} aria-busy={loading} className="inline-flex max-w-64 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--content-card-bg)] px-3 py-2 text-sm text-[var(--content-header-text)]">
+      {loading
+        ? <CircleNotch className="h-5 w-5 shrink-0 animate-spin text-[var(--content-muted-text)]" />
+        : <FilePdf className="h-5 w-5 shrink-0 text-red-600" weight="fill" />}
       <span className="truncate">{name}</span>
       {onRemove && (
         <button type="button" onClick={onRemove} aria-label={`Remove ${name}`} title="Remove"

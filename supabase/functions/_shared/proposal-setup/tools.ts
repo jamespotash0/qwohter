@@ -22,7 +22,7 @@ export const SETUP_ACTION_TOOLS: ToolDef[] = [
 // Locked text prints in client PDFs: plain formatting only, so nothing in it can fetch, style or link.
 // The kit's terms are the source of truth for these values, so locked text names them instead of typing them.
 export const TERM_SLOTS = new Set(['terms.depositPct', 'terms.validityDays', 'terms.paymentTerms']);
-const LOCKED_TAGS = new Set(['p', 'div', 'ol', 'ul', 'li', 'b', 'i', 'u', 'br', 'strong', 'em']);
+export const LOCKED_TAGS = new Set(['p', 'div', 'ol', 'ul', 'li', 'b', 'i', 'u', 'br', 'strong', 'em']);
 
 function lockedMarkupErrors(html: string): string[] {
   const errors: string[] = [];

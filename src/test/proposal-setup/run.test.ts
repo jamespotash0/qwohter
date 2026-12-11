@@ -86,18 +86,19 @@ describe('setup progress', () => {
     let p = { line: '', detail: '', raw: '' };
     p = nextProgress(p, { type: 'tool', name: 'save_rules' });
     p = nextProgress(p, { type: 'input', text: '{"rules_md":"# R' });
-    expect(p).toMatchObject({ line: 'Writing your proposal rules…', detail: '# R' });
+    expect(p).toMatchObject({ line: 'Writing up how you like your proposals…', detail: '# R' });
     p = nextProgress(p, { type: 'text', text: 'Here' });
     p = nextProgress(p, { type: 'text', text: ' they are' });
-    expect(p).toMatchObject({ line: 'Writing a reply…', detail: 'Here they are' });
+    expect(p).toMatchObject({ line: 'Putting my answer together…', detail: 'Here they are' });
   });
 
   it('keeps finished steps in order, once each', () => {
-    let p: SetupProgress = { line: 'Reading your proposals…', detail: '', raw: '' };
+    let p: SetupProgress = { line: 'Analyzing your files…', detail: '', raw: '' };
     p = nextProgress(p, { type: 'tool', name: 'read_kit' });
     p = nextProgress(p, { type: 'tool', name: 'read_kit' });
     p = nextProgress(p, { type: 'tool', name: 'save_rules' });
     p = nextProgress(p, { type: 'text', text: 'Done' });
-    expect(p.steps).toEqual(['Reading your proposals…', "Checking what's saved…", 'Writing your proposal rules…']);
+    p = nextProgress(p, { type: 'tool', name: 'list_samples' });
+    expect(p.steps).toEqual(['Analyzing your files…', 'Writing up how you like your proposals…']);
   });
 });

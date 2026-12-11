@@ -87,6 +87,8 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   const [uploadError, setUploadError] = useState<string | null>(null);
   // Uploaded and on file, waiting in the box for the dealer to add a note and send.
   const [attached, setAttached] = useState<KitSample[]>([]);
+  // Names of files still uploading, shown in the box straight away.
+  const [pending, setPending] = useState<string[]>([]);
   const [progress, setProgress] = useState<SetupProgress | null>(null);
   const nextId = useRef(0);
   const picker = useRef<HTMLInputElement>(null);
@@ -104,13 +106,14 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     const id = nextId.current++;
     setTurns(t => [...t, { id, role: 'user', content: message, files, shown }]);
     setThinking(true);
-    // Reading is the first step, so it stays in the list once the next one starts.
-    setProgress(files ? { line: 'Reading your proposals…', detail: '', raw: '' } : null);
+    // The first step, so it stays in the list once the next one starts.
+    const firstLine = files ? 'Analyzing your files…' : CUES.includes(message) ? 'Getting the next part ready…' : 'Thinking that over…';
+    setProgress({ line: firstLine, detail: '', raw: '' });
     try {
       if (!organizationId) throw new Error('Your organization is still loading. Try again in a moment.');
       // Every sample on file goes with every turn (cached), so a later visit can still quote them.
       const ids = [...new Set([...samples.map(s => s.id), ...extraIds])];
-      const turn = await askSetup(organizationId, sent, message, ids, setProgress);
+      const turn = await askSetup(organizationId, sent, message, ids, setProgress, firstLine);
       setTurns(t => [...t, { id: nextId.current++, role: 'assistant', content: turn.reply || 'Here is what I have.', actions: turn.actions ?? [] }]);
     } catch (e) {
       const err = e instanceof Error ? toUserMessage(e.message) : "I couldn't answer that just now.";
@@ -157,6 +160,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     if (!organizationId || uploading || thinking) return;
     setUploading(true);
     setUploadError(null);
+    setPending(files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)).map(f => f.name));
     try {
       const { added, errors } = await uploadSamples(organizationId, files, samples.length);
       // Some files may have landed even when another failed.
@@ -167,6 +171,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       setUploadError(e instanceof Error ? e.message : 'Those files did not upload.');
     } finally {
       setUploading(false);
+      setPending([]);
     }
   }
 
@@ -242,8 +247,11 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
         <AskBox
           onAsk={ask}
           ready={attached.length > 0}
-          header={attached.length > 0 && (
-            <div className="mb-3 flex flex-wrap gap-2">{attached.map(s => <FileChip key={s.id} name={s.filename} onRemove={() => removeFile(s)} />)}</div>
+          header={(attached.length > 0 || pending.length > 0) && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {attached.map(s => <FileChip key={s.id} name={s.filename} onRemove={() => removeFile(s)} />)}
+              {pending.map((n, i) => <FileChip key={`pending-${i}`} name={n} loading />)}
+            </div>
           )}
           onFiles={addSamples}
           thinking={thinking}

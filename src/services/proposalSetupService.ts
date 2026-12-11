@@ -68,7 +68,7 @@ export async function fetchSetupHistory(orgId: string): Promise<PastSetupTurn[]>
 
 export async function askSetup(
   organizationId: string, history: { role: 'user' | 'assistant'; content: string }[], message: string,
-  sampleIds: string[] = [], onProgress?: (p: SetupProgress) => void,
+  sampleIds: string[] = [], onProgress?: (p: SetupProgress) => void, firstLine = '',
 ): Promise<AskTurn> {
   const { data: { session } } = await supabase.auth.getSession();
   // invoke() buffers the whole body, so call the function directly to read it as it streams.
@@ -81,7 +81,7 @@ export async function askSetup(
     const body = await res.json().catch(() => null) as { error?: string } | null;
     throw new Error(body?.error ?? 'The assistant could not answer just now. Try again.');
   }
-  let progress: SetupProgress = { line: '', detail: '', raw: '' };
+  let progress: SetupProgress = { line: firstLine, detail: '', raw: '' };
   let pending = '';
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   for (;;) {
