@@ -41,8 +41,8 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
   const isLoading = isConnecting || isDisconnecting;
 
   return (
-    <Card className="hover:shadow-lg transition-shadow duration-200 relative">
-      <CardContent className="p-4">
+    <Card className="hover:shadow-lg transition-shadow duration-200 relative h-full">
+      <CardContent className="h-full p-4">
         {/* Platform Requirement Badge - Top Right */}
         {platformRequirement && (
           <div className="absolute top-2 right-2">
@@ -52,7 +52,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col space-y-3">
+        <div className="flex h-full flex-col space-y-3">
           {/* Integration Logo */}
           <div className="w-16 h-16 rounded-lg bg-white border border-gray-200 flex items-center justify-center flex-shrink-0 shadow-sm">
             <img
@@ -72,13 +72,13 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
               {name}
             </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
+            <p className="min-h-10 text-xs leading-5 text-gray-500 dark:text-gray-400 line-clamp-2">
               {description}
             </p>
           </div>
 
           {/* Connection Status or Action */}
-          <div className="pt-1">
+          <div className="mt-auto pt-1">
             {comingSoon ? (
               <Badge variant="secondary" className="bg-gray-100 text-gray-600">
                 Coming Soon

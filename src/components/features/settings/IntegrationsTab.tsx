@@ -223,8 +223,8 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
               : integration.isConnected;
 
             return (
-              <div key={integration.type} className="space-y-2">
-                <IntegrationCard
+              <div key={integration.type} className="flex flex-col gap-2">
+                <div className="flex flex-1 [&>*]:flex-1"><IntegrationCard
                   name={integration.name}
                   description={integration.description}
                   logoUrl={integration.logoUrl}
@@ -236,7 +236,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({
                   isDisconnecting={disconnectingType === integration.type}
                   comingSoon={integration.comingSoon}
                   platformRequirement={integration.platformRequirement}
-                />
+                /></div>
                 {disconnectError?.type === integration.type && <InlineError message={disconnectError.message} />}
               </div>
             );

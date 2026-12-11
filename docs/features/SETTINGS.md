@@ -19,10 +19,12 @@ sidebar item.
 
 ## Settings Tabs
 
+The sidebar groups them under headers: **My Account** (Profile, Notifications, Appearance), **Company** (Company Profile, Payments, Integrations), **People** (Team, Crew, Permissions) and **Plan & Usage** (Plan & Billing, AI Activity). Order and grouping live in `settingsTabs.tsx`.
+
 | Tab | Access | Description |
 |-----|--------|-------------|
 | Account | All users | Profile, email, password |
-| Organization | Admin+ | Company info, logo, numbering config |
+| Company Profile | Admin+ | Company info, logo, numbering config (`?tab=organization`) |
 | Team | Admin+ | Invite/manage members, roles |
 | Plan & Billing | Admin+ | Subscription, invoices, payment method |
 | Notifications | All users | Email preferences per notification type |
