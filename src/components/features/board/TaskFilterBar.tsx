@@ -1,4 +1,4 @@
-// The row above the board: search, one Filter menu (assigned to, priority, due date, job, "Clear filters").
+// The row above the board: search, one Filter menu (assigned to, priority, due date, project, "Clear filters").
 import { Flag, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
 import {
@@ -20,6 +20,8 @@ interface Props {
   members: PickerMember[];
   currentUserId?: string;
   projects: BoardProject[];
+  /** The project board passes no members, which hides "Assigned to". */
+  placeholder?: string;
 }
 
 // A sub-menu row: its name, and the current choice in gray when one is set.
@@ -35,22 +37,22 @@ const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x
 // The sub-menu's gray summary: the one choice, or how many.
 const summary = (names: string[]) => names.length === 1 ? names[0] : names.length > 1 && `${names.length} selected`;
 
-export function TaskFilterBar({ filters, onChange, members, currentUserId, projects }: Props) {
+export function TaskFilterBar({ filters, onChange, members, currentUserId, projects, placeholder = 'Search title, reference, project' }: Props) {
   const memberName = (id: string) => {
     if (id === currentUserId) return 'Me';
     const m = members.find((x) => x.user_id === id);
     return m?.full_name || m?.email || 'Someone';
   };
-  const jobName = (id: string) =>
-    id === 'none' ? 'Not linked to a job' : projects.find((p) => p.id === id)?.proposal?.project_name || 'Unnamed job';
+  const projectLabel = (id: string) =>
+    id === 'none' ? 'Not linked to a project' : projects.find((p) => p.id === id)?.proposal?.project_name || 'Unnamed project';
   const people = [
     ...(currentUserId ? [currentUserId] : []),
     ...members.filter((m) => m.user_id !== currentUserId).map((m) => m.user_id),
   ];
-  const narrowing = filters.people.length + filters.priorities.length + filters.due.length + filters.jobs.length;
+  const narrowing = filters.people.length + filters.priorities.length + filters.due.length + filters.projects.length;
 
   // A checkbox row that leaves the menu open, so several can be ticked in one go.
-  const item = <K extends 'people' | 'priorities' | 'due' | 'jobs'>(key: K, value: TaskFilters[K][number], label: React.ReactNode) => (
+  const item = <K extends 'people' | 'priorities' | 'due' | 'projects'>(key: K, value: TaskFilters[K][number], label: React.ReactNode) => (
     <DropdownMenuCheckboxItem
       key={String(value)}
       checked={(filters[key] as unknown[]).includes(value)}
@@ -67,8 +69,8 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
         <MagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--content-muted-text)]" />
         <Input
           type="search"
-          aria-label="Search tasks"
-          placeholder="Search title, reference, job"
+          aria-label={placeholder}
+          placeholder={placeholder}
           value={filters.search}
           onChange={(e) => onChange({ search: e.target.value })}
           className={cn(control, 'w-96 pl-8')}
@@ -83,12 +85,14 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-52">
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>{subLabel('Assigned to', summary(filters.people.map(memberName)))}</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-              {people.map((id) => item('people', id, memberName(id)))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          {people.length > 0 && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>{subLabel('Assigned to', summary(filters.people.map(memberName)))}</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+                {people.map((id) => item('people', id, memberName(id)))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
 
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>{subLabel('Priority', summary(filters.priorities.map((p) => (p === 'none' ? 'No priority' : p))))}</DropdownMenuSubTrigger>
@@ -109,9 +113,9 @@ export function TaskFilterBar({ filters, onChange, members, currentUserId, proje
 
           {projects.length > 0 && (
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger>{subLabel('Job', summary(filters.jobs.map(jobName)))}</DropdownMenuSubTrigger>
+              <DropdownMenuSubTrigger>{subLabel('Project', summary(filters.projects.map(projectLabel)))}</DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-                {['none', ...projects.map((p) => p.id)].map((id) => item('jobs', id, jobName(id)))}
+                {['none', ...projects.map((p) => p.id)].map((id) => item('projects', id, projectLabel(id)))}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           )}

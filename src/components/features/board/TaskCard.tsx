@@ -1,4 +1,4 @@
-// One task on the board: title and job, then reference, priority, due date and description icons, and assignees.
+// One task on the board: title and project, then reference, priority, due date and description icons, and assignees.
 import type { DragEvent } from 'react';
 import { CalendarBlank, DotsThreeVertical, FolderOpen, TextAlignLeft, Trash, User } from '@phosphor-icons/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -15,7 +15,12 @@ export interface BoardProject {
 
 // Hover-only controls still show for keyboard users.
 export const REVEAL = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity';
-const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)]';
+export const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)]';
+
+/** A card's due date: overdue/today chips keep their color and darken on hover; a plain date gets the flag's grey hover. */
+export const cardDateClass = (due: string | null) => due
+  ? cn('h-6 px-1.5 text-xs font-medium rounded-[var(--radius-menu-item)] transition', dueInfo(due).className.includes('bg-') ? 'hover:brightness-95' : 'hover:bg-gray-100 dark:hover:bg-white/10')
+  : cn(iconButton, REVEAL);
 
 interface TaskCardProps {
   task: ProjectTask;
@@ -37,7 +42,7 @@ export function TaskCard({
   task, members, projects, isDragged,
   onOpen, onDelete, onPriority, onDueDate, onAssign, onLinkProject, onDragStart, onDragOver, onDragLeave,
 }: TaskCardProps) {
-  const projectName = task.project_id ? task.project?.proposal?.project_name || 'Linked job' : null;
+  const projectName = task.project_id ? task.project?.proposal?.project_name || 'Linked project' : null;
   const assignees = task.assignee_ids ?? [];
 
   return (
@@ -80,7 +85,7 @@ export function TaskCard({
       <h4 className="pr-8 text-sm font-medium text-[var(--content-header-text)] line-clamp-2">{task.title}</h4>
 
       {projectName && (
-        <JobLink task={task} projects={projects} projectName={projectName} onLinkProject={onLinkProject} />
+        <ProjectLink task={task} projects={projects} projectName={projectName} onLinkProject={onLinkProject} />
       )}
 
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -90,10 +95,7 @@ export function TaskCard({
           <DueDatePicker
             value={task.due_date}
             onChange={onDueDate}
-            className={task.due_date
-              // Overdue/today chips keep their color and darken; a plain date gets the grey hover the flag has.
-              ? cn('h-6 px-1.5 text-xs font-medium rounded-[var(--radius-menu-item)] transition', dueInfo(task.due_date).className.includes('bg-') ? 'hover:brightness-95' : 'hover:bg-gray-100 dark:hover:bg-white/10')
-              : cn(iconButton, REVEAL)}
+            className={cardDateClass(task.due_date)}
             empty={<CalendarBlank className="w-4 h-4" />}
           />
           {/* Like Trello: a hint that there's more inside, keeping cards short. */}
@@ -103,7 +105,7 @@ export function TaskCard({
             </span>
           )}
           {projects.length > 0 && !projectName && (
-            <JobLink task={task} projects={projects} projectName={null} onLinkProject={onLinkProject} />
+            <ProjectLink task={task} projects={projects} projectName={null} onLinkProject={onLinkProject} />
           )}
         </div>
 
@@ -119,8 +121,8 @@ export function TaskCard({
   );
 }
 
-// Linked: the job's name under the title. Unlinked: a folder icon in the bottom row on hover.
-function JobLink({ task, projects, projectName, onLinkProject }: {
+// Linked: the project's name under the title. Unlinked: a folder icon in the bottom row on hover.
+function ProjectLink({ task, projects, projectName, onLinkProject }: {
   task: ProjectTask;
   projects: BoardProject[];
   projectName: string | null;
@@ -135,13 +137,13 @@ function JobLink({ task, projects, projectName, onLinkProject }: {
             <span className="truncate">{projectName}</span>
           </button>
         ) : (
-          <button type="button" aria-label="Link to a job" title="Link to a job" className={cn(iconButton, REVEAL)}>
+          <button type="button" aria-label="Link project" title="Link project" className={cn(iconButton, REVEAL)}>
             <FolderOpen className="w-4 h-4" />
           </button>
         )}
       </PopoverTrigger>
       <PopoverContent className="w-60 p-1" align="start" onClick={(e) => e.stopPropagation()}>
-        <p className="px-2 py-1.5 text-xs text-[var(--content-muted-text)]">Link to a job</p>
+        <p className="px-2 py-1.5 text-xs text-[var(--content-muted-text)]">Link project</p>
         {projects.map((p) => (
           <button
             key={p.id}
@@ -152,7 +154,7 @@ function JobLink({ task, projects, projectName, onLinkProject }: {
               task.project_id === p.id && 'bg-gray-100 font-medium'
             )}
           >
-            {p.proposal?.project_name || 'Unnamed job'}
+            {p.proposal?.project_name || 'Unnamed project'}
           </button>
         ))}
         {task.project_id && (

@@ -14,7 +14,7 @@ Proposal (status: Won, is_main_version: true)
         ↓ "Send to Board"
     Project (board item)
         ├── workflow_status (kanban column)
-        ├── priority (Highest/High/Medium/Low/Lowest)
+        ├── priority (Low/Medium/High, or none)
         ├── project_tasks[] (linked tasks)
         └── project_attachments[] (files)
 ```
@@ -29,14 +29,14 @@ interface Project {
   organization_id: string;
   proposal_id: string;               // Link to source proposal
   workflow_status: string;           // Current kanban column
-  priority: ProjectPriority;         // Highest | High | Medium | Low | Lowest
+  priority: ProjectPriority | null;  // Low | Medium | High, or null for no priority
   completion_date?: string;
   board_order: number;               // Position within column
   created_at: string;
   updated_at: string;
 }
 
-type ProjectPriority = 'Highest' | 'High' | 'Medium' | 'Low' | 'Lowest';
+type ProjectPriority = TaskPriority; // same three levels as tasks (migration 20261213500000)
 ```
 
 ### Project Task
@@ -281,7 +281,7 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | Component | Purpose |
 |-----------|---------|
 | `ProjectTasks.tsx` | Display/manage tasks for a project |
-| `ProjectBoardOverlay.tsx` | Sidebar panel for project details |
+| `ProjectBoardOverlay.tsx` | Project panel: the task panel's two-column detail rows (priority, due date, client, value, location, proposal), then timeline, tasks, payments, documents |
 | `TimelineVisualizer.tsx` | Visual timeline/milestone view |
 | `ProjectAttachments.tsx` | File management |
 | `ProjectDeleteDialog.tsx` | Confirmation dialog |
@@ -291,7 +291,9 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | `taskFields.tsx` | `PriorityPicker`, `DueDatePicker`, `dueInfo` ("Dec 22, 2026", "Today", "2 days overdue"); one format for card and panel |
 | `BoardColumnHeader.tsx` | Column header: collapse, colour, drag handle, rename, count, menu |
 | `AddColumnCard.tsx` | Add-column button and form |
-| `TaskFilterBar.tsx` / `taskFilters.ts` | Filter row and the pure `matchesFilters` it uses |
+| `ProjectCard.tsx` | A project on the Project Board, built like `TaskCard`: job, client, proposal number, priority and due date pickers |
+| `detailRows.tsx` | `DetailRows`, `Row`, `field`: the label/value grid both side panels use |
+| `TaskFilterBar.tsx` / `taskFilters.ts` | Filter row and the pure `matchesFilters` / `matchesProjectFilters` it uses |
 | `failed.ts` | `attempt()`: board actions that fail show "Couldn't …" and report to Sentry |
 
 ### Task Detail Components
@@ -435,7 +437,7 @@ Works in comments and in the quick-add card's description. Anyone mentioned gets
 
 ## Assignees
 
-Board hooks: `useBoardDrag` (card and column drag and drop), `useTaskPanel` (the panel's comments, attachments, activity and comment notifications).
+Board hooks: `useBoardDrag` (card and column drag and drop, generic over tasks and projects), `useTaskPanel` (the panel's comments, attachments, activity and comment notifications).
 
 
 A task can have several assignees (`AssigneePicker`, on the card, the quick-add card and the detail panel). New tasks default to the creator, and **Unassign** hands a task back to its creator, so every task shows on someone's board. People added get a `task_assigned` notification, never the person who added them. The filter bar above the board (`TaskFilterBar`, logic in `taskFilters.ts`) combines:
@@ -443,6 +445,8 @@ A task can have several assignees (`AssigneePicker`, on the card, the quick-add 
 - **Assigned to**: you (the default) and any teammates, ticked together; the pick is remembered in the browser, and none ticked means anyone
 - one **Filter** menu of checkbox sub-menus (tick several in each; none ticked means any) for **Assigned to**, **Priority** (any mix, including no priority), **Due** (overdue, today, next 7 days, no date) and **Job** (a job, or not linked)
 - **Clear filters** at the foot of the Filter menu, once any filter is set; it leaves the search alone
+
+The Project Board is built from the same parts: same columns, drag, card style and filter bar (search on job, client, company and proposal number; Priority and Due filters, Due meaning the completion date). Its columns stay in their own table.
 
 Columns sit 8px apart on one grey surface and run the full height of the board, like Jira's. Commenting notifies every assignee except the commenter.
 
@@ -494,7 +498,7 @@ id                uuid PRIMARY KEY
 organization_id   uuid REFERENCES organizations(id)
 proposal_id       uuid REFERENCES proposals(id)
 workflow_status   text NOT NULL
-priority          text DEFAULT 'Medium'
+priority          text  -- Low | Medium | High, or NULL (CHECK projects_priority_check)
 completion_date   timestamptz
 board_order       integer DEFAULT 0
 created_at        timestamptz

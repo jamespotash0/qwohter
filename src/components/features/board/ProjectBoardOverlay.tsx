@@ -6,18 +6,21 @@
  */
 
 import { useState } from 'react';
-import { Input } from '@/components/ui/input';
 import {
   X as XIcon,
   CaretDown as CaretDownIcon,
   CaretRight as CaretRightIcon,
   File as FileIcon,
+  CalendarBlank,
 } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { DueDatePicker, PriorityPicker } from './taskFields';
+import { DetailRows, Row, field } from './detailRows';
 import { TimelineVisualizer } from './TimelineVisualizer';
 import { ProjectAttachments } from './ProjectAttachments';
 import { ProjectTasks } from './ProjectTasks';
 import { ProjectPaymentsSection } from './ProjectPaymentsSection';
-import type { Project, ProjectPriority } from '@/services/boardService';
+import type { Project, ProjectPriority, UpdateBoardItemData } from '@/services/boardService';
 import type { AttachmentWithUrl } from '@/hooks/queries/useAttachments';
 import { trackEvent } from '@/lib/analytics';
 
@@ -30,7 +33,7 @@ interface ProjectBoardOverlayProps {
   organizationId: string;
   attachments: AttachmentWithUrl[];
   onClose: () => void;
-  onUpdate: (projectId: string, updates: Partial<Project>) => void;
+  onUpdate: (projectId: string, updates: UpdateBoardItemData) => void;
   onAttachmentsChange: () => void;
   /** Show the Payments section (invoices are admin-only). */
   canManagePayments?: boolean;
@@ -77,9 +80,11 @@ export function ProjectBoardOverlay({
     });
   };
 
-  const handleUpdate = (updates: Partial<Project>) => {
+  const handleUpdate = (updates: UpdateBoardItemData) => {
     onUpdate(project.id, updates);
   };
+  const p = project.proposal;
+  const client = [p?.client_name, p?.client_company].filter(Boolean).join(' · ');
 
   return (
     <>
@@ -90,9 +95,9 @@ export function ProjectBoardOverlay({
       />
 
       {/* Sidebar Panel */}
-      <div className="fixed top-0 right-0 h-full w-[40%] min-w-[400px] max-w-[95vw] rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)] z-50 flex flex-col animate-in slide-in-from-right duration-200">
+      <div className="fixed top-0 right-0 h-full w-[40%] min-w-[520px] max-w-[95vw] rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)] z-50 flex flex-col animate-in slide-in-from-right duration-200">
         {/* Header */}
-        <div className="flex-shrink-0 border-b border-[var(--line)] px-5 py-3">
+        <div className="flex-shrink-0 px-5 pt-3 pb-4">
           <div className="flex items-start justify-between">
             <div className="flex-1 min-w-0">
               <h2 className="text-sm font-semibold text-[var(--content-header-text)] truncate">
@@ -125,98 +130,41 @@ export function ProjectBoardOverlay({
             </div>
           </div>
 
-          {/* Inline Properties */}
-          <div className="flex flex-wrap items-center gap-1.5 mt-3">
-            {/* Priority */}
-            <select
-              value={project.priority || ''}
-              onChange={(e) => { trackEvent('project_field_edited', { field: 'priority' }); handleUpdate({ priority: (e.target.value as ProjectPriority) || null }); }}
-              className={`h-6 text-xs px-2 rounded-[var(--radius-menu-item)] border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] cursor-pointer ${
-                project.priority === 'High' || project.priority === 'Highest'
-                  ? 'text-red-600'
-                  : project.priority === 'Medium'
-                  ? 'text-amber-600'
-                  : 'text-[var(--content-muted-text)]'
-              }`}
-            >
-              <option value="">Priority</option>
-              <option value="Lowest">Lowest</option>
-              <option value="Low">Low</option>
-              <option value="Medium">Medium</option>
-              <option value="High">High</option>
-              <option value="Highest">Highest</option>
-            </select>
-
-            {/* Completion Date */}
-            <Input
-              type="date"
-              value={project.completion_date || ''}
-              onChange={(e) => { trackEvent('project_field_edited', { field: 'completion_date' }); handleUpdate({ completion_date: e.target.value || null }); }}
-              className="h-6 text-xs w-28 border-0 bg-[var(--accent-cream)] hover:bg-[var(--accent-cream)] px-2"
-              placeholder="Due date"
-            />
-
-            {/* View Proposal Button */}
-            {project.proposal?.id && (
-              <button
-                onClick={() => { window.location.href = `/bids/${project.proposal!.id}`; }}
-                className="h-6 px-2.5 text-xs rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors flex items-center gap-1"
-              >
-                <FileIcon className="w-3 h-3" />
-                Proposal
-              </button>
+          {/* Same details rows as the task panel. */}
+          <DetailRows>
+            <Row label="Priority">
+              <PriorityPicker
+                value={project.priority as ProjectPriority | null}
+                showLabel
+                className={field}
+                onChange={(priority) => { trackEvent('project_field_edited', { field: 'priority' }); handleUpdate({ priority }); }}
+              />
+            </Row>
+            <Row label="Due date">
+              <DueDatePicker
+                value={project.completion_date}
+                className={cn(field, 'font-medium')}
+                empty={<><CalendarBlank className="w-4 h-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
+                onChange={(completion_date) => { trackEvent('project_field_edited', { field: 'completion_date' }); handleUpdate({ completion_date }); }}
+              />
+            </Row>
+            {client && <Row label="Client"><span className="truncate px-2 text-sm text-[var(--content-header-text)]">{client}</span></Row>}
+            {p?.total_value ? <Row label="Value"><span className="px-2 text-sm font-medium text-[var(--content-header-text)]">{formatCurrency(p.total_value)}</span></Row> : null}
+            {p?.job_location && <Row label="Location"><span className="truncate px-2 text-sm text-[var(--content-header-text)]" title={p.job_location}>{p.job_location}</span></Row>}
+            {p?.id && (
+              <Row label="Proposal">
+                <a href={`/bids/${p.id}`} className={cn(field, 'inline-flex items-center gap-1.5 text-[var(--brand-coral-ink)]')}>
+                  <FileIcon className="w-4 h-4" />
+                  {p.proposal_number || 'Open'}
+                </a>
+              </Row>
             )}
-          </div>
+          </DetailRows>
         </div>
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto">
           <div className="px-5 py-4 space-y-4">
-            {/* Project Summary Section */}
-            <div>
-              <button
-                onClick={() => toggleSection('summary')}
-                className="w-full flex items-center gap-1.5 mb-2 group"
-              >
-                {collapsedSections.has('summary') ? (
-                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                ) : (
-                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                )}
-                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                  Project Details
-                </span>
-              </button>
-              {!collapsedSections.has('summary') && (
-                <div className="space-y-1.5 pl-4">
-                  {project.proposal?.client_name && (
-                    <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Client</span>
-                      <span className="text-[var(--content-muted-text)]">{project.proposal.client_name}</span>
-                    </div>
-                  )}
-                  {project.proposal?.client_company && (
-                    <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Company</span>
-                      <span className="text-[var(--content-muted-text)]">{project.proposal.client_company}</span>
-                    </div>
-                  )}
-                  {project.proposal?.job_location && (
-                    <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Location</span>
-                      <span className="text-[var(--content-muted-text)]">{project.proposal.job_location}</span>
-                    </div>
-                  )}
-                  {project.proposal?.total_value && (
-                    <div className="flex items-baseline gap-2 text-xs">
-                      <span className="text-[var(--content-muted-text)] w-20 flex-shrink-0">Value</span>
-                      <span className="text-[var(--content-header-text)] font-semibold">{formatCurrency(project.proposal.total_value)}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
             {/* Timeline Section */}
             <div>
               <button

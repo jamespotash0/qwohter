@@ -111,6 +111,7 @@ npm run docs:preview           # Preview built docs
 | [WALL_CONFIGURATOR_PLAN.md](docs/plans/WALL_CONFIGURATOR_PLAN.md) | Operable wall catalog + rules drafted by AI from manufacturer docs (cited, approved); wizard shows valid options; rule checker |
 | [LEADS_PLAN.md](docs/plans/LEADS_PLAN.md) | Leads page for PlanHub and BuildingConnected invites: AI extracts cited facts from bid files, code scores fit, Start Proposal |
 | [PROPOSAL_ENGINE_PLAN.md](docs/plans/PROPOSAL_ENGINE_PLAN.md) | AI-written HTML proposals from uploaded samples + rules, code-owned numbers, chat editing; replaces Google Docs |
+| [PROJECT_BOARD_ALIGN_PLAN.md](docs/plans/PROJECT_BOARD_ALIGN_PLAN.md) | Rebuild the project board on the task board's shared parts: same columns, drag, card style, filters, panel details |
 | [AI_TEMPLATE_AUTHORING_PLAN.md](docs/plans/AI_TEMPLATE_AUTHORING_PLAN.md) | Superseded by the proposal engine plan. Doc variables after the catalog |
 
 ---

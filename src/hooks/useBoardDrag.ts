@@ -1,21 +1,25 @@
-// Drag and drop on the task board: cards between and within columns, and columns among themselves.
+// Drag and drop on a board (tasks or projects): cards between and within columns, and columns among themselves.
 import { useState, type DragEvent } from 'react';
 import { attempt } from '@/components/features/board/failed';
-import type { ProjectTask } from '@/lib/types/projectTasks';
-import type { TaskBoardColumn } from '@/lib/types/taskBoardColumns';
 
-interface Options {
-  tasks: ProjectTask[];
-  columns: TaskBoardColumn[];
-  /** Every task in a column, filters ignored, so positions stay right while filtered. */
-  columnTasks: (status: string) => ProjectTask[];
-  reorderTask: (input: { taskId: string; newStatus: string; newPosition: number }) => Promise<unknown>;
+interface Options<I extends { id: string }> {
+  items: I[];
+  /** Columns with their sort order; the board's own column key is the drop target. */
+  columns: { id: string; order: number }[];
+  /** Which column key an item is in, and its position there. */
+  itemColumn: (item: I) => string;
+  itemPosition: (item: I) => number;
+  /** Every item in a column, filters ignored, so positions stay right while filtered. */
+  columnItems: (column: string) => I[];
+  /** newPosition is an index into columnItems(newColumn), the dragged item included. */
+  moveItem: (input: { itemId: string; newColumn: string; newPosition: number }) => Promise<unknown>;
   reorderColumns: (ids: string[]) => Promise<unknown>;
+  /** "move the task" / "move the project", for the failure message. */
+  noun: string;
 }
 
-export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reorderTask, reorderColumns }: Options) {
-  // Drag state for tasks (matches Board.tsx pattern)
-  const [draggedTask, setDraggedTask] = useState<string | null>(null);
+export function useBoardDrag<I extends { id: string }>({ items, columns, itemColumn, itemPosition, columnItems: getColumnItems, moveItem, reorderColumns, noun }: Options<I>) {
+  const [draggedItem, setDraggedItem] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
   const [dragOverCard, setDragOverCard] = useState<string | null>(null);
   const [dropPosition, setDropPosition] = useState<'before' | 'after'>('before');
@@ -25,22 +29,21 @@ export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reor
   const [dragOverColumnId, setDragOverColumnId] = useState<string | null>(null);
   const [columnDropSide, setColumnDropSide] = useState<'left' | 'right' | null>(null);
 
-  const handleDragStart = (e: DragEvent, taskId: string) => {
+  const handleDragStart = (e: DragEvent, itemId: string) => {
     e.dataTransfer.effectAllowed = 'move';
-    setDraggedTask(taskId);
+    setDraggedItem(itemId);
   };
 
-  const handleDragOver = (e: DragEvent, columnSlug: string) => {
+  const handleDragOver = (e: DragEvent, column: string) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    setDragOverColumn(columnSlug);
+    if (!draggedColumnId) setDragOverColumn(column);
   };
 
   const handleDragLeave = () => {
     setDragOverColumn(null);
   };
 
-  // Handle drag over a specific task card (matches Board.tsx pattern)
   const handleCardDragOver = (e: DragEvent, cardId: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -62,34 +65,28 @@ export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reor
     setDragOverCard(null);
   };
 
-  const handleDrop = async (e: DragEvent, newStatus: string) => {
+  const handleDrop = async (e: DragEvent, newColumn: string) => {
     e.preventDefault();
 
     // Clear drag states immediately to remove blue border
     setDragOverColumn(null);
     setDragOverCard(null);
 
-    if (!draggedTask) {
+    const dragged = items.find((i) => i.id === draggedItem);
+    if (!draggedItem || !dragged) {
       resetDragState();
       return;
     }
 
-    // Find the dragged task to get its current status and position
-    const draggedTaskData = tasks.find((t: ProjectTask) => t.id === draggedTask);
-    if (!draggedTaskData) {
-      resetDragState();
-      return;
-    }
+    const oldColumn = itemColumn(dragged);
+    const oldPosition = itemPosition(dragged);
 
-    const oldStatus = draggedTaskData.status;
-    const oldPosition = draggedTaskData.position ?? 0;
-
-    const columnTasks = getColumnTasks(newStatus);
+    const columnTasks = getColumnItems(newColumn);
     let newPosition: number;
 
-    if (dragOverCard && dragOverCard !== draggedTask) {
+    if (dragOverCard && dragOverCard !== draggedItem) {
       // Dropping relative to a specific card
-      const targetCardIndex = columnTasks.findIndex((t: ProjectTask) => t.id === dragOverCard);
+      const targetCardIndex = columnTasks.findIndex((t) => t.id === dragOverCard);
       if (targetCardIndex >= 0) {
         if (dropPosition === 'before') {
           newPosition = targetCardIndex;
@@ -106,7 +103,7 @@ export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reor
     }
 
     // Check if position actually changed - skip reorder if same position in same column
-    const isSameColumn = oldStatus === newStatus;
+    const isSameColumn = oldColumn === newColumn;
     if (isSameColumn) {
       // If dropping before/after self or in same effective position, skip
       const effectivelySamePosition =
@@ -119,13 +116,13 @@ export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reor
       }
     }
 
-    await attempt('move the task', () => reorderTask({ taskId: draggedTask, newStatus, newPosition }));
+    await attempt(noun, () => moveItem({ itemId: draggedItem, newColumn, newPosition }));
 
     resetDragState();
   };
 
   const resetDragState = () => {
-    setDraggedTask(null);
+    setDraggedItem(null);
     setDragOverColumn(null);
     setDragOverCard(null);
     setDropPosition('before');
@@ -140,7 +137,7 @@ export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reor
   const handleColumnDragOver = (e: DragEvent, columnId: string) => {
     e.preventDefault();
     if (draggedColumnId && draggedColumnId !== columnId) {
-      const sortedCols = [...columns].sort((a, b) => a.position - b.position);
+      const sortedCols = [...columns].sort((a, b) => a.order - b.order);
       const draggedIndex = sortedCols.findIndex(c => c.id === draggedColumnId);
       const targetIndex = sortedCols.findIndex(c => c.id === columnId);
       const side = draggedIndex < targetIndex ? 'right' : 'left';
@@ -165,7 +162,7 @@ export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reor
       return;
     }
 
-    const sortedCols = [...columns].sort((a, b) => a.position - b.position);
+    const sortedCols = [...columns].sort((a, b) => a.order - b.order);
     const draggedIndex = sortedCols.findIndex(c => c.id === draggedColumnId);
     const targetIndex = sortedCols.findIndex(c => c.id === targetColumnId);
 
@@ -184,5 +181,5 @@ export function useBoardDrag({ tasks, columns, columnTasks: getColumnTasks, reor
     setColumnDropSide(null);
   };
 
-  return { draggedTask, dragOverColumn, dragOverCard, draggedColumnId, dragOverColumnId, columnDropSide, handleDragStart, handleDragOver, handleDragLeave, handleCardDragOver, handleCardDragLeave, handleDrop, handleColumnDragStart, handleColumnDragOver, handleColumnDragLeave, handleColumnDrop };
+  return { draggedItem, dragOverColumn, dragOverCard, draggedColumnId, dragOverColumnId, columnDropSide, handleDragStart, handleDragOver, handleDragLeave, handleCardDragOver, handleCardDragLeave, handleDrop, handleColumnDragStart, handleColumnDragOver, handleColumnDragLeave, handleColumnDrop };
 }

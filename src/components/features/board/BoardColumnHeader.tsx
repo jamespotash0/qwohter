@@ -6,13 +6,14 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { COLUMN_COLORS, type TaskBoardColumn } from '@/lib/types/taskBoardColumns';
+import { COLUMN_COLORS } from '@/lib/types/taskBoardColumns';
 
 const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)] flex-shrink-0 transition-colors';
 const count = 'text-xs px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-600 flex-shrink-0';
 
 interface Props {
-  column: TaskBoardColumn;
+  /** Any board's column: tasks and projects keep theirs in separate tables. */
+  column: { name: string; color: string | null; is_default?: boolean | null };
   taskCount: number;
   collapsed: boolean;
   onToggle: () => void;
@@ -36,7 +37,7 @@ export function BoardColumnHeader({ column, taskCount, collapsed, onToggle, onRe
         <button type="button" onClick={onToggle} aria-label={`Expand ${column.name}`} className={iconButton}>
           <CaretRight className="w-4 h-4" />
         </button>
-        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: column.color }} />
+        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: column.color ?? undefined }} />
         <button
           type="button"
           onClick={onToggle}
@@ -62,7 +63,7 @@ export function BoardColumnHeader({ column, taskCount, collapsed, onToggle, onRe
             type="button"
             aria-label="Column colour"
             className="w-4 h-4 rounded-full flex-shrink-0 hover:ring-2 ring-offset-1 ring-[var(--content-muted-text)] transition-all"
-            style={{ backgroundColor: column.color }}
+            style={{ backgroundColor: column.color ?? undefined }}
           />
         </PopoverTrigger>
         <PopoverContent className="w-auto p-3" align="start">

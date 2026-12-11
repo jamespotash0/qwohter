@@ -1,3 +1,4 @@
+import type { TaskPriority } from '@/lib/types/projectTasks';
 /**
  * Board Service
  *
@@ -20,7 +21,8 @@ export type Project = Database['public']['Tables']['projects']['Row'] & {
 
 export type WorkflowColumn = Database['public']['Tables']['project_workflow_columns']['Row'];
 
-export type ProjectPriority = 'Highest' | 'High' | 'Medium' | 'Low' | 'Lowest';
+// Same scale as tasks, so both boards share PriorityPicker.
+export type ProjectPriority = TaskPriority;
 
 export interface UpdateBoardItemData {
   workflow_status?: string;
@@ -213,7 +215,7 @@ export async function moveBoardItem(
  */
 export async function updateBoardItemPriority(
   itemId: string,
-  priority: 'Highest' | 'High' | 'Medium' | 'Low' | 'Lowest'
+  priority: ProjectPriority
 ): Promise<Project> {
   return updateBoardItem(itemId, { priority });
 }

@@ -15,6 +15,7 @@ import {
 import { TaskDeleteDialog } from './TaskDeleteDialog';
 import { AssigneePicker } from '../AssigneePicker';
 import { DueDatePicker, PriorityPicker } from '../taskFields';
+import { DetailRows, Row, field } from '../detailRows';
 import { attempt } from '../failed';
 import { TaskComments } from './TaskComments';
 import { TaskActivityList } from './TaskActivityList';
@@ -66,8 +67,6 @@ const ALLOWED_FILE_TYPES = [
 ];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-// Borderless until hovered: the panel reads as a list of properties, not a form.
-const field = 'w-auto max-w-full h-8 px-2 whitespace-nowrap text-sm rounded-[var(--radius-menu-item)] border-0 bg-transparent shadow-none hover:bg-gray-100 dark:hover:bg-white/5 transition-colors';
 const iconButton = 'p-1.5 rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] hover:bg-gray-100 hover:text-[var(--content-header-text)] transition-colors';
 const spinner = 'animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full';
 
@@ -114,15 +113,6 @@ function Section({ title, count, open, onToggle, action, children }: {
       </div>
       {open && children}
     </section>
-  );
-}
-
-function Row({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
-  return (
-    <div className={cn('flex min-w-0 items-center gap-4', className)}>
-      <dt className="w-20 shrink-0 whitespace-nowrap text-sm text-[var(--content-muted-text)]">{label}</dt>
-      <dd className="-ml-2 flex min-w-0 flex-1 items-center">{children}</dd>
-    </div>
   );
 }
 
@@ -268,9 +258,9 @@ export function TaskDetailOverlay({
               </Dialog.Title>
             )}
 
-            {/* Job leads: most tasks are about a job, and its link opens the bid. */}
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1">
-              <Row label="Job">
+            {/* Project leads: most tasks are about a project, and its link opens the bid. */}
+            <DetailRows>
+              <Row label="Project">
                 <Select
                   value={task.project_id || 'none'}
                   onValueChange={(value) => {
@@ -279,14 +269,14 @@ export function TaskDetailOverlay({
                     if (id) trackEvent('task_linked_to_project');
                   }}
                 >
-                  <SelectTrigger aria-label="Job" className={cn(field, 'min-w-0 gap-2')}>
+                  <SelectTrigger aria-label="Project" className={cn(field, 'min-w-0 gap-2')}>
                     <FolderOpen className="w-4 h-4 text-[var(--brand-coral-ink)] flex-shrink-0" />
-                    <SelectValue placeholder="No job" />
+                    <SelectValue placeholder="No project" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none"><span className="text-[var(--content-muted-text)]">No job</span></SelectItem>
+                    <SelectItem value="none"><span className="text-[var(--content-muted-text)]">No project</span></SelectItem>
                     {projects.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.proposal?.project_name || 'Unnamed job'}</SelectItem>
+                      <SelectItem key={p.id} value={p.id}>{p.proposal?.project_name || 'Unnamed project'}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -344,7 +334,7 @@ export function TaskDetailOverlay({
                   empty={<span className="px-0.5 text-[var(--content-muted-text)]">Add people</span>}
                 />
               </Row>
-            </dl>
+            </DetailRows>
           </header>
 
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">

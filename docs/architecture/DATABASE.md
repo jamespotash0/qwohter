@@ -75,7 +75,8 @@ projects
 ├── organization_id (FK)
 ├── proposal_id (FK → proposals)
 ├── workflow_status (text - kanban column)
-├── position (integer - order in column)
+├── board_order (integer - order in column)
+├── priority (text - Low | Medium | High, or NULL; CHECK projects_priority_check)
 └── created_at, updated_at
 
 project_tasks

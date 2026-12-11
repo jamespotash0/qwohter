@@ -143,7 +143,7 @@ export default function TaskBoard() {
   };
 
   const {
-    draggedTask,
+    draggedItem: draggedTask,
     dragOverColumn,
     dragOverCard,
     draggedColumnId,
@@ -160,8 +160,14 @@ export default function TaskBoard() {
     handleColumnDragLeave,
     handleColumnDrop,
   } = useBoardDrag({
-    tasks, columns, columnTasks: (status) => getTasksByStatus(status, true),
-    reorderTask: reorderTask.mutateAsync, reorderColumns: reorderColumns.mutateAsync,
+    items: tasks,
+    columns: columns.map((c) => ({ id: c.id, order: c.position })),
+    itemColumn: (t) => t.status,
+    itemPosition: (t) => t.position ?? 0,
+    columnItems: (status) => getTasksByStatus(status, true),
+    moveItem: ({ itemId, newColumn, newPosition }) => reorderTask.mutateAsync({ taskId: itemId, newStatus: newColumn, newPosition }),
+    reorderColumns: reorderColumns.mutateAsync,
+    noun: 'move the task',
   });
 
   const handleStatusUpdate = (taskId: string, newStatus: string, projectId: string | null) => attempt('move the task', async () => {
@@ -214,7 +220,7 @@ export default function TaskBoard() {
     attempt('update the task', () => handleUpdateTask(taskId, updates));
 
   const handleLinkProject = async (taskId: string, projectId: string | null) => {
-    if (!await attempt('link the job', () => handleUpdateTask(taskId, { project_id: projectId }))) return;
+    if (!await attempt('link the project', () => handleUpdateTask(taskId, { project_id: projectId }))) return;
     // Update selected task for UI
     if (selectedTask?.id === taskId) {
       const linkedProject = projectId ? projects.find(p => p.id === projectId) : undefined;
