@@ -231,7 +231,7 @@ export const proposalColumns = (expanded: Record<string, boolean>, toggleExpande
         </div>
       );
     },
-    size: 56,
+    size: 80, // fits the "Actions" header with its padding
     enableSorting: false,
   }),
 ];

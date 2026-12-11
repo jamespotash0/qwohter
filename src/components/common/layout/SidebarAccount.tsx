@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { AccountAvatar, ProfileMenu, useAccountSummary } from "./ProfileMenu";
 import { SLIDE } from "./sidebarMotion";
 
-// Bell and account are two separate targets, plain at rest; the container shows on hover or while its menu is open.
+// Bell and account are two rows, plain at rest; the container shows on hover or while its menu is open.
 const BOX =
   "group/item relative flex h-12 w-full items-center gap-3 overflow-hidden pr-3 text-left rounded-[var(--sidebar-nav-border-radius)] text-[var(--sidebar-nav-text)] transition-colors duration-[120ms] hover:bg-[var(--sidebar-nav-bg-hover)] hover:text-[var(--sidebar-nav-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-coral)]/40 data-[state=open]:bg-[var(--sidebar-nav-bg-hover)]";
 
@@ -17,13 +17,12 @@ function useFade() {
   return state === "collapsed" ? "opacity-0 -translate-x-1" : "opacity-100 translate-x-0";
 }
 
+// A row of its own above the account, so the bell never squeezes the name.
 function BellRow() {
-  const { state } = useSidebar();
+  const fade = useFade();
   const { unread, badge, buttonProps } = useBell();
-  // Expanded: a square beside the account. Collapsed: stacked above it, icon on the rail axis.
-  const shape = state === "collapsed" ? "pl-[15px]" : "order-last w-12 flex-shrink-0 justify-center p-0";
   return (
-    <button className={cn(BOX, shape)} {...buttonProps}>
+    <button className={cn(BOX, "h-10 pl-[15px]")} {...buttonProps}>
       <span className="relative flex-shrink-0">
         <Bell size={18} weight={unread > 0 ? "fill" : "regular"} className="text-[var(--sidebar-icon-default)] group-hover/item:text-[var(--sidebar-icon-hover)]" />
         {unread > 0 && (
@@ -32,17 +31,17 @@ function BellRow() {
           </span>
         )}
       </span>
+      <span className={`truncate text-sm ${SLIDE} ${fade}`}>Notifications</span>
     </button>
   );
 }
 
 const AccountRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"button">>((props, ref) => {
-  const { state } = useSidebar();
   const fade = useFade();
   const { name, initials, roleLabel } = useAccountSummary();
   return (
     // 28px avatar centred on the 32px axis: 15 + 18/2 - 28/2 = 10px inset.
-    <button ref={ref} type="button" aria-label="Account menu" className={cn(BOX, "min-w-0 pl-[10px]", state === "expanded" && "flex-1")} {...props}>
+    <button ref={ref} type="button" aria-label="Account menu" className={cn(BOX, "min-w-0 pl-[10px]")} {...props}>
       <AccountAvatar initials={initials} size={28} />
       <span className={`min-w-0 flex-1 leading-tight ${SLIDE} ${fade}`}>
         <span className="block truncate text-sm font-medium text-[var(--sidebar-nav-text-hover)]">{name}</span>
@@ -54,9 +53,8 @@ const AccountRow = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<"butto
 AccountRow.displayName = "AccountRow";
 
 export function SidebarAccount({ onLogout, onMenuOpenChange }: { onLogout: () => void; onMenuOpenChange: (open: boolean) => void }) {
-  const { state } = useSidebar();
   return (
-    <div className={`flex gap-2 px-2 pb-3 pt-2 ${state === "collapsed" ? "flex-col" : "items-center"}`}>
+    <div className="flex flex-col gap-1 px-2 pb-3 pt-2">
       <BellRow />
       <ProfileMenu onLogout={onLogout} side="right" align="end" onOpenChange={onMenuOpenChange} trigger={<AccountRow />} />
     </div>

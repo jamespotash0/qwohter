@@ -20,7 +20,7 @@ the sidebar runs the full height, with the logo on top and a dock at the bottom.
 | `MainLayout` | `MainLayout.tsx` | Auth/membership gating, version polling, paywall, frame; sets `--shell-top` |
 | `AppSidebar` | `AppSidebar.tsx` | Brand slot, primary navigation, dock |
 | `SidebarBrand` | `SidebarBrand.tsx` | Logo; hovering it swaps in the mode toggle |
-| `SidebarAccount` | `SidebarAccount.tsx` | Dock: the account and the bell beside it (bell stacked above the avatar when collapsed); no container until hover or open; menus open to the right |
+| `SidebarAccount` | `SidebarAccount.tsx` | Dock: a Notifications row above the account, so the bell never squeezes the name; no container until hover or open; menus open to the right |
 | `ProfileMenu` | `ProfileMenu.tsx` | Account menu (trial status, profile, settings, sign out) and `useAccountSummary` |
 | `AppTopBar` | `AppTopBar.tsx` | Phones only (`md:hidden`): menu button, logo, bell, avatar |
 | `SidebarModeToggle` | `SidebarModeToggle.tsx` | Cycles the sidebar display mode |
@@ -67,7 +67,7 @@ keeps a fixed origin and width while the panel slides over it. Pinned open, the
 sidebar behaves like a normal column and the content resizes around it.
 
 Verified against the compiled CSS: in hover mode the content stays at x=64 /
-w=1136 whether the panel is at 64px or 220px; pinned, it moves to x=220 / w=980.
+w=1136 whether the panel is at 64px or 200px; pinned, it moves to x=200 / w=1000.
 
 **Only the sidebar itself opens the sidebar.** The top bar's left cluster is
 width-tracked to the sidebar so the logo sits over that column, but it belongs
