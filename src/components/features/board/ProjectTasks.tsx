@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { EmptyTab, addButton } from './detailRows';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -58,6 +59,7 @@ import {
   User,
 } from '@phosphor-icons/react';
 import { TaskDeleteDialog } from '@/components/features/board/task-detail/TaskDeleteDialog';
+import { TaskPanelHost } from '@/components/features/board/task-detail/TaskPanelHost';
 
 interface ProjectTasksProps {
   projectId: string;
@@ -67,6 +69,8 @@ interface ProjectTasksProps {
 
 export function ProjectTasks({ projectId, organizationId, projectName }: ProjectTasksProps) {
   const [isAdding, setIsAdding] = useState(false);
+  // Opens over the project window, so closing it lands back on the project.
+  const [openTask, setOpenTask] = useState<ProjectTask | null>(null);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('Medium');
   const [dueDate, setDueDate] = useState('');
@@ -138,24 +142,28 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
 
   const TaskItem = ({ task }: { task: ProjectTask }) => (
     <div
-      className={`flex items-start gap-3 py-2 px-3 rounded-[var(--radius-menu)] hover:bg-[var(--accent-cream)] group ${
+      onClick={() => setOpenTask(task)}
+      className={`flex cursor-pointer items-start gap-3 py-2 px-3 rounded-[var(--radius-menu)] hover:bg-[var(--accent-cream)] group ${
         isTaskDone(task.status) ? 'opacity-60' : ''
       }`}
     >
       <Checkbox
         checked={isTaskDone(task.status)}
         onCheckedChange={() => handleToggleComplete(task)}
+        onClick={(e) => e.stopPropagation()}
         className="mt-0.5"
       />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={`text-sm ${
+          {/* The keyboard's way in; the click itself is handled by the row. */}
+          <button
+            type="button"
+            className={`rounded-sm text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               isTaskDone(task.status) ? 'line-through text-[var(--content-muted-text)]' : 'text-[var(--content-header-text)]'
             }`}
           >
             {task.title}
-          </span>
+          </button>
           {task.priority && (
             <Badge
               variant="outline"
@@ -185,6 +193,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           )}
         </div>
       </div>
+      {/* Menu clicks (portaled, but they still bubble in React) mustn't open the task. */}
+      <div onClick={(e) => e.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="p-1 hover:bg-[var(--accent-cream)] rounded opacity-0 group-hover:opacity-100 transition-opacity">
@@ -219,6 +229,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      </div>
     </div>
   );
 
@@ -319,10 +330,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
 
       {/* Tasks List */}
       {tasks.length === 0 ? (
-        <div className="text-center py-6 text-sm text-[var(--content-muted-text)]">
-          <CheckSquare className="w-8 h-8 mx-auto mb-2 text-[var(--content-muted-text)]" />
-          No tasks yet
-        </div>
+        <EmptyTab icon={CheckSquare} text="No tasks yet" />
       ) : (
         <div className="space-y-4">
           {/* To Do */}
@@ -380,15 +388,10 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
 
       {/* Add Task Button */}
       {!isAdding && (
-        <div className="pt-2">
-          <Button
-            onClick={() => setIsAdding(true)}
-            size="sm"
-            variant="outline"
-            className="w-full text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)]"
-          >
-            <PlusIcon className="w-4 h-4 mr-1" />
-            Add Task
+        <div className={tasks.length === 0 ? 'flex justify-center' : 'pt-2'}>
+          <Button onClick={() => setIsAdding(true)} size="sm" variant="outline" className={addButton}>
+            <PlusIcon className="w-4 h-4" />
+            Add task
           </Button>
         </div>
       )}
@@ -406,6 +409,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         taskTitle={deleteTaskDialog.task?.title || ''}
         taskReference={deleteTaskDialog.task?.reference ?? undefined}
       />
+
+      {openTask && <TaskPanelHost task={openTask} organizationId={organizationId} onClose={() => setOpenTask(null)} />}
     </div>
   );
 }

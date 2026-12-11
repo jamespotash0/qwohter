@@ -1,10 +1,21 @@
-import { BrowserRouter, Routes, Route, Navigate, useSearchParams, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams, useLocation, useParams } from "react-router-dom";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 // Keeps old /today?q=… links landing on the same queue.
 function TodayRedirect() {
   const q = useSearchParams()[0].get("q");
   return <Navigate to={q ? `/dashboard?q=${q}` : "/dashboard"} replace />;
+}
+
+// The project page became the board's project window; old links (?view=<stage or panel>) open the matching tab.
+const VIEW_TO_TAB: Record<string, string> = {
+  Won: "shipments", "Awaiting delivery": "shipments", Receiving: "shipments", Installing: "site", "Ready to bill": "payments",
+  tasks: "tasks", changes: "changes", files: "documents",
+};
+function ProjectRedirect() {
+  const { projectId } = useParams();
+  const tab = VIEW_TO_TAB[useSearchParams()[0].get("view") ?? ""];
+  return <Navigate to={`/project-board?project=${projectId}${tab ? `&tab=${tab}` : ""}`} replace />;
 }
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { MainLayout } from "@/components/common/layout/MainLayout";
@@ -132,7 +143,6 @@ const BidWorkspace = lazy(() => import("@/pages/BidWorkspace"));
 
 // Board pages
 const Board = lazy(() => import("@/pages/Board"));
-const ProjectDetail = lazy(() => import("@/pages/ProjectDetail"));
 const TaskBoard = lazy(() => import("@/pages/TaskBoard"));
 
 // Contacts page
@@ -257,7 +267,7 @@ export const AppRouter = () => (
 
           {/* Board workflow */}
           <Route path="/project-board" element={<Board />} />
-          <Route path="/projects/:projectId" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId" element={<ProjectRedirect />} />
           <Route path="/schedule" element={<Navigate to="/calendar" replace />} />
           <Route path="/task-board" element={<TaskBoard />} />
 

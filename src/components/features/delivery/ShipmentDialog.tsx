@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -96,6 +97,8 @@ export function ShipmentDialog({
   }, [open]);
 
   const totals = sumLines(entries);
+  // Several numbers (one per line, or comma-separated) become one tracked shipment each.
+  const numbers = [...new Set(trackingNumber.split(/[\s,;]+/).map(n => n.trim()).filter(Boolean))];
 
   /**
    * Carrier detection, on leaving the number field.
@@ -104,7 +107,7 @@ export function ShipmentDialog({
    * choice with a guess is how a correct entry silently becomes a wrong one.
    */
   const handleDetect = async () => {
-    const number = (trackingNumber || proNumber).trim();
+    const number = (numbers[0] ?? proNumber).trim();
     if (!number || carrierCode) return;
 
     const candidates = await detect.mutateAsync(number);
@@ -116,33 +119,39 @@ export function ShipmentDialog({
   const canSave =
     canSaveShipment({
       carrierCode: carrierCode === '__other__' ? otherCarrier.trim() || null : carrierCode,
-      trackingNumber,
+      trackingNumber: numbers[0] ?? '',
       proNumber,
       isManual,
     }) && !createShipment.isPending;
 
   const handleSave = async () => {
     try {
-      await createShipment.mutateAsync({
-        shipment: {
-          organization_id: organizationId,
-          project_id: projectId,
-          carrier_code: resolvedCode,
-          carrier_name:
-            carrierCode === '__other__'
-              ? otherCarrier.trim() || null
-              : carrierName(carrierCode, null),
-          tracking_number: trackingNumber.trim() || null,
-          pro_number: proNumber.trim() || null,
-          bill_of_lading: billOfLading.trim() || null,
-          ship_date: shipDate || null,
-          piece_count: pieceCount ? Number(pieceCount) : null,
-          // A carrier with nobody to ask is recorded as manual, so the poller
-          // never spends a lookup on it and the UI never shows it as stale.
-          tracking_provider: isManual ? 'manual' : undefined,
-        },
-        lines: cleanLines(entries).map(({ description, quantity }) => ({ description, quantity })),
-      });
+      // One per number; the PRO, bill of lading and manifest describe the load, so they go on the first.
+      for (const [i, number] of (numbers.length ? numbers : [null]).entries()) {
+        await createShipment.mutateAsync({
+          shipment: {
+            organization_id: organizationId,
+            project_id: projectId,
+            carrier_code: resolvedCode,
+            carrier_name:
+              carrierCode === '__other__'
+                ? otherCarrier.trim() || null
+                : carrierName(carrierCode, null),
+            tracking_number: number,
+            pro_number: i === 0 ? proNumber.trim() || null : null,
+            bill_of_lading: i === 0 ? billOfLading.trim() || null : null,
+            ship_date: shipDate || null,
+            piece_count: pieceCount ? Number(pieceCount) : null,
+            // A carrier with nobody to ask is recorded as manual, so the poller
+            // never spends a lookup on it and the UI never shows it as stale.
+            tracking_provider: isManual ? 'manual' : undefined,
+          },
+          lines: i === 0 ? cleanLines(entries).map(({ description, quantity }) => ({ description, quantity })) : [],
+        });
+        // Saved ones leave the box, so a retry after a failure doesn't add them twice.
+        setTrackingNumber(numbers.slice(i + 1).join('\n'));
+        if (i === 0) { setProNumber(''); setBillOfLading(''); setEntries([blankLine()]); }
+      }
       onOpenChange(false);
     } catch {
       // Shown inline from createShipment.error; keep the dialog open.
@@ -153,7 +162,7 @@ export function ShipmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Record shipment</DialogTitle>
+          <DialogTitle>Add tracking</DialogTitle>
           <DialogDescription>
             Status, ETA, and scans come from the carrier once this is saved — there
             is nothing to type for those.
@@ -237,14 +246,17 @@ export function ShipmentDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="shp-tracking" className="text-xs">Tracking number</Label>
-                <Input
+                <Label htmlFor="shp-tracking" className="text-xs">
+                  Tracking numbers<span className="text-[var(--content-muted-text)]"> · one per line</span>
+                </Label>
+                <Textarea
                   id="shp-tracking"
                   value={trackingNumber}
                   onChange={e => setTrackingNumber(e.target.value)}
                   onBlur={handleDetect}
-                  placeholder="e.g. 1Z999AA10123456784"
-                  className="h-9"
+                  placeholder={'e.g. 1Z999AA10123456784\n1Z999AA10123456791'}
+                  rows={2}
+                  className="min-h-9 resize-y py-1.5 text-sm"
                 />
               </div>
               <div className="space-y-1.5">
@@ -327,7 +339,7 @@ export function ShipmentDialog({
               Cancel
             </Button>
             <Button onClick={handleSave} disabled={!canSave}>
-              {createShipment.isPending ? 'Recording…' : 'Record shipment'}
+              {createShipment.isPending ? 'Adding…' : numbers.length > 1 ? `Add ${numbers.length} shipments` : 'Add tracking'}
             </Button>
           </div>
         </DialogFooter>

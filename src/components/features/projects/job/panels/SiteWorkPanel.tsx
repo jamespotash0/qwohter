@@ -18,13 +18,13 @@
 import { Wrench, Plus } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
-  EmptyState,
   StatusChip,
   toneFor,
   WORK_ORDER_STATUS_TONES,
 } from '@/components/common/backoffice';
 import { useWorkOrdersForProject } from '@/hooks/queries/useWorkOrders';
 import { cn } from '@/lib/utils';
+import { EmptyTab } from '@/components/features/board/detailRows';
 import type { JobActions } from '../jobModel';
 
 interface SiteWorkPanelProps {
@@ -37,29 +37,15 @@ export function SiteWorkPanel({ projectId, actions }: SiteWorkPanelProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-            Site work
-          </h3>
-          <p className="text-xs text-gray-500">
-            Install and site visits, crewed onto days.
-          </p>
-        </div>
+      {workOrders.length === 0 && <EmptyTab icon={Wrench} text="No site work yet" />}
+      <div className={cn('flex', workOrders.length === 0 ? 'justify-center' : 'justify-end')}>
         <Button size="sm" onClick={actions.onScheduleWork}>
           <Plus className="mr-1.5 h-4 w-4" />
           Schedule work
         </Button>
       </div>
 
-      {workOrders.length === 0 ? (
-        <EmptyState
-          icon={Wrench}
-          size="sm"
-          title="No site work scheduled"
-          description="Schedule a crew or subcontractor for install, punch or service."
-        />
-      ) : (
+      {workOrders.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
           {workOrders.map((wo, index) => {
             const isOpen = wo.status !== 'Complete' && wo.status !== 'Cancelled';

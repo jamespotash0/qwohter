@@ -1,9 +1,9 @@
 // Priority and due-date display and pickers, shared by the board card, quick add and the task panel.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { differenceInCalendarDays, format, parse } from 'date-fns';
 import { Flag } from '@phosphor-icons/react';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Hint } from '@/components/ui/tooltip';
 import { cn, parseLocalDate } from '@/lib/utils';
 import type { TaskPriority } from '@/lib/types/projectTasks';
@@ -49,15 +49,19 @@ export function PriorityPicker({ value, onChange, className, showLabel }: {
       </Hint>
       <PopoverContent className="w-40 p-1" align="start" onClick={(e) => e.stopPropagation()}>
         {PRIORITIES.map((p) => (
-          <button key={p} type="button" onClick={() => onChange(p)} className={cn(menuItem, value === p && 'bg-gray-100')}>
-            <Flag weight="fill" className={cn('w-4 h-4', PRIORITY_COLOR[p])} />
-            {p}
-          </button>
+          <PopoverClose asChild key={p}>
+            <button type="button" onClick={() => onChange(p)} className={cn(menuItem, value === p && 'bg-gray-100')}>
+              <Flag weight="fill" className={cn('w-4 h-4', PRIORITY_COLOR[p])} />
+              {p}
+            </button>
+          </PopoverClose>
         ))}
-        <button type="button" onClick={() => onChange(null)} className={cn(menuItem, 'text-[var(--content-muted-text)]', !value && 'bg-gray-100')}>
-          <Flag className="w-4 h-4" />
-          No priority
-        </button>
+        <PopoverClose asChild>
+          <button type="button" onClick={() => onChange(null)} className={cn(menuItem, 'text-[var(--content-muted-text)]', !value && 'bg-gray-100')}>
+            <Flag className="w-4 h-4" />
+            No priority
+          </button>
+        </PopoverClose>
       </PopoverContent>
     </Popover>
   );
@@ -74,8 +78,9 @@ export function DueDatePicker({ value, onChange, empty, className, align = 'star
   const info = value ? dueInfo(value) : null;
   // The card shows "Tomorrow" or "Dec 12"; the hover gives the full date.
   const hover = value ? `Due ${format(parse(value, 'yyyy-MM-dd', new Date()), 'EEE, MMM d, yyyy')}` : 'Set due date';
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <Hint label={hover}>
         <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
           <button type="button" aria-label={hover} className={cn('flex items-center gap-1.5', info?.className, className)}>
@@ -89,12 +94,12 @@ export function DueDatePicker({ value, onChange, empty, className, align = 'star
           selected={value ? parseLocalDate(value) : undefined}
           defaultMonth={value ? parseLocalDate(value) : new Date()}
           disabled={{ before: new Date() }}
-          onSelect={(date) => date && onChange(format(date, 'yyyy-MM-dd'))}
+          onSelect={(date) => { if (date) onChange(format(date, 'yyyy-MM-dd')); setOpen(false); }}
           initialFocus
         />
         {value && (
           <div className="border-t border-[var(--line)] p-1">
-            <button type="button" className={cn(menuItem, 'justify-center text-[var(--content-muted-text)]')} onClick={() => onChange(null)}>
+            <button type="button" className={cn(menuItem, 'justify-center text-[var(--content-muted-text)]')} onClick={() => { onChange(null); setOpen(false); }}>
               Remove date
             </button>
           </div>

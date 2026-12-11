@@ -8,6 +8,7 @@
 import React, { useState, useRef } from 'react';
 import { Plus, X, Download, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmptyTab, addButton } from './detailRows';
 import {
   Dialog,
   DialogContent,
@@ -197,22 +198,16 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
           ))}
         </div>
       ) : (
-        <div className="text-center py-4">
-          <FileText className="w-6 h-6 text-[var(--content-muted-text)] mx-auto mb-1" />
-          <p className="text-xs text-[var(--content-muted-text)]">No documents attached</p>
-        </div>
+        <EmptyTab icon={FileText} text="No documents yet" />
       )}
 
       {/* Add Document Button - Below files */}
-      <Button
-        onClick={() => setIsModalOpen(true)}
-        size="sm"
-        variant="outline"
-        className="w-full text-[var(--brand-coral-ink)] hover:text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)]"
-      >
-        <Plus className="w-4 h-4 mr-1.5" />
-        Add Document
-      </Button>
+      <div className={attachments.length === 0 ? 'flex justify-center' : undefined}>
+        <Button onClick={() => setIsModalOpen(true)} size="sm" variant="outline" className={addButton}>
+          <Plus className="w-4 h-4" />
+          Add document
+        </Button>
+      </div>
 
       {/* Upload Modal */}
       <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>

@@ -16,7 +16,7 @@ The cards are the only list. `KnowledgeLayout.tsx` opens a panel on the left onl
 
 **The page** (`KnowledgeArticle.tsx`, `RichText.tsx`). An icon, the title, its section and manufacturer, files, then the text. Type `/` for blocks (headings, lists, checklists, tables, quotes, dividers, code, files), select text for formatting, and use the handle beside a block to drag it or open its menu. Members see the same page read-only.
 
-**Adding files.** Dropping files on `/knowledge` makes one article per file: the AI suggests the title, type and manufacturer, and a person confirms them before anything is saved. Files can also be attached to or dropped on an open article, which fills in an empty title the same way. Without the AI, the title is the file name. Files are up to 50 MB, and one that fails to upload doesn't stop the rest.
+**Adding files.** Once there's at least one article, dropping files on `/knowledge` makes one article per file (the first article is added by hand): the AI suggests the title, type and manufacturer, and a person confirms them before anything is saved. Files can also be attached to or dropped on an open article, which fills in an empty title the same way. Without the AI, the title is the file name. Files are up to 50 MB, and one that fails to upload doesn't stop the rest.
 
 **Saving** (`lib/knowledge/autosave.ts`). Changes save after a short pause, one save at a time, and when leaving the page. A failed save keeps trying. Text that couldn't be saved before the page closed is kept in the tab (`lib/knowledge/unsaved.ts`) and is there when the article opens again. A save never overwrites someone else's: the page asks whether to use theirs or keep yours. If the article was deleted, the text stays on screen and saving stops.
 

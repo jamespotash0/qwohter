@@ -8,7 +8,9 @@
  * when the viewer can manage payments.
  */
 
-import { Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Receipt } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyTab, addButton } from './detailRows';
 import {
   useProjectPayments,
   useProjectPaymentMutations,
@@ -61,25 +63,27 @@ export function ProjectPaymentsSection({
   if (jobs.length === 0) {
     if (hideEmpty) return null;
     return (
-      <div className="space-y-2">
-        <p className="text-xs text-[var(--content-muted-text)]">
-          No payment plan yet. Create one to bill this project in phases.
-        </p>
-        <button
-          onClick={() =>
-            m.createJob.mutate({
-              organization_id: organizationId,
-              project_id: projectId,
-              contract_total: contractDefault,
-              seedPhases: true,
-            })
-          }
-          disabled={m.createJob.isPending}
-          className="h-7 px-2.5 text-xs rounded-[var(--radius-menu-item)] bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors flex items-center gap-1 disabled:opacity-50"
-        >
-          <Plus className="w-3 h-3" />
-          Create payment plan
-        </button>
+      <div>
+        <EmptyTab icon={Receipt} text="No payment plan yet" />
+        <div className="flex justify-center">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              m.createJob.mutate({
+                organization_id: organizationId,
+                project_id: projectId,
+                contract_total: contractDefault,
+                seedPhases: true,
+              })
+            }
+            disabled={m.createJob.isPending}
+            className={addButton}
+          >
+            <Plus className="w-4 h-4" />
+            Create payment plan
+          </Button>
+        </div>
       </div>
     );
   }

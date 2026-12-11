@@ -207,12 +207,13 @@ export function TaskDetailOverlay({
             if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) e.preventDefault();
           }}
           className={cn(
-            'fixed top-0 right-0 z-50 h-full w-[40%] min-w-[520px] max-w-[95vw] flex flex-col outline-none',
-            'rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]',
-            'data-[state=open]:animate-in data-[state=open]:slide-in-from-right duration-200'
+            // Same window as the project's: one working area on the left, the details on the right.
+            'fixed inset-6 z-50 mx-auto flex max-w-[1120px] flex-col outline-none',
+            'rounded-[var(--radius-overlay)] border border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]',
+            'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 duration-150'
           )}
         >
-          <header className="flex-shrink-0 px-6 pt-4 pb-5">
+          <header className="flex-shrink-0 px-6 pt-4 pb-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
                 {task.reference && <span className="text-sm text-[var(--content-muted-text)]">{task.reference}</span>}
@@ -258,86 +259,10 @@ export function TaskDetailOverlay({
               </Dialog.Title>
             )}
 
-            {/* Project leads: most tasks are about a project, and its link opens the bid. */}
-            <DetailRows>
-              <Row label="Project">
-                <Select
-                  value={task.project_id || 'none'}
-                  onValueChange={(value) => {
-                    const id = value === 'none' ? null : value;
-                    onLinkProject(task.id, id);
-                    if (id) trackEvent('task_linked_to_project');
-                  }}
-                >
-                  <SelectTrigger aria-label="Project" className={cn(field, 'min-w-0 gap-2')}>
-                    <FolderOpen className="w-4 h-4 text-[var(--brand-coral-ink)] flex-shrink-0" />
-                    <SelectValue placeholder="No project" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none"><span className="text-[var(--content-muted-text)]">No project</span></SelectItem>
-                    {projects.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.proposal?.project_name || 'Unnamed project'}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {task.project_id && proposalId && (
-                  <button type="button" onClick={() => navigate(`/bids/${proposalId}`)} className={cn(iconButton, 'ml-1')} aria-label="Open the bid" title="Open the bid">
-                    <ArrowSquareOut className="w-4 h-4" />
-                  </button>
-                )}
-              </Row>
-              <Row label="Status">
-                <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
-                  <SelectTrigger aria-label="Status" className={cn(field, 'justify-between gap-2')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {columns.map((col) => (
-                      <SelectItem key={col.id} value={col.slug}>
-                        <span className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.color }} />
-                          {col.name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Row>
-              <Row label="Priority">
-                <PriorityPicker
-                  value={priority}
-                  showLabel
-                  className={field}
-                  onChange={(p) => { const was = priority; setPriority(p); save({ priority: p }, () => setPriority(was)); }}
-                />
-              </Row>
-              <Row label="Due date">
-                <DueDatePicker
-                  value={dueDate}
-                  className={cn(field, 'font-medium')}
-                  empty={<><CalendarBlank className="w-4 h-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
-                  onChange={(d) => {
-                    const was = dueDate;
-                    setDueDate(d);
-                    save({ due_date: d }, () => setDueDate(was));
-                    if (d) trackEvent('task_due_date_set');
-                  }}
-                />
-              </Row>
-              <Row label="Assignees">
-                <AssigneePicker
-                  value={assignees}
-                  onChange={(ids) => { setAssignees(ids); onAssign(ids); }}
-                  members={activeMembers}
-                  align="start"
-                  triggerClassName={cn(field, 'flex items-center px-1.5')}
-                  empty={<span className="px-0.5 text-[var(--content-muted-text)]">Add people</span>}
-                />
-              </Row>
-            </DetailRows>
           </header>
 
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-h-0 overflow-y-auto px-6 pb-6 pt-1 space-y-6">
             <section
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
               onDragLeave={() => setDragOver(false)}
@@ -423,11 +348,91 @@ export function TaskDetailOverlay({
             </Section>
           </div>
 
-          <footer className="flex-shrink-0 flex items-center gap-1.5 px-6 py-3 text-xs text-[var(--content-muted-text)]">
-            <Clock className="w-3.5 h-3.5" />
-            Created {format(new Date(task.created_at), 'MMM d, yyyy')}
-            {task.creator && <> by {task.creator.full_name || task.creator.email}</>}
-          </footer>
+            <aside className="min-h-0 overflow-y-auto border-t border-[var(--line)] px-6 pb-6 pt-1 md:border-t-0 md:border-l md:px-5">
+              {/* Project leads: most tasks are about a project, and its link opens the bid. */}
+              <DetailRows className="mt-0 grid-cols-1">
+                <Row label="Project">
+                  <Select
+                    value={task.project_id || 'none'}
+                    onValueChange={(value) => {
+                      const id = value === 'none' ? null : value;
+                      onLinkProject(task.id, id);
+                      if (id) trackEvent('task_linked_to_project');
+                    }}
+                  >
+                    <SelectTrigger aria-label="Project" className={cn(field, 'min-w-0 gap-2')}>
+                      <FolderOpen className="w-4 h-4 text-[var(--brand-coral-ink)] flex-shrink-0" />
+                      <SelectValue placeholder="No project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none"><span className="text-[var(--content-muted-text)]">No project</span></SelectItem>
+                      {projects.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>{p.proposal?.project_name || 'Unnamed project'}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {task.project_id && proposalId && (
+                    <button type="button" onClick={() => navigate(`/bids/${proposalId}`)} className={cn(iconButton, 'ml-1')} aria-label="Open the bid" title="Open the bid">
+                      <ArrowSquareOut className="w-4 h-4" />
+                    </button>
+                  )}
+                </Row>
+                <Row label="Status">
+                  <Select value={task.status} onValueChange={(value) => onStatusChange(task.id, value)}>
+                    <SelectTrigger aria-label="Status" className={cn(field, 'justify-between gap-2')}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {columns.map((col) => (
+                        <SelectItem key={col.id} value={col.slug}>
+                          <span className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: col.color }} />
+                            {col.name}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Row>
+                <Row label="Priority">
+                  <PriorityPicker
+                    value={priority}
+                    showLabel
+                    className={field}
+                    onChange={(p) => { const was = priority; setPriority(p); save({ priority: p }, () => setPriority(was)); }}
+                  />
+                </Row>
+                <Row label="Due date">
+                  <DueDatePicker
+                    value={dueDate}
+                    className={cn(field, 'font-medium')}
+                    empty={<><CalendarBlank className="w-4 h-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
+                    onChange={(d) => {
+                      const was = dueDate;
+                      setDueDate(d);
+                      save({ due_date: d }, () => setDueDate(was));
+                      if (d) trackEvent('task_due_date_set');
+                    }}
+                  />
+                </Row>
+                <Row label="Assignees">
+                  <AssigneePicker
+                    value={assignees}
+                    onChange={(ids) => { setAssignees(ids); onAssign(ids); }}
+                    members={activeMembers}
+                    align="start"
+                    triggerClassName={cn(field, 'flex items-center px-1.5')}
+                    empty={<span className="px-0.5 text-[var(--content-muted-text)]">Add people</span>}
+                  />
+                </Row>
+              </DetailRows>
+              <p className="mt-4 flex items-center gap-1.5 border-t border-[var(--line)] pt-4 text-xs text-[var(--content-muted-text)]">
+                <Clock className="w-3.5 h-3.5" />
+                Created {format(new Date(task.created_at), 'MMM d, yyyy')}
+                {task.creator && <> by {task.creator.full_name || task.creator.email}</>}
+              </p>
+            </aside>
+          </div>
 
           <TaskDeleteDialog
             open={showDeleteDialog}

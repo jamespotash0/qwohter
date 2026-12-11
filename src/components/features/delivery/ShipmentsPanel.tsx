@@ -17,7 +17,6 @@ import {
   CaretDown,
   CaretRight,
   Package,
-  Truck,
   CheckCircle,
   Warning,
 } from '@phosphor-icons/react';
@@ -88,21 +87,8 @@ export function ShipmentsPanel({
     return <div className="h-24 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />;
   }
 
-  if (shipments.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 py-12 text-center">
-        <Truck className="w-8 h-8 mx-auto mb-3 text-gray-300" />
-        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-          Nothing in transit
-        </p>
-        <p className="mt-1 text-sm text-gray-500 max-w-md mx-auto">
-          When a manufacturer sends a PRO or tracking number, record it here and
-          the carrier reports the rest — where it is, when it is due, and the
-          moment it lands.
-        </p>
-      </div>
-    );
-  }
+  // DeliveriesPanel shows the empty state, with its buttons.
+  if (shipments.length === 0) return null;
 
   return (
     <div className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
@@ -183,8 +169,8 @@ export function ShipmentsPanel({
                     <p>
                       <span className="font-medium">
                         {ATTENTION_COPY[summary.attention].label}
-                      </span>{' '}
-                      — {ATTENTION_COPY[summary.attention].detail}
+                      </span>:{' '}
+                      {ATTENTION_COPY[summary.attention].detail}
                       {summary.attention === 'unreachable' && shipment.tracking_error && (
                         <span className="block mt-0.5 opacity-80">
                           {shipment.tracking_error}

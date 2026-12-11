@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { COLUMN_COLORS } from '@/lib/types/taskBoardColumns';
 
 const iconButton = 'p-1 rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)] flex-shrink-0 transition-colors';
@@ -69,8 +69,8 @@ export function BoardColumnHeader({ column, taskCount, collapsed, onToggle, onRe
         <PopoverContent className="w-auto p-3" align="start">
           <div className="grid grid-cols-5 gap-2">
             {COLUMN_COLORS.map((c) => (
+              <PopoverClose asChild key={c.value}>
               <button
-                key={c.value}
                 type="button"
                 onClick={() => onColor(c.value)}
                 className="w-8 h-8 rounded-full hover:scale-110 transition-transform flex items-center justify-center"
@@ -80,6 +80,7 @@ export function BoardColumnHeader({ column, taskCount, collapsed, onToggle, onRe
               >
                 {column.color === c.value && <Check className="w-4 h-4 text-white" />}
               </button>
+              </PopoverClose>
             ))}
           </div>
         </PopoverContent>

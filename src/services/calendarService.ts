@@ -260,7 +260,7 @@ export async function fetchWorkOrderDates(
     color: CALENDAR_SOURCE_COLORS.site_visit,
     status: w.status ?? 'Scheduled',
     sourceId: w.id,
-    linkUrl: `/projects/${w.project_id}`,
+    linkUrl: `/project-board?project=${w.project_id}&tab=site`,
     crewId: w.crew_id ?? null,
   }));
 }
@@ -302,7 +302,7 @@ export async function fetchShipmentETAs(
     color: CALENDAR_SOURCE_COLORS.shipment_eta,
     status: s.tracking_status ?? 'unknown',
     sourceId: s.id,
-    linkUrl: `/projects/${s.project_id}?view=Awaiting+delivery`,
+    linkUrl: `/project-board?project=${s.project_id}&tab=shipments`,
     projectId: s.project_id,
   }));
 }

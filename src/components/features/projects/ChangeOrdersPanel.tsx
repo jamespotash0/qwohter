@@ -50,6 +50,7 @@ import {
   CHANGE_ORDER_STATUS_TONES,
 } from '@/components/common/backoffice';
 import { cn } from '@/lib/utils';
+import { EmptyTab } from '@/components/features/board/detailRows';
 import { InlineError } from '@/components/common/InlineError';
 
 const STATUSES: ChangeOrderStatus[] = ['open', 'sent', 'signed', 'declined'];
@@ -107,17 +108,8 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-            Change orders
-          </h3>
-          <p className="text-xs text-gray-500">
-            {openOnes.length === 0
-              ? 'Nothing outstanding.'
-              : `${openOnes.length} awaiting an answer.`}
-          </p>
-        </div>
+      {!isLoading && changeOrders.length === 0 && <EmptyTab icon={ArrowsClockwise} text="No changes yet" />}
+      <div className={cn('flex', !isLoading && changeOrders.length === 0 ? 'justify-center' : 'justify-end')}>
         <Button
           size="sm"
           onClick={() => {
@@ -147,11 +139,7 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
 
       {isLoading ? (
         <div className="h-20 rounded-lg bg-gray-100 dark:bg-gray-800 animate-pulse" />
-      ) : changeOrders.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 py-10 text-center text-sm text-gray-500">
-          No changes requested on this job.
-        </p>
-      ) : (
+      ) : changeOrders.length === 0 ? null : (
         <div className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           {changeOrders.map((co, index) => (
             <ChangeOrderRow
@@ -177,8 +165,7 @@ export function ChangeOrdersPanel({ organizationId, projectId }: ChangeOrdersPan
           <DialogHeader>
             <DialogTitle>Log a change request</DialogTitle>
             <DialogDescription>
-              Record it when the customer asks, not when it gets priced — the gap
-              between the two is the part worth seeing.
+              Record it when the customer asks, not when it gets priced.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

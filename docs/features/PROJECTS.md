@@ -280,9 +280,10 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 
 | Component | Purpose |
 |-----------|---------|
-| `ProjectTasks.tsx` | Display/manage tasks for a project |
-| `ProjectBoardOverlay.tsx` | Project quick view: a near-full-screen dialog (Esc closes). Tasks, timeline, payments and documents on the left; details on the right (priority, due date, client, company, value, location, proposal). "Open full project" goes to `/projects/:id` |
-| `TimelineVisualizer.tsx` | Visual timeline/milestone view |
+| `ProjectTasks.tsx` | A project's tasks in the project window; click one to open the task panel over the window (`TaskPanelHost`), and closing it returns to the project |
+| `task-detail/TaskPanelHost.tsx` | The task panel with its own data and saving, for opening a task outside the task board |
+| `ProjectBoardOverlay.tsx` | The project window: a large dialog (Esc closes; `?project=<id>&tab=<tab>` opens it). Tabs: Tasks, Deliveries, Site work, Changes, Payments (admins), Documents. The right column holds job details, the overview, a collapsible Comments section (notes; pin, delete) and History (events), folded by default |
+| `ProjectOverview.tsx` | The window's right column: stage, client details, proposal link and status (board column), then priority, due date, payments, delivery, progress |
 | `ProjectAttachments.tsx` | File management |
 | `ProjectDeleteDialog.tsx` | Confirmation dialog |
 | `TaskCard.tsx` | A task on the Task Board: title, then one row of reference, a description icon (not the text, as Trello does), priority, due date and a folder icon when linked to a job (its name on hover); hover controls also show on keyboard focus; Enter opens it |
@@ -575,9 +576,8 @@ UNIQUE (organization_id, slug) ON task_board_columns
 Once a quote is won the project stops being a card on a board. Everything a
 dealer does afterwards already carries its id — sales orders, manufacturer
 orders, receipts, site visits, tasks, attachments, payment jobs — and
-`/projects/:projectId` is where that graph is read back as one thing.
-
-The board overlay stays for quick edits and links through to it.
+the project window on the board is where that graph is read back as one thing.
+`/projects/:projectId` redirects there.
 
 ### Two statuses, on purpose
 
@@ -607,6 +607,12 @@ A written activity log would be a second copy of those facts, and the copy is
 what goes stale, drifts, or silently stops being written when a code path
 changes. Deriving costs a little on read and cannot lie.
 
+The exception is a project's own fields, whose old values are gone once
+changed. `project_changes` logs status, priority and due date edits, written
+by an `AFTER UPDATE` trigger on `projects` so board drags and every other path
+record alike. History shows them as "Status: Active, was Planning" beside a
+"Project created" row from `projects.created_at`.
+
 **Pinned notes lead regardless of age.** Dock hours, elevator bookings, and
 COI requirements stay true for months; burying them under a week of status
 updates is how an install day gets lost.
@@ -623,16 +629,18 @@ change order starts a new version rather than editing the signed one, so the
 record of what the customer agreed to survives. `signed` and `declined`
 require a `responded_at`, enforced by a CHECK.
 
-### Header counts
+### At a glance
 
-The header shows shipped / received / damaged / installed, summed from the
-shipment, receipt and work-order lines.
+The window's right column shows the stage, client details, the proposal link and status (its board column, editable), then priority, due date, the payment plan
+(paid of contract, next phase and its due date; admins), the next shipment (carrier, tracking status,
+ETA or what needs attention) and shipped / received / installed counts. Each line opens its tab; actions like
+Add shipment live in their tab. Comments sit below, collapsible, on every tab.
 
 ### Key files
 
 | Thing | Where |
 |-------|-------|
-| Page | `src/pages/ProjectDetail.tsx` |
+| Window | `src/components/features/board/ProjectBoardOverlay.tsx`, `ProjectOverview.tsx` |
 | Activity feed | `src/components/features/projects/ProjectActivityFeed.tsx` |
 | Change orders | `src/components/features/projects/ChangeOrdersPanel.tsx` |
 | Service / hooks | `src/services/projectHubService.ts`, `src/hooks/queries/useProjectHub.ts` |

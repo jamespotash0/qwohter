@@ -46,6 +46,8 @@ export default function Knowledge() {
     const t = setTimeout(() => setParams(text.trim() ? { q: text.trim() } : {}, { replace: true }), 200);
     return () => clearTimeout(t);
   }, [text, query, setParams]);
+  // Dropping files only once there's an article: the first one is made by hand.
+  const canDrop = canEdit && !!articles?.length;
   const makers = [...new Set((articles ?? []).flatMap((a) => a.manufacturer ?? []))].sort();
 
   return (
@@ -60,9 +62,9 @@ export default function Knowledge() {
         )}
       </div>
       <div data-drop className={cn('min-h-[60vh] rounded-lg', over && 'outline-dashed outline-2 outline-offset-8 outline-[var(--brand-coral-ink)]')}
-        onDragOver={(e) => { if (canEdit && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }}
+        onDragOver={(e) => { if (canDrop && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
-        onDrop={(e) => { setOver(false); if (canEdit) { e.preventDefault(); setDropped([...e.dataTransfer.files]); } }}>
+        onDrop={(e) => { setOver(false); if (canDrop) { e.preventDefault(); setDropped([...e.dataTransfer.files]); } }}>
         <div className="relative mb-8">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--content-muted-text)]" aria-hidden />
           <Input type="search" aria-label="Search Knowledge" placeholder="Search articles and files" value={text} onChange={(e) => setText(e.target.value)} className="pl-10" />
@@ -76,10 +78,7 @@ export default function Knowledge() {
             <InlineError message={error && `Couldn't load your articles. ${message(error)}`} className="mb-8" />
             {!articles && !error && <p className={cn(muted, 'mb-8')}>Loading…</p>}
             {articles?.length === 0 && (
-              <div className="mb-8 rounded-lg border border-dashed border-[var(--line)] px-4 py-12 text-center">
-                <p className="text-sm font-medium text-[var(--content-header-text)]">No articles yet</p>
-                <p className={cn(muted, 'mt-1')}>{canEdit ? 'Drop manufacturer specs and SOPs here, or add an article.' : 'Owners and admins can add manufacturer specs and SOPs here.'}</p>
-              </div>
+              <p className={cn(muted, 'mb-8')}>{canEdit ? 'Add an article, then drop in or upload its files.' : 'Owners and admins can add articles here.'}</p>
             )}
             <InlineError message={problem} className="mb-8" />
             {TYPES.map((t) => <Section key={t.type} name={t.section} add={canEdit ? `type=${t.type}` : null} articles={(articles ?? []).filter((a) => a.type === t.type && !a.section_id)} />)}

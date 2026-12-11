@@ -6,6 +6,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryClient';
+import { projectHubKeys } from './useProjectHub';
 import { useRealtimeSubscription } from '@/lib/realtimeSubscriptions';
 import { toast } from '@/components/ui/sonner';
 import { trackEvent } from '@/lib/analytics';
@@ -95,13 +96,10 @@ export function useUpdateProject(organizationId: string) {
 
       return { previousProjects };
     },
-    onSuccess: (data, variables) => {
-      const isBoardMovement =
-        Object.keys(variables.updates).every(key =>
-          ['workflow_column_status', 'order', 'position'].includes(key)
-        );
-
+    onSuccess: (_data, { id }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.board.tasks(organizationId) });
+      // A trigger logs status, priority and due date changes to History.
+      queryClient.invalidateQueries({ queryKey: projectHubKeys.activity(id) });
     },
     onError: (error, variables, context) => {
       toast.error('Failed to update project');

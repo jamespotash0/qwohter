@@ -27,21 +27,22 @@ the UI does not offer to pick from proposal lines yet.
 
 ---
 
-## The job page
+## The job, in the project window
 
-`/projects/:projectId` — `src/pages/ProjectDetail.tsx`,
-`src/components/features/projects/job/`.
+The project board's window (`src/components/features/board/ProjectBoardOverlay.tsx`, right column
+`ProjectOverview.tsx`; panels in `src/components/features/projects/job/`). There is no separate page:
+`/projects/:projectId` redirects to `/project-board?project=<id>&tab=<tab>`, mapping the old `?view=`.
 
-The stage rail reads `project_progress.stage`, derived from evidence rather
-than typed. Stages, latest-happened wins:
+The right column shows the stage from `project_progress.stage`, derived from evidence rather
+than typed, with the stage's primary action. Stages, latest-happened wins:
 
-| Stage | Reached when | Panel | Primary action |
+| Stage | Reached when | Tab | Primary action |
 |-------|--------------|-------|----------------|
-| Won | nothing shipped yet | Transit (shipments) | Add shipment |
-| Awaiting delivery | a shipment exists | Transit | Receive delivery |
-| Receiving | a receipt exists | Receiving | Schedule crew |
+| Won | nothing shipped yet | Deliveries | Add shipment |
+| Awaiting delivery | a shipment exists | Deliveries | Receive delivery |
+| Receiving | a receipt exists | Deliveries | Schedule crew |
 | Installing | a site visit is Scheduled / In Progress, or one is Complete | Site work | Schedule crew |
-| Ready to bill | every non-cancelled site visit is Complete | Billing | Create billing schedule |
+| Ready to bill | every non-cancelled site visit is Complete | Payments | Create billing schedule (opens Payments) |
 
 `stages.ts` mirrors the view's CASE; change both together. The header shows
 shipped / received / damaged / installed counts (`jobTiles`), summed from the
@@ -71,6 +72,12 @@ sanctioned hand-written status (records `delivery_recorded_by`; NULL undoes).
 
 **Freight identity is two numbers.** Parcel has a tracking number; LTL has a
 PRO number (what the freight line's API answers to) and a bill of lading.
+**Add tracking** takes several tracking numbers at once (one per line); each becomes its own
+tracked shipment, with the PRO, bill of lading and manifest on the first.
+
+**One Deliveries list.** The project window's Deliveries tab (`DeliveriesPanel`) shows every shipment
+with its live status and how much of it has been counted, a Receive button per shipment, and below
+it anything received without tracking.
 
 **Provider** is pluggable (`TRACKING_PROVIDER`; adapters in
 `supabase/functions/_shared/tracking/`), AfterShip by default.
@@ -160,7 +167,7 @@ final on completion) — `src/lib/billing/milestones.ts`:
 | `installed` ("First install visit complete") | quantity on a completed site visit |
 | `complete` | every non-cancelled site visit complete; with no site visits, every shipment delivered or received; never with neither |
 
-The default contract value is the won proposal's total.
+The default contract value is the won proposal's total. A $0 total doesn't block creating the schedule; set the contract total on it afterwards.
 
 ---
 
@@ -179,7 +186,9 @@ The default contract value is the won proposal's total.
 - **`allocate_document_number(org, type)`** — atomic counter; formatting stays
   in `numberingConfigService`.
 - **`project_notes`**, **`project_activity`** (notes + shipments, deliveries,
-  change orders, finished site visits, derived not copied).
+  change orders, finished site visits, derived not copied; plus
+  `project_changes`, the trigger-written log of status, priority and due date
+  edits, and the project's creation).
 
 ---
 
@@ -193,7 +202,7 @@ Production steps (backup, catalog export, migration order, functions):
 | Concern | Files |
 |---------|-------|
 | Migration | `supabase/migrations/20261204100000_back_office.sql` (push 2); companies, attachments and numbering in `20261201000000_proposal_foundations.sql` and `change_orders` in `20261202000000_proposal_quoting.sql` (push 1) |
-| Job page | `src/pages/ProjectDetail.tsx`, `src/components/features/projects/job/` |
+| Project window | `src/components/features/board/ProjectBoardOverlay.tsx`, `ProjectOverview.tsx`, `src/components/features/projects/job/` |
 | Primitives | `src/components/common/backoffice/` (`stages.ts`, `tones.ts`, `StageRail`, …) |
 | Shipments | `src/services/shipmentsService.ts`, `src/hooks/queries/useShipments.ts`, `src/lib/tracking/` |
 | Delivery UI | `src/components/features/delivery/` (`ShipmentDialog`, `ShipmentsPanel`, `TrackingTimeline`, `ReceiveDialog`, `LineEntries`) |

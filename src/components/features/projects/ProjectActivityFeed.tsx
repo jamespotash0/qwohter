@@ -1,48 +1,26 @@
-/**
- * Project Activity Feed
- *
- * What happened on this job, and what someone wanted the next person to know.
- *
- * Notes and system events share one timeline rather than living in separate
- * panels, because the question a PM opens a project to answer — "where is this
- * and what changed" — is answered by both at once. A note saying the client
- * moved the install only makes sense beside the delivery that arrived the day
- * before.
- *
- * Pinned notes lead regardless of age. Dock hours, elevator bookings, and
- * certificate-of-insurance requirements stay relevant for months, and burying
- * them under a week of status updates is how an install day gets lost.
- */
+// The project's history: status, priority and due date changes, shipments, deliveries, change orders and site visits, newest first. Notes live in ProjectComments.
 
-import { useState } from 'react';
 import {
-  PushPin,
-  PushPinSlash,
-  Trash,
   Note,
   Package,
   Truck,
   ArrowsClockwise,
   Wrench,
+  ClockCounterClockwise,
+  PencilSimple,
+  Flag,
 } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  useProjectActivity,
-  useCreateProjectNote,
-  useSetNotePinned,
-  useDeleteProjectNote,
-  type ProjectActivity,
-} from '@/hooks/queries/useProjectHub';
+import { useProjectActivity, type ProjectActivity } from '@/hooks/queries/useProjectHub';
 import { cn } from '@/lib/utils';
-import { InlineError } from '@/components/common/InlineError';
+import { EmptyTab } from '@/components/features/board/detailRows';
 
 const KIND_META: Record<
   string,
   { icon: typeof Note; tone: string; ring: string }
 > = {
   note: { icon: Note, tone: 'text-gray-500', ring: 'bg-gray-100 dark:bg-gray-800' },
+  field_change: { icon: PencilSimple, tone: 'text-gray-500', ring: 'bg-gray-100 dark:bg-gray-800' },
+  project: { icon: Flag, tone: 'text-gray-500', ring: 'bg-gray-100 dark:bg-gray-800' },
   shipment: {
     icon: Package,
     tone: 'text-blue-600 dark:text-blue-400',
@@ -81,72 +59,12 @@ function relativeTime(iso: string | null): string {
   return new Date(iso).toLocaleDateString();
 }
 
-interface ProjectActivityFeedProps {
-  organizationId: string;
-  projectId: string;
-}
-
-export function ProjectActivityFeed({
-  organizationId,
-  projectId,
-}: ProjectActivityFeedProps) {
-  const { data: activity = [], isLoading } = useProjectActivity(projectId);
-  const createNote = useCreateProjectNote();
-  const setPinned = useSetNotePinned();
-  const deleteNote = useDeleteProjectNote();
-
-  const [body, setBody] = useState('');
-  const [pinned, setPinnedInput] = useState(false);
-
-  const handlePost = async () => {
-    if (!body.trim()) return;
-    try {
-      await createNote.mutateAsync({
-        organization_id: organizationId,
-        project_id: projectId,
-        body,
-        is_pinned: pinned,
-      });
-      setBody('');
-      setPinnedInput(false);
-    } catch {
-      // Shown inline under the composer from createNote.error.
-    }
-  };
+export function ProjectActivityFeed({ projectId }: { projectId: string }) {
+  const { data: all = [], isLoading } = useProjectActivity(projectId);
+  const activity = all.filter((item) => item.kind !== 'note');
 
   return (
-    <div className="space-y-5">
-      {/* Composer */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3">
-        <Textarea
-          value={body}
-          onChange={e => {
-            setBody(e.target.value);
-            if (createNote.error) createNote.reset();
-          }}
-          placeholder="What should the next person know? Access codes, a moved date, what the client said on site…"
-          rows={3}
-          className="resize-none border-0 p-0 shadow-none focus-visible:ring-0"
-        />
-        <InlineError message={createNote.error?.message} className="mt-1" />
-        <div className="mt-2 flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-700/50 pt-2">
-          <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
-            <Checkbox
-              checked={pinned}
-              onCheckedChange={value => setPinnedInput(value === true)}
-            />
-            Pin to the top — for things that stay true
-          </label>
-          <Button
-            size="sm"
-            onClick={handlePost}
-            disabled={!body.trim() || createNote.isPending}
-          >
-            {createNote.isPending ? 'Saving…' : 'Add note'}
-          </Button>
-        </div>
-      </div>
-
+    <div>
       {/* Timeline */}
       {isLoading ? (
         <div className="space-y-2">
@@ -158,18 +76,13 @@ export function ProjectActivityFeed({
           ))}
         </div>
       ) : activity.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 py-10 text-center text-sm text-gray-500">
-          Nothing has happened on this project yet.
-        </p>
+        <EmptyTab icon={ClockCounterClockwise} text="Nothing yet" />
       ) : (
         <ol className="space-y-2">
           {activity.map(item => (
             <ActivityRow
               key={`${item.reference_type}-${item.reference_id}-${item.occurred_at}`}
               item={item}
-              projectId={projectId}
-              onPin={(noteId, isPinned) => setPinned.mutate({ noteId, isPinned })}
-              onDelete={noteId => deleteNote.mutate({ noteId, projectId })}
             />
           ))}
         </ol>
@@ -178,27 +91,13 @@ export function ProjectActivityFeed({
   );
 }
 
-interface ActivityRowProps {
-  item: ProjectActivity;
-  projectId: string;
-  onPin: (noteId: string, isPinned: boolean) => void;
-  onDelete: (noteId: string) => void;
-}
-
-function ActivityRow({ item, onPin, onDelete }: ActivityRowProps) {
+function ActivityRow({ item }: { item: ProjectActivity }) {
   const meta = KIND_META[item.kind ?? 'note'] ?? KIND_META.note!;
   const Icon = meta.icon;
-  const isNote = item.kind === 'note';
-  const isPinned = item.is_pinned === true;
 
   return (
     <li
-      className={cn(
-        'group flex gap-3 rounded-lg border p-3',
-        isPinned
-          ? 'border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-900/10'
-          : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
-      )}
+      className="flex gap-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3"
     >
       <span
         className={cn(
@@ -206,7 +105,7 @@ function ActivityRow({ item, onPin, onDelete }: ActivityRowProps) {
           meta.ring
         )}
       >
-        <Icon className={cn('h-4 w-4', meta.tone)} weight={isPinned ? 'fill' : 'regular'} />
+        <Icon className={cn('h-4 w-4', meta.tone)} />
       </span>
 
       <div className="min-w-0 flex-1">
@@ -219,43 +118,10 @@ function ActivityRow({ item, onPin, onDelete }: ActivityRowProps) {
           </span>
         </div>
         {item.detail && (
-          <p
-            className={cn(
-              'mt-0.5 text-sm text-gray-600 dark:text-gray-300',
-              isNote && 'whitespace-pre-wrap'
-            )}
-          >
-            {item.detail}
-          </p>
+          <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{item.detail}</p>
         )}
       </div>
 
-      {isNote && item.reference_id && (
-        <div className="flex shrink-0 items-start gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() => onPin(item.reference_id as string, !isPinned)}
-            aria-label={isPinned ? 'Unpin this note' : 'Pin this note'}
-          >
-            {isPinned ? (
-              <PushPinSlash className="h-4 w-4 text-gray-500" />
-            ) : (
-              <PushPin className="h-4 w-4 text-gray-500" />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() => onDelete(item.reference_id as string)}
-            aria-label="Delete this note"
-          >
-            <Trash className="h-4 w-4 text-red-500" />
-          </Button>
-        </div>
-      )}
     </li>
   );
 }

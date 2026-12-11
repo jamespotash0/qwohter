@@ -2,7 +2,7 @@
 import type { DragEvent } from 'react';
 import { CalendarBlank, DotsThreeVertical, FolderOpen, TextAlignLeft, Trash, User } from '@phosphor-icons/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Hint } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { ProjectTask, TaskPriority } from '@/lib/types/projectTasks';
@@ -143,8 +143,8 @@ function ProjectLink({ task, projects, projectName, onLinkProject }: {
       <PopoverContent className="w-60 p-1" align="start" onClick={(e) => e.stopPropagation()}>
         <p className="px-2 py-1.5 text-xs text-[var(--content-muted-text)]">Link project</p>
         {projects.map((p) => (
+          <PopoverClose asChild key={p.id}>
           <button
-            key={p.id}
             type="button"
             onClick={() => onLinkProject(p.id)}
             className={cn(
@@ -154,11 +154,14 @@ function ProjectLink({ task, projects, projectName, onLinkProject }: {
           >
             {p.proposal?.project_name || 'Unnamed project'}
           </button>
+          </PopoverClose>
         ))}
         {task.project_id && (
+          <PopoverClose asChild>
           <button type="button" onClick={() => onLinkProject(null)} className="w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-menu-item)] hover:bg-gray-100 text-[var(--content-muted-text)]">
             Unlink
           </button>
+          </PopoverClose>
         )}
       </PopoverContent>
     </Popover>

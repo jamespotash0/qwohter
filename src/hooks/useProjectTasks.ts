@@ -18,6 +18,7 @@ import {
 } from '@/services/projectTasksService';
 import type {
   CreateProjectTaskInput,
+  ProjectTask,
   TaskStatus,
   TaskPriority,
 } from '@/lib/types/projectTasks';
@@ -144,12 +145,28 @@ export function useAssignTask(organizationId: string, projectId?: string) {
 
 export function useUpdateTaskStatus(organizationId: string, projectId?: string) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   return useMutation({
     mutationFn: ({ taskId, status }: { taskId: string; status: TaskStatus }) =>
       updateTaskStatus(taskId, status),
+    // Tick first, save after: waiting on the write and a refetch made checking a task off feel broken.
+    onMutate: async ({ taskId, status }) => {
+      if (!projectId) return;
+      const key = [QUERY_KEY, projectId];
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<ProjectTask[]>(key);
+      queryClient.setQueryData<ProjectTask[]>(key, (old = []) => old.map((t) => (t.id === taskId ? { ...t, status } : t)));
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (projectId && context?.previous) queryClient.setQueryData([QUERY_KEY, projectId], context.previous);
+      toast({ title: "Couldn't update the task", description: 'Please try again.', variant: 'destructive' });
+    },
     onSuccess: (_data, { status }) => {
       if (status === 'done') trackEvent('task_completed');
+    },
+    onSettled: () => {
       if (projectId) {
         queryClient.invalidateQueries({ queryKey: [QUERY_KEY, projectId] });
       }

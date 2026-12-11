@@ -25,6 +25,7 @@ import { TaskFilterBar } from '@/components/features/board/TaskFilterBar';
 import { matchesProjectFilters, NO_FILTERS, type TaskFilters } from '@/components/features/board/taskFilters';
 import { ProjectDeleteDialog } from '@/components/features/board/ProjectDeleteDialog';
 import { ProjectBoardOverlay } from '@/components/features/board/ProjectBoardOverlay';
+import type { ProjectTab } from '@/components/features/board/ProjectOverview';
 
 // The hooks toast their own failures; this only turns the outcome into the boolean the column parts want.
 const ok = (p: Promise<unknown>) => p.then(() => true, () => false);
@@ -37,6 +38,7 @@ export default function Board() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const projectFromUrl = searchParams.get('project');
+  const tabFromUrl = (searchParams.get('tab') ?? undefined) as ProjectTab | undefined;
 
   const { data: projects = [], isLoading: projectsLoading } = useProjects(organizationId, !!organizationId);
   const { data: columns = [], isLoading: columnsLoading } = useWorkflowColumns(organizationId, !!organizationId);
@@ -71,6 +73,7 @@ export default function Board() {
     userClosedRef.current = true;
     setSelectedProjectId(null);
     searchParams.delete('project');
+    searchParams.delete('tab');
     setSearchParams(searchParams);
   };
 
@@ -248,6 +251,7 @@ export default function Board() {
           onUpdate={save}
           onAttachmentsChange={refetchAttachments}
           canManagePayments={canManagePayments}
+          initialTab={tabFromUrl}
         />
       )}
 

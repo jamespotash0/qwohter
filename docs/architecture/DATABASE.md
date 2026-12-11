@@ -274,6 +274,7 @@ change_orders                      (events on a won proposal, design §20; ships
 └── project_id, sell_delta, cost_delta (nullable; project-only change orders)
 
 project_notes                      (pinned notes for the next person)
+project_changes                    (status / priority / due date edits; trigger-written, read-only to members)
 ```
 
 All `*_lines.proposal_line_id` are nullable composite FKs to `proposal_lines` (ON DELETE SET NULL),
@@ -294,7 +295,8 @@ on `(organization_id, crew_id)`.
 
 Views (all `security_invoker`): `shipment_progress` (manifest vs counted,
 `awaiting_receipt`), `site_visit_schedule`, `project_activity` (notes,
-shipments, deliveries, change orders, finished site visits), `project_progress`
+shipments, deliveries, change orders, finished site visits, `project_changes`,
+project created), `project_progress`
 (shipped / received / damaged / installed summed from the lines, open change
 orders, open tasks by the `done` slug, `shipments_open` (neither delivered nor
 received), `site_visit_count`, `site_visits_open`, and `stage`: Won → Awaiting delivery →
@@ -427,11 +429,12 @@ notifications
 ├── id (uuid, PK)
 ├── organization_id (FK)
 ├── user_id (FK → profiles)
-├── type (text - notification type)
+├── type (text - notification type; CHECK notifications_type_check, incl. shipment_update)
 ├── title, message
 ├── data (JSONB - additional context)
 ├── read_at
 └── created_at
+    (trigger shipment_status_notify on shipments writes shipment_update rows)
 
 notification_preferences
 ├── id (uuid, PK)

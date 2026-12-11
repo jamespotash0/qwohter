@@ -1,5 +1,3 @@
-export { JobHeader } from './JobHeader';
-export { AUX_VIEWS, AUX_LABELS, type AuxView } from './auxViews';
 export {
   jobAttention,
   jobTiles,
@@ -9,7 +7,6 @@ export {
   type JobActionKey,
   type ProgressLike,
 } from './jobModel';
-export { TransitPanel } from './panels/TransitPanel';
-export { ReceivingPanel } from './panels/ReceivingPanel';
+export { DeliveriesPanel } from './panels/DeliveriesPanel';
 export { SiteWorkPanel } from './panels/SiteWorkPanel';
 export { BillingPanel } from './panels/BillingPanel';

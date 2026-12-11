@@ -85,7 +85,7 @@ export function StatusMenu({ proposalId, status, sent, versions, currentVersionI
               {(['Won', 'Rejected'] as const).map(s => <DropdownMenuItem key={s} className="gap-2" onSelect={() => start(s)}><StatusOption status={s} /></DropdownMenuItem>)}
             </>
           )}
-          {job && <DropdownMenuItem asChild><Link to={`/projects/${job}`}>Open project</Link></DropdownMenuItem>}
+          {job && <DropdownMenuItem asChild><Link to={`/project-board?project=${job}`}>Open project</Link></DropdownMenuItem>}
           {onChangeOrder && <DropdownMenuItem onSelect={onChangeOrder}>Start change order</DropdownMenuItem>}
           {editable && hasLinks && <DropdownMenuSeparator />}
           {hasLinks && <DropdownMenuItem onSelect={() => setShowLinks(true)}>Sent links</DropdownMenuItem>}

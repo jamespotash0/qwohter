@@ -16,14 +16,14 @@
  */
 
 import { useMemo, useState } from 'react';
-import { Receipt, CheckCircle, Warning, ArrowRight } from '@phosphor-icons/react';
+import { Receipt, CheckCircle, Warning } from '@phosphor-icons/react';
+import { EmptyTab } from '@/components/features/board/detailRows';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/pricing';
 import {
   billablePhases,
   unbilledValue,
   phaseValue,
-  MILESTONE_LABELS,
   DEFAULT_MILESTONE_SCHEDULE,
   type PhaseLike,
 } from '@/lib/billing/milestones';
@@ -114,54 +114,16 @@ export function BillingHandoff({ organizationId, projectId, contractDefault }: B
     return <div className="h-24 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />;
   }
 
-  // Nothing billed yet — offer the handoff, sized from what was actually sold.
+  // Contract value can be $0 here; it's editable on the schedule once created.
   if (!hasJob) {
     return (
-      <div
-        className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-900/20"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Receipt className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <div>
-              <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
-                {signed ? 'This job is ready to bill' : 'No billing schedule yet'}
-              </p>
-              <p className="mt-0.5 text-sm text-emerald-800 dark:text-emerald-300">
-                {signed ? 'The contract is won / signed, so the deposit is earned.' : 'The deposit is earned once the contract is signed.'}{' '}
-                Contract value {formatCurrency(sellTotal)}.
-              </p>
-            </div>
-          </div>
-          <Button
-            onClick={handleCreate}
-            disabled={creating || sellTotal <= 0}
-            size="sm"
-          >
+      <div>
+        <EmptyTab icon={Receipt} text="No billing schedule yet" />
+        <div className="flex justify-center">
+          <Button onClick={handleCreate} disabled={creating} size="sm">
             {creating ? 'Creating…' : 'Create billing schedule'}
-            {!creating && <ArrowRight className="ml-1.5 h-4 w-4" />}
           </Button>
         </div>
-
-        <ul className="mt-3 space-y-1 border-t border-emerald-200/60 dark:border-emerald-800/60 pt-3">
-          {DEFAULT_MILESTONE_SCHEDULE.map(tpl => (
-            <li
-              key={tpl.name}
-              className="flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300"
-            >
-              <span>
-                {tpl.name}{' '}
-                <span className="text-emerald-700/70 dark:text-emerald-400/70">
-                  — on {MILESTONE_LABELS[tpl.trigger_milestone_key].toLowerCase()}
-                </span>
-              </span>
-              <span className="tabular-nums font-medium">
-                {tpl.amount_value}% ·{' '}
-                {formatCurrency((sellTotal * tpl.amount_value) / 100)}
-              </span>
-            </li>
-          ))}
-        </ul>
       </div>
     );
   }
@@ -173,8 +135,7 @@ export function BillingHandoff({ organizationId, projectId, contractDefault }: B
         <div className="flex items-start gap-2 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
           <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            Nothing billable yet. Phases release as the job reaches each
-            milestone — product on order, delivered, installed.
+            Nothing billable yet
           </p>
         </div>
       ) : (
@@ -210,7 +171,7 @@ export function BillingHandoff({ organizationId, projectId, contractDefault }: B
             <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
               <Warning className="h-3.5 w-3.5" />
               {value.unpriced} phase{value.unpriced === 1 ? '' : 's'} carry no
-              amount yet — an unpriced phase is not a free one.
+              amount yet
             </p>
           )}
         </div>
