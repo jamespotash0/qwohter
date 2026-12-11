@@ -143,7 +143,7 @@ serve(async (req: Request) => {
   // A closed tab must not fail the turn: it still finishes and is logged.
   const emit = (e: unknown) => writer.write(enc.encode(`${JSON.stringify(e)}\n`)).catch(() => {});
 
-  (async () => {
+  const work = (async () => {
     try {
       const { samples, notes } = await loadSamples(supabase, org!, sampleIds);
       // History may hold a reply that said the samples couldn't be read; this says what is attached now.
@@ -176,6 +176,9 @@ serve(async (req: Request) => {
       await writer.close().catch(() => {});
     }
   })();
+  // Without this the runtime may stop the worker once a reloaded tab drops the stream.
+  //@ts-ignore EdgeRuntime is a Supabase global
+  globalThis.EdgeRuntime?.waitUntil?.(work);
 
   return new Response(readable, { headers: { ...corsHeaders, 'Content-Type': 'application/x-ndjson' } });
 });

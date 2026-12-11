@@ -96,8 +96,9 @@ export function SetupActionCard({ action, orgId, samples, onSettled }: Props) {
   }
 
   const sample = samples.find(s => s.id === action.params.id);
+  // Rules open with their own heading, so a label above them says it twice.
   return (
-    <ActionFrame icon={ICONS[action.type] ?? Notebook} summary={action.summary}>
+    <ActionFrame icon={ICONS[action.type] ?? Notebook} summary={action.type === 'save_rules' ? undefined : action.summary}>
       {action.type === 'save_rules' && (state === 'editing'
         ? <Textarea value={rules} onChange={e => setRules(e.target.value)} rows={16} className="font-mono text-[13px]" aria-label="Proposal rules" />
         : <ShowMore><AskMarkdown text={rules} /></ShowMore>)}

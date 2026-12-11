@@ -53,19 +53,25 @@ export async function uploadSamples(orgId: string, files: File[], existing: numb
   return { added, errors };
 }
 
-/** One assistant turn, streamed: onProgress gets what is being written as it arrives. */
-export interface PastSetupTurn { id: string; prompt: string; reply: string; actions: (ProposedAction & { state: string })[] }
+export interface PastSetupTurn { id: string; prompt: string; reply: string; actions: (ProposedAction & { state: string })[]; pending?: boolean }
 
-/** The org's earlier Proposal Style chat, oldest first: answered prompts only, with what became of each card. */
+// Longer than any edge function run, so an unanswered prompt older than this died and isn't waited on.
+const PENDING_MS = 5 * 60 * 1000;
+
+/** The org's earlier Proposal Style chat, oldest first: answered prompts with what became of each card, plus the newest one if it's still being answered. */
 export async function fetchSetupHistory(orgId: string): Promise<PastSetupTurn[]> {
   const { data, error } = await supabase.from('ai_prompts')
-    .select('id, prompt, reply, ai_actions(id, type, summary, params, state)')
-    .eq('organization_id', orgId).eq('surface', 'proposal_style').eq('failed', false).not('reply', 'is', null)
-    .order('created_at', { ascending: false }).limit(40);
+    .select('id, prompt, reply, created_at, ai_actions(id, type, summary, params, state)')
+    .eq('organization_id', orgId).eq('surface', 'proposal_style').eq('failed', false)
+    .order('created_at', { ascending: false }).limit(41);
   if (error) throw error;
-  return (data ?? []).reverse().map(p => ({ id: p.id, prompt: p.prompt, reply: p.reply ?? '', actions: (p.ai_actions ?? []).map(a => ({ ...a, params: (a.params ?? {}) as Record<string, unknown> })) }));
+  return (data ?? [])
+    .filter((p, i) => p.reply !== null || (i === 0 && Date.now() - new Date(p.created_at).getTime() < PENDING_MS))
+    .slice(0, 40).reverse()
+    .map(p => ({ id: p.id, prompt: p.prompt, reply: p.reply ?? '', pending: p.reply === null || undefined, actions: (p.ai_actions ?? []).map(a => ({ ...a, params: (a.params ?? {}) as Record<string, unknown> })) }));
 }
 
+/** One assistant turn, streamed: onProgress gets what is being written as it arrives. */
 export async function askSetup(
   organizationId: string, history: { role: 'user' | 'assistant'; content: string }[], message: string,
   sampleIds: string[] = [], onProgress?: (p: SetupProgress) => void, firstLine = '',

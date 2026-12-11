@@ -31,7 +31,7 @@ function pastTurns(history: PastSetupTurn[]): Turn[] {
     return [
       m ? { id: -1000 - 2 * i, role: 'user', content: p.prompt, files: (m[1] ?? '').split(', '), shown: m[2] ?? '' }
         : { id: -1000 - 2 * i, role: 'user', content: p.prompt, shown: cue ? '' : undefined },
-      { id: -1001 - 2 * i, role: 'assistant', content: p.reply, actions: live, past: p.actions.filter(a => a.state !== 'proposed') },
+      ...(p.pending ? [] : [{ id: -1001 - 2 * i, role: 'assistant', content: p.reply, actions: live, past: p.actions.filter(a => a.state !== 'proposed') } as Turn]),
     ];
   });
 }
@@ -79,8 +79,11 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
     enabled: !!organizationId,
     staleTime: Infinity,
     refetchOnMount: 'always',
+    // A turn sent before the dealer left is still running on the server: check until its reply lands.
+    refetchInterval: q => (q.state.data?.at(-1)?.pending ? 3000 : false),
   });
   const earlier = pastTurns(history);
+  const waiting = !!history.at(-1)?.pending;
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thinking, setThinking] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -98,7 +101,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
 
   /** files: PDFs sent with this message, shown as chips; shown: the dealer's own words, when message adds to them. */
   async function send(message: string, files?: string[], shown?: string, extraIds: string[] = []) {
-    if (busy.current) return;
+    if (busy.current || waiting) return;
     busy.current = true;
     // Failed questions got no answer, so leaving them out keeps the history user/assistant pairs.
     // Earlier sessions go too, so the assistant picks up where the dealer left off; the server keeps the latest.
@@ -157,7 +160,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
   }
 
   async function addSamples(files: File[]) {
-    if (!organizationId || uploading || thinking) return;
+    if (!organizationId || uploading || thinking || waiting) return;
     setUploading(true);
     setUploadError(null);
     setPending(files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)).map(f => f.name));
@@ -212,8 +215,8 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
       </div>
       <ChatLog
         turns={[...earlier, ...opening, ...turns]}
-        thinking={thinking}
-        thinkingLine={progress?.line || undefined}
+        thinking={thinking || waiting}
+        thinkingLine={progress?.line || (waiting ? 'Still working on this…' : undefined)}
         thinkingSteps={progress?.steps}
         thinkingLive={!!progress?.line}
         thinkingDetail={progress?.detail}
@@ -254,7 +257,7 @@ export function ProposalStyle({ organizationId, canEdit }: { organizationId: str
             </div>
           )}
           onFiles={addSamples}
-          thinking={thinking}
+          thinking={thinking || waiting}
           uploading={uploading && !thinking}
           picker={picker}
           placeholder="Tell me how you like your proposals, or drop past ones"
