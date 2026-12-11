@@ -52,6 +52,7 @@ interface Notification {
 | Task | `task_assigned` (people added to a task), `task_reminder`, `task_due`, `update_mention` (@ in a comment or new task) |
 | Payment | `payment_success`, `payment_failed`, `trial_ending` |
 | Team | `member_joined`, `member_removed`, `invitation_sent` |
+| Delivery | `shipment_update`: every tracking status change, to the project's task assignees plus owners and admins (not whoever made the change). Raised by the `shipment_status_notify` trigger on `shipments`, so the carrier webhook, the poller and hand-marked deliveries all alert. Links to the project's Deliveries tab |
 
 ## Email Notifications
 

@@ -2,7 +2,7 @@
 
 import {
   At, Bell, CalendarCheck, ChatCircle, CheckCircle, ClipboardText, CreditCard, Eye, PenNib,
-  Trophy, UserPlus, WarningCircle, XCircle, type Icon,
+  Trophy, Truck, UserPlus, WarningCircle, XCircle, type Icon,
 } from '@phosphor-icons/react';
 import type { Notification } from '@/lib/types/notifications';
 
@@ -22,6 +22,7 @@ const ICONS: Partial<Record<Notification['type'], { Icon: Icon; tone: string }>>
   approval_approved: { Icon: CheckCircle, tone: 'good' },
   approval_rejected: { Icon: XCircle, tone: 'bad' },
   member_joined: { Icon: UserPlus, tone: 'neutral' },
+  shipment_update: { Icon: Truck, tone: 'neutral' },
   payment_success: { Icon: CreditCard, tone: 'good' },
   payment_failed: { Icon: WarningCircle, tone: 'bad' },
   trial_ending: { Icon: WarningCircle, tone: 'bad' },

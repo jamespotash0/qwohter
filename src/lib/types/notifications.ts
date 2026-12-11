@@ -27,7 +27,9 @@ export type NotificationType =
   // Reminder events
   | 'reminder_due'
   // Member events
-  | 'member_joined';
+  | 'member_joined'
+  // Delivery events (every tracking status change)
+  | 'shipment_update';
 
 export interface Notification {
   id: string;
@@ -46,6 +48,7 @@ export interface NotificationMetadata {
   task_id?: string;
   task_reference?: string;
   project_id?: string;
+  shipment_id?: string;
   update_id?: string;
   assigned_by?: string;
   assigned_by_name?: string;
@@ -96,6 +99,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   reminder_due: 'Reminder Due',
   // Member events
   member_joined: 'Member Joined',
+  shipment_update: 'Shipment Update',
 };
 
 // =============================================================================
