@@ -1,7 +1,8 @@
 // The project window: the whole job in one place. Tabs on the left; where it stands, comments and history on the right.
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { X as XIcon, CaretDown, CaretRight } from '@phosphor-icons/react';
+import { Trash, X as XIcon, CaretDown, CaretRight } from '@phosphor-icons/react';
+import { ProjectDeleteDialog } from './ProjectDeleteDialog';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTrackRecent } from '@/lib/recentItems';
@@ -26,6 +27,7 @@ interface ProjectBoardOverlayProps {
   organizationId: string;
   attachments: AttachmentWithUrl[];
   onClose: () => void;
+  onDelete: (projectId: string) => void;
   onUpdate: (projectId: string, updates: UpdateBoardItemData) => void;
   onAttachmentsChange: () => void;
   /** Show Payments (invoices are admin-only). */
@@ -37,7 +39,7 @@ interface ProjectBoardOverlayProps {
 const tab = 'rounded-none border-b-2 border-transparent bg-transparent px-0 pb-2 pt-0 text-sm font-medium text-[var(--content-muted-text)] shadow-none hover:text-[var(--content-header-text)] data-[state=active]:border-[var(--brand-coral)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--content-header-text)] data-[state=active]:shadow-none';
 
 // Folded by default: comments are what people come for; the event list is there when asked.
-function History({ projectId }: { projectId: string }) {
+function History({ projectId, organizationId }: { projectId: string; organizationId: string }) {
   const [open, setOpen] = useState(false);
   const Caret = open ? CaretDown : CaretRight;
   return (
@@ -46,7 +48,7 @@ function History({ projectId }: { projectId: string }) {
         <Caret className="h-3.5 w-3.5 text-[var(--content-muted-text)]" />
         History
       </button>
-      {open && <div className="mt-3"><ProjectActivityFeed projectId={projectId} /></div>}
+      {open && <div className="mt-3"><ProjectActivityFeed projectId={projectId} organizationId={organizationId} /></div>}
     </section>
   );
 }
@@ -56,6 +58,7 @@ export function ProjectBoardOverlay({
   organizationId,
   attachments,
   onClose,
+  onDelete,
   onUpdate,
   onAttachmentsChange,
   canManagePayments = false,
@@ -74,6 +77,7 @@ export function ProjectBoardOverlay({
   // One copy of each dialog, so receiving opened from a shipment and from the stage button is the same dialog.
   const [receiveShipmentId, setReceiveShipmentId] = useState<string | null | undefined>(undefined);
   const [shipOpen, setShipOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const actions: JobActions = {
@@ -111,18 +115,22 @@ export function ProjectBoardOverlay({
           <header className="flex flex-shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-4">
             <div className="min-w-0">
               <Dialog.Title className="truncate text-lg font-semibold text-[var(--content-header-text)]">{name}</Dialog.Title>
-              {p?.proposal_number && <p className="mt-1 text-sm text-[var(--content-muted-text)]">{p.proposal_number}</p>}
             </div>
-            <Dialog.Close
-              aria-label="Close"
-              title="Close (Esc)"
-              className="rounded-[var(--radius-menu-item)] p-1.5 text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)]"
-            >
-              <XIcon className="h-4 w-4" />
-            </Dialog.Close>
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label="Delete project" title="Delete project" onClick={() => setConfirmDelete(true)} className="rounded-[var(--radius-menu-item)] p-1.5 text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)]">
+                <Trash className="h-4 w-4" />
+              </button>
+              <Dialog.Close
+                aria-label="Close"
+                title="Close (Esc)"
+                className="rounded-[var(--radius-menu-item)] p-1.5 text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)]"
+              >
+                <XIcon className="h-4 w-4" />
+              </Dialog.Close>
+            </div>
           </header>
 
-          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_384px]">
             <Tabs value={current} onValueChange={(v) => setCurrent(v as ProjectTab)} className="flex min-h-0 flex-col px-6">
               <TabsList className="h-auto w-full flex-shrink-0 justify-start gap-5 overflow-x-auto rounded-none border-b border-[var(--line)] bg-transparent p-0">
                 {tabs.map(([id, label]) => (
@@ -164,11 +172,18 @@ export function ProjectBoardOverlay({
                 <ProjectComments organizationId={organizationId} projectId={project.id} />
               </div>
               <div className="mt-5 border-t border-[var(--line)] pt-4">
-                <History projectId={project.id} />
+                <History projectId={project.id} organizationId={organizationId} />
               </div>
             </aside>
           </div>
 
+          <ProjectDeleteDialog
+            open={confirmDelete}
+            onOpenChange={setConfirmDelete}
+            onConfirm={() => onDelete(project.id)}
+            projectName={name}
+            proposalNumber={p?.proposal_number ?? undefined}
+          />
           <ReceiveDialog
             open={receiveShipmentId !== undefined}
             onOpenChange={(open) => !open && setReceiveShipmentId(undefined)}

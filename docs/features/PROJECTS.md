@@ -280,19 +280,19 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 
 | Component | Purpose |
 |-----------|---------|
-| `ProjectTasks.tsx` | A project's tasks in the project window; click one to open the task panel over the window (`TaskPanelHost`), and closing it returns to the project |
+| `ProjectTasks.tsx` | A project's tasks in the project window, in rows up to 640px wide: title, two lines of description, then priority, due date and assignee on one line. Click one and the task panel (`TaskPanelHost`) fades in on the project window's exact frame, so only the contents appear to change, with a back link named for the project; closing it brings the project back |
 | `task-detail/TaskPanelHost.tsx` | The task panel with its own data and saving, for opening a task outside the task board |
-| `ProjectBoardOverlay.tsx` | The project window: a large dialog (Esc closes; `?project=<id>&tab=<tab>` opens it). Tabs: Tasks, Deliveries, Site work, Changes, Payments (admins), Documents. The right column holds job details, the overview, a collapsible Comments section (notes; pin, delete) and History (events), folded by default |
+| `ProjectBoardOverlay.tsx` | The project window: a large dialog (Esc closes; `?project=<id>&tab=<tab>` opens it). Tabs: Tasks, Deliveries, Site work, Changes, Payments (admins), Documents. The right column holds job details, the overview, a collapsible Comments section (notes; pin, delete) and History (events), folded by default. Delete sits beside Close in the header |
 | `ProjectOverview.tsx` | The window's right column: stage, client details, proposal link and status (board column), then priority, due date, payments, delivery, progress |
 | `ProjectAttachments.tsx` | File management |
-| `ProjectDeleteDialog.tsx` | Confirmation dialog |
+| `ProjectDeleteDialog.tsx` | Type-to-confirm delete, opened from the project window |
 | `TaskCard.tsx` | A task on the Task Board: title, then one row of reference, a description icon (not the text, as Trello does), priority, due date and a folder icon when linked to a job (its name on hover); hover controls also show on keyboard focus; Enter opens it |
 | `AddTaskCard.tsx` | Quick add at the foot of a column: title, description with @mentions, due date, assignees, priority |
 | `AssigneePicker.tsx` | Multi-select assignees, stacked avatars |
 | `taskFields.tsx` | `PriorityPicker`, `DueDatePicker`, `dueInfo` ("Dec 22, 2026", "Today", "2 days overdue"); one format for card and panel |
 | `BoardColumnHeader.tsx` | Column header: collapse, colour, drag handle, rename, count, menu |
 | `AddColumnCard.tsx` | Add-column button and form |
-| `ProjectCard.tsx` | A project on the Project Board, built like `TaskCard`: job, client, proposal number, priority and due date pickers |
+| `ProjectCard.tsx` | A project on the Project Board, built like `TaskCard`: job, client, proposal number, priority and due date pickers. No menu: delete is in the project window |
 | `detailRows.tsx` | `DetailRows`, `Row`, `field`: the label/value grid both side panels use |
 | `TaskFilterBar.tsx` / `taskFilters.ts` | Filter row and the pure `matchesFilters` / `matchesProjectFilters` it uses |
 | `failed.ts` | `attempt()`: board actions that fail show "Couldn't …" and report to Sentry |
@@ -303,8 +303,9 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 
 | Component | Purpose |
 |-----------|---------|
-| `TaskDetailOverlay.tsx` | Task panel (Radix dialog: Esc closes, focus is trapped and returned). Labelled fields save as they change; the description saves on blur and before closing; one Saving/Saved indicator |
+| `TaskDetailOverlay.tsx` | Task panel: the project window's layout at a smaller size (Radix dialog: Esc closes, focus is trapped and returned). Description, attachments, comments and activity in one area on the left; project, status, priority, due date and assignees on the right; who created it shows in the activity list. Labelled fields save as they change; the description saves on blur and before closing; one Saving/Saved indicator |
 | `TaskActivityList.tsx` | Activity in plain words (column names, not slugs) |
+| `HistoryList.tsx` | Shared by task Activity and project History: dot, name and phrase with values in dark text, relative time beneath (exact time on hover) |
 | `TaskComments.tsx` | Comment box and threaded list |
 | `TaskCommentItem.tsx` | Single comment with threading; delete asks first |
 | `MentionInput.tsx` | Text box with @mentions; Esc leaves the field |
@@ -610,8 +611,10 @@ changes. Deriving costs a little on read and cannot lie.
 The exception is a project's own fields, whose old values are gone once
 changed. `project_changes` logs status, priority and due date edits, written
 by an `AFTER UPDATE` trigger on `projects` so board drags and every other path
-record alike. History shows them as "Status: Active, was Planning" beside a
-"Project created" row from `projects.created_at`.
+record alike. Every History title is a lowercase phrase read after the
+person's name ("Jane Doe changed priority from High to Low", "received a
+delivery from UPS"); with no one to name it is capitalized ("Project created",
+"Site visit completed").
 
 **Pinned notes lead regardless of age.** Dock hours, elevator bookings, and
 COI requirements stay true for months; burying them under a week of status

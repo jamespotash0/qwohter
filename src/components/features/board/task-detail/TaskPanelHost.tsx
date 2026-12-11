@@ -12,10 +12,11 @@ import { attempt } from '../failed';
 import { TaskDetailOverlay } from './TaskDetailOverlay';
 import type { ProjectTask } from '@/lib/types/projectTasks';
 
-export function TaskPanelHost({ task: initial, organizationId, onClose }: {
+export function TaskPanelHost({ task: initial, organizationId, onClose, backTo }: {
   task: ProjectTask;
   organizationId: string;
   onClose: () => void;
+  backTo?: string;
 }) {
   const user = useUser();
   const [task, setTask] = useState(initial);
@@ -65,6 +66,7 @@ export function TaskPanelHost({ task: initial, organizationId, onClose }: {
       projects={projects}
       currentUserId={user?.id}
       onClose={onClose}
+      backTo={backTo}
       onUpdate={update}
       onAssign={assign}
       onDelete={async (taskId) => {

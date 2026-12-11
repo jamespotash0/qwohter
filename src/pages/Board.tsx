@@ -23,7 +23,6 @@ import { AddColumnCard } from '@/components/features/board/AddColumnCard';
 import { ProjectCard } from '@/components/features/board/ProjectCard';
 import { TaskFilterBar } from '@/components/features/board/TaskFilterBar';
 import { matchesProjectFilters, NO_FILTERS, type TaskFilters } from '@/components/features/board/taskFilters';
-import { ProjectDeleteDialog } from '@/components/features/board/ProjectDeleteDialog';
 import { ProjectBoardOverlay } from '@/components/features/board/ProjectBoardOverlay';
 import type { ProjectTab } from '@/components/features/board/ProjectOverview';
 
@@ -51,7 +50,6 @@ export default function Board() {
   const [filters, setFilters] = useState<TaskFilters>(NO_FILTERS);
   const [collapsedColumns, setCollapsedColumns] = useState<Set<string>>(new Set());
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [deleteDialog, setDeleteDialog] = useState<Project | null>(null);
   const userClosedRef = useRef(false);
 
   // ?project=<id> opens the panel, so links from elsewhere land on the job.
@@ -217,7 +215,6 @@ export default function Board() {
                           project={project}
                           isDragged={drag.draggedItem === project.id}
                           onOpen={() => openProject(project)}
-                          onDelete={() => setDeleteDialog(project)}
                           onPriority={(priority) => save(project.id, { priority })}
                           onDueDate={(completion_date) => save(project.id, { completion_date })}
                           onDragStart={(e) => drag.handleDragStart(e, project.id)}
@@ -248,6 +245,7 @@ export default function Board() {
           organizationId={organizationId}
           attachments={attachments}
           onClose={closeProject}
+          onDelete={(id) => { deleteProject.mutate(id); closeProject(); }}
           onUpdate={save}
           onAttachmentsChange={refetchAttachments}
           canManagePayments={canManagePayments}
@@ -255,16 +253,6 @@ export default function Board() {
         />
       )}
 
-      <ProjectDeleteDialog
-        open={!!deleteDialog}
-        onOpenChange={(open) => { if (!open) setDeleteDialog(null); }}
-        onConfirm={() => {
-          if (deleteDialog) deleteProject.mutate(deleteDialog.id);
-          setDeleteDialog(null);
-        }}
-        projectName={deleteDialog?.proposal?.project_name || 'Untitled project'}
-        proposalNumber={deleteDialog?.proposal?.proposal_number ?? undefined}
-      />
     </PageContent>
   );
 }

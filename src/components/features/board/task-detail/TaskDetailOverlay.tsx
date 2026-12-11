@@ -1,7 +1,6 @@
-// Task panel: a right-hand dialog with labelled fields that save as you go, attachments, comments and activity.
+// Task panel: a large window like the project one. Description, attachments, comments and activity on the left; fields that save as you go on the right.
 import { useState, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
 import * as Dialog from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -9,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import {
-  X, Trash, FolderOpen, CalendarBlank, Clock, Paperclip, ArrowSquareOut, File,
+  X, Trash, ArrowLeft, FolderOpen, CalendarBlank, Paperclip, ArrowSquareOut, File,
   DownloadSimple, CaretDown, CaretRight,
 } from '@phosphor-icons/react';
 import { TaskDeleteDialog } from './TaskDeleteDialog';
@@ -56,6 +55,8 @@ interface TaskDetailOverlayProps {
   onDeleteAttachment?: (attachment: TaskAttachment) => void;
   activities?: TaskActivity[];
   isLoadingActivities?: boolean;
+  /** Opened from another window (a project): it stands in for that window and a back link returns to it. */
+  backTo?: string;
 }
 
 const ALLOWED_FILE_TYPES = [
@@ -121,7 +122,7 @@ export function TaskDetailOverlay({
   onClose, onUpdate, onAssign, onDelete, onStatusChange, onLinkProject,
   comments = [], isLoadingComments = false, onAddComment, onEditComment, onDeleteComment,
   attachments = [], isUploadingAttachment = false, onUploadAttachment, onDeleteAttachment,
-  activities = [], isLoadingActivities = false,
+  activities = [], isLoadingActivities = false, backTo,
 }: TaskDetailOverlayProps) {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -196,7 +197,7 @@ export function TaskDetailOverlay({
   return (
     <Dialog.Root open onOpenChange={(isOpen) => !isOpen && close()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[var(--overlay-scrim)] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        {!backTo && <Dialog.Overlay className="fixed inset-0 z-40 bg-[var(--overlay-scrim)] data-[state=open]:animate-in data-[state=open]:fade-in-0" />}
         <Dialog.Content
           ref={contentRef}
           aria-describedby={undefined}
@@ -207,15 +208,22 @@ export function TaskDetailOverlay({
             if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) e.preventDefault();
           }}
           className={cn(
-            // Same window as the project's: one working area on the left, the details on the right.
-            'fixed inset-6 z-50 mx-auto flex max-w-[1120px] flex-col outline-none',
-            'rounded-[var(--radius-overlay)] border border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]',
-            'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 duration-150'
+            // From a project it takes that window's exact frame and fades in, so only the contents seem to change.
+            backTo
+              ? 'fixed inset-6 z-50 mx-auto flex max-w-[1120px] flex-col outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 duration-200'
+              : 'fixed inset-x-6 top-[6vh] z-50 mx-auto flex h-[80vh] max-h-[88vh] max-w-[960px] flex-col outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 duration-150',
+            'rounded-[var(--radius-overlay)] border border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]'
           )}
         >
           <header className="flex-shrink-0 px-6 pt-4 pb-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
+                {backTo && (
+                  <button type="button" onClick={close} className="flex items-center gap-1.5 text-sm text-[var(--content-muted-text)] hover:text-[var(--content-header-text)]">
+                    <ArrowLeft className="w-4 h-4" />
+                    <span className="max-w-[240px] truncate">{backTo}</span>
+                  </button>
+                )}
                 {task.reference && <span className="text-sm text-[var(--content-muted-text)]">{task.reference}</span>}
                 <span aria-live="polite" className="text-xs text-[var(--content-muted-text)]">
                   {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : ''}
@@ -261,7 +269,7 @@ export function TaskDetailOverlay({
 
           </header>
 
-          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-h-0 overflow-y-auto px-6 pb-6 pt-1 space-y-6">
             <section
               onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -426,11 +434,6 @@ export function TaskDetailOverlay({
                   />
                 </Row>
               </DetailRows>
-              <p className="mt-4 flex items-center gap-1.5 border-t border-[var(--line)] pt-4 text-xs text-[var(--content-muted-text)]">
-                <Clock className="w-3.5 h-3.5" />
-                Created {format(new Date(task.created_at), 'MMM d, yyyy')}
-                {task.creator && <> by {task.creator.full_name || task.creator.email}</>}
-              </p>
             </aside>
           </div>
 

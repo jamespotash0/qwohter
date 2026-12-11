@@ -69,7 +69,7 @@ interface ProjectTasksProps {
 
 export function ProjectTasks({ projectId, organizationId, projectName }: ProjectTasksProps) {
   const [isAdding, setIsAdding] = useState(false);
-  // Opens over the project window, so closing it lands back on the project.
+  // Stands in for the project window while open; closing it lands back on the project.
   const [openTask, setOpenTask] = useState<ProjectTask | null>(null);
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('Medium');
@@ -154,7 +154,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         className="mt-0.5"
       />
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
+        <div>
           {/* The keyboard's way in; the click itself is handled by the row. */}
           <button
             type="button"
@@ -164,6 +164,11 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
           >
             {task.title}
           </button>
+        </div>
+        {task.description && (
+          <p className="mt-0.5 line-clamp-2 text-xs text-[var(--content-muted-text)]">{task.description}</p>
+        )}
+        <div className="flex flex-wrap items-center gap-3 mt-1">
           {task.priority && (
             <Badge
               variant="outline"
@@ -173,8 +178,6 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
               {TASK_PRIORITY_LABELS[task.priority]}
             </Badge>
           )}
-        </div>
-        <div className="flex items-center gap-3 mt-1">
           {task.due_date && (
             <span className="text-xs text-[var(--content-muted-text)] flex items-center gap-1">
               <Calendar className="w-3 h-3" />
@@ -234,7 +237,8 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
   );
 
   return (
-    <div className="space-y-3">
+    // A task reads in one glance; full-width rows strand the menu far from the title.
+    <div className="max-w-[640px] space-y-3">
       {/* Add Task Form */}
       {isAdding && (
         <div className="pt-2">
@@ -410,7 +414,7 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         taskReference={deleteTaskDialog.task?.reference ?? undefined}
       />
 
-      {openTask && <TaskPanelHost task={openTask} organizationId={organizationId} onClose={() => setOpenTask(null)} />}
+      {openTask && <TaskPanelHost task={openTask} organizationId={organizationId} onClose={() => setOpenTask(null)} backTo={projectName} />}
     </div>
   );
 }
