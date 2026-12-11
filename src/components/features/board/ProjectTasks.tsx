@@ -147,12 +147,14 @@ export function ProjectTasks({ projectId, organizationId, projectName }: Project
         isTaskDone(task.status) ? 'opacity-60' : ''
       }`}
     >
-      <Checkbox
-        checked={isTaskDone(task.status)}
-        onCheckedChange={() => handleToggleComplete(task)}
-        onClick={(e) => e.stopPropagation()}
-        className="mt-0.5"
-      />
+      {/* The title's line box is 24px (inherited) and its 14px text sits on the 16px baseline, low in that box; 1px more lines them up. */}
+      <span className="mt-px flex h-6 items-center">
+        <Checkbox
+          checked={isTaskDone(task.status)}
+          onCheckedChange={() => handleToggleComplete(task)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </span>
       <div className="flex-1 min-w-0">
         <div>
           {/* The keyboard's way in; the click itself is handled by the row. */}
