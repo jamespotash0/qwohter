@@ -11,9 +11,9 @@ const PARTS = [
   },
   {
     name: "Project Management",
-    text: "A won quote becomes a job. Track deliveries, schedule installers and handle changes where the whole team can see them.",
+    text: "A won quote becomes a project. Track deliveries, schedule installers and handle changes where the whole team can see them.",
     image: "app-projects",
-    alt: "A board of won jobs, sorted by stage",
+    alt: "A board of won projects, sorted by stage",
   },
   {
     name: "Analytics",
@@ -27,7 +27,7 @@ const PARTS = [
 export const FeatureSection = (): React.JSX.Element => (
   <section className="w-full bg-[#FFFEFA] pb-16 sm:pb-24 lg:pb-[120px]" style={{ fontFamily: 'Urbanist, sans-serif' }}>
     <SectionContainer width="full">
-      <h2 className="mb-8 text-center text-fluid-3xl font-semibold text-balance text-[#2A2828]">One job, one place, start to finish</h2>
+      <h2 className="mb-8 text-center text-fluid-3xl font-semibold text-balance text-[#2A2828]">One project, one place, start to finish</h2>
       <Tabs.Root defaultValue={PARTS[0]!.name}>
         <Tabs.List aria-label="Parts of the platform" className="mx-auto flex w-fit max-w-full gap-2 border-b border-[#E8E1D7] sm:gap-6">
           {PARTS.map(({ name }) => (

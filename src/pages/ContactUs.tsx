@@ -205,7 +205,7 @@ const ContactUs = () => {
   },
   {
     question: 'What makes Qwohter different from other platforms?',
-    answer: "Quotes usually live in spreadsheets while jobs are run from email and other tools. Qwohter keeps quoting and project management together, through to billing, so everyone sees the same numbers."
+    answer: "Quotes usually live in spreadsheets while projects are managed from email and other tools. Qwohter keeps quoting and project management together, through to billing, so everyone sees the same numbers."
   }
 ];
 
@@ -271,7 +271,7 @@ const ContactUs = () => {
             </svg>
             <div>
               <p className="text-base text-[#343432]" style={{ fontFamily: 'Urbanist, sans-serif', fontWeight: 400 }}>
-                Run every job <span className="font-semibold text-[#EE6C4D]">in one place</span>
+                Manage every project <span className="font-semibold text-[#EE6C4D]">in one place</span>
               </p>
             </div>
           </div>

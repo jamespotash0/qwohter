@@ -40,7 +40,7 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
               } as React.CSSProperties}
             >
               {/* Lines break between sentences, not inside one. */}
-              <span className="inline-block">Quote faster.</span> <span className="inline-block">Manage every job.</span>{' '}
+              <span className="inline-block">Quote faster.</span> <span className="inline-block">Manage every project.</span>{' '}
               <span className="inline-block">Run your business smarter.</span>
             </h1>
 
@@ -52,7 +52,7 @@ export const HeroSection = ({ activeSection, onGetDemo, onRipple }: HeroSectionP
                 '--animation-delay': '600ms'
               } as React.CSSProperties}
             >
-              The all-in-one tool to get you from finished quote to finished job.
+              The all-in-one tool to get you from finished quote to finished project.
             </p>
           </div>
 
