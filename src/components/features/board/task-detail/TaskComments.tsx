@@ -75,9 +75,7 @@ export function TaskComments({ comments, isLoading, currentUserId, currentUserNa
           />
         ))}
       </div>
-    ) : (
-      <p className="text-sm text-[var(--content-muted-text)]">No comments yet</p>
-    )}
+    ) : null}
     </>
   );
 }

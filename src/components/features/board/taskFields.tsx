@@ -1,6 +1,6 @@
 // Priority and due-date display and pickers, shared by the board card, quick add and the task panel.
 import type { ReactNode } from 'react';
-import { differenceInCalendarDays, format } from 'date-fns';
+import { differenceInCalendarDays, format, parse } from 'date-fns';
 import { Flag } from '@phosphor-icons/react';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -69,10 +69,12 @@ export function DueDatePicker({ value, onChange, empty, className, align = 'star
   align?: 'start' | 'end';
 }) {
   const info = value ? dueInfo(value) : null;
+  // The card shows "Tomorrow" or "Dec 12"; the hover gives the full date.
+  const hover = value ? `Due ${format(parse(value, 'yyyy-MM-dd', new Date()), 'EEE, MMM d, yyyy')}` : 'Set due date';
   return (
     <Popover>
       <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label={info ? `Due ${info.label}` : 'Set due date'} className={cn('flex items-center gap-1.5', info?.className, className)}>
+        <button type="button" aria-label={hover} title={hover} className={cn('flex items-center gap-1.5', info?.className, className)}>
           {info ? info.label : empty}
         </button>
       </PopoverTrigger>

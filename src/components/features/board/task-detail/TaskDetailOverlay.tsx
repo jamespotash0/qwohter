@@ -66,7 +66,8 @@ const ALLOWED_FILE_TYPES = [
 ];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-const field = 'w-full h-8 px-2 text-sm rounded-[var(--radius-menu-item)] border border-[var(--line)] bg-[var(--input-bg)] hover:bg-gray-50 transition-colors';
+// Borderless until hovered: the panel reads as a list of properties, not a form.
+const field = 'w-auto max-w-full h-8 px-2 whitespace-nowrap text-sm rounded-[var(--radius-menu-item)] border-0 bg-transparent shadow-none hover:bg-gray-100 dark:hover:bg-white/5 transition-colors';
 const iconButton = 'p-1.5 rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] hover:bg-gray-100 hover:text-[var(--content-header-text)] transition-colors';
 const spinner = 'animate-spin w-4 h-4 border-2 border-coral border-t-transparent rounded-full';
 
@@ -118,9 +119,9 @@ function Section({ title, count, open, onToggle, action, children }: {
 
 function Row({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cn('min-w-0 space-y-1', className)}>
-      <dt className="text-xs text-[var(--content-muted-text)]">{label}</dt>
-      <dd className="flex items-center min-w-0">{children}</dd>
+    <div className={cn('flex min-w-0 items-center gap-4', className)}>
+      <dt className="w-20 shrink-0 whitespace-nowrap text-sm text-[var(--content-muted-text)]">{label}</dt>
+      <dd className="-ml-2 flex min-w-0 flex-1 items-center">{children}</dd>
     </div>
   );
 }
@@ -216,12 +217,12 @@ export function TaskDetailOverlay({
             if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) e.preventDefault();
           }}
           className={cn(
-            'fixed top-0 right-0 z-50 h-full w-[40%] min-w-[440px] max-w-[95vw] flex flex-col outline-none',
+            'fixed top-0 right-0 z-50 h-full w-[40%] min-w-[520px] max-w-[95vw] flex flex-col outline-none',
             'rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]',
             'data-[state=open]:animate-in data-[state=open]:slide-in-from-right duration-200'
           )}
         >
-          <header className="flex-shrink-0 border-b border-[var(--line)] px-6 pt-4 pb-5">
+          <header className="flex-shrink-0 px-6 pt-4 pb-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
                 {task.reference && <span className="text-sm text-[var(--content-muted-text)]">{task.reference}</span>}
@@ -268,7 +269,7 @@ export function TaskDetailOverlay({
             )}
 
             {/* Job leads: most tasks are about a job, and its link opens the bid. */}
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1">
               <Row label="Job">
                 <Select
                   value={task.project_id || 'none'}
@@ -278,7 +279,7 @@ export function TaskDetailOverlay({
                     if (id) trackEvent('task_linked_to_project');
                   }}
                 >
-                  <SelectTrigger aria-label="Job" className={cn(field, 'flex-1 min-w-0 gap-2')}>
+                  <SelectTrigger aria-label="Job" className={cn(field, 'min-w-0 gap-2')}>
                     <FolderOpen className="w-4 h-4 text-[var(--brand-coral-ink)] flex-shrink-0" />
                     <SelectValue placeholder="No job" />
                   </SelectTrigger>
@@ -333,7 +334,7 @@ export function TaskDetailOverlay({
                   }}
                 />
               </Row>
-              <Row label="Assignees" className="col-span-2">
+              <Row label="Assignees">
                 <AssigneePicker
                   value={assignees}
                   onChange={(ids) => { setAssignees(ids); onAssign(ids); }}
@@ -355,7 +356,7 @@ export function TaskDetailOverlay({
               <label htmlFor="task-description" className="block mb-2 text-sm font-medium text-[var(--content-header-text)]">Description</label>
               <Textarea
                 id="task-description"
-                placeholder="e.g. Confirm the stack location with the GC before ordering"
+                placeholder="Add a description…"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 onBlur={saveDescription}
@@ -365,9 +366,8 @@ export function TaskDetailOverlay({
                   dragOver && 'border-[var(--brand-coral)] border-dashed'
                 )}
               />
-              <p className="mt-1 text-xs text-[var(--content-muted-text)]">
-                {dragOver ? 'Drop to attach to this task' : 'Saves when you click away. Drop files here to attach them.'}
-              </p>
+              {/* Like Jira: no standing hint; saving on blur and dropping files just work. */}
+              {dragOver && <p className="mt-1 text-xs text-[var(--brand-coral-ink)]">Drop to attach to this task</p>}
             </section>
 
             <input
@@ -433,7 +433,7 @@ export function TaskDetailOverlay({
             </Section>
           </div>
 
-          <footer className="flex-shrink-0 flex items-center gap-1.5 px-6 py-3 border-t border-[var(--line)] text-xs text-[var(--content-muted-text)]">
+          <footer className="flex-shrink-0 flex items-center gap-1.5 px-6 py-3 text-xs text-[var(--content-muted-text)]">
             <Clock className="w-3.5 h-3.5" />
             Created {format(new Date(task.created_at), 'MMM d, yyyy')}
             {task.creator && <> by {task.creator.full_name || task.creator.email}</>}

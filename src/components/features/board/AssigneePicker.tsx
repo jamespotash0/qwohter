@@ -47,12 +47,13 @@ interface AssigneePickerProps {
 }
 
 export function AssigneePicker({ value, onChange, members, empty, triggerClassName, align = 'end' }: AssigneePickerProps) {
+  const hover = value.length ? `Assigned to ${value.map((id) => memberName(members.find((m) => m.user_id === id))).join(', ')}` : 'Assign';
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
 
   return (
     <Popover>
       <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label="Assignees" className={triggerClassName}>
+        <button type="button" aria-label={hover} title={hover} className={triggerClassName}>
           {value.length ? <AssigneeAvatars ids={value} members={members} /> : empty}
         </button>
       </PopoverTrigger>

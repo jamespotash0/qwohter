@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import type { ProjectTask, TaskPriority } from '@/lib/types/projectTasks';
 import { AssigneePicker, type PickerMember } from './AssigneePicker';
-import { DueDatePicker, PriorityPicker } from './taskFields';
+import { DueDatePicker, PriorityPicker, dueInfo } from './taskFields';
 
 export interface BoardProject {
   id: string;
@@ -90,12 +90,15 @@ export function TaskCard({
           <DueDatePicker
             value={task.due_date}
             onChange={onDueDate}
-            className={task.due_date ? 'h-6 px-1.5 text-xs font-medium rounded-[var(--radius-menu-item)]' : cn(iconButton, REVEAL)}
+            className={task.due_date
+              // Overdue/today chips keep their color and darken; a plain date gets the grey hover the flag has.
+              ? cn('h-6 px-1.5 text-xs font-medium rounded-[var(--radius-menu-item)] transition', dueInfo(task.due_date).className.includes('bg-') ? 'hover:brightness-95' : 'hover:bg-gray-100 dark:hover:bg-white/10')
+              : cn(iconButton, REVEAL)}
             empty={<CalendarBlank className="w-4 h-4" />}
           />
           {/* Like Trello: a hint that there's more inside, keeping cards short. */}
           {task.description && (
-            <span title="Has a description" aria-label="Has a description" className="p-1 text-[var(--content-muted-text)]">
+            <span title="Has a description" aria-label="Has a description" className="cursor-default rounded-[var(--radius-menu-item)] p-1 text-[var(--content-muted-text)] transition-colors hover:bg-gray-100 dark:hover:bg-white/10">
               <TextAlignLeft className="w-4 h-4" />
             </span>
           )}
@@ -108,7 +111,7 @@ export function TaskCard({
           value={assignees}
           onChange={onAssign}
           members={members}
-          triggerClassName={assignees.length ? 'rounded-full' : cn(iconButton, REVEAL)}
+          triggerClassName={assignees.length ? '-m-1 rounded-full p-1 transition-colors hover:bg-gray-200 dark:hover:bg-white/15' : cn(iconButton, REVEAL)}
           empty={<User className="w-4 h-4" />}
         />
       </div>
