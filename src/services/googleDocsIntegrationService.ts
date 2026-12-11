@@ -130,10 +130,9 @@ export async function getGoogleToken(
     // The token columns aren't readable from the browser.
     .select('id, organization_id, connected_by_user_id, token_expires_at, scopes, google_email, google_name, drive_folder_id, is_valid, last_used_at, created_at, updated_at')
     .eq('organization_id', organizationId)
-    .single();
+    .maybeSingle();
 
   if (error) {
-    if (error.code === 'PGRST116') return null; // No rows
     console.error('Failed to fetch Google token:', error);
     return null;
   }

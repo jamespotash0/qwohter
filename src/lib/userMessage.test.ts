@@ -17,6 +17,7 @@ describe('toUserMessage', () => {
     'JWT expired',
     'Edge Function returned a non-2xx status code',
     "Cannot read properties of undefined (reading 'id')",
+    "Could not save the manufacturer: Could not find the table 'public.manufacturer_profiles' in the schema cache",
   ])('hides %s', (raw) => expect(toUserMessage(raw)).toBe(GENERIC_ERROR));
 
   it("doesn't blame the user's connection for a failed fetch", () => {
