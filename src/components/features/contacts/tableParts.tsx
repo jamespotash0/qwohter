@@ -142,7 +142,8 @@ export function RowCheckbox({ checked, onChange, label }: { checked: boolean; on
 }
 
 /** Sized and bordered like the toolbar's own buttons, so selecting rows swaps the controls without a new look. */
-export const bulkButtonClass = 'h-9 gap-1.5 px-3 text-sm font-medium text-[var(--content-header-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] data-[state=open]:bg-black/5 dark:hover:bg-white/10 dark:data-[state=open]:bg-white/10';
+// Borderless, like the board's icon buttons; the bar reads as one quiet strip.
+export const bulkButtonClass = 'h-9 gap-1.5 border-transparent bg-transparent px-3 shadow-none text-sm font-medium text-[var(--content-header-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] data-[state=open]:bg-black/5 dark:hover:bg-white/10 dark:data-[state=open]:bg-white/10';
 
 /** Replaces the toolbar's filters while rows are selected, on the Proposals, People and Companies tables. */
 export function BulkBar({ count, detail, onClear, onExport, onDelete, deleting, children }: {
@@ -157,6 +158,7 @@ export function BulkBar({ count, detail, onClear, onExport, onDelete, deleting, 
       <Button variant="ghost" size="sm" onClick={onClear} className="h-9 px-2 text-sm font-normal text-[var(--content-muted-text)] hover:bg-black/5 hover:text-[var(--content-header-text)] dark:hover:bg-white/10">
         Clear
       </Button>
+      <span className="mx-1 h-5 w-px bg-[var(--line)]" aria-hidden />
       {children}
       {onExport && (
         <Button variant="outline" size="sm" onClick={onExport} className={bulkButtonClass} title="Export selected">

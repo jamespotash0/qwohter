@@ -20,7 +20,7 @@ export function AddColumnCard({ onAdd, isPending }: { onAdd: (name: string, colo
 
   if (!adding) {
     return (
-      <div className="flex-shrink-0 w-72">
+      <div className="flex-shrink-0 w-80">
         <button
           type="button"
           onClick={() => setAdding(true)}
@@ -34,7 +34,7 @@ export function AddColumnCard({ onAdd, isPending }: { onAdd: (name: string, colo
   }
 
   return (
-    <div className="flex-shrink-0 w-72 bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-3">
+    <div className="flex-shrink-0 w-80 bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-3">
       <Input
         aria-label="Column name"
         value={name}

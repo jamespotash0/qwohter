@@ -9,7 +9,7 @@ import { Table } from '@tanstack/react-table';
 import {
   Plus, Archive, ArchiveRestore,
   SlidersHorizontal, Eye, Download, ChevronDown, Trash2,
-  FileSpreadsheet, FileText
+  FileSpreadsheet, FileText, Loader2, MoreHorizontal
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ interface ProposalsTableToolbarProps {
   /** Archives the proposal, or restores it in the archived view. */
   onArchiveOrRestore?: (id: string) => void;
   onCreateProposal?: () => void;
+  creatingProposal?: boolean;
   onBulkDelete?: (ids: string[]) => void;
   onBulkStatusChange?: (ids: string[], status: string) => void;
   onExportCSV?: (proposals: Proposal[]) => void;
@@ -52,6 +53,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   onToggleArchive,
   onArchiveOrRestore,
   onCreateProposal,
+  creatingProposal = false,
   onBulkDelete,
   onBulkStatusChange,
   onExportCSV,
@@ -73,7 +75,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className={bulkButtonClass}>
-                Change Status
+                Change status
                 <ChevronDown className="h-4 w-4 text-[var(--content-muted-text)]" />
               </Button>
             </DropdownMenuTrigger>
@@ -112,19 +114,18 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className={bulkButtonClass}>
-                More Actions
-                <ChevronDown className="h-4 w-4 text-[var(--content-muted-text)]" />
+              <Button variant="outline" size="sm" className={`${bulkButtonClass} w-9 px-0`} aria-label="More actions" title="More actions">
+                <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => onExportCSV?.(selectedRows)}>
                 <FileSpreadsheet className="w-4 h-4 mr-2" />
-                Export selected rows (CSV)
+                Export as CSV
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onExportPDF?.(selectedRows)}>
                 <FileText className="w-4 h-4 mr-2" />
-                Export selected rows (PDF)
+                Export as PDF
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -137,7 +138,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="w-4 h-4 mr-2" />
-                Delete Selected
+                Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -264,10 +265,12 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
             <Button
               size="sm"
               onClick={onCreateProposal}
+              disabled={creatingProposal}
+              aria-busy={creatingProposal}
               className="h-9 px-4 gap-2 bg-coral hover:bg-coral-dark text-white text-[14px] border-0 shadow-none"
             >
-              <Plus className="w-4 h-4" />
-              New Proposal
+              {creatingProposal ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+              {creatingProposal ? 'Starting…' : 'New Proposal'}
             </Button>
           )}
         </div>

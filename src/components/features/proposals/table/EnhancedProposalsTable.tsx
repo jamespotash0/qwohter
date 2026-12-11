@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import type { Proposal } from "@/services/proposalsService";
 import { ProposalsTableToolbar } from './components/ProposalsTableToolbar';
 import { BidVariationRows } from './BidVariationRows';
-import { proposalColumns, COLUMN_LABELS } from './proposalColumns';
+import { proposalColumns, COLUMN_LABELS, HIDDEN_BY_DEFAULT } from './proposalColumns';
 import { groupKey } from '@/utils/proposalVersionGrouping';
 import useEnhancedProposalSearch from '@/hooks/useEnhancedProposalSearch';
 import { usePagePreferences } from '@/stores';
@@ -32,6 +32,7 @@ interface EnhancedProposalsTableProps {
   proposals: Proposal[];
   onEditProposal: (proposal: Proposal, variationId?: string) => void;
   onCreateProposal?: () => void;
+  creatingProposal?: boolean;
   onArchiveProposal?: (id: string) => void;
   onUnarchiveProposal?: (id: string) => void;
   showArchived?: boolean;
@@ -43,10 +44,14 @@ interface EnhancedProposalsTableProps {
   onExportPDF?: (data: Proposal[]) => void;
 }
 
+// Short, predictable content; the rest split the remaining width evenly.
+const FIXED_COLUMNS = new Set(['select', 'proposal_number', 'status', 'due_date', 'created_at', 'submitted_at', 'won_at', 'updated_at', 'actions']);
+
 export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
   proposals,
   onEditProposal,
   onCreateProposal,
+  creatingProposal,
   onArchiveProposal,
   onUnarchiveProposal,
   showArchived = false,
@@ -73,7 +78,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [searchInput, setSearchInput] = useState(''); // Local input state for immediate feedback
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(storedColumnVisibility);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({ ...HIDDEN_BY_DEFAULT, ...storedColumnVisibility });
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
   const [rowSelection, setRowSelection] = useState({});
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: storedPageSize });
@@ -159,7 +164,10 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
     return getSearchSuggestions(searchInput, 5);
   }, [searchInput, getSearchSuggestions]);
 
-  const columns = useMemo(() => proposalColumns(expanded, toggleExpandedRow), [expanded, toggleExpandedRow]);
+  const columns = useMemo(
+    () => proposalColumns(expanded, toggleExpandedRow, { onEdit: (p) => onEditProposal(p), onDelete: onBulkDelete && ((id) => onBulkDelete([id])) }),
+    [expanded, toggleExpandedRow, onEditProposal, onBulkDelete]
+  );
 
   const table = useReactTable({
     data: filteredProposals,
@@ -245,6 +253,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
             onToggleArchive={onToggleArchive}
             onArchiveOrRestore={showArchived ? onUnarchiveProposal : onArchiveProposal}
             onCreateProposal={onCreateProposal}
+            creatingProposal={creatingProposal}
             onBulkDelete={onBulkDelete}
             onBulkStatusChange={onBulkStatusChange}
             onExportCSV={onExportCSV}
@@ -259,8 +268,7 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
               className="w-full border-collapse font-table"
               style={{
                 fontFamily: 'var(--font-table)',
-                width: table.getCenterTotalSize(),
-                minWidth: '100%',
+                width: '100%',
                 tableLayout: 'fixed',
               }}
             >
@@ -277,7 +285,8 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
                         <th
                           key={header.id}
                           className={`relative ${columnPadding} py-1 text-left text-sm font-semibold text-[var(--content-muted-text)] whitespace-nowrap ${headerHeight} group`}
-                          style={{ width: header.getSize() }}
+                          // Fixed layout shares the leftover width evenly among columns with no width.
+                          style={{ width: FIXED_COLUMNS.has(header.id) || columnSizing[header.id] ? header.getSize() : undefined }}
                         >
                           {header.isPlaceholder ? null : (
                             <div

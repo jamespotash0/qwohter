@@ -26,6 +26,10 @@ import { groupProposalsByVersion } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
 import { checkApprovalRequired, requestApproval } from '@/services/proposalApprovalService';
 import { ApprovalRequestDialog } from '@/components/features/proposals/ApprovalRequestDialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 // Month-over-month change, measured on what happened in each month.
 function StatTile({ label, value, delta: [current, previous] }: { label: string; value: string; delta: readonly [number, number] }) {
@@ -148,9 +152,11 @@ export default function Proposals() {
   const handleUnarchiveProposal = (id: string) =>
     unarchiveMutation.mutateAsync(id).catch(() => toast.error('Failed to restore proposal'));
 
-  const handleBulkDelete = async (all: string[]) => {
-    const ids = [...new Set(all)];
-    if (!window.confirm(`Delete ${ids.length} selected proposal${ids.length === 1 ? '' : 's'}?`)) return;
+  const [deleteIds, setDeleteIds] = useState<string[]>([]);
+  const handleBulkDelete = (all: string[]) => setDeleteIds([...new Set(all)]);
+  const confirmBulkDelete = async () => {
+    const ids = deleteIds;
+    setDeleteIds([]);
     try {
       await Promise.all(ids.map(id => deleteMutation.mutateAsync(id)));
     } catch {
@@ -354,6 +360,7 @@ export default function Proposals() {
             proposals={displayedProposals}
             onEditProposal={handleEditProposal}
             onCreateProposal={startProposal}
+            creatingProposal={creating}
             onArchiveProposal={showArchived ? undefined : handleArchiveProposal}
             onUnarchiveProposal={showArchived ? handleUnarchiveProposal : undefined}
             showArchived={showArchived}
@@ -374,6 +381,21 @@ export default function Proposals() {
         proposalNumber={approvalDialog.proposalIds.length === 1 ? approvalDialog.proposalNumber : undefined}
         onConfirm={handleApprovalConfirm}
       />
+
+      <AlertDialog open={deleteIds.length > 0} onOpenChange={(open) => !open && setDeleteIds([])}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleteIds.length === 1 ? 'proposal' : `${deleteIds.length} proposals`}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteIds.length === 1 ? 'This proposal' : 'These proposals'} will be deleted. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmBulkDelete} className="bg-red-600 hover:bg-red-700">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContent>
   );
 }

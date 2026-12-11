@@ -285,7 +285,7 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | `TimelineVisualizer.tsx` | Visual timeline/milestone view |
 | `ProjectAttachments.tsx` | File management |
 | `ProjectDeleteDialog.tsx` | Confirmation dialog |
-| `TaskCard.tsx` | A task on the Task Board: title and job, with an icon (not the text) when it has a description, as Trello does; hover controls also show on keyboard focus; Enter opens it |
+| `TaskCard.tsx` | A task on the Task Board: title, then one row of reference, a description icon (not the text, as Trello does), priority, due date and a folder icon when linked to a job (its name on hover); hover controls also show on keyboard focus; Enter opens it |
 | `AddTaskCard.tsx` | Quick add at the foot of a column: title, description with @mentions, due date, assignees, priority |
 | `AssigneePicker.tsx` | Multi-select assignees, stacked avatars |
 | `taskFields.tsx` | `PriorityPicker`, `DueDatePicker`, `dueInfo` ("Dec 22, 2026", "Today", "2 days overdue"); one format for card and panel |

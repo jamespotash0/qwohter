@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Check } from '@phosphor-icons/react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Hint } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export interface PickerMember {
@@ -19,7 +20,7 @@ const memberName = (m?: PickerMember) => m?.full_name || m?.email || 'Unknown';
 export function AssigneeAvatars({ ids, members, size = 'h-6 w-6' }: { ids: string[]; members: PickerMember[]; size?: string }) {
   const shown = ids.slice(0, 3);
   return (
-    <span className="flex -space-x-1.5" title={ids.map((id) => memberName(members.find((m) => m.user_id === id))).join(', ')}>
+    <span className="flex -space-x-1.5">
       {shown.map((id) => (
         <Avatar key={id} className={cn(size, 'ring-2 ring-[var(--content-card-bg)]')}>
           <AvatarFallback className="bg-[var(--accent-cream)] text-[var(--brand-coral-ink)] text-[10px] font-medium">
@@ -52,11 +53,13 @@ export function AssigneePicker({ value, onChange, members, empty, triggerClassNa
 
   return (
     <Popover>
-      <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label={hover} title={hover} className={triggerClassName}>
-          {value.length ? <AssigneeAvatars ids={value} members={members} /> : empty}
-        </button>
-      </PopoverTrigger>
+      <Hint label={hover}>
+        <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
+          <button type="button" aria-label={hover} className={triggerClassName}>
+            {value.length ? <AssigneeAvatars ids={value} members={members} /> : empty}
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent className="w-56 p-1" align={align} onClick={(e) => e.stopPropagation()}>
         {members.map((m) => {
           const on = value.includes(m.user_id);

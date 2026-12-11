@@ -178,7 +178,7 @@ const ResetPassword = () => {
       ) : success ? (
         <AuthButton onClick={() => navigate("/sign-in")}>Continue to sign in</AuthButton>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="password">New password</Label>
             <PasswordInput id="password" value={password} onChange={(e) => setPassword(sanitizeInput.string(e.target.value))} autoComplete="new-password" required />

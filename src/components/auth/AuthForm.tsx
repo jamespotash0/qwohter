@@ -75,8 +75,9 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
   const invalid = 'border-red-600 focus:border-red-600 focus:ring-red-600';
 
+  // noValidate: our own messages, not the browser's "Please fill in this field".
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <ProviderButtons />
       <div className="flex items-center gap-4 py-2 text-xs text-[var(--content-muted-text)]">
         <span className="h-px flex-1 bg-[var(--content-card-border)]" />
@@ -92,6 +93,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
           <Field icon={User} label="Last name" htmlFor="lastName">
             <Input id="lastName" placeholder="Last name" value={lastName || ''} onChange={(e) => onLastNameChange?.(sanitizeInput.string(e.target.value))} required className={cn('pl-10', touched.names && !lastName && invalid)} autoComplete="family-name" />
           </Field>
+          {touched.names && (!firstName || !lastName) && <InlineError className="col-span-2" message="Enter your first and last name" />}
         </div>
       )}
 

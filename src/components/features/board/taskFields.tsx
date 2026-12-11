@@ -4,6 +4,7 @@ import { differenceInCalendarDays, format, parse } from 'date-fns';
 import { Flag } from '@phosphor-icons/react';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Hint } from '@/components/ui/tooltip';
 import { cn, parseLocalDate } from '@/lib/utils';
 import type { TaskPriority } from '@/lib/types/projectTasks';
 
@@ -38,12 +39,14 @@ export function PriorityPicker({ value, onChange, className, showLabel }: {
   const label = value ?? 'No priority';
   return (
     <Popover>
-      <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label={`Priority: ${label}`} title={`Priority: ${label}`} className={cn('flex items-center gap-1.5', className)}>
-          <Flag weight={value ? 'fill' : 'regular'} className={cn('w-4 h-4', value ? PRIORITY_COLOR[value] : 'text-[var(--content-muted-text)]')} />
-          {showLabel && <span className={cn(!value && 'text-[var(--content-muted-text)]')}>{label}</span>}
-        </button>
-      </PopoverTrigger>
+      <Hint label={`Priority: ${label}`}>
+        <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
+          <button type="button" aria-label={`Priority: ${label}`} className={cn('flex items-center gap-1.5', className)}>
+            <Flag weight={value ? 'fill' : 'regular'} className={cn('w-4 h-4', value ? PRIORITY_COLOR[value] : 'text-[var(--content-muted-text)]')} />
+            {showLabel && <span className={cn(!value && 'text-[var(--content-muted-text)]')}>{label}</span>}
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent className="w-40 p-1" align="start" onClick={(e) => e.stopPropagation()}>
         {PRIORITIES.map((p) => (
           <button key={p} type="button" onClick={() => onChange(p)} className={cn(menuItem, value === p && 'bg-gray-100')}>
@@ -73,11 +76,13 @@ export function DueDatePicker({ value, onChange, empty, className, align = 'star
   const hover = value ? `Due ${format(parse(value, 'yyyy-MM-dd', new Date()), 'EEE, MMM d, yyyy')}` : 'Set due date';
   return (
     <Popover>
-      <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label={hover} title={hover} className={cn('flex items-center gap-1.5', info?.className, className)}>
-          {info ? info.label : empty}
-        </button>
-      </PopoverTrigger>
+      <Hint label={hover}>
+        <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
+          <button type="button" aria-label={hover} className={cn('flex items-center gap-1.5', info?.className, className)}>
+            {info ? info.label : empty}
+          </button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent className="w-auto p-0" align={align} onClick={(e) => e.stopPropagation()}>
         <CalendarPicker
           mode="single"

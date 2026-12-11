@@ -288,7 +288,7 @@ export default function TaskBoard() {
       >
         <div className="flex gap-4 pt-2 px-1" aria-busy="true" aria-label="Loading tasks">
           {[0, 1, 2].map(i => (
-            <div key={i} className="w-72 h-64 rounded-lg bg-gray-100 animate-pulse" />
+            <div key={i} className="w-80 h-64 rounded-lg bg-gray-100 animate-pulse" />
           ))}
         </div>
       </PageContent>
@@ -335,7 +335,7 @@ export default function TaskBoard() {
 
               <div
                 className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col h-full ${
-                  isCollapsed ? 'w-12' : 'w-72'
+                  isCollapsed ? 'w-12' : 'w-80'
                 } ${draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : ''} ${
                   isDragOver && !draggedColumnId ? 'ring-2 ring-[var(--brand-coral)]' : ''
                 }`}

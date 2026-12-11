@@ -83,13 +83,14 @@ One series per org. `allocateProposalNumber(orgId)` takes the next number (seede
 
 | Feature | Description |
 |---------|-------------|
-| **Columns** | Proposal #, Project, Client, Total, Status, Created, Actions |
+| **Columns** | Proposal #, Project, Client, Total, Status, Created, Actions. Off until turned on in Columns: Company, Location, Bid due, Sent, Won, Updated, Created by. Dates, status, number and actions are fixed width; the rest split the table evenly |
 | **Row click** | Opens the workspace; a variation sub-row opens that variation |
 | **Variations** | A proposal with 2+ variations unfolds into numbered sub-rows (`BidVariationRows`) |
 | **Total** | A range across variations when they differ |
 | **Status** | Read-only chip |
 | **Actions** | `ExportMenu`: copy the document to an app (one per variation) |
-| **Bulk operations** | Change status, archive (restore in the archived view), export, delete |
+| **Row actions** | Copy to an app, and a ⋯ menu with Edit (opens the workspace) and Delete (asks first) |
+| **Bulk operations** | Change status, archive (restore in the archived view); export and delete under ⋯. Delete asks in an in-app dialog |
 | **Export** | CSV and PDF |
 | **Column resizing / density / visibility / pagination** | Persisted per page in the UI store |
 | **Search** | Fuse.js fuzzy search with suggestions across proposal_number, project_name, client_name, client_company, job_location |

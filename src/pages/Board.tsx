@@ -146,7 +146,7 @@ export default function Board() {
     return (
       <PageContent title="Project Board" showPageHeader>
         <div className="flex gap-4 pt-2 px-1" aria-busy="true" aria-label="Loading projects">
-          {[0, 1, 2].map((i) => <div key={i} className="w-72 h-64 rounded-lg bg-gray-100 animate-pulse" />)}
+          {[0, 1, 2].map((i) => <div key={i} className="w-80 h-64 rounded-lg bg-gray-100 animate-pulse" />)}
         </div>
       </PageContent>
     );
@@ -180,7 +180,7 @@ export default function Board() {
                 <div className={`absolute ${drag.columnDropSide === 'left' ? '-left-1.5' : '-right-1.5'} top-0 bottom-0 w-0.5 bg-[var(--brand-coral)] z-10`} />
               )}
               <div
-                className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col h-full ${isCollapsed ? 'w-12' : 'w-72'} ${
+                className={`flex-shrink-0 transition-all duration-300 ease-in-out rounded-lg overflow-hidden flex flex-col h-full ${isCollapsed ? 'w-12' : 'w-80'} ${
                   drag.draggedColumnId === column.id ? 'opacity-40 border-2 border-dashed border-[var(--content-muted-text)]' : ''
                 } ${drag.dragOverColumn === column.name && !drag.draggedColumnId ? 'ring-2 ring-[var(--brand-coral)]' : ''}`}
                 style={drag.draggedColumnId === column.id ? undefined : { backgroundColor: `color-mix(in srgb, ${column.color ?? '#94A3B8'} 7%, rgb(243 244 246 / 0.7))` }}

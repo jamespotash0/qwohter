@@ -193,7 +193,9 @@ export async function findOrCreateCustomer(orgId: string, c: CustomerInput) {
 export type CreatedBid = Bid & { customerNote?: string };
 
 export async function createBid(orgId: string, name: string, customer?: CustomerInput): Promise<CreatedBid> {
-  const { data: { user } } = await supabase.auth.getUser();
+  // Local session read, not getUser's auth-server round trip: the insert policy checks created_by anyway.
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user;
   if (!user) throw new Error('Sign in again to start a proposal.');
   const found = customer && (customer.name || customer.email || customer.company)
     ? await findOrCreateCustomer(orgId, customer)

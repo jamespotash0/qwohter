@@ -3,6 +3,7 @@ import type { DragEvent } from 'react';
 import { CalendarBlank, DotsThreeVertical, FolderOpen, TextAlignLeft, Trash, User } from '@phosphor-icons/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Hint } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { ProjectTask, TaskPriority } from '@/lib/types/projectTasks';
 import { AssigneePicker, type PickerMember } from './AssigneePicker';
@@ -84,13 +85,17 @@ export function TaskCard({
 
       <h4 className="pr-8 text-sm font-medium text-[var(--content-header-text)] line-clamp-2">{task.title}</h4>
 
-      {projectName && (
-        <ProjectLink task={task} projects={projects} projectName={projectName} onLinkProject={onLinkProject} />
-      )}
-
       <div className="mt-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {task.reference && <span className="text-xs text-[var(--content-muted-text)]">{task.reference}</span>}
+          {/* Like Trello: a hint that there's more inside, keeping cards short. */}
+          {task.description && (
+            <Hint label="Has a description">
+              <span aria-label="Has a description" className="cursor-default rounded-[var(--radius-menu-item)] p-1 text-[var(--content-muted-text)] transition-colors hover:bg-gray-100 dark:hover:bg-white/10">
+                <TextAlignLeft className="w-4 h-4" />
+              </span>
+            </Hint>
+          )}
           <PriorityPicker value={task.priority} onChange={onPriority} className={task.priority ? iconButton : cn(iconButton, REVEAL)} />
           <DueDatePicker
             value={task.due_date}
@@ -98,14 +103,8 @@ export function TaskCard({
             className={cardDateClass(task.due_date)}
             empty={<CalendarBlank className="w-4 h-4" />}
           />
-          {/* Like Trello: a hint that there's more inside, keeping cards short. */}
-          {task.description && (
-            <span title="Has a description" aria-label="Has a description" className="cursor-default rounded-[var(--radius-menu-item)] p-1 text-[var(--content-muted-text)] transition-colors hover:bg-gray-100 dark:hover:bg-white/10">
-              <TextAlignLeft className="w-4 h-4" />
-            </span>
-          )}
-          {projects.length > 0 && !projectName && (
-            <ProjectLink task={task} projects={projects} projectName={null} onLinkProject={onLinkProject} />
+          {(projectName || projects.length > 0) && (
+            <ProjectLink task={task} projects={projects} projectName={projectName} onLinkProject={onLinkProject} />
           )}
         </div>
 
@@ -121,7 +120,7 @@ export function TaskCard({
   );
 }
 
-// Linked: the project's name under the title. Unlinked: a folder icon in the bottom row on hover.
+// A folder icon in the bottom row: always shown, coral, when linked (name on hover); on card hover when not.
 function ProjectLink({ task, projects, projectName, onLinkProject }: {
   task: ProjectTask;
   projects: BoardProject[];
@@ -130,18 +129,17 @@ function ProjectLink({ task, projects, projectName, onLinkProject }: {
 }) {
   return (
     <Popover>
-      <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        {projectName ? (
-          <button type="button" className="mt-1 flex max-w-full items-center gap-1 text-xs font-medium text-[var(--brand-coral-ink)] hover:underline">
-            <FolderOpen className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="truncate">{projectName}</span>
-          </button>
-        ) : (
-          <button type="button" aria-label="Link project" title="Link project" className={cn(iconButton, REVEAL)}>
+      <Hint label={projectName ? `Project: ${projectName}` : 'Link project'}>
+        <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            aria-label={projectName ? `Project: ${projectName}` : 'Link project'}
+            className={projectName ? cn(iconButton, 'text-[var(--brand-coral-ink)]') : cn(iconButton, REVEAL)}
+          >
             <FolderOpen className="w-4 h-4" />
           </button>
-        )}
-      </PopoverTrigger>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent className="w-60 p-1" align="start" onClick={(e) => e.stopPropagation()}>
         <p className="px-2 py-1.5 text-xs text-[var(--content-muted-text)]">Link project</p>
         {projects.map((p) => (

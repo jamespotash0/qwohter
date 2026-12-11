@@ -274,32 +274,34 @@ export const ContactsTable = ({
                   <th className="w-10 px-1 py-1 h-10">
                     <RowCheckbox checked={isAllSelected} onChange={handleSelectAll} label="Select all contacts" />
                   </th>
+                  {/* Even columns; only the short Type column is fixed. */}
                   <HeadCell sortDir={dirFor('full_name')} onSort={() => handleSort('full_name')}>Name</HeadCell>
-                  <HeadCell width="22%">Email</HeadCell>
-                  <HeadCell width="15%">Phone</HeadCell>
-                  <HeadCell width="16%" sortDir={dirFor('company_name')} onSort={() => handleSort('company_name')}>Company</HeadCell>
-                  <HeadCell width={120} sortDir={dirFor('contact_type')} onSort={() => handleSort('contact_type')}>Type</HeadCell>
+                  <HeadCell sortDir={dirFor('company_name')} onSort={() => handleSort('company_name')}>Company</HeadCell>
+                  <HeadCell>Email</HeadCell>
+                  <HeadCell>Phone</HeadCell>
+                  <HeadCell width={128} sortDir={dirFor('contact_type')} onSort={() => handleSort('contact_type')}>Type</HeadCell>
                   <th className="w-12 px-2 py-1 h-10" />
                 </tr>
               </thead>
               <tbody className={tbodyClass}>
                 {pageContacts.map(contact => (
-                  <tr key={contact.id} className={`${trClass} ${selectedContacts.has(contact.id) ? 'bg-[var(--content-table-row-hover)]' : ''}`}>
-                    <td className="px-1 py-1.5">
+                  <tr key={contact.id} onClick={() => onEdit(contact)} className={`${trClass} cursor-pointer ${selectedContacts.has(contact.id) ? 'bg-[var(--content-table-row-hover)]' : ''}`}>
+                    <td className="px-1 py-1.5" onClick={e => e.stopPropagation()}>
                       <RowCheckbox checked={selectedContacts.has(contact.id)} onChange={v => handleSelectContact(contact.id, v)} label={`Select ${contact.full_name}`} />
                     </td>
                     <td className={tdClass}>
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="truncate font-medium" title={contact.full_name}>{contact.full_name}</span>
+                        {/* The keyboard's way in; the click itself is handled by the row. */}
+                        <button type="button" className="truncate rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring" title={contact.full_name}>{contact.full_name}</button>
                         {contact.is_in_organization && <UserCheck className="w-3 h-3 shrink-0 text-muted-foreground" />}
                       </div>
+                    </td>
+                    <td className={tdClass}>
+                      {contact.company_name ? <CellText primary={contact.company_name} /> : mutedDash}
                     </td>
                     <td className={tdClass}>{displayArrayField(contact.emails)}</td>
                     <td className={`${tdClass} tabular-nums`}>
                       {displayArrayField(contact.phones?.map(p => formatPhoneNumber(p)))}
-                    </td>
-                    <td className={tdClass}>
-                      {contact.company_name ? <CellText primary={contact.company_name} /> : mutedDash}
                     </td>
                     <td className={tdClass}>
                       {contact.contact_type ? (
@@ -308,7 +310,7 @@ export const ContactsTable = ({
                         mutedDash
                       )}
                     </td>
-                    <td className="px-2 py-1.5 text-center">
+                    <td className="px-2 py-1.5 text-center" onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <button className="h-8 w-8 p-0 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors" aria-label="Contact actions">

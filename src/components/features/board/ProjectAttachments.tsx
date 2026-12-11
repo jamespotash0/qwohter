@@ -34,6 +34,10 @@ import {
 } from '@/services/attachmentsService';
 import { useToast } from '@/hooks/use-toast';
 import { InlineError } from '@/components/common/InlineError';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface ProjectAttachmentsProps {
   projectId: string;
@@ -54,6 +58,7 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
   const [selectedDocumentType, setSelectedDocumentType] = useState<AttachmentDocumentType | ''>('');
   const [description, setDescription] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -106,9 +111,10 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
     }
   };
 
-  const handleDelete = async (attachmentId: string, fileName: string) => {
-    if (!confirm(`Are you sure you want to delete "${fileName}"?`)) return;
-
+  const handleDelete = async () => {
+    if (!deleting) return;
+    const attachmentId = deleting.id;
+    setDeleting(null);
     try {
       await deleteAttachment(attachmentId);
       onAttachmentsChange();
@@ -181,7 +187,7 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
                 <Button aria-label="Delete attachment"
                   variant="ghost"
                   size="sm"
-                  onClick={() => handleDelete(attachment.id, attachment.file_name)}
+                  onClick={() => setDeleting({ id: attachment.id, name: attachment.file_name })}
                   className="h-6 w-6 p-0"
                 >
                   <X className="w-3.5 h-3.5 text-red-600" />
@@ -297,6 +303,19 @@ export const ProjectAttachments: React.FC<ProjectAttachmentsProps> = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete file?</AlertDialogTitle>
+            <AlertDialogDescription>"{deleting?.name}" will be deleted. This can't be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

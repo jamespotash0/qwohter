@@ -187,7 +187,7 @@ useRealtimeSubscription('contacts', ['contacts', organizationId], {
 | **Filtering** | Filter icon opens a searchable list: tick any types and companies (`ContactsFilter.tsx`, rules in `src/lib/utils/contactFilters.ts`) |
 | **Display** | Array fields with "+N" hover cards |
 | **Export** | CSV export for selected or all contacts |
-| **Actions** | Edit and delete per-row dropdown |
+| **Actions** | Click a row to edit; edit and delete per-row dropdown |
 | **States** | Loading, empty state with CTA, filtered results |
 | **Footer** | Contact count indicator |
 

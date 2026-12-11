@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { InlineError } from "@/components/common/InlineError";
 import { useResetPassword } from "@/auth";
 import { sanitizeInput } from "@/utils/security";
+import { validators } from "@/utils/validation";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
@@ -17,7 +18,8 @@ const ForgotPassword = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    const check = validators.email(email);
+    if (!check.isValid) return setError(check.error ?? 'Enter your email address');
 
     resetPassword(
       email,
@@ -37,7 +39,7 @@ const ForgotPassword = () => {
       {sent ? (
         <AuthButton variant="outline" onClick={() => setSent(false)}>Send another email</AuthButton>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email">Email address</Label>
             <Input id="email" type="email" value={email} onChange={(e) => { setEmail(sanitizeInput.email(e.target.value)); setError(null); }} placeholder="you@company.com" autoComplete="email" required />
