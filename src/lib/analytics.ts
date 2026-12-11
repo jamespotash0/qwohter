@@ -16,11 +16,23 @@
  * - Sensitive business information
  */
 
-import posthog from 'posthog-js';
+import type { PostHog } from 'posthog-js';
 
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY;
 const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com';
 const ENVIRONMENT = import.meta.env.MODE;
+
+// PostHog (~150 kB) loads after first paint, off the startup bundle. Calls made before then wait here.
+let posthog: PostHog | null = null;
+let failed = false;
+const pending: Array<(ph: PostHog) => void> = [];
+const MAX_PENDING = 100;
+
+const withPostHog = (fn: (ph: PostHog) => void) => {
+  if (!POSTHOG_KEY || failed) return;
+  if (posthog) fn(posthog);
+  else if (pending.length < MAX_PENDING) pending.push(fn);
+};
 
 // ============================================================================
 // Event Types
@@ -124,8 +136,24 @@ export const initializeAnalytics = () => {
     console.log('[Analytics] Not initialized: no VITE_POSTHOG_KEY');
     return;
   }
+  // Safari has no requestIdleCallback.
+  if ('requestIdleCallback' in window) window.requestIdleCallback(() => void loadPostHog(), { timeout: 3000 });
+  else setTimeout(() => void loadPostHog(), 1000);
+};
 
-  posthog.init(POSTHOG_KEY, {
+export async function loadPostHog() {
+  if (!POSTHOG_KEY || posthog) return;
+  let ph: PostHog;
+  try {
+    ph = (await import('posthog-js')).default;
+  } catch {
+    // Blocked by an ad blocker or offline: drop what was waiting rather than hold it forever.
+    failed = true;
+    pending.length = 0;
+    return;
+  }
+
+  ph.init(POSTHOG_KEY, {
     api_host: POSTHOG_HOST,
     // Autocapture clicks, page views, form interactions
     autocapture: true,
@@ -152,11 +180,13 @@ export const initializeAnalytics = () => {
     },
   });
 
+  posthog = ph;
+  pending.splice(0).forEach((fn) => fn(ph));
   console.log('[Analytics] Initialized successfully', {
     environment: ENVIRONMENT,
     host: POSTHOG_HOST,
   });
-};
+}
 
 // ============================================================================
 // User Identification
@@ -175,16 +205,14 @@ export const identifyUser = (user: {
   role?: string;
   plan?: string;
 }) => {
-  if (!POSTHOG_KEY) return;
-
-  posthog.identify(user.id, {
+  withPostHog((posthog) => posthog.identify(user.id, {
     email: user.email,
     name: user.fullName,
     organization_id: user.organizationId,
     organization_name: user.organizationName,
     role: user.role,
     plan: user.plan,
-  });
+  }));
 };
 
 /**
@@ -197,22 +225,19 @@ export const setOrganizationGroup = (org: {
   memberCount?: number;
   createdAt?: string;
 }) => {
-  if (!POSTHOG_KEY) return;
-
-  posthog.group('organization', org.id, {
+  withPostHog((posthog) => posthog.group('organization', org.id, {
     name: org.name,
     plan: org.plan,
     member_count: org.memberCount,
     created_at: org.createdAt,
-  });
+  }));
 };
 
 /**
  * Reset user identity on logout.
  */
 export const resetAnalyticsUser = () => {
-  if (!POSTHOG_KEY) return;
-  posthog.reset();
+  withPostHog((posthog) => posthog.reset());
 };
 
 // ============================================================================
@@ -226,6 +251,5 @@ export const trackEvent = (
   eventName: AnalyticsEvent,
   properties?: Record<string, any>
 ) => {
-  if (!POSTHOG_KEY) return;
-  posthog.capture(eventName, properties);
+  withPostHog((posthog) => posthog.capture(eventName, properties));
 };

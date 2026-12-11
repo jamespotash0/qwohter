@@ -19,6 +19,7 @@ function ProjectRedirect() {
 }
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { MainLayout } from "@/components/common/layout/MainLayout";
+import { loadDashboard, loadAnalytics, loadSettings } from "./mainPages";
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { Canonical } from "@/components/common/Canonical";
 import { Suspense, lazy } from "react";
@@ -131,10 +132,10 @@ const AccessDenied = lazy(() => import("@/pages/AccessDenied"));
 const AccountInactive = lazy(() => import("@/pages/AccountInactive"));
 const GoogleCallback = lazy(() => import("@/pages/Auth/GoogleCallback"));
 
-// Main application pages - import eagerly to prevent navigation flicker
-import Dashboard from "@/pages/Dashboard";
-import Analytics from "@/pages/Analytics";
-import Settings from "@/pages/Settings";
+// Main pages: lazy, but preloaded once the app has drawn (see mainPages.ts), so navigating doesn't flicker.
+const Dashboard = lazy(loadDashboard);
+const Analytics = lazy(loadAnalytics);
+const Settings = lazy(loadSettings);
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 // Proposals pages

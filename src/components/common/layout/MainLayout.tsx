@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
+import { preloadMainPages } from '@/router/mainPages';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
@@ -74,6 +75,11 @@ const MainLayoutContent: React.FC<{ children: React.ReactNode }> = ({ children }
   ].includes(location.pathname) &&
     !location.pathname.startsWith('/editor/') &&
     !location.pathname.startsWith('/sign/'); // E-signature signing page is public
+
+  // Signed in and inside the app: fetch the split-out main pages in the background.
+  useEffect(() => {
+    if (shouldShowSidebar && user) preloadMainPages();
+  }, [shouldShowSidebar, user]);
 
   // Check membership status for protected routes
   useEffect(() => {

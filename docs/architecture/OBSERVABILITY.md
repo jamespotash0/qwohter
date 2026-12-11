@@ -30,6 +30,7 @@
 
 **Configuration:** `src/lib/analytics.ts`
 **Environment variables:** `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`
+**Loading:** `posthog-js` is imported after first paint (idle callback), off the startup bundle. `trackEvent`, `identifyUser` and the rest queue until it loads (up to 100 calls); if the script is blocked, the queue is dropped.
 **Free tier:** 1M events/month, 5K recordings/month
 
 ---
