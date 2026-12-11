@@ -335,6 +335,9 @@ Portal allows:
 - View invoices
 - Cancel subscription
 - Update billing info
+- Switch plans (monthly/yearly). `customer.subscription.updated` saves the new `plan_id` (matched on the price id) and `billing_interval`.
+
+Quantity changes are **off** in the portal configuration (Stripe Dashboard → Settings → Billing → Customer portal). Seats change only through `manage-seats`, which logs each change; the webhook does not sync quantity, so turning it on would let Stripe and Qwohter disagree.
 
 ## Payment Recovery
 

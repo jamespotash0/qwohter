@@ -343,6 +343,15 @@ serve(async (req) => {
           updated_at: new Date().toISOString(),
         };
 
+        // The customer portal allows plan switches, so follow the price: plan and monthly/yearly.
+        const price = subscription.items.data[0]?.price;
+        if (price) {
+          updateData.billing_interval = price.recurring?.interval === 'year' ? 'Yearly' : 'Monthly';
+          const { data: plan } = await supabase.from('subscription_plans').select('id')
+            .or(`stripe_price_id_monthly.eq.${price.id},stripe_price_id_yearly.eq.${price.id}`).maybeSingle();
+          if (plan) updateData.plan_id = plan.id;
+        }
+
         // Only update date fields if they have valid values (don't overwrite with null)
         if (currentPeriodStartISO) updateData.current_period_start = currentPeriodStartISO;
         if (currentPeriodEndISO) updateData.current_period_end = currentPeriodEndISO;
