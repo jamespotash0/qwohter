@@ -58,15 +58,13 @@ export function signupInviteEmail({ signupUrl, email, assetOrigin, expiresAt }: 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CREAM};">
   <tr><td align="center" style="padding:48px 16px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-      <tr><td style="padding:0 8px 24px 8px;">
-        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <tr><td class="card" style="background:#ffffff;border:1px solid #EADFD0;border-radius:16px;padding:40px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:32px;"><tr>
           <td valign="middle"><img src="${assetOrigin}/apple-touch-icon.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;"></td>
           <td valign="middle" style="padding-left:12px;font:400 24px/1 ${SERIF};color:${CHARCOAL};letter-spacing:-0.01em;">Qwohter</td>
         </tr></table>
-      </td></tr>
-      <tr><td class="card" style="background:#ffffff;border:1px solid #EADFD0;border-radius:16px;padding:40px;">
         <h1 class="title" style="margin:0 0 16px 0;font:400 30px/38px ${SERIF};color:${CHARCOAL};letter-spacing:-0.02em;">Let&rsquo;s set up your company on Qwohter</h1>
-        <p style="margin:0 0 32px 0;font:400 16px/26px ${SANS};color:${CHARCOAL};">You&rsquo;ve been invited to start your company&rsquo;s account. Qwohter turns a manufacturer&rsquo;s quote into a priced, checked proposal for your client, then follows the job once you win&nbsp;it.</p>
+        <p style="margin:0 0 32px 0;font:400 16px/26px ${SANS};color:${CHARCOAL};">You&rsquo;ve been invited to start your company&rsquo;s account. Qwohter turns a manufacturer&rsquo;s quote into a priced, checked proposal for your client, then manages the project once you win&nbsp;it.</p>
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
           <td style="border-radius:10px;background:${CORAL};">
             <a href="${url}" style="display:inline-block;padding:16px 32px;font:700 19px/1 ${SANS};color:#ffffff;text-decoration:none;border-radius:10px;">Set up your account</a>
@@ -74,8 +72,8 @@ export function signupInviteEmail({ signupUrl, email, assetOrigin, expiresAt }: 
         </tr></table>
         <p style="margin:16px 0 0 0;font:400 13px/20px ${SANS};color:${MUTED};">${linkNote}</p>
 
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:40px;background:${CREAM};border-radius:12px;">
-          <tr><td style="padding:24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:40px;">
+          <tr><td>
             <h2 style="margin:0 0 20px 0;font:400 19px/24px ${SERIF};color:${CHARCOAL};">What happens next</h2>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${steps}</table>
           </td></tr>
@@ -94,7 +92,7 @@ export function signupInviteEmail({ signupUrl, email, assetOrigin, expiresAt }: 
 
   const text = `Let's set up your company on Qwohter
 
-You've been invited to start your company's account. Qwohter turns a manufacturer's quote into a priced, checked proposal for your client, then follows the job once you win it.
+You've been invited to start your company's account. Qwohter turns a manufacturer's quote into a priced, checked proposal for your client, then manages the project once you win it.
 
 Set up your account: ${signupUrl}
 ${linkNote}

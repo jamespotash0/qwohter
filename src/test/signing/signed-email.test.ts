@@ -53,6 +53,12 @@ describe('signedEmails', () => {
     }
   });
 
+  it("heads the customer's copy with the dealer's name, escaped", () => {
+    const [, customer] = emails({ organizationName: 'Walls & <b>Co</b>' });
+    expect(customer!.html).toContain('Walls &amp; &lt;b&gt;Co&lt;/b&gt;');
+    expect(customer!.html).toContain('through Qwohter');
+  });
+
   it('writes subjects as plain text on one line', () => {
     const [dealer, customer] = emails({ signerName: "Pat O'Brien\r\nBcc: x@y.co", proposalNumber: 'P&1\n2' });
     expect(dealer!.subject).toBe("✓ Proposal P&1 2 Signed by Pat O'Brien Bcc: x@y.co");

@@ -88,3 +88,4 @@ prototypes/proposal-engine/samples/*.pdf
 prototypes/proposal-engine/data/
 
 fixtures/quotes/
+.env.e2e

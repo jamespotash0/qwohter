@@ -45,6 +45,16 @@ async function recipients({ supabase, organizationId, sentBy, createdBy, signerE
   });
 }
 
+// Only names the customer's copy, so a failed lookup costs the name, never an email.
+async function orgName({ supabase, organizationId }: Signed): Promise<string> {
+  try {
+    const { data } = await supabase.from('organizations').select('name').eq('id', organizationId).maybeSingle();
+    return data?.name ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export async function notifySigned(s: Signed): Promise<void> {
   if (!s.resendApiKey) return;
   try {
@@ -53,8 +63,9 @@ export async function notifySigned(s: Signed): Promise<void> {
       console.error('[submit-signature] Recipients not found:', e);
       return { dealerEmail: null, creator: null };
     });
+    const org = await orgName(s);
     const common = { proposalNumber: s.proposalNumber, signerName: s.signerName, pdfUrl: s.pdfUrl, attachment: attachmentFor(s.proposalNumber, s.pdf) };
-    for (const email of signedEmails({ ...common, dealerEmail: to.dealerEmail, customerEmail: s.signerEmail, projectName: s.projectName ?? '' })) await sendEmail(s.resendApiKey, email);
+    for (const email of signedEmails({ ...common, dealerEmail: to.dealerEmail, customerEmail: s.signerEmail, projectName: s.projectName ?? '', organizationName: org })) await sendEmail(s.resendApiKey, email);
     if (to.creator) await sendEmail(s.resendApiKey, creatorEmail({ ...common, to: to.creator.email, name: to.creator.name, signerEmail: s.signerEmail }));
   } catch (e) {
     console.error('[submit-signature] Emails not built:', e);

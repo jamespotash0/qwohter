@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 // @ts-ignore
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
 import { appOrigin } from '../_shared/urls.ts';
+import { emailHtml as brandedEmail, p } from '../_shared/email/layout.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -137,47 +138,15 @@ serve(async (req) => {
     const appUrl = appOrigin(requestData.appUrl, defaultAppUrl);
     const inviteUrl = `${appUrl}/create-account?invite=${encodeURIComponent(requestData.inviteToken)}`;
 
-    // Prepare email content - clean, minimal design
-    const emailHtml = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.5; color: #333; margin: 0; padding: 0; background-color: #f5f5f5; }
-            .wrapper { padding: 40px 20px; }
-            .container { max-width: 480px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; }
-            .content { padding: 40px 32px; }
-            .logo { font-size: 20px; font-weight: 600; color: #171717; margin-bottom: 32px; }
-            .invite-box { background: #fafafa; border: 1px solid #e5e5e5; border-radius: 8px; padding: 24px; margin-bottom: 24px; }
-            .inviter { font-size: 15px; color: #171717; margin-bottom: 4px; }
-            .org-name { font-size: 18px; font-weight: 600; color: #171717; }
-            .button { display: inline-block; background-color: #171717; color: #ffffff !important; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: 500; font-size: 14px; }
-            .footer { padding: 24px 32px; font-size: 12px; color: #888; border-top: 1px solid #f0f0f0; }
-          </style>
-        </head>
-        <body>
-          <div class="wrapper">
-            <div class="container">
-              <div class="content">
-                <div class="logo">Qwohter</div>
-
-                <div class="invite-box">
-                  <p class="inviter">${escapeHtml(requestData.inviterName)} invited you to join</p>
-                  <p class="org-name">${escapeHtml(requestData.organizationName)}</p>
-                </div>
-
-                <a href="${inviteUrl}" class="button">Accept Invitation</a>
-              </div>
-
-              <div class="footer">
-                <p style="margin: 0 0 8px 0;">Sent to ${escapeHtml(requestData.email)}</p>
-                <p style="margin: 0;">If you didn't expect this, you can ignore it.</p>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
+    const expires = new Date(invite.expires_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+    const emailHtml = brandedEmail({
+      title: `Join ${requestData.organizationName} on Qwohter`,
+      preheader: `${requestData.inviterName} invited you to join ${requestData.organizationName}.`,
+      body: p(`${escapeHtml(requestData.inviterName)} invited you to join <strong>${escapeHtml(requestData.organizationName)}</strong> on Qwohter, where your team prices quotes, sends proposals and manages projects.`),
+      button: { label: 'Accept invitation', url: inviteUrl },
+      note: `This invitation is yours, works once, and expires ${expires}.`,
+      footer: `Sent to ${escapeHtml(requestData.email)}. Didn&rsquo;t expect this? You can ignore it; nothing happens unless the link is used.`,
+    });
 
     // Prepare plain text version for email clients that don't support HTML
     // Note: Plain text doesn't need HTML escaping, but we keep original values

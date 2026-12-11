@@ -1,16 +1,8 @@
 // The email that carries a signing link.
 
-/**
- * Escape HTML special characters to prevent XSS/injection
- */
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
+import { details, emailHtml, escapeHtml, p } from '../email/layout.ts';
+
+export { escapeHtml };
 
 // One plain address: no spaces, lists or "Name <address>" forms.
 const EMAIL = /^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[^\s@<>()",;:\\.]{2,}$/;
@@ -61,21 +53,18 @@ export async function sendSigningEmail(params: {
     ? escapeHtml(customSubject)
     : `Please sign: ${escapeHtml(proposalNumber)} - ${escapeHtml(projectName)}`);
 
-  // Convert custom body to HTML (escape HTML to prevent injection, then replace newlines)
-  const bodyHtml = customBody
-    ? escapeHtml(customBody).split('\n').map(line => `<p style="margin: 0 0 12px 0;">${line || '&nbsp;'}</p>`).join('')
-    : `
-      <p>Hi ${escapeHtml(displayName)},</p>
-
-      <p><strong>${escapeHtml(organizationName)}</strong> has sent you a proposal for your review and signature.</p>
-
-      <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 24px 0;">
-        <p style="margin: 0 0 8px 0;"><strong>Proposal:</strong> ${escapeHtml(proposalNumber)}</p>
-        <p style="margin: 0;"><strong>Project:</strong> ${escapeHtml(projectName)}</p>
-      </div>
-
-      <p>Please review the proposal and sign electronically by clicking the button below:</p>
-    `;
+  // The dealer's own message, escaped, one paragraph per line.
+  const message = customBody
+    ? escapeHtml(customBody).split('\n').map(line => p(line || '&nbsp;')).join('')
+    : p(`Hi ${escapeHtml(displayName)},`) + p(`${escapeHtml(organizationName)} sent you a proposal to review and sign.`);
+  const html = emailHtml({
+    title: 'Review and sign your proposal',
+    preheader: `${organizationName} sent you ${proposalNumber || 'a proposal'} to sign.`,
+    sender: organizationName || undefined,
+    body: message + details([['Proposal', proposalNumber], ['Project', projectName]]),
+    button: { label: 'Review and sign', url: signingUrl },
+    footer: `Sent for ${escapeHtml(organizationName || 'your contractor')} through Qwohter. Questions about this proposal? Contact them directly.`,
+  });
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -88,29 +77,7 @@ export async function sendSigningEmail(params: {
       from: fromAddress,
       to: [to],
       subject,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #1a1a1a;">Signature Requested</h2>
-
-          ${bodyHtml}
-
-          <a href="${signingUrl}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; margin: 16px 0;">
-            Review & Sign Proposal
-          </a>
-
-          <p style="color: #666; font-size: 14px; margin-top: 32px;">
-            If the button doesn't work, copy and paste this link into your browser:<br/>
-            <a href="${signingUrl}" style="color: #2563eb;">${signingUrl}</a>
-          </p>
-
-          <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 32px 0;" />
-
-          <p style="color: #999; font-size: 12px;">
-            This is an automated message from Qwohter. If you have questions about this proposal,
-            please contact ${escapeHtml(organizationName)} directly.
-          </p>
-        </div>
-      `,
+      html,
     }),
   });
 

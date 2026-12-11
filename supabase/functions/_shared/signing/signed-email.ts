@@ -1,5 +1,6 @@
 // The emails after a signature, with the signed PDF attached: the download link in them stops working after 7 days.
 import { escapeHtml, subjectLine } from './email.ts';
+import { details, emailHtml, p } from '../email/layout.ts';
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export interface Attachment { filename: string; content: string }
@@ -44,10 +45,12 @@ interface Input {
   dealerEmail: string | null; customerEmail: string; proposalNumber: string | null; projectName: string; signerName: string;
   /** '' when no link could be made. */
   pdfUrl: string; attachment: Attachment | null;
+  /** The dealer, named at the top of the customer's copy. */
+  organizationName?: string;
 }
 
 /** Resend request bodies: the dealer's, then the customer's. */
-export function signedEmails({ dealerEmail, customerEmail, proposalNumber, projectName, signerName, pdfUrl, attachment }: Input): SignedEmail[] {
+export function signedEmails({ dealerEmail, customerEmail, proposalNumber, projectName, signerName, pdfUrl, attachment, organizationName }: Input): SignedEmail[] {
   const number = escapeHtml(proposalNumber ?? ''), signer = escapeHtml(signerName);
   const copy = attachment ? 'The signed PDF is attached to this email.'
     : pdfUrl ? 'The signed PDF is too large to attach. Please download and save it: the button works for 7 days.'
@@ -100,7 +103,14 @@ ${pdfUrl ? `
   const common = { from: 'Qwohter <notifications@qwohter.com>', ...(attachment && { attachments: [attachment] }) };
   return [
     ...(dealerEmail ? [{ ...common, to: [dealerEmail], subject: subjectLine(`✓ Proposal ${proposalNumber ?? ''} Signed by ${signerName}`), html: html(`Great news! <strong>${signer}</strong> has signed the proposal.`) }] : []),
-    { ...common, to: [customerEmail], subject: subjectLine(`Your Signed Proposal - ${proposalNumber ?? ''}`), html: html('Thank you for signing! You have successfully signed the proposal.') },
+    { ...common, to: [customerEmail], subject: subjectLine(`Your Signed Proposal - ${proposalNumber ?? ''}`), html: emailHtml({
+      title: 'Your signed proposal',
+      preheader: 'Your copy of the signed proposal, for your records.',
+      sender: organizationName || undefined,
+      body: p('Thanks for signing. Here is your copy for your records.') + details([['Proposal', proposalNumber ?? ''], ['Project', projectName]]) + p(copy),
+      ...(pdfUrl && { button: { label: 'Download signed PDF', url: pdfUrl } }),
+      footer: `Sent for ${escapeHtml(organizationName || 'your contractor')} through Qwohter. Questions about this proposal? Contact them directly.`,
+    }) },
   ];
 }
 

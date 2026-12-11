@@ -21,6 +21,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isPlatformCaller } from '../_shared/platform.ts';
 import { quoteClosed, signingBlock } from '../_shared/signing/status.ts';
 import { fromName } from '../_shared/signing/email.ts';
+import { details, emailHtml, p } from '../_shared/email/layout.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -162,26 +163,16 @@ serve(async (req) => {
             from: `"${fromName(orgName)} via Qwohter" <noreply@qwohter.com>`,
             to: [token.client_email],
             subject: `Reminder: Please sign ${proposalLabel}${projectLabel ? ` - ${projectLabel}` : ''}`,
-            html: `
-              <!DOCTYPE html>
-              <html>
-              <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
-                <h2 style="color: #1a1a1a; margin-bottom: 16px;">Signature Reminder</h2>
-                <p>Hi ${escapeHtml(clientName)},</p>
-                <p>This is a friendly reminder that <strong>${escapeHtml(orgName)}</strong> is awaiting your signature on <strong>${escapeHtml(proposalLabel)}</strong>${projectLabel ? ` for <strong>${escapeHtml(projectLabel)}</strong>` : ''}.</p>
-                <div style="text-align: center; margin: 32px 0;">
-                  <a href="${signingUrl}" style="display: inline-block; background: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-                    Review &amp; Sign Proposal
-                  </a>
-                </div>
-                <p style="color: #666; font-size: 14px;">
-                  Or copy this link: <a href="${signingUrl}" style="color: #2563eb;">${signingUrl}</a>
-                </p>
-                <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 32px 0;" />
-                <p style="color: #999; font-size: 12px;">Automated reminder from Qwohter.</p>
-              </body>
-              </html>
-            `,
+            html: emailHtml({
+              title: 'Your proposal is waiting for your signature',
+              preheader: `${orgName} is waiting for your signature on ${proposalLabel}.`,
+              sender: orgName,
+              body: p(`Hi ${escapeHtml(clientName)},`)
+                + p(`A reminder that ${escapeHtml(orgName)} is waiting for your signature on this proposal.`)
+                + details([['Proposal', proposalLabel], ['Project', projectLabel]]),
+              button: { label: 'Review and sign', url: signingUrl },
+              footer: `Sent for ${escapeHtml(orgName)} through Qwohter. Questions about this proposal? Contact them directly.`,
+            }),
           }),
         });
 

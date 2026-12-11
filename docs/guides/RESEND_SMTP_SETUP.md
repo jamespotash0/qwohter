@@ -78,127 +78,33 @@ In Supabase Dashboard → Authentication → Email Templates:
 
 ### Confirm Signup
 
-**Subject:** `Verify your Qwohter account`
+**Subject:** `Your Qwohter code: {{ .Token }}`
 
-```html
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <div style="background: linear-gradient(135deg, #EE6C4D 0%, #F38D68 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
-    <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to Qwohter</h1>
-  </div>
-  <div style="background: #ffffff; padding: 30px; border: 1px solid #e5e5e5; border-top: none; border-radius: 0 0 12px 12px;">
-    <p style="color: #333; font-size: 16px; line-height: 1.6;">
-      Thanks for signing up! Your verification code is:
-    </p>
-    <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
-      <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #EE6C4D;">{{ .Token }}</span>
-    </div>
-    <p style="color: #666; font-size: 14px;">
-      This code expires in 1 hour. If you didn't create an account, please ignore this email.
-    </p>
-  </div>
-  <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
-    © 2024 Qwohter. All rights reserved.
-  </div>
-</div>
-```
+**Body:** paste [`supabase/templates/confirmation.html`](../../supabase/templates/confirmation.html). Same look as the reset email.
 
 ### Reset Password
 
 **Subject:** `Reset your Qwohter password`
 
-```html
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <div style="background: linear-gradient(135deg, #EE6C4D 0%, #F38D68 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
-    <h1 style="color: white; margin: 0; font-size: 28px;">Reset Your Password</h1>
-  </div>
-  <div style="background: #ffffff; padding: 30px; border: 1px solid #e5e5e5; border-top: none; border-radius: 0 0 12px 12px;">
-    <p style="color: #333; font-size: 16px; line-height: 1.6;">
-      We received a request to reset your password. Click the button below to choose a new password:
-    </p>
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="{{ .ConfirmationURL }}" style="background: linear-gradient(135deg, #EE6C4D 0%, #F38D68 100%); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-        Reset Password
-      </a>
-    </div>
-    <p style="color: #666; font-size: 14px;">
-      This link expires in 1 hour. If you didn't request a password reset, please ignore this email.
-    </p>
-    <p style="color: #999; font-size: 12px; margin-top: 20px;">
-      If the button doesn't work, copy and paste this link:<br>
-      <a href="{{ .ConfirmationURL }}" style="color: #EE6C4D; word-break: break-all;">{{ .ConfirmationURL }}</a>
-    </p>
-  </div>
-  <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
-    © 2024 Qwohter. All rights reserved.
-  </div>
-</div>
-```
+**Body:** paste [`supabase/templates/recovery.html`](../../supabase/templates/recovery.html). Same look as the signup invite email: cream page, white card, coral button, a box for "didn't ask for this?". Its expiry line says 15 minutes (`otp_expiry = 900`); change it if the dashboard's Email OTP Expiration differs.
 
 ### Magic Link
 
-**Subject:** `Your Qwohter login link`
+**Subject:** `Your Qwohter sign-in link`
 
-```html
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <div style="background: linear-gradient(135deg, #EE6C4D 0%, #F38D68 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
-    <h1 style="color: white; margin: 0; font-size: 28px;">Sign In to Qwohter</h1>
-  </div>
-  <div style="background: #ffffff; padding: 30px; border: 1px solid #e5e5e5; border-top: none; border-radius: 0 0 12px 12px;">
-    <p style="color: #333; font-size: 16px; line-height: 1.6;">
-      Click the button below to sign in to your account:
-    </p>
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="{{ .ConfirmationURL }}" style="background: linear-gradient(135deg, #EE6C4D 0%, #F38D68 100%); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-        Sign In
-      </a>
-    </div>
-    <p style="color: #666; font-size: 14px;">
-      This link expires in 1 hour and can only be used once.
-    </p>
-    <p style="color: #999; font-size: 12px; margin-top: 20px;">
-      If the button doesn't work, copy and paste this link:<br>
-      <a href="{{ .ConfirmationURL }}" style="color: #EE6C4D; word-break: break-all;">{{ .ConfirmationURL }}</a>
-    </p>
-  </div>
-  <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
-    © 2024 Qwohter. All rights reserved.
-  </div>
-</div>
-```
+**Body:** paste [`supabase/templates/magic_link.html`](../../supabase/templates/magic_link.html). Same look as the reset email.
 
 ### Change Email Address
 
-**Subject:** `Confirm your new email address`
+**Subject:** `Confirm your new Qwohter email`
 
-```html
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <div style="background: linear-gradient(135deg, #EE6C4D 0%, #F38D68 100%); padding: 30px; border-radius: 12px 12px 0 0; text-align: center;">
-    <h1 style="color: white; margin: 0; font-size: 28px;">Confirm Email Change</h1>
-  </div>
-  <div style="background: #ffffff; padding: 30px; border: 1px solid #e5e5e5; border-top: none; border-radius: 0 0 12px 12px;">
-    <p style="color: #333; font-size: 16px; line-height: 1.6;">
-      Click the button below to confirm your new email address:
-    </p>
-    <div style="text-align: center; margin: 30px 0;">
-      <a href="{{ .ConfirmationURL }}" style="background: linear-gradient(135deg, #EE6C4D 0%, #F38D68 100%); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-        Confirm Email
-      </a>
-    </div>
-    <p style="color: #666; font-size: 14px;">
-      If you didn't request this change, please contact support immediately.
-    </p>
-    <p style="color: #999; font-size: 12px; margin-top: 20px;">
-      If the button doesn't work, copy and paste this link:<br>
-      <a href="{{ .ConfirmationURL }}" style="color: #EE6C4D; word-break: break-all;">{{ .ConfirmationURL }}</a>
-    </p>
-  </div>
-  <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
-    © 2024 Qwohter. All rights reserved.
-  </div>
-</div>
-```
+**Body:** paste [`supabase/templates/email_change.html`](../../supabase/templates/email_change.html). Same look as the reset email.
 
----
+### Invite User
+
+**Subject:** `You're invited to Qwohter`
+
+**Body:** paste [`supabase/templates/invite.html`](../../supabase/templates/invite.html). Only sent when someone uses Invite user on the dashboard's Users page; the app's team invites come from the `send-invite` function.
 
 ## Step 5: Test Email Flows
 

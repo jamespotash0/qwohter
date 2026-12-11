@@ -134,6 +134,27 @@ pass = "env(RESEND_SMTP_PASSWORD)"
 admin_email = "auth@qwohter.com"
 sender_name = "Qwohter"
 
+# Hosted auth emails are set in the dashboard; paste the file there when it changes.
+[auth.email.template.recovery]
+subject = "Reset your Qwohter password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.confirmation]
+subject = "Your Qwohter code: {{ .Token }}"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your Qwohter sign-in link"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new Qwohter email"
+content_path = "./supabase/templates/email_change.html"
+
+[auth.email.template.invite]
+subject = "You're invited to Qwohter"
+content_path = "./supabase/templates/invite.html"
+
 # TOTP MFA is enabled on the project. Not declaring these pushes false and
 # turns MFA off.
 [auth.mfa.totp]
