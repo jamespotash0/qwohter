@@ -7,15 +7,13 @@ const esc = (v: string) =>
 // Nothing loads except inline styles and data: images/fonts. The renderer blocks the network too; this is the second lock.
 const CSP = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
-// One font and plain spacing, so every machine paginates alike. What a cell wraps follows the cell: repeat.ts puts numbers
-// and their headings on the right there.
+// Embedded fonts only (quote-css.ts allows those names) and plain spacing, so every machine paginates alike.
+// Open Sans unless the template names another, the way the dealer's sample does.
 const PRINT_CSS = `
 @page { size: Letter; margin: 0.6in; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 8pt "Open Sans", sans-serif; color: #666; } }
 html, body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-html, body, body * { font-family: "Open Sans", sans-serif !important; letter-spacing: normal !important; word-spacing: normal !important; font-kerning: none !important; font-variant-ligatures: none !important; overflow-wrap: break-word; }
-body { font-size: 10pt; line-height: 1.4; }
-p, div, li, td, th, blockquote { text-align: left !important; text-justify: none !important; }
-:is(td, th) :is(p, div, li, blockquote) { text-align: inherit !important; }
+html, body, body * { letter-spacing: normal !important; word-spacing: normal !important; font-kerning: none !important; font-variant-ligatures: none !important; overflow-wrap: break-word; }
+body { font-family: "Open Sans", sans-serif; font-size: 10pt; line-height: 1.4; }
 img { max-width: 100%; }
 table { border-collapse: collapse; width: 100%; max-width: 100% !important; }
 td, th { vertical-align: top; }
@@ -25,6 +23,19 @@ tr, img, figure, li, blockquote { break-inside: avoid; }
 h1, h2, h3, h4, h5, h6 { break-after: avoid; }
 p { orphans: 3; widows: 3; }
 `;
+
+/** Fonts the renderer embeds (api/_word-fonts.ts beside Open Sans), so print never falls back to a machine's own. */
+export const FONTS = ['Open Sans', 'Times New Roman', 'Arial', 'Calibri', 'Cambria'];
+const FONT_FOR: Record<string, string> = { serif: 'Times New Roman', 'sans-serif': 'Open Sans' };
+
+/** Each font-family keeps only embedded fonts, then Open Sans. A saved template naming another font still prints. */
+export function embeddedFonts(css: string): string {
+  return css.replace(/(font-family\s*:\s*)([^;}]*)/gi, (_, prop: string, list: string) => {
+    const names = list.split(',').map((n) => n.trim().replace(/^["']|["']$/g, ''))
+      .map((n) => FONTS.find((f) => f.toLowerCase() === n.toLowerCase()) ?? FONT_FOR[n.toLowerCase()]).filter((n): n is string => !!n);
+    return `${prop}${[...new Set([...names, 'Open Sans'])].map((n) => `'${n}'`).join(', ')}, sans-serif`;
+  });
+}
 
 // What we add ourselves. It is marked with data-qw, which the template parser refuses and closedBody takes off the body, so
 // these rules never reach the dealer's own elements. For !important rules the earliest layer wins, and a layer without a
@@ -117,11 +128,11 @@ function closedBody(body: string): string {
   for (const [token, raw, attrs, css, slash, tag] of body.matchAll(TOKEN)) {
     if (raw) {
       // Text can come from CSS too: content: "Signature ____".
-      if (raw.toLowerCase() === 'style') out.push({ html: `<style${notOurs(attrs!)}${css!.replace(/(?:_|\\0{0,4}5f\s?){4,}/gi, '___ ___')}</style>` });
+      if (raw.toLowerCase() === 'style') out.push({ html: `<style${notOurs(attrs!)}${embeddedFonts(css!).replace(/(?:_|\\0{0,4}5f\s?){4,}/gi, '___ ___')}</style>` });
     } else if (tag) {
       const name = notOurs(tag.toLowerCase()); // as written out, or its end tag wouldn't match
       if (DROP.has(name)) continue;
-      out.push({ html: notOurs(token) });
+      out.push({ html: notOurs(token).replace(/(\sstyle\s*=\s*)("[^"]*"|'[^']*')/i, (_, at: string, v: string) => at + v[0] + embeddedFonts(v.slice(1, -1)).replace(/'/g, v[0] === "'" ? '"' : "'") + v[0]) });
       if (!slash) { if (!NO_END.has(name)) open.push(name); }
       // Out of order, browsers may ignore an end tag. Counting it as still open is safe: spare end tags do nothing.
       else if (open[open.length - 1] === name) open.pop();

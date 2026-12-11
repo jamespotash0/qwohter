@@ -5,11 +5,16 @@ import { join } from 'node:path';
 import puppeteer, { type Browser } from 'puppeteer-core';
 import chromium from '@sparticuz/chromium';
 import { FONT_CSS } from './_fonts.js';
+import { WORD_FONTS } from './_word-fonts.js';
 import { extractOnce, watchMemory } from './_guard.js';
 
 const TIMEOUT_MS = Number(process.env.PDF_RENDER_TIMEOUT_MS) || 30_000;
 const MAX_RSS_KB = (Number(process.env.PDF_RENDER_MAX_RSS_MB) || 1400) * 1024;
 const MAX_PAGES = 60;
+
+/** Open Sans, plus each Word font the document names: they're large, so only the ones it uses. */
+export const fontCss = (html: string): string =>
+  FONT_CSS + Object.entries(WORD_FONTS).filter(([name]) => html.toLowerCase().includes(name.toLowerCase())).map(([, css]) => css).join('');
 
 /** The document can't be printed as written; the message says why and goes back to the caller (422). */
 export class Unrenderable extends Error { name = 'Unrenderable'; }
@@ -124,7 +129,8 @@ export async function htmlToPdf(html: string): Promise<Uint8Array> {
     await page.emulateMediaType('print');
     await page.setRequestInterception(true);
     page.on('request', (req) => { if (req.url().startsWith('data:')) void req.continue(); else void req.abort('blockedbyclient'); });
-    const doc = html.includes('<head>') ? html.replace('<head>', `<head><style>${FONT_CSS}</style>`) : `<style>${FONT_CSS}</style>${html}`;
+    const fonts = fontCss(html);
+    const doc = html.includes('<head>') ? html.replace('<head>', `<head><style>${fonts}</style>`) : `<style>${fonts}</style>${html}`;
     stage = 'load';
     await page.setContent(doc, { waitUntil: 'load' });
     stage = 'fonts';

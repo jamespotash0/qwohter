@@ -146,7 +146,9 @@ export interface PriceRow { kind: 'section' | 'subtotal' | 'tax' | 'total'; labe
 
 /** Everything a template may show, already formatted. The model references it only by path. */
 export interface ProposalView {
-  company: { name: string; logo: string; address: string; phone: string; fax: string; website: string };
+  company: { name: string; logo: string; address: string; phone: string; fax: string; website: string;
+    /** Quote views only: who at the dealer the proposal comes from (its creator). */
+    contactName?: string; contactEmail?: string };
   proposal: { number: string; date: string; validUntil: string };
   info: Record<string, string>;
   itemOrder: string[];

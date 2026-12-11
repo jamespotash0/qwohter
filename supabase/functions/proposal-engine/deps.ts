@@ -43,7 +43,7 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
   return {
     async loadProposal(id) {
       const proposal = await read('the proposal', supabase.from('proposals')
-        .select('id, organization_id, flow, status, current_version_id, proposal_number, form_data, project_name, job_location, due_date, client_name, client_company')
+        .select('id, organization_id, flow, status, current_version_id, proposal_number, form_data, project_name, job_location, due_date, client_name, client_company, created_by, contact_id')
         .eq('id', id).maybeSingle());
       if (!proposal) return null;
       const orgId = proposal.organization_id;
@@ -60,15 +60,19 @@ export function makeDeps(supabase: Client, admin: Client, userId: string, anthro
         return { orgId, logo: logo.data, view: buildView({ proposal_number: proposal.proposal_number ?? '', form_data: proposal.form_data ?? {} }, org) };
       }
 
-      const [locked, version, variation, kit] = await Promise.all([
+      const [locked, version, variation, kit, creator, contact] = await Promise.all([
         bidLocked(supabase, proposal),
         // proposal_id too: current_version_id alone could be pointed at another proposal's version.
         proposal.current_version_id ? read('the priced version', supabase.from('proposal_versions').select('id, number, snapshot, ops, totals')
           .eq('id', proposal.current_version_id).eq('proposal_id', id).maybeSingle()) : null,
         read('the variation', supabase.from('proposal_variations').select('id').eq('id', req.variationId).eq('proposal_id', id).neq('status', 'archived').maybeSingle()),
         read('the proposal kit', supabase.from('proposal_kits').select('terms').eq('organization_id', orgId).maybeSingle()),
+        // Header extras: a row the caller can't see leaves its slot empty rather than stop the document.
+        proposal.created_by ? supabase.from('profiles').select('full_name, email').eq('id', proposal.created_by).maybeSingle().then((r) => r.data) : null,
+        proposal.contact_id ? supabase.from('contacts').select('addresses').eq('id', proposal.contact_id).maybeSingle().then((r) => r.data) : null,
       ]);
-      return quoteDocument({ row: proposal, orgId, org, logo: logo.data, version, hasVariation: !!variation, locked, terms: kit?.terms ?? {}, req });
+      const row = { ...proposal, contact_name: creator?.full_name, contact_email: creator?.email, client_address: contact?.addresses?.find((a: string) => a?.trim()) };
+      return quoteDocument({ row, orgId, org, logo: logo.data, version, hasVariation: !!variation, locked, terms: kit?.terms ?? {}, req });
     },
 
     async loadKit(orgId) {

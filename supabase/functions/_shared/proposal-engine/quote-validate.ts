@@ -11,8 +11,8 @@ import type { KitTerms, Locked, LockedEdit, ProposalView } from './types.ts';
 /** Slots by scope; true = may be '', so it needs a data-if around it.
  *  info.estimatedDueDate is left out: it is the bid's own deadline, and on a document it reads as a promised date. */
 const DOC_SLOTS: Record<string, boolean> = {
-  'company.name': false, 'company.address': true, 'company.phone': true, 'company.fax': true, 'company.website': true, 'proposal.number': false, 'proposal.date': false,
-  'info.projectName': true, 'info.jobLocation': true, 'info.clientName': true, 'info.clientCompany': true, 'terms.summary': true,
+  'company.name': false, 'company.address': true, 'company.phone': true, 'company.fax': true, 'company.website': true, 'company.contactName': true, 'company.contactEmail': true, 'proposal.number': false, 'proposal.date': false,
+  'info.projectName': true, 'info.jobLocation': true, 'info.clientName': true, 'info.clientCompany': true, 'info.clientAddress': true, 'terms.summary': true,
 };
 const ITEM_SLOTS: Record<string, boolean> = {
   'item.name': false, 'item.quantity': false, 'item.unit': true, 'item.manufacturer': true, 'item.model': true, 'item.options': true, 'item.tag': true, 'item.price': true,

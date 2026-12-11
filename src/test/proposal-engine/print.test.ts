@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLANK, printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
+import { BLANK, embeddedFonts, printDocument } from '../../../supabase/functions/_shared/proposal-engine/print.ts';
 import { parseTemplate } from '../../../supabase/functions/_shared/proposal-engine/repeat.ts';
 import { clash, closings, hostile, partNumbers } from './fixtures/closings.ts';
 
@@ -114,5 +114,25 @@ describe('printDocument', () => {
     const out = printDocument(`<table><tr><td>${'XJ9'.repeat(60)}</td><td>$9,999.00</td></tr></table>`, 't');
     expect(out).toContain(`<span data-qw="brk">${'XJ9'.repeat(60)}</span>`);
     expect(out).toContain('<td>$9,999.00</td>');
+  });
+});
+
+describe('fonts', () => {
+  it('keeps the embedded fonts a template names, then Open Sans', () => {
+    expect(embeddedFonts('p{font-family:"Times New Roman", Times, serif;color:#000}')).toBe("p{font-family:'Times New Roman', 'Open Sans', sans-serif;color:#000}");
+    expect(embeddedFonts('h1{font-family:arial}')).toBe("h1{font-family:'Arial', 'Open Sans', sans-serif}");
+  });
+
+  it('prints a font it has no copy of as the closest one it has', () => {
+    expect(embeddedFonts('p{font-family:Georgia, serif}')).toBe("p{font-family:'Times New Roman', 'Open Sans', sans-serif}");
+    expect(embeddedFonts('p{font-family:Garamond}')).toBe("p{font-family:'Open Sans', sans-serif}");
+  });
+
+  it("uses the template's font and alignment, but not for our signature block", () => {
+    const out = printDocument('<style>body{font-family:"Times New Roman"}</style><p style="font-family: \'Calibri\'; text-align: right">Date:</p>', 't');
+    expect(out).toContain("<style>body{font-family:'Times New Roman', 'Open Sans', sans-serif}</style>");
+    expect(out).toContain('<p style="font-family: \'Calibri\', \'Open Sans\', sans-serif; text-align: right">');
+    expect(out).not.toMatch(/font-family: "Open Sans", sans-serif !important|text-align: left !important/);
+    expect(out).toMatch(/font: 10pt\/1\.4 "Open Sans", sans-serif !important/);
   });
 });

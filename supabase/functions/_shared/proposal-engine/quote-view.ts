@@ -9,7 +9,9 @@ import type { ItemView, KitTerms, OrgRow, PriceRow, ProposalView } from './types
 
 interface Input {
   proposal: { proposal_number: string; project_name: string | null; job_location: string | null; due_date: string | null };
-  client: { name: string; company: string };
+  client: { name: string; company: string; address?: string };
+  /** The dealer's person on this proposal. */
+  contact?: { name: string; email: string };
   version: { number: number; snapshot: Snapshot; totals: Priced; ops: PricingOp[] };
   variationId: string;
   terms: KitTerms;
@@ -60,7 +62,7 @@ type Kind = 'products' | 'freight' | 'labor' | 'charge' | 'discount';
 interface Sec { kind: Kind; name: string; total: number }
 
 export function buildQuoteView(input: Input): ProposalView {
-  const { proposal, client, version, variationId, terms, today, org } = input;
+  const { proposal, client, contact, version, variationId, terms, today, org } = input;
   // Round-trip catches 2026-02-31, which Date would silently roll into March.
   const real = /^\d{4}-\d{2}-\d{2}$/.test(today) && isoRoundTrips(today);
   if (!real) {
@@ -131,6 +133,7 @@ export function buildQuoteView(input: Input): ProposalView {
     company: {
       name: s(org.name), logo: s(org.logo_data), address: s(org.company_address),
       phone: s(org.phone_number), fax: s(org.fax_number), website: s(org.website),
+      contactName: s(contact?.name), contactEmail: s(contact?.email),
     },
     proposal: {
       number: variations.length > 1 ? `${proposal.proposal_number}.${pos + 1}` : proposal.proposal_number,
@@ -139,7 +142,7 @@ export function buildQuoteView(input: Input): ProposalView {
     },
     info: {
       projectName: s(proposal.project_name), jobLocation: s(proposal.job_location),
-      clientName: s(client.name), clientCompany: s(client.company),
+      clientName: s(client.name), clientCompany: s(client.company), clientAddress: s(client.address),
       proposalDate: fmtDate(today), estimatedDueDate: proposal.due_date ? fmtDate(proposal.due_date) : '',
     },
     itemOrder: items.map((l) => key(l.key)),

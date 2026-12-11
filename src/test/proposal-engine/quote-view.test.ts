@@ -319,3 +319,15 @@ describe('discounts and deducts on an imported quote', () => {
     expect(view.pricing.sections[keyOf(view, 'Lift 10"')].total).toBe('$20.00');
   });
 });
+
+describe('buildQuoteView header', () => {
+  it("carries the dealer's contact and the client's address, empty when unknown", () => {
+    const snap = clean();
+    const totals = price(snap, [markup]);
+    const input = { ...base, version: { number: 1, snapshot: snap, totals, ops: [markup] }, variationId: 'v1', terms: {}, today: '2026-12-06', org: orgRow() };
+    const view = buildQuoteView({ ...input, client: { ...base.client, address: '469 7th Ave, New York, NY' }, contact: { name: 'Stan Potash', email: 'stan@example.com' } });
+    expect([view.company.contactName, view.company.contactEmail, view.info.clientAddress]).toEqual(['Stan Potash', 'stan@example.com', '469 7th Ave, New York, NY']);
+    const bare = buildQuoteView(input);
+    expect([bare.company.contactName, bare.company.contactEmail, bare.info.clientAddress]).toEqual(['', '', '']);
+  });
+});

@@ -45,7 +45,8 @@ export function quoteRequestError(req: EngineRequest, now: Date): Refusal | null
 }
 
 export interface QuoteRows {
-  row: { proposal_number: string | null; project_name: string | null; job_location: string | null; due_date: string | null; client_name: string | null; client_company: string | null };
+  row: { proposal_number: string | null; project_name: string | null; job_location: string | null; due_date: string | null; client_name: string | null; client_company: string | null;
+    client_address?: string | null; contact_name?: string | null; contact_email?: string | null };
   orgId: string;
   /** logo_data holds the logo's reference here, not the image. */
   org: OrgRow;
@@ -66,7 +67,8 @@ export function quoteDocument({ row, orgId, org, logo, version, hasVariation, lo
   const priced = version?.snapshot.variations.some((v) => v.id === variationId) && version.totals.variations.some((v) => v.variationId === variationId);
   if (!version || !priced) return { status: 409, error: 'Price this proposal first.' };
   const viewWith = (t: KitTerms) => buildQuoteView({
-    proposal: { ...row, proposal_number: row.proposal_number ?? '' }, client: { name: row.client_name ?? '', company: row.client_company ?? '' },
+    proposal: { ...row, proposal_number: row.proposal_number ?? '' }, client: { name: row.client_name ?? '', company: row.client_company ?? '', address: row.client_address ?? '' },
+    contact: { name: row.contact_name ?? '', email: row.contact_email ?? '' },
     version, variationId, terms: t, today: req.today!, org,
   });
   return {
