@@ -26,6 +26,10 @@ Steps and order are in [DEPLOY_BID_QUOTING.md](../guides/DEPLOY_BID_QUOTING.md).
 - [ ] **AI price recommendations from similar past quotes.** Designed, not built. The limits (10 sent quotes, three similar)
       are agreed; the rest of the [design](../superpowers/specs/2026-12-06-similar-quotes-design.md) needs James's OK.
 
+- [ ] **Per-manufacturer reading hints.** `manufacturer_profiles` was dropped (2026-12-13): no screen filled its notes. If quote
+      reading needs per-brand hints ("Hufcor puts STC in column F"), take them from a Knowledge article about that manufacturer,
+      matched after classification on the manufacturer the reader found, not from a separate table.
+
 ## Not started
 
 - [ ] **Sign a change order online.** Change orders are approved by the dealer today; the customer gets the PDF. Needs `send-quote`,

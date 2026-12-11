@@ -21,7 +21,7 @@ export interface IngestResult {
   name: string; kind: FileKind; parser: 'sif' | 'sheet' | 'ai' | 'none';
   extraction: Extraction | null; check: CheckResult | null; mapping?: ColumnMapping; error: string | null; usage: Usage[];
 }
-type Hints = { manufacturerNotes?: string; packHints?: string[]; savedMapping?: ColumnMapping };
+type Hints = { packHints?: string[]; savedMapping?: ColumnMapping };
 
 const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const NO_TOTALS = { subtotalCents: null, freightCents: null, taxCents: null, totalCents: null, lineCount: null };

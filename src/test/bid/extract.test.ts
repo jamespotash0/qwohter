@@ -51,9 +51,8 @@ describe('calls', () => {
     expect(c.jsonSchema).toBe(EXTRACT_SCHEMA);
   });
   it('extractCall adds image blocks and hints', () => {
-    const c = extractCall({ name: 'q.png', image: { base64: 'B', mediaType: 'image/png' } }, { manufacturerNotes: 'N1', packHints: ['H1'] });
+    const c = extractCall({ name: 'q.png', image: { base64: 'B', mediaType: 'image/png' } }, { packHints: ['H1'] });
     expect((c.messages[0].content as any[])[0]).toEqual({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'B' } });
-    expect(c.system[0].text).toContain('N1');
     expect(c.system[0].text).toContain('H1');
   });
   it('classifyCall caps text at 4000 characters', () => {

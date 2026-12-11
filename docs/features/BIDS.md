@@ -93,7 +93,7 @@ kept, and deleting a proposal deletes its chat history.
 | `proposal_lines` | Cost lines in integer cents; `removed_at` soft-deletes |
 | `proposal_versions` | Applied pricing: `snapshot` (variations + lines), `ops` (cents), `totals` (the `Priced` result), `diff` (text lines) |
 | `proposal_messages` | Chat history; assistant proposals carry `proposed_ops` and `state` (`proposed` / `applied` / `rejected`) |
-| `manufacturer_profiles`, `product_type_packs` | Per-org manufacturer hints and product-type packs (labor methods, extraction hints) |
+| `product_type_packs` | Product-type packs (labor methods, extraction hints) |
 
 Members read everything under RLS. Members can't insert `proposal_versions` or `proposal_messages`: `bid-chat` writes them with the service role. Composite FKs keep every child row in its proposal's organization. The proposals list (`src/pages/Proposals.tsx`) reads `proposals` once and adds variation sub-rows and prices for quote rows (`withQuoteDetails`); bulk status and delete use the ordinary proposal mutations for every row.
 

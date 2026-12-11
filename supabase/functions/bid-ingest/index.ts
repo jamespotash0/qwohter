@@ -100,25 +100,6 @@ async function resolveVariation(
   return { id: created.id, created: true };
 }
 
-// Select by lower(name) then insert: the unique index is on an expression, so upsert onConflict can't target it.
-async function profileId(admin: Client, orgId: string, name: string | null | undefined, known: Map<string, string>) {
-  const key = name?.trim().toLowerCase();
-  if (!name || !key) return null;
-  const hit = known.get(key);
-  if (hit) return hit;
-  const { data, error } = await admin.from('manufacturer_profiles').insert({ organization_id: orgId, name: name.trim() }).select('id').single();
-  if (error?.code === '23505') {
-    const { data: rows } = await admin.from('manufacturer_profiles').select('id, name').eq('organization_id', orgId);
-    // deno-lint-ignore no-explicit-any
-    const id = (rows ?? []).find((r: any) => r.name.toLowerCase() === key)?.id ?? null;
-    if (id) known.set(key, id);
-    return id;
-  }
-  if (error) throw new Error(`Could not save the manufacturer: ${error.message}`);
-  known.set(key, data.id);
-  return data.id;
-}
-
 const inOrgFolder = (path: unknown, orgId: string) =>
   typeof path === 'string' && path.startsWith(`${orgId}/`) && !path.includes('..');
 
@@ -196,17 +177,8 @@ serve(async (req: Request) => {
     }
     if (!isZip && seen.has(fileSha)) return json({ error: DUPLICATE }, 409);
 
-    const [{ data: profiles }, { data: packs }] = await Promise.all([
-      supabase.from('manufacturer_profiles').select('id, name, aliases, extraction_notes').eq('organization_id', orgId),
-      supabase.from('product_type_packs').select('extraction_hints'),
-    ]);
-    const known = new Map<string, string>((profiles ?? []).map((p: { id: string; name: string }) => [p.name.toLowerCase(), p.id]));
-    // The manufacturer is only known after classification, so match on the file name here.
-    const lowerName = att.file_name.toLowerCase();
-    const matched = (profiles ?? []).find((p: { name: string; aliases: string[] }) =>
-      [p.name, ...p.aliases].some(n => n.trim() && lowerName.includes(n.trim().toLowerCase())));
+    const { data: packs } = await supabase.from('product_type_packs').select('extraction_hints');
     const hints = {
-      manufacturerNotes: matched?.extraction_notes ?? undefined,
       packHints: (packs ?? []).map((p: { extraction_hints: string | null }) => p.extraction_hints).filter(Boolean) as string[],
     };
 
@@ -252,10 +224,9 @@ serve(async (req: Request) => {
       for (const { r, sha } of fresh) {
         const ex = r.extraction;
         const status = r.error ? 'failed' : r.check && !r.check.ok ? 'needs_review' : 'parsed';
-        const manufacturerProfileId = await profileId(admin, orgId, ex?.manufacturer, known);
         const { data: doc, error } = await admin.from('proposal_files').insert({
           organization_id: orgId, proposal_id: bid.id, attachment_id: att.id, variation_id: variationId, sha256: sha,
-          kind: r.kind, parser: r.parser, status, error: r.error, manufacturer_profile_id: manufacturerProfileId,
+          kind: r.kind, parser: r.parser, status, error: r.error,
           stated_totals: ex?.totals ?? null, check_result: r.check, extraction: ex, usage: r.usage,
         }).select('id').single();
         if (error?.code === '23505') { if (!isZip) return json({ error: DUPLICATE }, 409); duplicates.push(r.name); continue; }

@@ -110,8 +110,7 @@ Starting values, taken from the mockup. They are guesses until tested on real le
 - **Time is worked out when the page loads**, so the score isn't stored and can't go stale.
 - **Distance is straight-line** from the office address. Mapbox is already used for addresses; store coordinates on the lead.
 
-The dealer sets office location, distances and brands carried. Don't infer brands from `manufacturer_profiles`:
-`bid-ingest` adds a row there for any manufacturer it reads.
+The dealer sets office location, distances and brands carried; don't infer brands from manufacturers seen in quote files.
 
 ---
 

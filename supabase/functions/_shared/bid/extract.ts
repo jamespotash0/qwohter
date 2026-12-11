@@ -97,11 +97,8 @@ Rules:
 7. "quote" is the verbatim text the line came from. "page" is its 1-based page number, or null.
 8. Do not add commentary. Return only the JSON object.`;
 
-export function extractCall(f: FileInput, hints: { manufacturerNotes?: string; packHints?: string[] }): ModelCall {
-  const extra = [
-    hints.manufacturerNotes?.trim() && `Manufacturer notes:\n<manufacturer_notes>${hints.manufacturerNotes.trim()}</manufacturer_notes>`,
-    ...(hints.packHints ?? []).map((h) => h.trim()).filter(Boolean),
-  ].filter(Boolean) as string[];
+export function extractCall(f: FileInput, hints: { packHints?: string[] }): ModelCall {
+  const extra = (hints.packHints ?? []).map((h) => h.trim()).filter(Boolean);
   return {
     model: EXTRACT_MODEL,
     system: [{ type: 'text', text: [EXTRACT_SYSTEM, ...extra].join('\n\n') }],

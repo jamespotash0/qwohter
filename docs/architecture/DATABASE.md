@@ -61,7 +61,7 @@ proposals
 ├── id (uuid, PK)
 ├── organization_id (FK)
 ├── proposal_number (e.g., "SR-1005.2"; unique per organization)
-├── form_id (FK → forms; unused by code since the form editor was removed)
+├── form_id (uuid; legacy, no FK since `forms` was dropped 2026-12-13)
 ├── form_data (JSONB - legacy form fields; still read by analytics and the proposal engine)
 ├── status ('Draft' | 'Submitted' | 'On-Hold' | 'Won' | 'Rejected' | 'Pending Approval')
 ├── project_name, client_name, client_company, job_location
@@ -190,19 +190,11 @@ auth_rate_limits
 --   signing-view:   20 requests/minute
 ```
 
-### Forms & Contacts
+### Contacts
 
-`forms`, `document_templates` and `form_document_templates` stay in the schema but nothing in the app reads or writes them since the Forms feature was removed (2026-12-10).
+`forms` was dropped (migration `20261213200000_drop_unused_tables.sql`) after the Forms feature was removed on 2026-12-10. `proposals.form_id` stays as a plain column with no foreign key.
 
 ```
-forms
-├── id (uuid, PK)
-├── organization_id (FK)
-├── name
-├── form_metadata (JSONB - field definitions)
-├── is_archived (boolean)
-└── created_at, updated_at
-
 contacts
 ├── id (uuid, PK)
 ├── organization_id (FK)
@@ -474,7 +466,6 @@ cascade on proposal delete. Design: `docs/superpowers/specs/2026-12-02-bid-quoti
 | `proposal_versions` | Immutable pricing history (snapshot, ops, totals); unique `(proposal_id, number)`. Not the engine's `proposal_renders` |
 | `proposal_messages` | Pricing chat, with proposed ops and applied/rejected state; a suggestion stores `base_version_id` (FK `(base_version_id, proposal_id)` → `proposal_versions`) and `proposed_totals` so Apply can refuse a stale one. `variation_id` is the variation it was about (FK with `proposal_id`); `then_wording` is a wording change to make once the price is applied |
 | `change_orders` | See Back Office above; ships with push 1 |
-| `manufacturer_profiles` | Per-org manufacturer aliases and spreadsheet mappings; name unique case-insensitively |
 | `product_type_packs` | Labor methods, CSI sections, exclusions. `organization_id` NULL = system pack (4 seeded: operable_wall, demountable_wall, glass_front, furniture) |
 | `ai_prompts` | Dashboard, proposal-style and document prompts: who (`user_id`, plus `user_name` kept for deleted accounts), `surface`, prompt, reply, `failed`. A `document` prompt also has `proposal_id`, `variation_id` and `render_id` (the `proposal_renders` row it made; null = no change), both tied to the same org and proposal. Owner/Admin read; members read `document` rows only; only the service role writes |
 | `ai_actions` | Each change the AI proposed for a prompt: type, summary, params, `state` (proposed → confirmed → done or failed; or cancelled), `changes` as "Field: old → new" lines, and the proposal it changed. Moved on only by `decide_ai_action()`, by the person who prompted |
@@ -531,7 +522,7 @@ all four pinned fields and one on a legacy proposal has none, and a quote link n
 proposal they can't insert a link, and can only set an open one to `Revoked` or change its reminder fields. Legacy links
 change as before. Tests: `supabase/scripts/verify_send_and_sign.sql`.
 
-RLS: `proposals` keeps its production policies. `proposal_variations`, `proposal_lines`, `manufacturer_profiles` -
+RLS: `proposals` keeps its production policies. `proposal_variations`, `proposal_lines` -
 members select/insert/update, Owner/Admin delete. `proposal_files` - members select only (inserts via service
 role); edits go through SECURITY DEFINER RPCs `accept_proposal_file_difference(doc, reason)` and
 `set_proposal_file_kind(doc, kind)`, which check membership. `proposal_versions`, `proposal_messages` - members
