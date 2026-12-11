@@ -10,7 +10,7 @@ User Action → notificationService.ts
         └── invoke send-notification-email → Resend API
                                                 ↓ (on failure)
                                     notification_retry_queue
-                                                ↓ (pg_cron every 5 min)
+                                                ↓ (pg_cron every 10 min)
                                     process-notification-retry
 ```
 
@@ -114,7 +114,7 @@ Attempt 6: +6.75 hours (10h total) - Final
 
 ### Processing
 
-- pg_cron job runs every 5 minutes
+- pg_cron job `process-notification-retry` runs every 10 minutes through `invoke_edge_function` (scheduled 2026-12-13; before that the queue filled but was never processed)
 - Processes batch of 50 pending retries
 - Removes successful sends from queue
 - Logs final failures for monitoring
