@@ -1,12 +1,12 @@
-// The details at the top of the task and project panels: label beside value, two columns.
+// The details in the task and project panels: label beside value, two columns unless told otherwise.
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 // Borderless until hovered: the panel reads as a list of properties, not a form.
 export const field = 'w-auto max-w-full h-8 px-2 whitespace-nowrap text-sm rounded-[var(--radius-menu-item)] border-0 bg-transparent shadow-none hover:bg-gray-100 dark:hover:bg-white/5 transition-colors';
 
-export function DetailRows({ children }: { children: ReactNode }) {
-  return <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1">{children}</dl>;
+export function DetailRows({ children, className }: { children: ReactNode; className?: string }) {
+  return <dl className={cn('mt-4 grid grid-cols-2 gap-x-6 gap-y-1', className)}>{children}</dl>;
 }
 
 export function Row({ label, children, className }: { label: string; children: ReactNode; className?: string }) {

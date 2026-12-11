@@ -281,7 +281,7 @@ References are `{org_prefix}-{next number}`, e.g. `WAL-5`. `org_prefix` is set o
 | Component | Purpose |
 |-----------|---------|
 | `ProjectTasks.tsx` | Display/manage tasks for a project |
-| `ProjectBoardOverlay.tsx` | Project panel: the task panel's two-column detail rows (priority, due date, client, value, location, proposal), then timeline, tasks, payments, documents |
+| `ProjectBoardOverlay.tsx` | Project quick view: a near-full-screen dialog (Esc closes). Tasks, timeline, payments and documents on the left; details on the right (priority, due date, client, company, value, location, proposal). "Open full project" goes to `/projects/:id` |
 | `TimelineVisualizer.tsx` | Visual timeline/milestone view |
 | `ProjectAttachments.tsx` | File management |
 | `ProjectDeleteDialog.tsx` | Confirmation dialog |

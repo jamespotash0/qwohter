@@ -1,18 +1,7 @@
-/**
- * ProjectBoardOverlay Component
- *
- * A sidebar overlay for viewing and editing project details.
- * Extracted from Board.tsx for better modularity.
- */
-
-import { useState } from 'react';
-import {
-  X as XIcon,
-  CaretDown as CaretDownIcon,
-  CaretRight as CaretRightIcon,
-  File as FileIcon,
-  CalendarBlank,
-} from '@phosphor-icons/react';
+// Project quick view: a near-full-screen dialog, work on the left (tasks, timeline, payments, documents), details on the right.
+import { useState, type ReactNode } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { X as XIcon, CaretDown, CaretRight, File as FileIcon, CalendarBlank } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { DueDatePicker, PriorityPicker } from './taskFields';
 import { DetailRows, Row, field } from './detailRows';
@@ -23,10 +12,6 @@ import { ProjectPaymentsSection } from './ProjectPaymentsSection';
 import type { Project, ProjectPriority, UpdateBoardItemData } from '@/services/boardService';
 import type { AttachmentWithUrl } from '@/hooks/queries/useAttachments';
 import { trackEvent } from '@/lib/analytics';
-
-// =============================================================================
-// Types
-// =============================================================================
 
 interface ProjectBoardOverlayProps {
   project: Project;
@@ -39,23 +24,23 @@ interface ProjectBoardOverlayProps {
   canManagePayments?: boolean;
 }
 
-// =============================================================================
-// Helper Functions
-// =============================================================================
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
 
-const formatCurrency = (amount?: number) => {
-  if (!amount) return '$0';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
+const value = 'truncate px-2 text-sm text-[var(--content-header-text)]';
 
-// =============================================================================
-// Main Component
-// =============================================================================
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mb-2 flex items-center gap-1.5 text-sm font-medium text-[var(--content-header-text)]">
+        {open ? <CaretDown className="h-3.5 w-3.5" weight="bold" /> : <CaretRight className="h-3.5 w-3.5" weight="bold" />}
+        {title}
+      </button>
+      {open && children}
+    </section>
+  );
+}
 
 export function ProjectBoardOverlay({
   project,
@@ -66,216 +51,112 @@ export function ProjectBoardOverlay({
   onAttachmentsChange,
   canManagePayments = false,
 }: ProjectBoardOverlayProps) {
-  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
-
-  const toggleSection = (sectionId: string) => {
-    setCollapsedSections(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(sectionId)) {
-        newSet.delete(sectionId);
-      } else {
-        newSet.add(sectionId);
-      }
-      return newSet;
-    });
-  };
-
-  const handleUpdate = (updates: UpdateBoardItemData) => {
-    onUpdate(project.id, updates);
-  };
+  const handleUpdate = (updates: UpdateBoardItemData) => onUpdate(project.id, updates);
   const p = project.proposal;
-  const client = [p?.client_name, p?.client_company].filter(Boolean).join(' · ');
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-[var(--overlay-scrim)] z-40 animate-in fade-in-0 duration-150"
-        onClick={onClose}
-      />
-
-      {/* Sidebar Panel */}
-      <div className="fixed top-0 right-0 h-full w-[40%] min-w-[520px] max-w-[95vw] rounded-l-[var(--radius-overlay)] border-l border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)] z-50 flex flex-col animate-in slide-in-from-right duration-200">
-        {/* Header */}
-        <div className="flex-shrink-0 px-5 pt-3 pb-4">
-          <div className="flex items-start justify-between">
-            <div className="flex-1 min-w-0">
-              <h2 className="text-sm font-semibold text-[var(--content-header-text)] truncate">
-                {project.proposal?.project_name || 'Untitled Project'}
-              </h2>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-xs font-mono text-[var(--content-muted-text)] uppercase">
-                  {project.proposal?.proposal_number || 'No #'}
-                </span>
-                <span className="text-[var(--content-muted-text)]">·</span>
-                <span className="text-xs text-[var(--content-muted-text)]">{project.workflow_status}</span>
-              </div>
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[var(--overlay-scrim)] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          // Esc in a text field belongs to the field; the next Esc closes.
+          onEscapeKeyDown={(e) => {
+            const el = document.activeElement;
+            if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) e.preventDefault();
+          }}
+          className={cn(
+            'fixed inset-6 z-50 mx-auto flex max-w-[1280px] flex-col outline-none',
+            'rounded-[var(--radius-overlay)] border border-[var(--line)] bg-[var(--content-bg)] shadow-[var(--overlay-shadow)]',
+            'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 duration-150'
+          )}
+        >
+          <header className="flex flex-shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-4">
+            <div className="min-w-0">
+              <Dialog.Title className="truncate text-lg font-semibold text-[var(--content-header-text)]">
+                {p?.project_name || 'Untitled Project'}
+              </Dialog.Title>
+              <p className="mt-1 text-sm text-[var(--content-muted-text)]">
+                {[p?.proposal_number, project.workflow_status].filter(Boolean).join(' · ')}
+              </p>
             </div>
-            <div className="flex items-center gap-1.5">
-              {/* The overlay is for quick edits; the full page is where the job
-                  actually lives — deliveries, crews, changes, activity. */}
+            <div className="flex flex-shrink-0 items-center gap-1.5">
+              {/* This is for quick edits; the full page is where the job lives: deliveries, crews, changes, activity. */}
               <a
                 href={`/projects/${project.id}`}
-                className="rounded-[var(--radius-menu-item)] px-2 py-1 text-xs font-medium text-[var(--brand-coral-ink)] hover:bg-[var(--accent-cream)] transition-colors"
+                className="rounded-[var(--radius-menu-item)] px-2 py-1 text-sm font-medium text-[var(--brand-coral-ink)] transition-colors hover:bg-[var(--accent-cream)]"
               >
                 Open full project →
               </a>
-              <button
-                onClick={onClose}
+              <Dialog.Close
                 aria-label="Close"
-                className="p-1.5 hover:bg-[var(--accent-cream)] rounded-[var(--radius-menu-item)] text-[var(--content-muted-text)] hover:text-[var(--content-header-text)] transition-colors"
+                title="Close (Esc)"
+                className="rounded-[var(--radius-menu-item)] p-1.5 text-[var(--content-muted-text)] transition-colors hover:bg-[var(--accent-cream)] hover:text-[var(--content-header-text)]"
               >
-                <XIcon className="w-4 h-4" />
-              </button>
+                <XIcon className="h-4 w-4" />
+              </Dialog.Close>
             </div>
+          </header>
+
+          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px]">
+            <main className="min-h-0 space-y-6 overflow-y-auto px-6 pb-6">
+              <Section title="Tasks">
+                <ProjectTasks projectId={project.id} organizationId={organizationId} projectName={p?.project_name || 'Project'} />
+              </Section>
+              <Section title="Timeline">
+                <TimelineVisualizer
+                  milestones={project.timeline_milestones || []}
+                  wonDate={project.created_at}
+                  onMilestoneUpdate={(timeline_milestones) => handleUpdate({ timeline_milestones })}
+                />
+              </Section>
+              {canManagePayments && (
+                <Section title="Payments">
+                  <ProjectPaymentsSection projectId={project.id} organizationId={organizationId} contractDefault={p?.total_value || 0} />
+                </Section>
+              )}
+              <Section title="Documents">
+                <ProjectAttachments projectId={project.id} attachments={attachments} onAttachmentsChange={onAttachmentsChange} />
+              </Section>
+            </main>
+
+            <aside className="min-h-0 overflow-y-auto border-t border-[var(--line)] px-6 pb-6 md:border-t-0 md:border-l md:px-5">
+              <h3 className="pt-1 text-sm font-medium text-[var(--content-header-text)]">Details</h3>
+              <DetailRows className="mt-2 grid-cols-1">
+                <Row label="Priority">
+                  <PriorityPicker
+                    value={project.priority as ProjectPriority | null}
+                    showLabel
+                    className={field}
+                    onChange={(priority) => { trackEvent('project_field_edited', { field: 'priority' }); handleUpdate({ priority }); }}
+                  />
+                </Row>
+                <Row label="Due date">
+                  <DueDatePicker
+                    value={project.completion_date}
+                    className={cn(field, 'font-medium')}
+                    empty={<><CalendarBlank className="h-4 w-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
+                    onChange={(completion_date) => { trackEvent('project_field_edited', { field: 'completion_date' }); handleUpdate({ completion_date }); }}
+                  />
+                </Row>
+                {p?.client_name && <Row label="Client"><span className={value} title={p.client_name}>{p.client_name}</span></Row>}
+                {p?.client_company && <Row label="Company"><span className={value} title={p.client_company}>{p.client_company}</span></Row>}
+                {p?.total_value ? <Row label="Value"><span className={cn(value, 'font-medium')}>{formatCurrency(p.total_value)}</span></Row> : null}
+                {p?.job_location && <Row label="Location"><span className={value} title={p.job_location}>{p.job_location}</span></Row>}
+                {p?.id && (
+                  <Row label="Proposal">
+                    <a href={`/bids/${p.id}`} className={cn(field, 'inline-flex items-center gap-1.5 text-[var(--brand-coral-ink)]')}>
+                      <FileIcon className="h-4 w-4" />
+                      {p.proposal_number || 'Open'}
+                    </a>
+                  </Row>
+                )}
+              </DetailRows>
+            </aside>
           </div>
-
-          {/* Same details rows as the task panel. */}
-          <DetailRows>
-            <Row label="Priority">
-              <PriorityPicker
-                value={project.priority as ProjectPriority | null}
-                showLabel
-                className={field}
-                onChange={(priority) => { trackEvent('project_field_edited', { field: 'priority' }); handleUpdate({ priority }); }}
-              />
-            </Row>
-            <Row label="Due date">
-              <DueDatePicker
-                value={project.completion_date}
-                className={cn(field, 'font-medium')}
-                empty={<><CalendarBlank className="w-4 h-4 text-[var(--content-muted-text)]" /><span className="text-[var(--content-muted-text)]">No date</span></>}
-                onChange={(completion_date) => { trackEvent('project_field_edited', { field: 'completion_date' }); handleUpdate({ completion_date }); }}
-              />
-            </Row>
-            {client && <Row label="Client"><span className="truncate px-2 text-sm text-[var(--content-header-text)]">{client}</span></Row>}
-            {p?.total_value ? <Row label="Value"><span className="px-2 text-sm font-medium text-[var(--content-header-text)]">{formatCurrency(p.total_value)}</span></Row> : null}
-            {p?.job_location && <Row label="Location"><span className="truncate px-2 text-sm text-[var(--content-header-text)]" title={p.job_location}>{p.job_location}</span></Row>}
-            {p?.id && (
-              <Row label="Proposal">
-                <a href={`/bids/${p.id}`} className={cn(field, 'inline-flex items-center gap-1.5 text-[var(--brand-coral-ink)]')}>
-                  <FileIcon className="w-4 h-4" />
-                  {p.proposal_number || 'Open'}
-                </a>
-              </Row>
-            )}
-          </DetailRows>
-        </div>
-
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="px-5 py-4 space-y-4">
-            {/* Timeline Section */}
-            <div>
-              <button
-                onClick={() => toggleSection('timeline')}
-                className="w-full flex items-center gap-1.5 mb-2 group"
-              >
-                {collapsedSections.has('timeline') ? (
-                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                ) : (
-                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                )}
-                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                  Timeline
-                </span>
-              </button>
-              {!collapsedSections.has('timeline') && (
-                <div className="pl-4">
-                  <TimelineVisualizer
-                    milestones={project.timeline_milestones || []}
-                    wonDate={project.created_at}
-                    onMilestoneUpdate={(updatedMilestones) => {
-                      handleUpdate({ timeline_milestones: updatedMilestones });
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Tasks Section */}
-            <div>
-              <button
-                onClick={() => toggleSection('tasks')}
-                className="w-full flex items-center gap-1.5 mb-2 group"
-              >
-                {collapsedSections.has('tasks') ? (
-                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                ) : (
-                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                )}
-                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                  Tasks
-                </span>
-              </button>
-              {!collapsedSections.has('tasks') && (
-                <div className="pl-4">
-                  <ProjectTasks
-                    projectId={project.id}
-                    organizationId={organizationId}
-                    projectName={project.proposal?.project_name || 'Project'}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Payments Section (admin only — invoices) */}
-            {canManagePayments && (
-              <div>
-                <button
-                  onClick={() => toggleSection('payments')}
-                  className="w-full flex items-center gap-1.5 mb-2 group"
-                >
-                  {collapsedSections.has('payments') ? (
-                    <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                  ) : (
-                    <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                  )}
-                  <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                    Payments
-                  </span>
-                </button>
-                {!collapsedSections.has('payments') && (
-                  <div className="pl-4">
-                    <ProjectPaymentsSection
-                      projectId={project.id}
-                      organizationId={organizationId}
-                      contractDefault={project.proposal?.total_value || 0}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Documents Section */}
-            <div>
-              <button
-                onClick={() => toggleSection('documents')}
-                className="w-full flex items-center gap-1.5 mb-2 group"
-              >
-                {collapsedSections.has('documents') ? (
-                  <CaretRightIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                ) : (
-                  <CaretDownIcon className="w-3 h-3 text-[var(--content-muted-text)]" />
-                )}
-                <span className="text-xs font-medium text-[var(--content-muted-text)] uppercase tracking-wider">
-                  Documents
-                </span>
-              </button>
-              {!collapsedSections.has('documents') && (
-                <div className="pl-4">
-                  <ProjectAttachments
-                    projectId={project.id}
-                    attachments={attachments}
-                    onAttachmentsChange={onAttachmentsChange}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

@@ -89,8 +89,8 @@ One series per org. `allocateProposalNumber(orgId)` takes the next number (seede
 | **Total** | A range across variations when they differ |
 | **Status** | Read-only chip |
 | **Actions** | `ExportMenu`: copy the document to an app (one per variation) |
-| **Row actions** | Copy to an app, and a ⋯ menu with Edit (opens the workspace) and Delete (asks first) |
-| **Bulk operations** | Change status, archive (restore in the archived view); export and delete under ⋯. Delete asks in an in-app dialog |
+| **Row actions** | A ⋯ menu with Edit (opens the workspace), Copy to… (an app, e.g. Google Docs) and Delete (asks first). Selected rows can be copied to Google Docs in bulk |
+| **Bulk operations** | Change status, archive (restore in the archived view), Export menu (CSV, PDF, Google Docs), Delete (asks in an in-app dialog). The search narrows so the bar always fits |
 | **Export** | CSV and PDF |
 | **Column resizing / density / visibility / pagination** | Persisted per page in the UI store |
 | **Search** | Fuse.js fuzzy search with suggestions across proposal_number, project_name, client_name, client_company, job_location |

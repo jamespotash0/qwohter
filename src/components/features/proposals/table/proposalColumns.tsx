@@ -2,11 +2,12 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { ChevronRight, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { CloudArrowUp } from '@phosphor-icons/react';
 import type { Proposal } from '@/services/proposalsService';
 import { PROPOSAL_STATUS_TONES } from './components/ProposalStatusMenu';
-import { ExportMenu } from '@/components/features/bids/ExportMenu';
+import { ExportItems } from '@/components/features/bids/ExportMenu';
 import { StatusChip } from '@/components/common/backoffice';
 import { groupKey } from '@/utils/proposalVersionGrouping';
 import { formatTimestamp } from '@/lib/utils';
@@ -188,15 +189,11 @@ export const proposalColumns = (expanded: Record<string, boolean>, toggleExpande
   columnHelper.display({
     id: 'actions',
     header: 'Actions',
-    // Copy to an app (two or more variations pick one per app), then Edit / Delete as on Contacts.
+    // Edit, Copy to an app (two or more variations pick one per app), Delete.
     cell: ({ row: r }) => {
       const proposal = r.original;
       return (
         <div className="flex items-center" onClick={e => e.stopPropagation()}>
-          <ExportMenu
-            compact proposalId={proposal.id} orgId={proposal.organization_id ?? ''}
-            docs={proposal.variations?.length ? proposal.variations.map(v => ({ variationId: v.id, label: [v.number, v.name].filter(Boolean).join(' ') })) : [{}]}
-          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-black/5 hover:text-gray-600" aria-label="Proposal actions">
@@ -208,6 +205,18 @@ export const proposalColumns = (expanded: Record<string, boolean>, toggleExpande
                 <Pencil className="mr-2 h-4 w-4" />
                 Edit
               </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <CloudArrowUp className="mr-2 h-4 w-4" aria-hidden />
+                  Copy to…
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <ExportItems
+                    proposalId={proposal.id} orgId={proposal.organization_id ?? ''}
+                    docs={proposal.variations?.length ? proposal.variations.map(v => ({ variationId: v.id, label: [v.number, v.name].filter(Boolean).join(' ') })) : [{}]}
+                  />
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
               {row.onDelete && (
                 <>
                   <DropdownMenuSeparator />
@@ -222,7 +231,7 @@ export const proposalColumns = (expanded: Record<string, boolean>, toggleExpande
         </div>
       );
     },
-    size: 88,
+    size: 56,
     enableSorting: false,
   }),
 ];

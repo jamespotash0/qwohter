@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 const s = vi.hoisted(() => ({ connected: false, exportGoogleDoc: vi.fn(async () => 'https://docs.google.com/d/1') }));
 vi.mock('@/hooks/queries/useGoogleConnection', () => ({ useGoogleConnection: () => ({ data: { isConnected: s.connected } }) }));
 vi.mock('@/services/downloadProposalService', () => ({ exportGoogleDoc: s.exportGoogleDoc }));
-vi.mock('@/components/ui/sonner', () => ({ toast: { error: vi.fn() } }));
+vi.mock('@/components/ui/sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), loading: vi.fn() } }));
 import { ExportMenu } from '@/components/features/bids/ExportMenu';
 
 const tab = { location: { href: '' }, close: vi.fn() };
@@ -50,4 +50,15 @@ it('asks which variation when there are several', async () => {
   fireEvent.keyDown(await screen.findByRole('menuitem', { name: 'Google Docs' }), { key: 'ArrowRight' });
   fireEvent.click(await screen.findByRole('menuitem', { name: '1001.2 Glass' }));
   await waitFor(() => expect(s.exportGoogleDoc).toHaveBeenCalledWith({ proposalId: 'p', variationId: 'v2', renderId: undefined }));
+});
+
+it('bulk copies every variation and reports the failures', async () => {
+  s.connected = true;
+  s.exportGoogleDoc.mockRejectedValueOnce(new Error('no doc'));
+  const { useBulkCopy } = await import('@/components/features/bids/ExportMenu');
+  const { renderHook, act } = await import('@testing-library/react');
+  const { result } = renderHook(() => useBulkCopy('o'), { wrapper: MemoryRouter });
+  await act(() => result.current.copy([{ id: 'p1' }, { id: 'p2', variations: [{ id: 'v1' }, { id: 'v2' }] }]));
+  expect(s.exportGoogleDoc).toHaveBeenCalledTimes(3);
+  expect(s.exportGoogleDoc).toHaveBeenLastCalledWith({ proposalId: 'p2', variationId: 'v2' });
 });

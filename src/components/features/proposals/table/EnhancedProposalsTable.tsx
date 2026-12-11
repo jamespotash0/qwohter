@@ -199,7 +199,8 @@ export const EnhancedProposalsTable: React.FC<EnhancedProposalsTableProps> = ({
         {/* Combined Search and Toolbar */}
         <div className="flex shrink-0 items-center py-4 px-4 bg-white dark:bg-[var(--content-card-bg)] border-b border-gray-200 dark:border-[var(--content-card-border)] min-h-[72px]">
           {/* Enhanced Search Input with Suggestions */}
-          <div className="relative flex-1 mr-4">
+          {/* min-w-0: the search gives way so the bulk bar always fits. */}
+          <div className="relative min-w-0 flex-1 mr-4">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 z-10" />
             <input
               type="text"

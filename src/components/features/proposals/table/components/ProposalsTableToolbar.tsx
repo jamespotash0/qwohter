@@ -8,18 +8,20 @@ import React from 'react';
 import { Table } from '@tanstack/react-table';
 import {
   Plus, Archive, ArchiveRestore,
-  SlidersHorizontal, Eye, Download, ChevronDown, Trash2,
-  FileSpreadsheet, FileText, Loader2, MoreHorizontal
+  SlidersHorizontal, Eye, Download, ChevronDown,
+  FileSpreadsheet, FileText, Loader2
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem
+  DropdownMenuTrigger, DropdownMenuCheckboxItem
 } from "@/components/ui/dropdown-menu";
 import type { Proposal } from "@/services/proposalsService";
 import { trackEvent } from '@/lib/analytics';
 import { BulkBar, bulkButtonClass } from '@/components/features/contacts/tableParts';
 import { StatusOption } from './ProposalStatusMenu';
+import { GoogleDriveLogo } from '@phosphor-icons/react';
+import { useBulkCopy } from '@/components/features/bids/ExportMenu';
 
 interface ProposalsTableToolbarProps {
   table: Table<Proposal>;
@@ -64,6 +66,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
   const totalSelected = selectedRows.length;
   const hasSelections = totalSelected > 0;
   const resetSelections = () => table.resetRowSelection();
+  const bulkCopy = useBulkCopy(table.getCoreRowModel().rows[0]?.original.organization_id ?? '');
 
   return (
     <>
@@ -71,6 +74,7 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
         <BulkBar
           count={totalSelected}
           onClear={resetSelections}
+          onDelete={onBulkDelete && (() => { onBulkDelete(allSelectedIds); resetSelections(); })}
         >
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -114,8 +118,10 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className={`${bulkButtonClass} w-9 px-0`} aria-label="More actions" title="More actions">
-                <MoreHorizontal className="h-4 w-4" />
+              <Button variant="outline" size="sm" className={bulkButtonClass}>
+                <Download className="h-4 w-4" />
+                Export
+                <ChevronDown className="h-4 w-4 text-[var(--content-muted-text)]" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -127,18 +133,10 @@ export const ProposalsTableToolbar: React.FC<ProposalsTableToolbarProps> = ({
                 <FileText className="w-4 h-4 mr-2" />
                 Export as PDF
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  if (onBulkDelete) {
-                    onBulkDelete(allSelectedIds);
-                    resetSelections();
-                  }
-                }}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete
+              <DropdownMenuItem disabled={bulkCopy.busy} onClick={() => void bulkCopy.copy(selectedRows)}>
+                <GoogleDriveLogo className="w-4 h-4 mr-2" aria-hidden />
+                Copy to Google Docs
+                {!bulkCopy.connected && <span className="ml-auto pl-4 text-xs text-[var(--content-muted-text)]">Connect</span>}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
